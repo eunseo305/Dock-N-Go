@@ -1,0 +1,18 @@
+// 영도 루트 관리자 전용 Worker: 관리자 화면 + 통계 API (주소: https://yeongdo-admin.yeongdoroot.workers.dev)
+// 배포: 이 폴더에서  npx wrangler deploy  (배포 전에 build.js가 화면 파일을 public/ 으로 모음)
+// 처음 설정 순서는 README.md "관리자 페이지" 참고
+{
+  "name": "yeongdo-admin",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "build": { "command": "node build.js" },
+  // public/ 에는 build.js가 고른 4개 파일만 들어감 (다른 파일이 실수로 공개되지 않게)
+  "assets": { "directory": "./public" },
+  // 관광객용 Worker(worker/)와 같은 이용 기록 저장소를 읽음
+  "d1_databases": [
+    { "binding": "DB", "database_name": "yeongdo-stats", "database_id": "04f6f9e0-f0e9-4a23-825d-b9a66df09520" }
+  ],
+  // 비밀번호와 관리자별 인증 앱 키는 Secret으로 (코드에 쓰지 않음):
+  //   npx wrangler secret put ADMIN_TOKEN    → 관리자 비밀번호
+  //   npx wrangler secret put TOTP_SECRETS   → node make-totp.js 이름1 이름2 … 가 만든 값
+}

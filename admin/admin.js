@@ -1,9 +1,11 @@
-/* 영도 루트 관리자 페이지: Worker(/admin/stats)에서 실제 이용 기록을 받아 보여줌
+/* 영도 루트 관리자 페이지: 관리자 전용 Worker(admin-worker/)의 /api/stats에서 실제 이용 기록을 받아 보여줌
    담당: ④ 데이터·운영
-   비밀번호 = Worker의 ADMIN_TOKEN Secret (npx wrangler secret put ADMIN_TOKEN). 이 브라우저 탭을 닫으면 잊음 */
+   로그인: 관리자 비밀번호 + 휴대폰 인증 앱의 6자리 코드 (같은 곳에서 5번 틀리면 15분 잠금)
+   맞으면 1시간짜리 출입증을 받음. 1시간이 지나거나 이 브라우저 탭을 닫으면 다시 로그인 */
 
-// js/07-ai.js의 AI_PROXY와 같은 Worker 주소
-const API="https://yeongdo-ai.yeongdoroot.workers.dev";
+// 관리자 화면은 관리자 전용 Worker 주소에서만 열림 (index.html 맨 위에서 다른 주소면 그쪽으로 보냄)
+const API="/api";
+const TOURIST="https://yeongdoroot.vercel.app/?admin=1";
 
 const KO=T.ko;
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -15,48 +17,74 @@ const kst=ts=>new Date(ts+9*3600e3);
 const ymd=ts=>kst(ts).toISOString().slice(0,10);
 const when=ts=>{const d=kst(ts).toISOString();return d.slice(5,10).replace("-","/")+" "+d.slice(11,16)};
 const main=document.getElementById("main");
+document.getElementById("tourist").href=TOURIST;
 
-let token=sessionStorage.getItem("yd-admin")||"";
-let data=null;
+// 출입증: {token, exp(초)}. 탭을 닫으면 잊음
+let sess=(()=>{try{return JSON.parse(sessionStorage.getItem("yd-admin-s"))||null}catch(e){return null}})();
+let data=null,expTimer=0;
+const SETUP={no_admin_token:"관리자 Worker에 ADMIN_TOKEN이 아직 없어요. admin-worker 폴더에서 npx wrangler secret put ADMIN_TOKEN 을 실행해 주세요.",
+  no_db:"관리자 Worker에 D1 데이터베이스(DB)가 연결되지 않았어요. admin-worker/wrangler.jsonc를 확인해 주세요.",
+  no_totp:"관리자 Worker에 인증 앱 키(TOTP_SECRETS)가 아직 없어요. README의 관리자 페이지 설정을 따라 넣어 주세요.",
+  origin:"다른 주소에서 온 요청이라 막았어요."};
+
+function logout(msg){
+  sessionStorage.removeItem("yd-admin-s");sess=null;data=null;clearTimeout(expTimer);showLogin(msg);
+}
 
 /* ---------- 로그인 ---------- */
 function showLogin(msg){
   document.getElementById("hdrCtl").hidden=true;
   main.innerHTML=`<form class="card login" id="loginForm">
     <h2>관리자 로그인</h2>
-    <p class="sub" style="margin:0">관리자 비밀번호를 넣어 주세요.</p>
+    <p class="sub" style="margin:0">비밀번호와 휴대폰 인증 앱의 6자리 코드를 넣어 주세요. 5번 틀리면 15분 동안 막혀요.</p>
     <input type="password" id="pw" autocomplete="current-password" placeholder="비밀번호" required>
+    <input type="text" id="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="인증 앱 6자리 코드" required>
     <p class="err" id="loginErr">${esc(msg||"")}</p>
     <button class="btn" type="submit">들어가기</button>
   </form>`;
   const pw=document.getElementById("pw");pw.focus();
-  document.getElementById("loginForm").onsubmit=e=>{e.preventDefault();token=pw.value.trim();load()};
+  document.getElementById("loginForm").onsubmit=e=>{e.preventDefault();login(pw.value.trim(),document.getElementById("otp").value.replace(/\s/g,""))};
+}
+
+async function login(password,code){
+  const btn=main.querySelector("button[type=submit]");if(btn)btn.disabled=true;
+  let r,j;
+  try{
+    r=await fetch(`${API}/login`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password,code}),cache:"no-store"});
+    j=await r.json().catch(()=>({}));
+  }catch(e){return showLogin("서버에 연결하지 못했어요. 인터넷 연결이나 Worker 배포 상태를 확인해 주세요.")}
+  if(r.ok&&j.token){
+    sess={token:j.token,exp:j.exp,name:j.name};sessionStorage.setItem("yd-admin-s",JSON.stringify(sess));
+    return load();
+  }
+  if(j.error==="locked")return showLogin(`비밀번호를 여러 번 틀려서 잠겼어요. ${Math.ceil(j.retry/60)}분 뒤에 다시 해 주세요.`);
+  if(j.error==="wrong")return showLogin(`비밀번호나 6자리 코드가 맞지 않아요. 코드는 한 번만 쓸 수 있으니 새 코드가 뜨면 다시 넣어 주세요. (${j.left}번 더 틀리면 15분 동안 막혀요)`);
+  showLogin(SETUP[j.error]||`서버 오류 (${r.status}) ${j.detail||""}`);
 }
 
 async function load(){
+  if(!sess)return showLogin();
+  if(sess.exp*1000<=Date.now())return logout("1시간이 지나 자동으로 로그아웃됐어요. 다시 로그인해 주세요.");
   const days=document.getElementById("days").value;
   if(data)main.style.opacity=.5;
   let r,j;
   try{
-    r=await fetch(`${API}/admin/stats?days=${days}`,{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+    r=await fetch(`${API}/stats?days=${days}`,{headers:{Authorization:"Bearer "+sess.token},cache:"no-store"});
     j=await r.json().catch(()=>({}));
   }catch(e){main.style.opacity=1;return showLogin("서버에 연결하지 못했어요. 인터넷 연결이나 Worker 배포 상태를 확인해 주세요.")}
   main.style.opacity=1;
-  if(r.status===401){sessionStorage.removeItem("yd-admin");return showLogin(token?"비밀번호가 맞지 않아요.":"")}
-  if(!r.ok){
-    const why={no_admin_token:"Worker에 ADMIN_TOKEN이 아직 없어요. worker 폴더에서 npx wrangler secret put ADMIN_TOKEN 을 실행해 주세요.",
-      no_db:"Worker에 D1 데이터베이스(DB)가 연결되지 않았어요. wrangler.jsonc의 database_id를 확인하고 다시 배포해 주세요.",
-      origin:"이 주소는 Worker의 ALLOWED_ORIGINS에 없어요."}[j.error]||`서버 오류 (${r.status}) ${j.detail||""}`;
-    return showLogin(why);
-  }
-  sessionStorage.setItem("yd-admin",token);
+  if(r.status===401)return logout(j.error==="expired"?"1시간이 지나 자동으로 로그아웃됐어요. 다시 로그인해 주세요.":"");
+  if(!r.ok)return logout(SETUP[j.error]||`서버 오류 (${r.status}) ${j.detail||""}`);
   data=j;
   document.getElementById("hdrCtl").hidden=false;
+  // 출입증이 끝나는 순간 화면도 닫음
+  clearTimeout(expTimer);
+  expTimer=setTimeout(()=>logout("1시간이 지나 자동으로 로그아웃됐어요. 다시 로그인해 주세요."),Math.max(0,sess.exp*1000-Date.now()));
   renderAll();
 }
 document.getElementById("days").onchange=load;
 document.getElementById("reload").onclick=load;
-document.getElementById("logout").onclick=()=>{sessionStorage.removeItem("yd-admin");token="";data=null;showLogin()};
+document.getElementById("logout").onclick=()=>logout();
 
 /* ---------- 차트 조각 ---------- */
 // 세로 막대: items=[{label,v,tip,dim}], labelEvery=몇 칸마다 아래 글자를 쓸지
@@ -90,9 +118,6 @@ function renderAll(){
   for(let t=Math.max(d.since,Date.now()-(d.days-1)*864e5);ymd(t)<=ymd(Date.now());t+=864e5){
     const k=ymd(t),x=dayMap.get(k)||{n:0,u:0};days.push({k,...x,p:planDay.get(k)||0});
   }
-  const hourMap=new Map(V.byHour.map(x=>[x.h,x.n]));
-  const hours=[...Array(24)].map((_,h)=>({h,n:hourMap.get(h)||0}));
-  const peak=hours.reduce((a,b)=>b.n>a.n?b:a);
 
   // 장소: 코스에 들어간 횟수, 손님이 바꾼 평균 머무는 시간 vs 기본값
   const pl=new Map();
@@ -124,8 +149,6 @@ function renderAll(){
   <div class="grid2">
     <section class="card"><h2>일별 접속</h2><p class="sub">한국 시간 기준 · 막대에 마우스를 올리면 자세히</p>
       ${colsHTML(days.map(x=>({label:x.k.slice(5).replace("-","/"),v:x.n,tip:`${x.k}\n접속 ${x.n} · 기기 ${x.u} · 코스 ${x.p}`})),Math.ceil(days.length/8))}</section>
-    <section class="card"><h2>시간대별 접속</h2><p class="sub">${peak.n?`${peak.h}시에 가장 많이 들어와요`:"아직 기록이 없어요"}</p>
-      ${colsHTML(hours.map(x=>({label:x.h,v:x.n,dim:x.h!==peak.h,tip:`${x.h}시 ~ ${x.h+1}시\n접속 ${x.n}`})),3)}</section>
   </div>
 
   <section class="card">
@@ -188,4 +211,4 @@ document.addEventListener("pointermove",e=>{
   tip.style.left=x+"px";tip.style.top=(e.clientY-tip.offsetHeight-10)+"px";
 });
 
-if(token)load();else showLogin();
+load();
