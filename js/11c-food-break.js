@@ -31,11 +31,24 @@ function foodBreakRule(bk){
 // 동선 장소의 브레이크타임 글: 장소에 있으면 그것, 없으면 같은 가게를 맛집 목록에서 찾아 씀
 // (예전에 저장된 '내가 추가한 곳'에는 브레이크 칸이 없어서)
 let foodBkSrc=null,foodBkMap=null;
+// 동선 장소 id → 맛집 목록의 그 가게 (없으면 null)
+function foodById(id){
+  if(typeof FOOD==="undefined")return null;
+  if(foodBkSrc!==FOOD){foodBkSrc=FOOD;foodBkMap=new Map(FOOD.filter(f=>f.ll).map(f=>[foodPid(f),f]))}
+  return foodBkMap.get(id)||null;
+}
 function foodBreakText(p){
   if(p.bk!=null)return p.bk;
-  if(typeof FOOD==="undefined")return "";
-  if(foodBkSrc!==FOOD){foodBkSrc=FOOD;foodBkMap=new Map(FOOD.filter(f=>f.ll).map(f=>[foodPid(f),f.bk||""]))}
-  return foodBkMap.get(p.id)||"";
+  return foodById(p.id)?.bk||"";
+}
+
+// 지도 탭 코스 목록에 보일 시간 정보: "영업 10:00~19:00 · 브레이크 15:00~17:00"
+// 맛집은 목록에 적힌 글 그대로, 관광지는 js/02-places.js의 open/close. 둘 다 없으면 빈 글
+function placeHoursLine(p,L){
+  const H=(FT[L]||FT.en).hr,f=p.food?foodById(p.id):null;
+  let h=f?.h||"";const bk=f?.bk||"";
+  if(!h&&p.open!=null&&p.close!=null)h=hm(p.open)+"~"+hm(p.close);
+  return [h&&`${H.open} ${h}`,bk&&`${H.bk} ${bk}`].filter(Boolean).join(" · ");
 }
 
 // 도착 시각 tm에 dw분 머물 때, 브레이크에 걸리면 브레이크가 끝나는 시각을, 아니면 tm 그대로 돌려줌
