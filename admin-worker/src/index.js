@@ -2,142 +2,104 @@
    담당: ④ 데이터·운영
    관리자 화면(admin/)과 통계 API를 같은 주소에서 내줌. 관광객용 Worker(worker/)에는 관리자 기능이 없음.
 
-   로그인 = 관리자 비밀번호 + 휴대폰 인증 앱(Google Authenticator 등)의 6자리 코드
-   - 관리자마다 인증 앱 키가 따로 있음 → 한 사람 휴대폰을 잃어버리면 그 사람 키만 빼면 됨
-   - 같은 곳(IP)에서 5번 틀리면 15분 동안 막음
-   - 한 번 쓴 6자리 코드는 다시 못 씀 (엿보고 따라 넣기 방지)
-   - 맞으면 1시간짜리 출입증(세션)을 줌. 1시간 뒤 자동 로그아웃
+   로그인 = "GitHub로 로그인"
+   - GitHub 저장소(GITHUB_REPO)에 쓰기 권한으로 초대된 사람만 들어옴 → 팀원 추가·삭제는 GitHub 저장소 설정에서
+   - GitHub에는 이름(아이디) 확인만 요청함 (저장소·코드 접근 권한은 요청하지 않음). 확인 뒤 GitHub 토큰은 바로 버림
+   - 로그인하면 1시간짜리 출입증(쿠키)을 줌. 1시간 뒤 자동 로그아웃 (그 사이 팀에서 빠지면 다음 로그인부터 막힘)
 
-   Secret (코드·저장소에 쓰지 않음, admin-worker 폴더에서)
-   - ADMIN_TOKEN : 관리자 비밀번호.  npx wrangler secret put ADMIN_TOKEN   (바꾸면 모든 세션이 바로 끊김)
-   - TOTP_SECRETS: 관리자별 인증 앱 키. node make-totp.js 이름1 이름2 … 가 만들어 줌
-                   형식 "이름1:키1,이름2:키2,…".  npx wrangler secret put TOTP_SECRETS */
+   설정 (admin-worker 폴더에서, 코드·저장소에 비밀값을 쓰지 않음)
+   - vars.GITHUB_CLIENT_ID   : GitHub OAuth 앱의 Client ID (wrangler.jsonc)
+   - Secret GITHUB_CLIENT_SECRET: GitHub OAuth 앱의 Client Secret.  npx wrangler secret put GITHUB_CLIENT_SECRET
+   - Secret SESSION_SECRET   : 출입증 서명용 아무 긴 글자.          npx wrangler secret put SESSION_SECRET  (바꾸면 모두 로그아웃) */
 
-const SESSION_SEC = 60 * 60;     // 출입증 유효 시간: 1시간
-const MAX_FAILS = 5;             // 이만큼 틀리면
-const LOCK_SEC = 15 * 60;        // 이 시간 동안 막음 (틀린 횟수도 이 시간 안의 것만 셈)
-const STEP = 30;                 // 인증 앱 코드가 바뀌는 간격(초)
+const SESSION_SEC = 60 * 60;   // 출입증 유효 시간: 1시간
+const STATE_SEC = 10 * 60;     // GitHub 갔다 오는 데 허용하는 시간
 
 const enc = new TextEncoder();
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const SEC_HEADERS = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" };
 
-function json(body, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
-  });
+function json(body, status = 200, extra = {}) {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...SEC_HEADERS, ...extra } });
 }
+function redirect(to, cookies = []) {
+  const h = new Headers({ Location: to, ...SEC_HEADERS });
+  for (const c of cookies) h.append("Set-Cookie", c);
+  return new Response(null, { status: 302, headers: h });
+}
+function getCookie(req, name) {
+  const m = (req.headers.get("Cookie") || "").match(new RegExp("(?:^|;\\s*)" + name + "=([^;]*)"));
+  return m ? m[1] : "";
+}
+// HttpOnly: 페이지 스크립트가 못 읽음. SameSite=Lax: 다른 사이트에서 몰래 보내지 못함
+const cookie = (name, val, maxAge) => `${name}=${val}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 
-// 길이와 상관없이 끝까지 비교 (시간 차이로 맞히기 어렵게)
-function sameText(a, b) {
-  const x = enc.encode(a), y = enc.encode(b);
-  let d = x.length ^ y.length;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] || 0) ^ (y[i] || 0);
-  return d === 0;
-}
-
-/* ---------- 인증 앱 6자리 코드 (TOTP, RFC 6238) ---------- */
-function base32(s) {
-  const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  let bits = 0, val = 0; const out = [];
-  for (const c of s.toUpperCase().replace(/[^A-Z2-7]/g, "")) {
-    val = (val << 5) | A.indexOf(c); bits += 5;
-    if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; }
-  }
-  return new Uint8Array(out);
-}
-async function totpAt(keyBytes, counter) {
-  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
-  const msg = new DataView(new ArrayBuffer(8));
-  msg.setUint32(0, Math.floor(counter / 2 ** 32)); msg.setUint32(4, counter >>> 0);
-  const h = new Uint8Array(await crypto.subtle.sign("HMAC", key, msg));
-  const o = h[19] & 15;
-  const n = ((h[o] & 127) << 24 | h[o + 1] << 16 | h[o + 2] << 8 | h[o + 3]) % 1e6;
-  return String(n).padStart(6, "0");
-}
-function admins(env) {
-  return String(env.TOTP_SECRETS || "").split(",").map(x => x.trim()).filter(Boolean).map(x => {
-    const i = x.lastIndexOf(":");
-    return { name: x.slice(0, i).trim(), key: base32(x.slice(i + 1)) };
-  }).filter(a => a.name && a.key.length >= 10);
-}
-// 맞는 관리자와 코드 순번을 찾음. 휴대폰 시계가 조금 어긋나도 되게 앞뒤 30초까지 봐 줌
-async function matchCode(env, code) {
-  if (!/^\d{6}$/.test(code)) return null;
-  const now = Math.floor(Date.now() / 1000 / STEP);
-  let hit = null;
-  for (const a of admins(env)) for (const c of [now - 1, now, now + 1])
-    if (sameText(await totpAt(a.key, c), code) && !hit) hit = { name: a.name, counter: c };
-  return hit;
-}
-
-/* ---------- 출입증(세션): 1시간 ---------- */
+/* ---------- 서명한 값 (출입증·state) ---------- */
 async function hmacKey(env) {
-  return crypto.subtle.importKey("raw", enc.encode("yd-admin-session:" + env.ADMIN_TOKEN), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+  return crypto.subtle.importKey("raw", enc.encode("yd-admin:" + env.SESSION_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
-async function makeSession(env, name) {
-  const exp = Math.floor(Date.now() / 1000) + SESSION_SEC;
-  const p = b64u(enc.encode(JSON.stringify({ n: name, exp })));
-  const sig = b64u(await crypto.subtle.sign("HMAC", await hmacKey(env), enc.encode(p)));
-  return { token: p + "." + sig, exp, name };
+async function sign(env, obj) {
+  const p = b64u(enc.encode(JSON.stringify(obj)));
+  return p + "." + b64u(await crypto.subtle.sign("HMAC", await hmacKey(env), enc.encode(p)));
 }
-// "ok" | "expired" | "bad"
-async function checkSession(req, env) {
-  const t = (req.headers.get("Authorization") || "").replace(/^Bearer /, "");
-  const [p, sig] = t.split(".");
-  if (!p || !sig) return "bad";
+// 서명이 맞고 기한이 안 지났으면 내용, 아니면 null
+async function unsign(env, t) {
+  const [p, sig] = String(t || "").split(".");
+  if (!p || !sig) return null;
   try {
-    if (!await crypto.subtle.verify("HMAC", await hmacKey(env), unb64u(sig), enc.encode(p))) return "bad";
-    const s = JSON.parse(new TextDecoder().decode(unb64u(p)));
-    if (!admins(env).some(a => a.name === s.n)) return "bad"; // 키를 뺀 관리자는 바로 끊김
-    return s.exp > Date.now() / 1000 ? "ok" : "expired";
-  } catch { return "bad"; }
+    if (!await crypto.subtle.verify("HMAC", await hmacKey(env), unb64u(sig), enc.encode(p))) return null;
+    const o = JSON.parse(new TextDecoder().decode(unb64u(p)));
+    return o.exp > Date.now() / 1000 ? o : null;
+  } catch { return null; }
 }
 
-/* ---------- 로그인 ---------- */
-async function ensureTables(env) {
-  await env.DB.batch([
-    env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_login (k TEXT PRIMARY KEY, fails INTEGER NOT NULL, first INTEGER NOT NULL, until INTEGER NOT NULL DEFAULT 0)"),
-    env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_totp (name TEXT PRIMARY KEY, last INTEGER NOT NULL)"),
-  ]);
+/* ---------- GitHub 로그인 ---------- */
+const gh = (path, token) => fetch("https://api.github.com" + path, {
+  headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "User-Agent": "yeongdo-admin", "X-GitHub-Api-Version": "2022-11-28" },
+});
+
+async function authStart(url, env) {
+  const nonce = b64u(crypto.getRandomValues(new Uint8Array(16)));
+  const state = await sign(env, { nonce, exp: Math.floor(Date.now() / 1000) + STATE_SEC });
+  const q = new URLSearchParams({ client_id: env.GITHUB_CLIENT_ID, redirect_uri: url.origin + "/api/auth/callback", state, allow_signup: "false" });
+  // scope 없음 = 공개 정보(아이디)만. 저장소·코드 접근 권한은 요청하지 않음
+  return redirect("https://github.com/login/oauth/authorize?" + q, [cookie("yd_state", nonce, STATE_SEC)]);
 }
 
-async function handleLogin(req, env) {
-  await ensureTables(env);
-  const k = "ip:" + (req.headers.get("CF-Connecting-IP") || "?");
-  const now = Date.now();
-  const r = await env.DB.prepare("SELECT fails, first, until FROM admin_login WHERE k = ?").bind(k).first();
-  if (r && r.until > now) return json({ error: "locked", retry: Math.ceil((r.until - now) / 1000) }, 429);
+async function authCallback(req, url, env) {
+  const fail = why => redirect("/?login=" + why, [cookie("yd_state", "", 0)]);
+  const st = await unsign(env, url.searchParams.get("state"));
+  // 이 브라우저에서 시작한 로그인인지 확인 (다른 사람이 만든 로그인 링크로 들어오는 것 방지)
+  if (!st || !getCookie(req, "yd_state") || st.nonce !== getCookie(req, "yd_state")) return fail("expired");
+  const code = url.searchParams.get("code");
+  if (!code) return fail("cancel");
 
-  let b = {};
-  try { b = await req.json(); } catch {}
-  const pw = String(b.password || ""), code = String(b.code || "").replace(/\s/g, "");
-  // 비밀번호와 코드를 둘 다 검사하고, 어느 쪽이 틀렸는지는 알려 주지 않음
-  const pwOk = !!pw && sameText(pw, env.ADMIN_TOKEN);
-  const hit = await matchCode(env, code);
-  let ok = pwOk && !!hit;
-  if (ok) {
-    // 이미 쓴 코드(또는 그보다 이전 코드)면 거절
-    const used = await env.DB.prepare("SELECT last FROM admin_totp WHERE name = ?").bind(hit.name).first();
-    if (used && used.last >= hit.counter) ok = false;
-  }
-  if (ok) {
-    await env.DB.batch([
-      env.DB.prepare("INSERT OR REPLACE INTO admin_totp (name, last) VALUES (?, ?)").bind(hit.name, hit.counter),
-      env.DB.prepare("DELETE FROM admin_login WHERE k = ?").bind(k),
-    ]);
-    return json(await makeSession(env, hit.name));
-  }
+  const tr = await fetch("https://github.com/login/oauth/access_token", {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json", "User-Agent": "yeongdo-admin" },
+    body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET, code, redirect_uri: url.origin + "/api/auth/callback" }),
+  });
+  const token = (await tr.json().catch(() => ({}))).access_token;
+  if (!token) return fail("github");
 
-  // 틀림: 15분 안에 틀린 횟수를 올리고, 5번이 되면 15분 잠금
-  const fresh = !r || now - r.first > LOCK_SEC * 1000;
-  const fails = fresh ? 1 : r.fails + 1;
-  const until = fails >= MAX_FAILS ? now + LOCK_SEC * 1000 : 0;
-  await env.DB.prepare("INSERT OR REPLACE INTO admin_login (k, fails, first, until) VALUES (?, ?, ?, ?)")
-    .bind(k, until ? 0 : fails, fresh ? now : r.first, until).run();
-  if (until) return json({ error: "locked", retry: LOCK_SEC }, 429);
-  return json({ error: "wrong", left: MAX_FAILS - fails }, 401);
+  try {
+    const user = await (await gh("/user", token)).json();
+    const repo = await (await gh("/repos/" + env.GITHUB_REPO, token)).json();
+    const p = repo.permissions || {};
+    if (!user.login) return fail("github");
+    if (!(p.push || p.maintain || p.admin)) return redirect("/?login=notmember&user=" + encodeURIComponent(user.login), [cookie("yd_state", "", 0)]);
+    const exp = Math.floor(Date.now() / 1000) + SESSION_SEC;
+    const s = await sign(env, { u: user.login, exp });
+    return redirect("/", [cookie("yd_state", "", 0), cookie("yd_s", s, SESSION_SEC)]);
+  } finally {
+    // 확인이 끝난 GitHub 토큰은 바로 폐기
+    fetch(`https://api.github.com/applications/${env.GITHUB_CLIENT_ID}/token`, {
+      method: "DELETE",
+      headers: { Authorization: "Basic " + btoa(env.GITHUB_CLIENT_ID + ":" + env.GITHUB_CLIENT_SECRET), Accept: "application/vnd.github+json", "User-Agent": "yeongdo-admin", "Content-Type": "application/json" },
+      body: JSON.stringify({ access_token: token }),
+    }).catch(() => {});
+  }
 }
 
 /* ---------- 통계 ---------- */
@@ -174,16 +136,24 @@ export default {
 
     try {
       // 설정이 빠졌으면 열지 않고 막음
-      if (!env.ADMIN_TOKEN) return json({ error: "no_admin_token" }, 503);
-      if (!admins(env).length) return json({ error: "no_totp" }, 503);
+      const demo = env.DEMO_LOGIN === "1" && /^(localhost|127\.0\.0\.1)$/.test(url.hostname); // node demo.mjs 전용
+      if (!env.SESSION_SECRET) return json({ error: "no_session_secret" }, 503);
+      if (!demo && (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET || !env.GITHUB_REPO)) return json({ error: "no_github" }, 503);
       if (!env.DB) return json({ error: "no_db" }, 503);
 
-      if (url.pathname === "/api/login" && req.method === "POST") return await handleLogin(req, env);
-      if (url.pathname === "/api/stats" && req.method === "GET") {
-        const s = await checkSession(req, env);
-        if (s !== "ok") return json({ error: s === "expired" ? "expired" : "unauthorized" }, 401);
-        return await handleStats(req, env);
+      if (url.pathname === "/api/auth/start" && req.method === "GET") {
+        // 내 컴퓨터 데모: GitHub 없이 "demo"로 로그인
+        if (demo) return redirect("/", [cookie("yd_s", await sign(env, { u: "demo", exp: Math.floor(Date.now() / 1000) + SESSION_SEC }), SESSION_SEC)]);
+        return await authStart(url, env);
       }
+      if (url.pathname === "/api/auth/callback" && req.method === "GET") return await authCallback(req, url, env);
+      if (url.pathname === "/api/logout" && req.method === "POST") return json({ ok: true }, 200, { "Set-Cookie": cookie("yd_s", "", 0) });
+
+      // 여기부터 출입증 필요
+      const s = await unsign(env, getCookie(req, "yd_s"));
+      if (!s) return json({ error: getCookie(req, "yd_s") ? "expired" : "unauthorized" }, 401);
+      if (url.pathname === "/api/me" && req.method === "GET") return json({ user: s.u, exp: s.exp });
+      if (url.pathname === "/api/stats" && req.method === "GET") return await handleStats(req, env);
       return json({ error: "method" }, 405);
     } catch (e) {
       return json({ error: "server", detail: String(e && e.message || e).slice(0, 200) }, 500);

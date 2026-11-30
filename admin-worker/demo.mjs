@@ -3,7 +3,7 @@
 //   node demo.mjs            → http://localhost:8787/ 에 데모를 띄움 (Ctrl+C로 끔)
 //   node demo.mjs --fetch    → 실제 이용 기록을 Cloudflare에서 읽어 와 demo-data.sql 로 저장한 뒤 띄움
 //                              (Cloudflare 계정 권한 필요: 먼저 npx wrangler login)
-// - 처음 실행하면 데모용 비밀번호·인증 앱 키를 만들어 .dev.vars 에 저장하고 화면에 보여 줌 (깃에 안 올라감)
+// - 데모에서는 GitHub 대신 "GitHub로 로그인" 버튼을 누르면 바로 "demo"로 들어감 (localhost에서만)
 // - 데이터: demo-data.sql 이 있으면 그 복사본을 씀(원본 D1은 건드리지 않음), 없으면 빈 표로 시작
 // - 관리자 서버 코드(src/index.js)를 그대로 불러서 Node로 실행함. Node 22.5 이상 필요
 import http from "node:http";
@@ -16,7 +16,6 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const pub = path.join(dir, "public");
-const varsFile = path.join(dir, ".dev.vars");
 const dataFile = path.join(dir, "demo-data.sql");
 const PORT = 8787;
 const run = (cmd, args) => spawnSync(cmd, args, { cwd: dir, stdio: "inherit", shell: process.platform === "win32" });
@@ -33,18 +32,8 @@ if (process.argv.includes("--fetch")) {
   }
 }
 
-// 3) 데모용 비밀번호·인증 앱 키 (처음 한 번 만듦)
-const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-const b32 = buf => { let bits = 0, v = 0, o = ""; for (const x of buf) { v = (v << 8) | x; bits += 8; while (bits >= 5) { o += A[(v >>> (bits - 5)) & 31]; bits -= 5; } } if (bits) o += A[(v << (5 - bits)) & 31]; return o; };
-if (!fs.existsSync(varsFile)) {
-  const pw = "demo-" + crypto.randomBytes(4).toString("hex"), k = b32(crypto.randomBytes(20));
-  fs.writeFileSync(varsFile, `# 로컬 데모 전용 값 (깃에 안 올라감, 실제 배포에는 안 쓰임)\n# 데모 비밀번호와 인증 앱 설정 키(데모 관리자 "demo")\nADMIN_TOKEN=${pw}\nTOTP_SECRETS=demo:${k}\n# 인증 앱에 넣을 설정 키(띄어쓰기 버전): ${k.match(/.{1,4}/g).join(" ")}\n`);
-}
-const env = {};
-for (const line of fs.readFileSync(varsFile, "utf8").split(/\r?\n/)) {
-  const m = line.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);
-  if (m) env[m[1]] = m[2];
-}
+// 3) 데모 설정: 출입증 서명값은 켤 때마다 새로 만듦 (파일에 저장하지 않음)
+const env = { DEMO_LOGIN: "1", SESSION_SECRET: crypto.randomBytes(32).toString("hex") };
 
 // 4) 데이터베이스: 메모리 안 SQLite (끄면 사라짐)
 const db = new DatabaseSync(":memory:");
@@ -83,14 +72,11 @@ http.createServer(async (req, res) => {
     res.end(Buffer.from(await r.arrayBuffer()));
   } catch (e) { res.writeHead(500); res.end(String(e)); }
 }).listen(PORT, "127.0.0.1", () => {
-  const key = (fs.readFileSync(varsFile, "utf8").match(/띄어쓰기 버전\): (.*)/) || [])[1];
   console.log(`
 ==================== 관리자 페이지 데모 ====================
- 주소       : http://localhost:${PORT}/
- 데이터     : ${hasData ? "demo-data.sql (실제 기록 복사본)" : "비어 있음 (실제 기록을 보려면 node demo.mjs --fetch)"}
- 비밀번호   : ${env.ADMIN_TOKEN}
- 인증 앱 키 : ${key}
-   → 인증 앱에서 + → 설정 키 입력 → 키 붙여넣기, 유형 '시간 기준'
- (이 값들은 이 컴퓨터의 데모 전용이에요. 끄려면 Ctrl+C)
+ 주소   : http://localhost:${PORT}/
+ 데이터 : ${hasData ? "demo-data.sql (실제 기록 복사본)" : "비어 있음 (실제 기록을 보려면 node demo.mjs --fetch)"}
+ 로그인 : "GitHub로 로그인" 버튼을 누르면 바로 들어가요 (데모 전용, GitHub 확인 없음)
+ 끄기   : Ctrl+C
 =============================================================`);
 });

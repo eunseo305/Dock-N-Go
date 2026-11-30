@@ -1,7 +1,7 @@
 /* 영도 루트 관리자 페이지: 관리자 전용 Worker(admin-worker/)의 /api/stats에서 실제 이용 기록을 받아 보여줌
    담당: ④ 데이터·운영
-   로그인: 관리자 비밀번호 + 휴대폰 인증 앱의 6자리 코드 (같은 곳에서 5번 틀리면 15분 잠금)
-   맞으면 1시간짜리 출입증을 받음. 1시간이 지나거나 이 브라우저 탭을 닫으면 다시 로그인 */
+   로그인: "GitHub로 로그인" → GitHub 저장소에 초대된 팀원만 들어옴
+   로그인하면 1시간짜리 출입증(쿠키, 스크립트로는 못 읽음)을 받음. 1시간 뒤 자동 로그아웃 */
 
 // 관리자 화면은 관리자 전용 Worker 주소에서만 열림 (index.html 맨 위에서 다른 주소면 그쪽으로 보냄)
 const API="/api";
@@ -19,67 +19,61 @@ const when=ts=>{const d=kst(ts).toISOString();return d.slice(5,10).replace("-","
 const main=document.getElementById("main");
 document.getElementById("tourist").href=TOURIST;
 
-// 출입증: {token, exp(초)}. 탭을 닫으면 잊음
-let sess=(()=>{try{return JSON.parse(sessionStorage.getItem("yd-admin-s"))||null}catch(e){return null}})();
-let data=null,expTimer=0;
-const SETUP={no_admin_token:"관리자 Worker에 ADMIN_TOKEN이 아직 없어요. admin-worker 폴더에서 npx wrangler secret put ADMIN_TOKEN 을 실행해 주세요.",
+let me=null,data=null,expTimer=0;
+const SETUP={no_session_secret:"관리자 Worker에 SESSION_SECRET이 아직 없어요. README의 관리자 페이지 설정을 따라 넣어 주세요.",
+  no_github:"관리자 Worker에 GitHub 로그인 설정(GITHUB_CLIENT_ID·GITHUB_CLIENT_SECRET)이 아직 없어요. README의 관리자 페이지 설정을 따라 넣어 주세요.",
   no_db:"관리자 Worker에 D1 데이터베이스(DB)가 연결되지 않았어요. admin-worker/wrangler.jsonc를 확인해 주세요.",
-  no_totp:"관리자 Worker에 인증 앱 키(TOTP_SECRETS)가 아직 없어요. README의 관리자 페이지 설정을 따라 넣어 주세요.",
   origin:"다른 주소에서 온 요청이라 막았어요."};
+const EXPIRED="1시간이 지나 자동으로 로그아웃됐어요. 다시 로그인해 주세요.";
 
-function logout(msg){
-  sessionStorage.removeItem("yd-admin-s");sess=null;data=null;clearTimeout(expTimer);showLogin(msg);
+// GitHub에서 돌아왔을 때 주소에 붙은 결과(?login=…)
+const LOGIN_MSG=(()=>{
+  const q=new URLSearchParams(location.search),why=q.get("login"),user=q.get("user");
+  if(why)history.replaceState(null,"",location.pathname);
+  return {notmember:`GitHub 계정 '${user||""}'은(는) 팀 저장소에 초대되지 않았어요. 저장소 주인에게 초대를 요청해 주세요.`,
+    expired:"로그인 시간이 지났어요. 다시 눌러 주세요.",cancel:"GitHub 로그인을 취소했어요.",github:"GitHub에서 확인하지 못했어요. 잠시 뒤 다시 해 주세요."}[why]||"";
+})();
+
+async function logout(msg){
+  clearTimeout(expTimer);me=null;data=null;
+  try{await fetch(`${API}/logout`,{method:"POST"})}catch(e){}
+  showLogin(msg);
 }
 
 /* ---------- 로그인 ---------- */
 function showLogin(msg){
   document.getElementById("hdrCtl").hidden=true;
-  main.innerHTML=`<form class="card login" id="loginForm">
+  main.innerHTML=`<div class="card login">
     <h2>관리자 로그인</h2>
-    <p class="sub" style="margin:0">비밀번호와 휴대폰 인증 앱의 6자리 코드를 넣어 주세요. 5번 틀리면 15분 동안 막혀요.</p>
-    <input type="password" id="pw" autocomplete="current-password" placeholder="비밀번호" required>
-    <input type="text" id="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="인증 앱 6자리 코드" required>
-    <p class="err" id="loginErr">${esc(msg||"")}</p>
-    <button class="btn" type="submit">들어가기</button>
-  </form>`;
-  const pw=document.getElementById("pw");pw.focus();
-  document.getElementById("loginForm").onsubmit=e=>{e.preventDefault();login(pw.value.trim(),document.getElementById("otp").value.replace(/\s/g,""))};
-}
-
-async function login(password,code){
-  const btn=main.querySelector("button[type=submit]");if(btn)btn.disabled=true;
-  let r,j;
-  try{
-    r=await fetch(`${API}/login`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password,code}),cache:"no-store"});
-    j=await r.json().catch(()=>({}));
-  }catch(e){return showLogin("서버에 연결하지 못했어요. 인터넷 연결이나 Worker 배포 상태를 확인해 주세요.")}
-  if(r.ok&&j.token){
-    sess={token:j.token,exp:j.exp,name:j.name};sessionStorage.setItem("yd-admin-s",JSON.stringify(sess));
-    return load();
-  }
-  if(j.error==="locked")return showLogin(`비밀번호를 여러 번 틀려서 잠겼어요. ${Math.ceil(j.retry/60)}분 뒤에 다시 해 주세요.`);
-  if(j.error==="wrong")return showLogin(`비밀번호나 6자리 코드가 맞지 않아요. 코드는 한 번만 쓸 수 있으니 새 코드가 뜨면 다시 넣어 주세요. (${j.left}번 더 틀리면 15분 동안 막혀요)`);
-  showLogin(SETUP[j.error]||`서버 오류 (${r.status}) ${j.detail||""}`);
+    <p class="sub" style="margin:0">팀 GitHub 저장소에 초대된 사람만 들어올 수 있어요.</p>
+    <p class="err">${esc(msg||"")}</p>
+    <a class="btn" href="${API}/auth/start" style="text-align:center;text-decoration:none">GitHub로 로그인</a>
+  </div>`;
 }
 
 async function load(){
-  if(!sess)return showLogin();
-  if(sess.exp*1000<=Date.now())return logout("1시간이 지나 자동으로 로그아웃됐어요. 다시 로그인해 주세요.");
   const days=document.getElementById("days").value;
   if(data)main.style.opacity=.5;
   let r,j;
   try{
-    r=await fetch(`${API}/stats?days=${days}`,{headers:{Authorization:"Bearer "+sess.token},cache:"no-store"});
+    if(!me){
+      r=await fetch(`${API}/me`,{cache:"no-store"});j=await r.json().catch(()=>({}));
+      if(r.status===401){main.style.opacity=1;return showLogin(LOGIN_MSG||(j.error==="expired"?EXPIRED:""))}
+      if(!r.ok){main.style.opacity=1;return showLogin(SETUP[j.error]||`서버 오류 (${r.status}) ${j.detail||""}`)}
+      me=j;
+    }
+    r=await fetch(`${API}/stats?days=${days}`,{cache:"no-store"});
     j=await r.json().catch(()=>({}));
   }catch(e){main.style.opacity=1;return showLogin("서버에 연결하지 못했어요. 인터넷 연결이나 Worker 배포 상태를 확인해 주세요.")}
   main.style.opacity=1;
-  if(r.status===401)return logout(j.error==="expired"?"1시간이 지나 자동으로 로그아웃됐어요. 다시 로그인해 주세요.":"");
+  if(r.status===401)return logout(EXPIRED);
   if(!r.ok)return logout(SETUP[j.error]||`서버 오류 (${r.status}) ${j.detail||""}`);
   data=j;
   document.getElementById("hdrCtl").hidden=false;
+  document.getElementById("logout").textContent=`로그아웃 (${me.user})`;
   // 출입증이 끝나는 순간 화면도 닫음
   clearTimeout(expTimer);
-  expTimer=setTimeout(()=>logout("1시간이 지나 자동으로 로그아웃됐어요. 다시 로그인해 주세요."),Math.max(0,sess.exp*1000-Date.now()));
+  expTimer=setTimeout(()=>logout(EXPIRED),Math.max(0,me.exp*1000-Date.now()));
   renderAll();
 }
 document.getElementById("days").onchange=load;

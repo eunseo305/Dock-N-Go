@@ -12,7 +12,11 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "yeongdo-stats", "database_id": "04f6f9e0-f0e9-4a23-825d-b9a66df09520" }
   ],
-  // 비밀번호와 관리자별 인증 앱 키는 Secret으로 (코드에 쓰지 않음):
-  //   npx wrangler secret put ADMIN_TOKEN    → 관리자 비밀번호
-  //   npx wrangler secret put TOTP_SECRETS   → node make-totp.js 이름1 이름2 … 가 만든 값
+  "vars": {
+    "GITHUB_REPO": "eunseo305/yeongdo_root", // 이 저장소에 초대된 사람만 관리자 페이지에 들어옴
+    "GITHUB_CLIENT_ID": ""                    // GitHub OAuth 앱의 Client ID (README 참고)
+  }
+  // 비밀값은 Secret으로 (코드에 쓰지 않음):
+  //   npx wrangler secret put GITHUB_CLIENT_SECRET   → GitHub OAuth 앱의 Client Secret
+  //   npx wrangler secret put SESSION_SECRET         → 아무 긴 글자 (바꾸면 모두 로그아웃)
 }
