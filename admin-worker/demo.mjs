@@ -1,6 +1,7 @@
 // 관리자 페이지 로컬 데모 (배포 없음, 내 컴퓨터에서만 열림)
 // 사용 (admin-worker 폴더에서):
 //   node demo.mjs            → http://localhost:8787/ 에 데모를 띄움 (Ctrl+C로 끔)
+//   node demo.mjs --open     → 데모를 띄우고 브라우저도 엶
 //   node demo.mjs --fetch    → 실제 이용 기록을 Cloudflare에서 읽어 와 demo-data.sql 로 저장한 뒤 띄움
 //                              (Cloudflare 계정 권한 필요: 먼저 npx wrangler login)
 // - 데모에서는 GitHub 대신 "GitHub로 로그인" 버튼을 누르면 바로 "demo"로 들어감 (localhost에서만)
@@ -21,7 +22,7 @@ const PORT = 8787;
 const run = (cmd, args) => spawnSync(cmd, args, { cwd: dir, stdio: "inherit", shell: process.platform === "win32" });
 
 // 1) 화면 파일 모으기 (배포 때와 같은 build.js)
-if (run("node", ["build.js"]).status !== 0) process.exit(1);
+if (spawnSync(process.execPath, ["build.js"], { cwd: dir, stdio: "inherit" }).status !== 0) process.exit(1);
 
 // 2) 실제 기록 읽어 오기 (--fetch 일 때만, 읽기만 함)
 if (process.argv.includes("--fetch")) {
@@ -71,6 +72,10 @@ http.createServer(async (req, res) => {
     res.writeHead(r.status, Object.fromEntries(r.headers));
     res.end(Buffer.from(await r.arrayBuffer()));
   } catch (e) { res.writeHead(500); res.end(String(e)); }
+}).on("error", e => {
+  console.log(e.code === "EADDRINUSE" ? `
+이미 데모가 켜져 있어요 → http://localhost:${PORT}/ 를 열어 주세요.` : String(e));
+  process.exit(1);
 }).listen(PORT, "127.0.0.1", () => {
   console.log(`
 ==================== 관리자 페이지 데모 ====================
@@ -79,4 +84,9 @@ http.createServer(async (req, res) => {
  로그인 : "GitHub로 로그인" 버튼을 누르면 바로 들어가요 (데모 전용, GitHub 확인 없음)
  끄기   : Ctrl+C
 =============================================================`);
+  if (process.argv.includes("--open")) {
+    const u = `http://localhost:${PORT}/`;
+    const [cmd, args] = process.platform === "win32" ? ["cmd", ["/c", "start", "", u]] : [process.platform === "darwin" ? "open" : "xdg-open", [u]];
+    spawnSync(cmd, args, { stdio: "ignore" });
+  }
 });
