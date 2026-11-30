@@ -115,7 +115,7 @@ function wireEdit(r,s,a){
   const setDwell=(id,m,sel)=>{
     const old=r.sim.stops.find(st=>st.p.id===id)?.dw,wasOver=r.over;
     const nv=Math.min(240,Math.max(5,Math.round(m)));
-    // 출항 1시간 전까지 못 돌아오게 되면 바꾸지 않고 이유를 보여 줌 (js/16-custom.js)
+    // 출항 2시간 전까지 못 돌아오게 되면 바꾸지 않고 이유를 보여 줌 (js/16-custom.js)
     const block=nv>old?myDwellBlocked(r,id,nv):"";
     if(block){
       const inp=document.querySelector(`#tab-tl .dwedit[data-id="${id}"] .dwin`);if(inp)inp.value=inp.dataset.old;
