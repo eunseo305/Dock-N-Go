@@ -64,7 +64,10 @@ function myFoods(L){return FOOD.filter(f=>f.ll).map(f=>myFoodObj(f,L))}
 function myFind(id,L){return PLACES.find(p=>p.id===id)||myFoods(L).find(p=>p.id===id)||null}
 
 // 카테고리 안의 장소들
-function myItems(cat,L){return cat==="eat"?myFoods(L):PLACES.filter(p=>MY_CAT[p.id]===cat)}
+// 맛집은 크루즈 날짜에 쉬는 가게를 뺌 (js/11b-food-off.js)
+function myItems(cat,L){return cat==="eat"?FOOD.filter(f=>f.ll&&!foodOffOn(f.off)).map(f=>myFoodObj(f,L)):PLACES.filter(p=>MY_CAT[p.id]===cat)}
+// 고른 것 중 크루즈 날짜에 쉬는 맛집인지 (날짜를 바꾼 뒤 남아 있는 것을 빼려고)
+function myOffPick(id){const f=FOOD.find(x=>x.ll&&foodPid(x)===id);return !!f&&foodOffOn(f.off)}
 
 // 고른 장소들을 터미널 복귀가 가장 빠른 순서로 (쇼핑은 짐이 무거워지니 맨 끝)
 function myOrder(places,start){
@@ -89,6 +92,7 @@ function myStatusHTML(r,M){
 function myCustomHTML(r){
   const L=state.lang,M=custT();
   if(!state.myPick)state.myPick=[];
+  state.myPick=state.myPick.filter(id=>!myOffPick(id));
   if(!MY_CATS.includes(state.myCat))state.myCat="food";
   const chk='<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const items=myItems(state.myCat,L).map(p=>{
@@ -123,7 +127,7 @@ function wireMy(){
   if(go)go.onclick=()=>{
     const L=state.lang;
     // 맛집은 이때 동선 장소로 저장(foodPlace)해서 일정 탭·지도에서도 찾을 수 있게 함
-    const picks=state.myPick.map(id=>{const f=FOOD.find(x=>x.ll&&foodPid(x)===id);return f?foodPlace(f):myFind(id,L)}).filter(Boolean);
+    const picks=state.myPick.filter(id=>!myOffPick(id)).map(id=>{const f=FOOD.find(x=>x.ll&&foodPid(x)===id);return f?foodPlace(f):myFind(id,L)}).filter(Boolean);
     if(!picks.length)return;
     state.route=myOrder(picks,r.start).map(p=>p.id);
     state.dwell={};state.legMode={};state.addAt=null;state.resTab="tl";
