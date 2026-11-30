@@ -46,7 +46,7 @@ p{margin:0}
 .opt small{color:var(--muted);font-size:13px}
 .opt[aria-pressed="true"]{border-color:var(--sea);background:#e8f1f2;box-shadow:inset 0 0 0 1px var(--sea)}
 .opt:focus-visible,.btn:focus-visible,.lang button:focus-visible,textarea:focus-visible,select:focus-visible,.link:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
-.bar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;pointer-events:none}
 .bar-inner{width:100%;max-width:440px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--paper) 70%,rgba(255,255,255,0));display:flex;gap:10px;pointer-events:auto}
 .btn{flex:1;border:none;border-radius:12px;padding:15px;font-size:16px;font-weight:700;font-family:var(--body);cursor:pointer;background:var(--buoy);color:#fff;min-height:48px}
 .btn.ghost{flex:0 0 auto;background:var(--paper);color:var(--sea);border:1.5px solid var(--line);padding:15px 18px}
@@ -377,3 +377,29 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--muted)}
   main>*{animation:rise .28s ease both}
   @keyframes rise{from{transform:translateY(6px)}to{transform:none}}
 }
+
+/* ===== 맞춤 탭: 카테고리별로 장소를 직접 고르기 (js/16-custom.js) ===== */
+.mycustom{display:flex;flex-direction:column;gap:12px}
+.mycustom h2{font-size:19px}
+.mylist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.mypick{width:100%;display:flex;gap:12px;align-items:flex-start;text-align:left;border:1.5px solid var(--line);border-radius:14px;background:var(--paper);padding:12px;font:inherit;color:var(--ink);cursor:pointer;min-height:44px}
+.mypick[aria-pressed="true"]{border-color:var(--sea);background:#f4f9ff}
+.mypick:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+.mybox{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #b9c7d8;display:grid;place-items:center;color:#fff;margin-top:1px}
+.mypick[aria-pressed="true"] .mybox{background:var(--sea);border-color:var(--sea)}
+.mytxt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mytxt b{font-size:15.5px}
+.mytxt small{font-size:13px;color:var(--muted);line-height:1.5}
+.mytxt .mymeta{color:var(--sea);font-weight:600}
+.mybar{position:sticky;bottom:84px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;font-weight:700;box-shadow:0 6px 18px rgba(29,90,170,.12)}
+.mybar{flex-direction:column;align-items:stretch}
+.mystat{display:flex;flex-direction:column;gap:2px;font-weight:600;font-size:14px;border-left:5px solid;padding-left:10px}
+.mystat b{font-size:15.5px}
+.mystat.ok{border-color:#1f9d55;color:#17683a}
+.mystat.tight{border-color:#e0a100;color:#8a6200}
+.mystat.over{border-color:#e06b00;color:#a14a00}
+.myact{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.myact .btn{flex:1;min-height:46px}
+.mypick.blocked{opacity:.5;cursor:not-allowed;background:#f3f5f8}
+.mytxt .myblock{color:#c0392b;font-weight:700}
+.myblockmsg{color:#c0392b!important;font-weight:700}
