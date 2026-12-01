@@ -18,7 +18,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const pub = path.join(dir, "public");
 const dataFile = path.join(dir, "demo-data.sql");
-const PORT = 8787;
+const PORT = Number(process.env.DEMO_PORT) || 8787;
 const run = (cmd, args) => spawnSync(cmd, args, { cwd: dir, stdio: "inherit", shell: process.platform === "win32" });
 
 // 1) 화면 파일 모으기 (배포 때와 같은 build.js)
@@ -55,10 +55,23 @@ env.DB = { prepare: sql => stmt(sql), async batch(list) { return list.map(s => s
 
 // 5) 서버: 화면 파일은 public/ 에서, /api/* 는 관리자 서버 코드로
 const worker = (await import(pathToFileURL(path.join(dir, "src", "index.js")).href)).default;
-const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8" };
+const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
+  ".svg": "image/svg+xml", ".ico": "image/x-icon", ".woff2": "font/woff2" };
+// 관광객 화면도 데모 안(/site/)에서 열어서, 위의 "← 관리자 페이지" 줄로 데모 관리자 화면에 돌아올 수 있게 함
+const site = path.join(dir, "..");
+const siteOk = rel => rel && !/^(\.|admin-worker|worker|node_modules)/i.test(rel.split(/[\\/]/)[0]);
 http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://" + (req.headers.host || "localhost:" + PORT));
+    if (url.pathname === "/site") { res.writeHead(302, { Location: "/site/" + url.search }); return res.end(); }
+    if (url.pathname.startsWith("/site/")) {
+      const rel = path.normalize(decodeURIComponent(url.pathname.slice(6)) || "index.html").replace(/^[\\/]+/, "");
+      const f = path.join(site, rel);
+      if (!f.startsWith(site + path.sep) || !siteOk(rel) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end("not found"); }
+      res.writeHead(200, { "Content-Type": types[path.extname(f).toLowerCase()] || "application/octet-stream" });
+      return res.end(fs.readFileSync(f));
+    }
     if (!url.pathname.startsWith("/api/")) {
       const f = path.join(pub, url.pathname === "/" ? "index.html" : path.normalize(decodeURIComponent(url.pathname)).replace(/^[\\/]+/, ""));
       if (!f.startsWith(pub) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end("not found"); }

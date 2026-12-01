@@ -5,7 +5,8 @@
 
 // 관리자 화면은 관리자 전용 Worker 주소에서만 열림 (index.html 맨 위에서 다른 주소면 그쪽으로 보냄)
 const API="/api";
-const TOURIST="https://yeongdoroot.vercel.app/?admin=1";
+// 데모(localhost)에서는 데모 안의 관광객 화면(/site/)으로 보냄 → 거기서 "← 관리자 페이지"로 데모에 돌아옴
+const TOURIST=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?"/site/?admin=1":"https://yeongdoroot.vercel.app/?admin=1";
 
 const KO=T.ko;
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));

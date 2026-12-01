@@ -12,7 +12,7 @@ const STATS_ADMIN=(()=>{try{if(/[?&]admin=1/.test(location.search))sessionStorag
 if(STATS_ADMIN){
   const bar=document.createElement("div");
   bar.style.cssText="background:#0b2350;color:#fff;font-size:13px;padding:8px 14px;display:flex;justify-content:center;align-items:center;gap:10px";
-  bar.innerHTML='<span style="opacity:.75">관리자 모드 · 이 화면의 기록은 통계에 넣지 않아요</span><a href="https://yeongdo-admin.yeongdoroot.workers.dev/" style="color:#fff;font-weight:700;background:rgba(255,255,255,.16);padding:4px 10px;border-radius:99px;text-decoration:none">← 관리자 페이지</a>';
+  bar.innerHTML='<span style="opacity:.75">관리자 모드 · 이 화면의 기록은 통계에 넣지 않아요</span><a href="'+(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&location.pathname.startsWith("/site/")?"/":"https://yeongdo-admin.yeongdoroot.workers.dev/")+'" style="color:#fff;font-weight:700;background:rgba(255,255,255,.16);padding:4px 10px;border-radius:99px;text-decoration:none">← 관리자 페이지</a>';
   document.body.prepend(bar);
 }
 const STATS_ON=!STATS_ADMIN&&!!STATS_URL&&(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||/[?&]stats=1/.test(location.search));
