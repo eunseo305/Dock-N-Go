@@ -42,6 +42,8 @@ function score(p){
   if(weather==="cold"){s+={in:1,semi:0.3,out:-1.5}[env];if(p.tags.includes("cafe"))s+=0.5}
   // places people actually stay longer than planned and rate highly get a small boost (learning from reviews)
   s+=((RATING[p.id]??4.3)-4.3)*0.8;
+  // 손님이 콕 집어 말한 곳(예: "시장 가고 싶어")은 다른 곳보다 먼저 들어가게 크게 올림. 휴무·계단·날씨로 뺀 곳은 위에서 이미 빠짐
+  if(state.a.want?.includes(p.id))s+=8;
   return s;
 }
 // 경로를 직접 고친 경우엔 사용자가 고른 교통수단(도보·택시·버스)을 씀. key = "출발id>도착id"
