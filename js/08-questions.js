@@ -270,7 +270,7 @@ function grid(items,key,multi){
    동행에서 "가족" → 노약자 또는 둘 다를 고르면 추천 동선에서 무엇을 배려하는지 보여 줍니다.
    목록은 실제 계산과 맞춰 두세요: js/09-engine.js(계단), js/05-travel.js(걷는 속도·택시), js/02-places.js(짚라인 체중 제한) */
 const CARE_T={
-ko:{h:"노약자 동반으로 이렇게 배려해요",ok:"확인",items:["계단이 많은 곳(흰여울문화마을, 조내기 고구마 역사공원 등)은 코스에서 빼요","짚라인은 체중 30~100kg인 분만 탈 수 있어요. 코스에 있으면 미리 확인해 주세요","걷는 속도를 느리게 잡아 이동 시간을 넉넉히 계산해요","걸어서 10분이 넘는 거리는 택시를 추천해요"]},
+ko:{h:"노약자/장애인 동반으로 이렇게 배려해요",ok:"확인",items:["계단이 많은 곳(흰여울문화마을, 조내기 고구마 역사공원 등)은 코스에서 빼요","짚라인은 체중 30~100kg인 분만 탈 수 있어요. 코스에 있으면 미리 확인해 주세요","걷는 속도를 느리게 잡아 이동 시간을 넉넉히 계산해요","걸어서 10분이 넘는 거리는 택시를 추천해요"]},
 en:{h:"How we adjust your route",ok:"OK",items:["Places with lots of stairs (Huinnyeoul Village, Jonaegi park and others) are left out","The zipline is only for riders weighing 30–100 kg. Check before you go if it is on your route","Walking times are worked out at a slower pace, so you have time to spare","Anything over a 10-minute walk is suggested by taxi"]},
 ja:{h:"このように配慮します",ok:"OK",items:["階段の多い場所（白瀬文化村、チョネギ公園など）はコースから外します","ジップラインは体重30〜100kgの方のみ利用できます。コースに入っていたら事前にご確認ください","歩く速さをゆっくりめにして、移動時間に余裕を持たせます","徒歩10分を超える区間はタクシーをおすすめします"]},
 zh:{h:"我们会这样照顾您的行程",ok:"知道了",items:["排除台阶较多的地方（白滩文化村、Jonaegi公园等）","滑索仅限体重30~100公斤的人乘坐，如在路线中请提前确认","按较慢的步行速度计算，留出充足的移动时间","步行超过10分钟的路段推荐乘出租车"]}};
