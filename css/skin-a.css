@@ -217,3 +217,12 @@ html[data-skin="a"] .pill.high{background:#fde4dc;color:#c8401f}
 html[data-skin="a"] .srcbox{display:flex;gap:10px;align-items:flex-start;background:#edf2f9;border-radius:16px;padding:14px 16px;font-size:13.5px;line-height:1.6;color:#4a5870}
 html[data-skin="a"] .srcbox svg{flex:none;color:var(--sea);margin-top:1px}
 html[data-skin="a"] .nodate{border-radius:14px}
+
+/* 동행 → 가족 세부 버튼(아이 / 노약자/장애인 / 해당없음): 휴대폰에서 버튼이 90~100px로 좁아
+   "노약자/장애인"이 두 줄로 꺾이지 않게 글자를 줄이고 한 줄로 가운데 정렬 (2026-12-01)
+   눌렀을 때 체크 표시도 작게 구석으로 옮겨 글자와 겹치지 않게 함 */
+html[data-skin="a"] .comp-sub .opt{padding:12px 6px;align-items:center;justify-content:center;text-align:center;min-height:56px}
+/* 글자 줄이기는 "노약자/장애인"만 (아이·해당없음은 원래 16px).
+   화면 너비에 맞춰 한 줄로 들어가는 가장 큰 크기로: 320→11px, 360→13px, 390→15px, 412 이상→16px (브라우저에서 잰 값) */
+html[data-skin="a"] .comp-sub #comp-old span{font-size:clamp(11px,calc(5.9vw - 8px),16px);white-space:nowrap;letter-spacing:-.04em}
+html[data-skin="a"] .comp-sub .opt[aria-pressed="true"]::after{top:5px;right:5px;width:14px;height:14px}
