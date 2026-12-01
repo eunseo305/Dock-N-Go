@@ -87,7 +87,13 @@ Read it and return ONLY a JSON object with these keys. Only fill what they actua
       interests:Array.isArray(j.interests)?j.interests.filter(v=>["food","cafe","photo","view","culture","beauty","activity"].includes(v)):[],weather:null},
       ship:ok(j.ship,CRUISES.map(c=>c.id)),note:typeof j.note==="string"?j.note.slice(0,200):""};
     // AI가 놓친 건 단어 찾기 결과로 채움. 노약자·아이는 단어로 잡히면 AI 답에 더해 줌 (안전 쪽으로)
-    const loc=parseLocal(raw),lc=loc.a.comp,ac=res.a.comp;
+    const loc=parseLocal(raw);
+    // AI가 뜻 없는 글("ㅋㅋㅋ", "ㅏㅓㅗ", "뷁" 등)을 받으면 중계 서버(worker/)의 예시 답(노약자+음식)을 그대로 따라 함.
+    // 답이 예시와 같은데 글에 노약자·음식 단어가 없으면 그 답(동행·관심사·한마디)을 버리고 질문 화면에서 직접 고르게 함
+    if(res.a.comp==="care"&&res.a.interests.length===1&&res.a.interests[0]==="food"&&!hasCare(loc.a.comp)&&!loc.a.interests.includes("food")){
+      res.a.comp=null;res.a.interests=[];res.note="";
+    }
+    const lc=loc.a.comp,ac=res.a.comp;
     if(!res.a.nat)res.a.nat=loc.a.nat;
     if(!ac)res.a.comp=lc;
     // AI가 "가족"을 아이 동반(family)으로 착각한 경우: 아이 단어가 없으면 단어 찾기 결과(그냥 가족 fam / 노약자 care)로
