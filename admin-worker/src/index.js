@@ -54,6 +54,15 @@ async function unsign(env, t) {
   } catch { return null; }
 }
 
+/* ---------- 로그인 기록 (누가 언제 들어왔는지·막혔는지) ---------- */
+// ok: 1 = 들어옴, 0 = 팀 저장소에 초대되지 않아 막힘. GitHub 아이디와 시각만 남김
+const ensureLogins = env => env.DB.prepare(
+  `CREATE TABLE IF NOT EXISTS logins (id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT, ok INTEGER, ts INTEGER)`).run();
+async function recordLogin(env, user, ok) {
+  // 기록이 실패해도 로그인은 막지 않음
+  try { await ensureLogins(env); await env.DB.prepare(`INSERT INTO logins (user, ok, ts) VALUES (?, ?, ?)`).bind(String(user).slice(0, 60), ok ? 1 : 0, Date.now()).run(); } catch {}
+}
+
 /* ---------- GitHub 로그인 ---------- */
 const gh = (path, token) => fetch("https://api.github.com" + path, {
   headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "User-Agent": "yeongdo-admin", "X-GitHub-Api-Version": "2022-11-28" },
@@ -88,7 +97,11 @@ async function authCallback(req, url, env) {
     const repo = await (await gh("/repos/" + env.GITHUB_REPO, token)).json();
     const p = repo.permissions || {};
     if (!user.login) return fail("github");
-    if (!(p.push || p.maintain || p.admin)) return redirect("/?login=notmember&user=" + encodeURIComponent(user.login), [cookie("yd_state", "", 0)]);
+    if (!(p.push || p.maintain || p.admin)) {
+      await recordLogin(env, user.login, false);
+      return redirect("/?login=notmember&user=" + encodeURIComponent(user.login), [cookie("yd_state", "", 0)]);
+    }
+    await recordLogin(env, user.login, true);
     const exp = Math.floor(Date.now() / 1000) + SESSION_SEC;
     const s = await sign(env, { u: user.login, exp });
     return redirect("/", [cookie("yd_state", "", 0), cookie("yd_s", s, SESSION_SEC)]);
@@ -109,19 +122,24 @@ async function handleStats(req, env) {
   const days = int(Number(new URL(req.url).searchParams.get("days")) || 30, 1, 365);
   const since = Date.now() - days * 864e5;
   const KST = 9 * 3600 * 1000;
-  const [byDay, byLang, totals, plans, reviews] = await env.DB.batch([
+  await ensureLogins(env);
+  const [byDay, byLang, totals, plans, reviews, loginUsers, loginRecent] = await env.DB.batch([
     env.DB.prepare(`SELECT date((ts + ?) / 1000, 'unixepoch') AS d, COUNT(*) AS n, COUNT(DISTINCT sid) AS u FROM visits WHERE ts >= ? GROUP BY d ORDER BY d`).bind(KST, since),
     env.DB.prepare(`SELECT lang, COUNT(*) AS n FROM visits WHERE ts >= ? GROUP BY lang ORDER BY n DESC`).bind(since),
     env.DB.prepare(`SELECT COUNT(*) AS n, COUNT(DISTINCT sid) AS u FROM visits WHERE ts >= ?`).bind(since),
     env.DB.prepare(`SELECT id, sid, lang, ship, ship_name, cdate, comp, interests, weather, ai, custom, over, stops, start_min, end_min, created, updated
       FROM plans WHERE updated >= ? ORDER BY updated DESC LIMIT 5000`).bind(since),
     env.DB.prepare(`SELECT lang, place, stars, text, ts FROM reviews WHERE ts >= ? ORDER BY ts DESC LIMIT 300`).bind(since),
+    // 로그인 기록은 기간과 상관없이 전체 (사람별 요약 + 최근 100번)
+    env.DB.prepare(`SELECT user, SUM(ok) AS ok, SUM(1 - ok) AS blocked, MAX(ts) AS last FROM logins GROUP BY user ORDER BY last DESC`),
+    env.DB.prepare(`SELECT user, ok, ts FROM logins ORDER BY ts DESC LIMIT 100`),
   ]);
   return json({
     days, since,
     visits: { total: totals.results[0].n, users: totals.results[0].u, byDay: byDay.results, byLang: byLang.results },
     plans: plans.results.map(p => ({ ...p, interests: JSON.parse(p.interests || "[]"), stops: JSON.parse(p.stops || "[]") })),
     reviews: reviews.results,
+    logins: { users: loginUsers.results, recent: loginRecent.results },
   });
 }
 
@@ -143,6 +161,7 @@ export default {
 
       if (url.pathname === "/api/auth/start" && req.method === "GET") {
         // 내 컴퓨터 데모: GitHub 없이 "demo"로 로그인
+        if (demo) await recordLogin(env, "demo", true);
         if (demo) return redirect("/", [cookie("yd_s", await sign(env, { u: "demo", exp: Math.floor(Date.now() / 1000) + SESSION_SEC }), SESSION_SEC)]);
         return await authStart(url, env);
       }
