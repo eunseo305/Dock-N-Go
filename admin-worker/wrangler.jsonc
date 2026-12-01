@@ -14,7 +14,7 @@
   ],
   "vars": {
     "GITHUB_REPO": "eunseo305/yeongdo_root", // 이 저장소에 초대된 사람만 관리자 페이지에 들어옴
-    "GITHUB_CLIENT_ID": ""                    // GitHub OAuth 앱의 Client ID (README 참고)
+    "GITHUB_CLIENT_ID": "Ov23liQhWe3Y26VsVlQU" // GitHub OAuth 앱의 Client ID (README 참고)
   }
   // 비밀값은 Secret으로 (코드에 쓰지 않음):
   //   npx wrangler secret put GITHUB_CLIENT_SECRET   → GitHub OAuth 앱의 Client Secret
