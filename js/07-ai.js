@@ -16,6 +16,19 @@ const KW={
   friends:["친구","friend","友","朋友"],fam:["가족","family","家族","家人"],solo:["혼자","alone","solo","myself","ひとり","一人","独自","自己"]},
  nat:{ja:["일본","japan","日本"],zh:["중국","china","中国"],tw:["대만","taiwan","台湾"],us:["미국","america","usa"],kr:["한국","korea","韓国","韩国"]}
 };
+// 손님이 콕 집어 말한 곳: 이 말이 있으면 그 장소를 코스에 꼭 넣으려고 점수를 크게 올림 (09-engine.js score의 want)
+// 장소 이름(괄호 앞 부분)을 그대로 말해도 잡힘
+const WANT=[
+ [["시장","market","市場","市场"],["namhang","bongnae"]],
+ [["어묵","fish cake","fishcake","練り物","おでん","鱼糕"],["samjin"]],
+ [["해녀","haenyeo","海女"],["haenyeo"]],
+ [["조개구이","clam","貝焼","烤贝"],["gamji"]]];
+function wantIds(txt){
+  const ids=new Set();
+  for(const [words,list] of WANT)if(has(txt,words))list.forEach(id=>ids.add(id));
+  for(const p of PLACES)for(const n of Object.values(p.name)){const k=n.split(/[(（]/)[0].trim().toLowerCase();if(k.length>1&&txt.includes(k))ids.add(p.id)}
+  return [...ids];
+}
 function has(txt,arr){return arr.some(w=>txt.includes(w.toLowerCase()))}
 function parseLocal(raw){
   let txt=raw.toLowerCase();const out=blankA();
@@ -25,12 +38,13 @@ function parseLocal(raw){
   for(const [k,arr] of Object.entries(KW.comp))if(!out.comp&&has(txt,arr))out.comp=k;
   if(has(txt,KW.comp.care)&&has(txt,KW.comp.family))out.comp="both"; // 노약자와 아이가 함께면 둘 다
   for(const [k,arr] of Object.entries(KW.nat))if(!out.nat&&has(txt,arr))out.nat=k;
+  out.want=wantIds(txt);
   return {a:out,ship:ship?ship.id:null,note:""};
 }
 // 필수 아닌 항목(나라)만 기본값으로 채움. 날씨는 글에서 읽지 않고 기상청 예보로 정함(15-weather.js, 예보 없으면 맑음으로 계산). 필수(누구랑 comp·크루즈 ship·관심사 interests)는 비워 두고 추가 질문으로 물어봄
 function fillDefaults(a){
   const byLang={ko:"kr",ja:"ja",zh:"zh",en:"us"};
-  return {nat:a.nat||byLang[state.lang],comp:a.comp||null,interests:a.interests&&a.interests.length?a.interests:[],weather:null,hours:a.hours||null};
+  return {nat:a.nat||byLang[state.lang],comp:a.comp||null,interests:a.interests&&a.interests.length?a.interests:[],weather:null,want:a.want||[],hours:a.hours||null};
 }
 // 꼭 알아야 하는 것 = 질문 화면의 질문(QUESTIONS). 그중 글에서 못 알아낸 것만 골라냄 (순서 = 질문 순서)
 function aiMissing(){return QUESTIONS.filter(k=>!qFilled(k))}
@@ -82,6 +96,7 @@ Read it and return ONLY a JSON object with these keys. Only fill what they actua
     else if(hasCare(lc)&&!hasCare(ac))res.a.comp=lc;
     else if(hasKids(lc)&&!hasKids(ac)&&!hasCare(ac))res.a.comp=lc; // AI가 가족(fam)·커플 등으로 봤어도 아이가 보이면 아이 동반
     if(!res.a.interests.length)res.a.interests=loc.a.interests;
+    res.a.want=loc.a.want; // 콕 집은 장소는 AI 답과 상관없이 단어로 찾음
     if(!res.ship)res.ship=loc.ship;
   }
   if(!res){res=parseLocal(raw);state.aiMsg=t().ai_fail}

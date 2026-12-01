@@ -42,6 +42,8 @@ function score(p){
   if(weather==="cold"){s+={in:1,semi:0.3,out:-1.5}[env];if(p.tags.includes("cafe"))s+=0.5}
   // places people actually stay longer than planned and rate highly get a small boost (learning from reviews)
   s+=((RATING[p.id]??4.3)-4.3)*0.8;
+  // 손님이 콕 집어 말한 곳(예: "시장 가고 싶어")은 다른 곳보다 먼저 들어가게 크게 올림. 휴무·계단·날씨로 뺀 곳은 위에서 이미 빠짐
+  if(state.a.want?.includes(p.id))s+=8;
   return s;
 }
 // 경로를 직접 고친 경우엔 사용자가 고른 교통수단(도보·택시·버스)을 씀. key = "출발id>도착id"
@@ -82,7 +84,7 @@ function planWith(places){
   const start=ns.start, limit=c.dep-RETURN_BEFORE, allAboard=limit;
   // 손님이 "2~3시간 코스"처럼 길이를 말했으면 터미널 출발부터 복귀까지 그 안에 끝냄 (js/07b-ai-hours.js)
   // 직접 고친 경로(state.route)에는 적용하지 않고 출항 2시간 전만 지킴
-  const want=state.a.hours, courseEnd=want?Math.min(limit,start+want):limit;
+  const wantMin=state.a.hours, courseEnd=wantMin?Math.min(limit,start+wantMin):limit;
   // 사용자가 경로를 직접 고쳤으면 그 순서 그대로 시간표만 계산
   if(state.route){
     const chosen=state.route.map(findPlace).filter(Boolean);
