@@ -65,7 +65,19 @@ function myFind(id,L){return PLACES.find(p=>p.id===id)||myFoods(L).find(p=>p.id=
 
 // 카테고리 안의 장소들
 // 맛집은 크루즈 날짜에 쉬는 가게를 뺌 (js/11b-food-off.js)
-function myItems(cat,L){return cat==="eat"?FOOD.filter(f=>f.ll&&!foodOffOn(f.off)).map(f=>myFoodObj(f,L)):PLACES.filter(p=>MY_CAT[p.id]===cat)}
+// 카페는 카페 탭에만, 식당은 맛집 탭에만 (2026-12-01 사용자 요청)
+// - 맛집 목록(FOOD)의 카페·베이커리는 카페 탭으로 옮김
+// - 코스 장소에도 있는 곳(피아크·모모스·헤일르·해녀촌)은 코스 장소 쪽만 남김 (맛집 이름에 아래 말이 들어 있으면 같은 곳)
+//   해녀촌: 음식 탭의 "중리 해녀촌"을 남기고 맛집 탭의 "영도해녀촌"은 뺌 (labeling/README.md의 중복 메모와 같음)
+const MY_SAME={peak:"피아크",momos:"모모스",heilleu:"헤일르",haenyeo:"해녀촌"};
+const myIsCafeFood=f=>f.c==="cafe"||f.c==="bakery";
+const myFoodOk=f=>f.ll&&!foodOffOn(f.off)&&!Object.values(MY_SAME).some(w=>f.n.includes(w));
+function myItems(cat,L){
+  if(cat==="eat")return FOOD.filter(f=>myFoodOk(f)&&!myIsCafeFood(f)).map(f=>myFoodObj(f,L));
+  const places=PLACES.filter(p=>MY_CAT[p.id]===cat);
+  if(cat!=="cafe")return places;
+  return places.concat(FOOD.filter(f=>myFoodOk(f)&&myIsCafeFood(f)).map(f=>myFoodObj(f,L)));
+}
 // 고른 것 중 크루즈 날짜에 쉬는 맛집인지 (날짜를 바꾼 뒤 남아 있는 것을 빼려고)
 function myOffPick(id){const f=FOOD.find(x=>x.ll&&foodPid(x)===id);return !!f&&foodOffOn(f.off)}
 
@@ -110,16 +122,28 @@ function myCustomHTML(r){
 </section>`;
 }
 
+// 카테고리·장소를 누를 때 화면이 움직이지 않게 다시 그림
+// - 카테고리 줄(옆으로 미는 줄)의 가로 위치를 그대로 둠
+// - 목록이 짧아져도(예: 쇼핑·뷰티 3곳) 페이지가 줄어 위로 끌려가지 않게 높이를 유지하고 세로 위치도 되돌림
+function myRedrawStill(box,focusSel){
+  const y=window.scrollY,h=box.offsetHeight,x=box.querySelector(".fcats")?.scrollLeft||0;
+  box.style.minHeight=h+"px";
+  wireMy();
+  const row=box.querySelector(".fcats");if(row)row.scrollLeft=x;
+  window.scrollTo(0,y);
+  box.querySelector(focusSel)?.focus({preventScroll:true});
+}
+
 // 맞춤 탭 안만 다시 그림 (지도·다른 탭은 그대로)
 function wireMy(){
   const box=document.getElementById("tab-my"),r=lastR;if(!box||!r)return;
   box.innerHTML=myCustomHTML(r);
-  box.querySelectorAll("[data-mycat]").forEach(b=>b.onclick=()=>{state.myCat=b.dataset.mycat;wireMy();box.querySelector(`[data-mycat="${state.myCat}"]`)?.focus()});
+  box.querySelectorAll("[data-mycat]").forEach(b=>b.onclick=()=>{state.myCat=b.dataset.mycat;myRedrawStill(box,`[data-mycat="${state.myCat}"]`)});
   box.querySelectorAll("[data-my]").forEach(b=>b.onclick=()=>{
     if(b.getAttribute("aria-disabled")==="true")return;
     const id=b.dataset.my,i=state.myPick.indexOf(id);
     if(i<0)state.myPick.push(id);else state.myPick.splice(i,1);
-    wireMy();box.querySelector(`[data-my="${id}"]`)?.focus();
+    myRedrawStill(box,`[data-my="${id}"]`);
   });
   const c=document.getElementById("myClear");
   if(c)c.onclick=()=>{state.myPick=[];wireMy()};
