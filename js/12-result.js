@@ -272,6 +272,8 @@ function fmtDur(m,L){const h=Math.floor(m/60),n=m%60;
    - 바깥 클릭 / Esc: 바꾼 것 취소 (이전 버튼은 없음) */
 function openPrefModal(key,s,a,opener){
   const x=t(),b=qBody(key),snap={...state.a,interests:state.a.interests.slice()};
+  // 크루즈: 날짜를 바꿔 보다가 취소하면 원래 날짜·배로 되돌리려고 기억해 둠
+  const snapShip=state.ship,snapDate=state.cdate;
   const m=document.createElement("div");m.className="pmodal";
   m.innerHTML=`<div class="pm-box" role="dialog" aria-modal="true" aria-labelledby="pm-t">
     <div class="qhead"><h2 id="pm-t">${b.title}</h2>${b.sub?`<p class="muted">${b.sub}</p>`:""}</div>
@@ -281,6 +283,11 @@ function openPrefModal(key,s,a,opener){
   const prevOv=document.body.style.overflow;document.body.style.overflow="hidden";
   const close=apply=>{
     if(!apply)state.a=snap;
+    if(key==="ship"){
+      if(!apply){if(state.cdate!==snapDate&&snapDate)setCruiseDate(snapDate);state.ship=snapShip}
+      // 배나 날짜가 바뀌면 시간이 달라지므로 손님이 고쳐 둔 경로·머무는 시간·교통수단은 초기화
+      else if(state.ship!==snapShip||state.cdate!==snapDate){state.route=null;state.dwell={};state.legMode={};state.addAt=null;state.editing=false}
+    }
     document.removeEventListener("keydown",onKey);document.body.style.overflow=prevOv;m.remove();
     if(apply){renderResult(s,a);const c=s.querySelector(`[data-edit="${key}"]`);if(c)c.focus();
       if(key==="comp"&&hasCare(state.a.comp)&&!hasCare(snap.comp))showCareInfo(c)}else opener.focus();
@@ -288,8 +295,13 @@ function openPrefModal(key,s,a,opener){
   const onKey=e=>{if(e.key==="Escape")close(false)};
   document.addEventListener("keydown",onKey);
   const ok=()=>{const o=m.querySelector('[data-pm="ok"]');if(o)o.disabled=!qFilled(key)};
+  // 크루즈: 날짜를 바꾸면 그날 배 목록으로 팝업 안만 다시 그림 (질문 화면과 같은 날짜 버튼·달력)
+  const reShip=d=>{setCruiseDate(d);m.querySelector(".pm-body").innerHTML=qBody("ship").opts;m.querySelector(`[data-cd="${d}"]`)?.focus()};
+  m.onchange=e=>{if(key==="ship"&&e.target.id==="cdate"&&e.target.value)reShip(e.target.value)};
   m.onclick=e=>{
     if(e.target===m)return close(false);
+    const cd=key==="ship"&&e.target.closest("[data-cd]");
+    if(cd)return reShip(cd.dataset.cd);
     const pm=e.target.closest("[data-pm]");
     if(pm)return pm.dataset.pm==="ok"?(qFilled(key)&&close(true)):close(false);
     const v=e.target.closest("[data-v]");if(!v)return;
@@ -311,7 +323,8 @@ function renderResult(s,a){
   // 터미널 도착 기한 카드 밑 '내 선택' 상자에 보임. 앞의 ▾로 눌러서 바꿀 수 있다는 걸 알려 줌
   const caret='<svg class="chip-caret" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 3.5h8L6 9z" fill="currentColor"/></svg>';
   const chip=(k,v)=>`<button type="button" class="chip" data-edit="${k}" aria-haspopup="dialog" aria-label="${esc(E.chipAria(v))}">${caret}${esc(v)}</button>`;
-  const prof=[["comp",x.comp[state.a.comp]]].filter(([,v])=>v).map(([k,v])=>chip(k,v)).join("")+state.a.interests.map(k=>chip("interests",x.int[k])).join("");
+  // 맨 앞은 크루즈(배 이름): 눌러서 날짜·배를 바꿀 수 있음 (openPrefModal의 "ship")
+  const prof=chip("ship",r.c.name)+[["comp",x.comp[state.a.comp]]].filter(([,v])=>v).map(([k,v])=>chip(k,v)).join("")+state.a.interests.map(k=>chip("interests",x.int[k])).join("");
   // 장소 하나 = 카드 하나. ☰ 손잡이로 끌어서 순서 바꾸기, 머무는 시간 숫자 칸은 누르면 바로 입력
   const addAt=addPosOf(r),nStop=r.sim.stops.length;
   const grip='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
