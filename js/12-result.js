@@ -115,6 +115,13 @@ function wireEdit(r,s,a){
   const setDwell=(id,m,sel)=>{
     const old=r.sim.stops.find(st=>st.p.id===id)?.dw,wasOver=r.over;
     const nv=Math.min(240,Math.max(5,Math.round(m)));
+    // 출항 2시간 전까지 못 돌아오게 되면 바꾸지 않고 이유를 보여 줌 (js/16-custom.js)
+    const block=nv>old?myDwellBlocked(r,id,nv):"";
+    if(block){
+      const inp=document.querySelector(`#tab-tl .dwedit[data-id="${id}"] .dwin`);if(inp)inp.value=inp.dataset.old;
+      const h=document.getElementById("tlHint");if(h){h.textContent=block;h.classList.add("myblockmsg");h.setAttribute("role","alert")}
+      return;
+    }
     state.dwell={...(state.dwell||{}),[id]:nv};
     commit(ids(),id,sel);
     // 시간을 늘려서 귀선 시간을 새로 넘기게 되면 팝업으로 물어봄
@@ -330,11 +337,9 @@ function renderResult(s,a){
 
   s.innerHTML=`
   <div style="display:flex;flex-direction:column;gap:8px">
-    <p class="muted">${x.resultT} · ${state.cdate&&ALLC.length?(()=>{const x=new Date(state.cdate+"T00:00"),D=DT[L];return D.fmt(x.getMonth()+1,x.getDate(),D.wd[x.getDay()])+" · "})():""}${esc(r.c.name)} · ${hmD(r.c.arr)}–${hmD(r.c.dep)}</p>
     <div class="course-name">${r.custom?E.course:x.course[ordKey]}</div>
     ${W?(()=>{const c={in:0,semi:0,out:0};r.chosen.forEach(p=>c[ENV[p.id]||"out"]++);return `<div class="wxbar ${W}"><b>${x.wxDay} · ${esc(x.wx[W])}</b><span>${x.env.in} ${c.in}${x.cnt} · ${x.env.semi} ${c.semi}${x.cnt} · ${x.env.out} ${c.out}${x.cnt}</span></div>`})():""}
   </div>
-  ${state.aiNote?`<div class="ainote"><b>${x.aiSays}</b><br>${esc(state.aiNote)}</div>`:""}
   ${state.aiMsg&&!state.aiNote?`<p class="muted">${esc(state.aiMsg)}</p>`:""}
   <div class="alert" role="note"><span>${x.leaveBy} <strong>${hmD(r.sim.leave)}</strong> · ${x.returnBy} <strong>${hmD(r.allAboard)}</strong></span><span class="muted">${x.alertP} (${x.dep} ${hmD(r.c.dep)})</span>${(()=>{const sp=r.allAboard-r.sim.end;return !r.none&&sp>=20?`<span class="spare"><b>${x.spare(fmtDur(sp,L))}</b> ${x.spareTip}</span>`:""})()}${r.over?`<span class="over" role="alert">${E.over(hmD(r.sim.end),hmD(r.allAboard))}</span>`:""}
   </div>
@@ -364,10 +369,11 @@ function renderResult(s,a){
   <div class="rpanel" id="tab-food" role="tabpanel" aria-labelledby="tabbtn-food" hidden>
   <section class="card" id="foodSec">${foodHTML(r)}</section>
   </div>
+  <div class="rpanel" id="tab-my" role="tabpanel" aria-labelledby="tabbtn-my" hidden></div>
   <p class="demo">${x.demo}</p>`;
-  lastR=r;naverMap(r);wireAds(r);wireWc(r);wireCourse();wireMyLoc(r);wireFood(r);wireTabs();wireEdit(r,s,a);
+  lastR=r;naverMap(r);wireAds(r);wireWc(r);wireCourse();wireMyLoc(r);wireFood(r);wireMy();wireTabs();wireEdit(r,s,a);
   s.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openPrefModal(b.dataset.edit,s,a,b));
   a.innerHTML=`<button class="btn ghost" id="backBtn" type="button">${x.back}</button><button class="btn" id="againBtn" type="button">${x.again}</button>`;
   document.getElementById("backBtn").onclick=()=>{state.screen="q";state.q=QUESTIONS.length-1;render()};
-  document.getElementById("againBtn").onclick=()=>{wcStop();myLocReset();if(wcPrevFull!==null){state.mapFull=wcPrevFull;wcPrevFull=null}state={...state,screen:"home",q:0,a:blankA(),ship:null,rating:0,aiText:"",aiNote:"",aiMsg:"",aiFollow:null,fbSent:false,route:null,dwell:{},legMode:{},picking:null,addAt:null,editing:false,photoBig:null};render()};
+  document.getElementById("againBtn").onclick=()=>{wcStop();myLocReset();if(wcPrevFull!==null){state.mapFull=wcPrevFull;wcPrevFull=null}state={...state,screen:"home",q:0,a:blankA(),ship:null,rating:0,aiText:"",aiNote:"",aiMsg:"",aiFollow:null,fbSent:false,route:null,myPick:[],dwell:{},legMode:{},picking:null,addAt:null,editing:false,photoBig:null};render()};
 }

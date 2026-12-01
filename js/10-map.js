@@ -15,11 +15,11 @@ ja:{full:"全体表示",zoom:"ルート拡大",photoShow:"📷 写真を表示",
 zh:{full:"查看全岛",zoom:"放大路线",photoShow:"📷 显示照片",photoHide:"📷 隐藏照片",noPhoto:"照片准备中",sketch:"影岛示意图·位置为大致",real:"地图数据 © NAVER Corp.",legend:"数字＝游览顺序"}};
 /* 결과 화면 카테고리 탭 이름 */
 const TABT={
-ko:{aria:"결과 바로가기",map:"🗺️ 지도",tl:"🕒 일정",food:"🍜 맛집",why:"💡 추천 이유",fb:"⭐ 후기"},
-en:{aria:"Jump to section",map:"🗺️ Map",tl:"🕒 Schedule",food:"🍜 Food",why:"💡 Why",fb:"⭐ Review"},
-ja:{aria:"セクションへ移動",map:"🗺️ 地図",tl:"🕒 日程",food:"🍜 グルメ",why:"💡 理由",fb:"⭐ 感想"},
-zh:{aria:"跳转到",map:"🗺️ 地图",tl:"🕒 行程",food:"🍜 美食",why:"💡 理由",fb:"⭐ 评价"}};
-const TAB_KEYS=["map","tl","food"];
+ko:{aria:"결과 바로가기",map:"🗺️ 지도",tl:"🕒 일정",food:"🍜 맛집",why:"💡 추천 이유",fb:"⭐ 후기",my:"✋ 맞춤"},
+en:{aria:"Jump to section",map:"🗺️ Map",tl:"🕒 Schedule",food:"🍜 Food",why:"💡 Why",fb:"⭐ Review",my:"✋ My pick"},
+ja:{aria:"セクションへ移動",map:"🗺️ 地図",tl:"🕒 日程",food:"🍜 グルメ",why:"💡 理由",fb:"⭐ 感想",my:"✋ カスタム"},
+zh:{aria:"跳转到",map:"🗺️ 地图",tl:"🕒 行程",food:"🍜 美食",why:"💡 理由",fb:"⭐ 评价",my:"✋ 自选"}};
+const TAB_KEYS=["map","tl","food","my"];
 /* 탭 전환: 누른 탭의 내용만 보이고 나머지는 숨김. init=true는 화면을 처음 그릴 때(지도는 renderResult가 이미 그림) */
 function showTab(k,init){
   if(!TAB_KEYS.includes(k))k="map";
@@ -167,7 +167,7 @@ function courseListHTML(r){
   return `<div class="crpanel">
     <ol class="crlist">
       ${row("T"," term",TERM_NAME[L],x.disembark,hm(r.start),"T")}
-      ${r.sim.stops.map((st,i)=>row(i+1,"",st.p.name[L],`${C.stay} ${st.p.dwell}${x.min}`,hm(st.at),st.p.id)).join("")}
+      ${r.sim.stops.map((st,i)=>row(i+1,"",st.p.name[L],placeHoursLine(st.p,L),hm(st.at),st.p.id)).join("")}
       ${row("T"," term",TERM_NAME[L],x.terminal,hm(r.sim.end),"T")}
     </ol></div>`;
 }

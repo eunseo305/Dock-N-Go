@@ -15,6 +15,8 @@ html[data-skin] body{background:var(--sand)}
 html[data-skin] body{word-break:keep-all;overflow-wrap:anywhere}
 html[data-skin] .app{background:var(--sand);box-shadow:none}
 html[data-skin] main{gap:16px;padding:18px 16px 120px}
+/* 결과 화면 탭 줄: 화면 여백(16px)에 맞춤. 배경은 원래대로 흰색 (회색이면 버튼 테두리가 안 보임) */
+html[data-skin] .rtabs{margin:0 -16px;padding:8px 16px}
 html[data-skin] h1,html[data-skin] h2,html[data-skin] .course-name{font-family:var(--display);color:var(--sea-deep);text-wrap:balance}
 html[data-skin="a"] h1,html[data-skin="a"] h2,html[data-skin="a"] .course-name{font-weight:800;letter-spacing:-.8px}
 html[data-skin] .course-name{font-size:26px}
@@ -46,7 +48,7 @@ html[data-skin] .opt[aria-pressed="true"],html[data-skin] .ship[aria-pressed="tr
 html[data-skin] .opt[aria-pressed="true"]::after,html[data-skin] .ship[aria-pressed="true"]::after{content:"";position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:50%;background:var(--sea) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
 html[data-skin] .ship[aria-pressed="true"]::after{top:auto;bottom:12px}
 /* 버튼 */
-html[data-skin] .bar-inner{background:linear-gradient(to top,var(--sand) 65%,rgba(0,0,0,0))}
+html[data-skin] .bar-inner{background:linear-gradient(to top,var(--sand) 65%,rgba(0,0,0,0));padding-left:16px;padding-right:16px} /* 좌우 여백을 탭 줄·카드(16px)와 같게 */
 html[data-skin] .btn{border-radius:14px;background:var(--buoy);box-shadow:none;font-weight:800}
 html[data-skin] .btn.sea{background:var(--sea-deep)}
 html[data-skin] .btn:disabled{background:#c9d1d6}

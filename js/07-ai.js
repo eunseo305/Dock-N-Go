@@ -49,7 +49,11 @@ async function askAI(){
   if(!raw||state.aiBusy)return;
   state.aiBusy=true;state.aiMsg="";render();
   let res=null,j=null;
-  if(sampleFn){
+  // 글자(한글·영어·일본어·중국어 등)가 하나도 없고 숫자·기호뿐이면 AI에게 묻지 않음.
+  // AI가 뜻 없는 글을 받으면 예시 답(노약자·음식)을 그대로 따라 하기 때문. 단어 찾기만 하고 빠진 건 질문으로 물어봄
+  const hasWord=/\p{L}/u.test(raw);
+  if(!hasWord)res=parseLocal(raw);
+  if(sampleFn&&hasWord){
     const langName={ko:"Korean",en:"English",ja:"Japanese",zh:"Simplified Chinese"}[state.lang];
     const prompt=`A cruise passenger who just got off the ship at Busan's Yeongdo cruise terminal wrote this about their day:
 """${raw}"""
@@ -62,7 +66,7 @@ Read it and return ONLY a JSON object with these keys. Only fill what they actua
     try{j=await sampleFn.json(prompt,{modelTier:"quick"})}catch(e){j=null}
   }
   // claude.ai 밖(GitHub Pages 등)에서는 Cloudflare 중계 서버(worker/)의 Workers AI에 물어봄
-  if(!(j&&typeof j==="object")&&AI_PROXY)j=await askProxy(raw);
+  if(!(j&&typeof j==="object")&&AI_PROXY&&hasWord)j=await askProxy(raw);
   if(j&&typeof j==="object"){
     const ok=(v,list)=>list.includes(v)?v:null;
     res={a:{nat:ok(j.nat,["ja","zh","tw","us","kr","other"]),comp:ok(j.comp,["solo","couple","friends","family","care","both","fam"]),
