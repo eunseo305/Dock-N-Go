@@ -372,6 +372,7 @@ function renderResult(s,a){
   <div class="rpanel" id="tab-my" role="tabpanel" aria-labelledby="tabbtn-my" hidden></div>
   <p class="demo">${x.demo}</p>`;
   lastR=r;naverMap(r);wireAds(r);wireWc(r);wireCourse();wireMyLoc(r);wireFood(r);wireMy();wireTabs();wireEdit(r,s,a);
+  if(typeof showSparePopup==="function")showSparePopup(r); // 여유 시간 1시간 이상이면 팝업 (js/12b-spare-popup.js)
   s.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openPrefModal(b.dataset.edit,s,a,b));
   a.innerHTML=`<button class="btn ghost" id="backBtn" type="button">${x.back}</button><button class="btn" id="againBtn" type="button">${x.again}</button>`;
   document.getElementById("backBtn").onclick=()=>{state.screen="q";state.q=QUESTIONS.length-1;render()};
