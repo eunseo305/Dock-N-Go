@@ -177,9 +177,24 @@ function renderAll(){
 
   <section class="card"><h2>후기</h2><p class="sub">관광객이 보낸 후기 (최근 300개)</p>
     ${d.reviews.length?d.reviews.map(r=>`<div class="rv"><div class="meta">${"★".repeat(r.stars)}${"☆".repeat(5-r.stars)} · ${esc(placeName(r.place))} · ${LANG_KO[r.lang]||""} · ${when(r.ts)}</div>${r.text?esc(r.text):'<span style="color:var(--muted)">별점만 남김</span>'}</div>`).join(""):`<p class="empty">아직 받은 후기가 없어요. 관광객 화면에 후기 입력이 다시 생기면 여기에 쌓여요.</p>`}
-  </section>`;
+  </section>
+
+  ${loginsHTML(d.logins)}`;
 
   const cb=document.getElementById("csvBtn");if(cb)cb.onclick=downloadCSV;
+}
+// 관리자 로그인 기록: 사람별 요약 + 최근 기록 (위의 기간 선택과 상관없이 전체)
+function loginsHTML(L){
+  L=L||{users:[],recent:[]};
+  const gh=u=>`<a href="https://github.com/${encodeURIComponent(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`;
+  return `<section class="card"><h2>관리자 로그인 기록</h2><p class="sub">누가 관리자 페이지에 들어왔는지 · '막힘'은 팀 저장소에 초대되지 않은 GitHub 계정이 시도한 것 · 기간 선택과 상관없이 전체</p>
+    ${L.users.length?`<div class="tbl"><table><thead><tr><th>GitHub 계정</th><th class="num">들어옴</th><th class="num">막힘</th><th>마지막 시도</th></tr></thead><tbody>
+      ${L.users.map(u=>`<tr><td>${gh(u.user)}${u.blocked&&!u.ok?' <span class="tag bad">팀 아님</span>':""}</td><td class="num">${u.ok}</td><td class="num">${u.blocked||""}</td><td style="white-space:nowrap">${when(u.last)}</td></tr>`).join("")}
+    </tbody></table></div>
+    <details style="margin-top:12px"><summary style="cursor:pointer;color:var(--muted);font-size:12.5px">최근 ${L.recent.length}번 자세히</summary>
+      <div class="tbl"><table><tbody>${L.recent.map(r=>`<tr><td style="white-space:nowrap">${when(r.ts)}</td><td>${gh(r.user)}</td><td>${r.ok?'<span class="tag">들어옴</span>':'<span class="tag bad">막힘</span>'}</td></tr>`).join("")}</tbody></table></div>
+    </details>`:`<p class="empty">아직 기록이 없어요. 이 기능을 켠 뒤부터 로그인할 때마다 쌓여요.</p>`}
+  </section>`;
 }
 const kpi=(n,l,h)=>`<div class="kpi"><div class="n">${n}</div><div class="l">${l}</div>${h?`<div class="h">${h}</div>`:""}</div>`;
 
