@@ -23,7 +23,8 @@
 | `js/12-result.js` | 결과 화면 | ② 화면 |
 | `js/13d-stats.js` | 이용 기록(접속·코스·후기)을 Worker로 보내기 | ④ 데이터·운영 |
 | `js/14-start.js` | 앱 시작 | ② 화면 |
-| `admin/` | 관리자 페이지 (`/admin/`, 비밀번호 필요) | ④ 데이터·운영 |
+| `admin/` | 관리자 화면 (관리자 전용 Worker가 내보냄, GitHub 로그인) | ④ 데이터·운영 |
+| `admin-worker/` | 관리자 전용 Worker (GitHub 팀원 확인, 1시간 자동 로그아웃, 통계 API) | ④ 데이터·운영 |
 | `worker/` | Cloudflare Worker: AI 중계 + 이용 기록 저장(D1) + 관리자 통계 | ③·④ |
 
 ## 함께 지킬 규칙
@@ -34,16 +35,39 @@
 4. 각자 **자기 브랜치**에서 작업하고, Pull Request로 `main`에 합쳐요. `main`에 올라가면 Vercel(`yeongdoroot.vercel.app`)과 GitHub Pages가 자동으로 사이트를 업데이트해요.
 5. 확인은 VS Code **Live Server**(`http://127.0.0.1:5500`)로 해요. 파일을 더블클릭해서 열면 `cruises.json`, `foods.json`과 지도가 동작하지 않아요.
 
-## 관리자 페이지 (`/admin/`) 처음 설정
+## 관리자 페이지 처음 설정
 
-관광객 화면에는 운영자 메뉴가 없어요. 관리자는 `https://yeongdoroot.vercel.app/admin/` 으로 들어가요.
-기록은 `worker/`의 Cloudflare Worker가 D1 데이터베이스에 저장해요 (이름·연락처 같은 개인정보는 받지 않음).
+관리자 주소: `https://yeongdo-admin.yeongdoroot.workers.dev/` (예전 주소 `…vercel.app/admin/` 으로 들어가도 이쪽으로 넘어가요)
+관광객 화면에는 운영자 메뉴가 없어요. 기록은 `worker/`의 Cloudflare Worker가 D1 데이터베이스에 저장하고(이름·연락처 같은 개인정보는 받지 않음),
+관리자 화면과 통계는 `admin-worker/`의 관리자 전용 Worker가 따로 맡아요.
 
-`worker` 폴더에서 한 번만:
+**로그인:** "GitHub로 로그인" → 이 GitHub 저장소(`eunseo305/yeongdo_root`)에 **초대된 팀원만** 들어와요. 로그인 1시간 뒤 자동 로그아웃.
+- 팀원 추가·삭제: GitHub 저장소 → Settings → Collaborators 에서 초대하거나 빼기 (코드 수정 필요 없음)
+- GitHub에는 아이디 확인만 요청하고(저장소·코드 권한은 요청 안 함), 확인한 뒤 GitHub 토큰은 바로 버려요
+- 팀원 모두 GitHub 계정에 2단계 인증을 켜 두는 걸 권해요
 
-1. `npx wrangler d1 create yeongdo-stats` → 나온 `database_id`를 `wrangler.jsonc`에 붙여넣기
-2. `npx wrangler secret put ADMIN_TOKEN` → 관리자 비밀번호 입력 (코드나 저장소에 쓰지 마세요)
-3. `npx wrangler deploy`
+**처음 한 번만 설정** (Node 필요)
+
+1. GitHub OAuth 앱 만들기 (저장소 주인 계정으로): GitHub → 오른쪽 위 프로필 → Settings → Developer settings → OAuth Apps → **New OAuth App**
+   - Application name: `영도 루트 관리자` / Homepage URL: `https://yeongdo-admin.yeongdoroot.workers.dev`
+   - Authorization callback URL: `https://yeongdo-admin.yeongdoroot.workers.dev/api/auth/callback`
+   - 만든 뒤 **Client ID**를 `admin-worker/wrangler.jsonc`의 `GITHUB_CLIENT_ID`에 넣고, **Generate a new client secret**으로 나온 값은 다음 단계에서 써요 (저장소에 쓰지 마세요)
+2. `admin-worker` 폴더에서
+   - `npx wrangler secret put GITHUB_CLIENT_SECRET` → 1번의 Client Secret 붙여넣기
+   - `npx wrangler secret put SESSION_SECRET` → 아무 긴 글자 (예: 비밀번호 생성기로 만든 40자). 바꾸면 모두 로그아웃돼요
+   - `npx wrangler deploy`
+3. 예전 관광객용 Worker 정리 (`worker` 폴더에서): `npx wrangler secret delete ADMIN_TOKEN` 후 `npx wrangler deploy`
+
+설정값이 빠져 있으면 관리자 기능은 열리지 않고 막혀 있어요.
+
+### 내 컴퓨터에서 데모로 보기 (배포 없음)
+
+Node.js(22.5 이상, [nodejs.org](https://nodejs.org)에서 LTS 설치)만 있으면 돼요. `admin-worker` 폴더에서:
+
+- `node demo.mjs` → http://localhost:8787/ 에 데모가 떠요 (데이터는 빈 상태, 끄려면 Ctrl+C)
+- `node demo.mjs --fetch` → 실제 이용 기록을 읽어 와서 띄워요 (읽기만 함, 먼저 `npx wrangler login`으로 이 프로젝트 Cloudflare 계정에 로그인 필요)
+
+데모에서는 "GitHub로 로그인"을 누르면 GitHub 확인 없이 바로 `demo`로 들어가요 (내 컴퓨터 주소에서만 되는 기능).
 
 표(visits·plans·reviews)는 Worker가 처음 요청 때 알아서 만들어요.
 로컬(Live Server)에서 테스트한 기록은 통계에 섞이지 않게 보내지 않아요. 로컬에서도 보내려면 주소 끝에 `?stats=1`.

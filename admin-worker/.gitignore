@@ -1,0 +1,7 @@
+# wrangler(배포 도구)가 만드는 임시 폴더, build.js가 만드는 복사본, 로컬 테스트 설정
+.wrangler/
+node_modules/
+public/
+.dev.vars
+# 데모용 실제 기록 복사본 (node demo.mjs --fetch 가 만듦, 공유하지 않음)
+demo-data.sql

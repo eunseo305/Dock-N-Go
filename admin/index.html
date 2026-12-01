@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>영도 루트 관리자</title>
+<script>
+// 관리자 화면은 관리자 전용 Worker 주소에서만 엶. 다른 주소(vercel·github)로 들어오면 그쪽으로 보냄
+if(!/^(yeongdo-admin\.yeongdoroot\.workers\.dev|localhost|127\.0\.0\.1)$/.test(location.hostname))
+  location.replace("https://yeongdo-admin.yeongdoroot.workers.dev/");
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -83,7 +88,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <button type="button" id="reload">새로고침</button>
     <button type="button" id="logout">로그아웃</button>
   </span>
-  <a href="../">관광객 화면 →</a>
+  <a id="tourist" href="https://yeongdoroot.vercel.app/?admin=1">관광객 화면 →</a>
 </header>
 <main id="main"></main>
 <div id="tip" role="tooltip"></div>

@@ -28,7 +28,7 @@ function reply(body, status, origin) {
       "Content-Type": "application/json; charset=utf-8",
       "Access-Control-Allow-Origin": origin || "null",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Allow-Headers": "Content-Type",
       "Cache-Control": "no-store",
       "Vary": "Origin",
     },
@@ -148,40 +148,7 @@ async function handleLog(req, env, origin) {
   return reply({ ok: true }, 200, origin);
 }
 
-// 비밀번호 비교: 길이와 상관없이 끝까지 비교 (시간 차이로 맞히기 어렵게)
-function sameText(a, b) {
-  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
-  let d = x.length ^ y.length;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] || 0) ^ (y[i] || 0);
-  return d === 0;
-}
-
-async function handleStats(req, env, origin) {
-  if (!env.ADMIN_TOKEN) return reply({ error: "no_admin_token" }, 503, origin);
-  const auth = req.headers.get("Authorization") || "";
-  if (!sameText(auth, "Bearer " + env.ADMIN_TOKEN)) return reply({ error: "unauthorized" }, 401, origin);
-  if (!env.DB) return reply({ error: "no_db" }, 503, origin);
-  await ensureSchema(env);
-
-  const days = int(Number(new URL(req.url).searchParams.get("days")) || 30, 1, 365);
-  const since = Date.now() - days * 864e5;
-  const KST = 9 * 3600 * 1000;
-  const [byDay, byHour, byLang, totals, plans, reviews] = await env.DB.batch([
-    env.DB.prepare(`SELECT date((ts + ?) / 1000, 'unixepoch') AS d, COUNT(*) AS n, COUNT(DISTINCT sid) AS u FROM visits WHERE ts >= ? GROUP BY d ORDER BY d`).bind(KST, since),
-    env.DB.prepare(`SELECT CAST(strftime('%H', (ts + ?) / 1000, 'unixepoch') AS INTEGER) AS h, COUNT(*) AS n FROM visits WHERE ts >= ? GROUP BY h ORDER BY h`).bind(KST, since),
-    env.DB.prepare(`SELECT lang, COUNT(*) AS n FROM visits WHERE ts >= ? GROUP BY lang ORDER BY n DESC`).bind(since),
-    env.DB.prepare(`SELECT COUNT(*) AS n, COUNT(DISTINCT sid) AS u FROM visits WHERE ts >= ?`).bind(since),
-    env.DB.prepare(`SELECT id, sid, lang, ship, ship_name, cdate, comp, interests, weather, ai, custom, over, stops, start_min, end_min, created, updated
-      FROM plans WHERE updated >= ? ORDER BY updated DESC LIMIT 5000`).bind(since),
-    env.DB.prepare(`SELECT lang, place, stars, text, ts FROM reviews WHERE ts >= ? ORDER BY ts DESC LIMIT 300`).bind(since),
-  ]);
-  return reply({
-    days, since,
-    visits: { total: totals.results[0].n, users: totals.results[0].u, byDay: byDay.results, byHour: byHour.results, byLang: byLang.results },
-    plans: plans.results.map(p => ({ ...p, interests: JSON.parse(p.interests || "[]"), stops: JSON.parse(p.stops || "[]") })),
-    reviews: reviews.results,
-  }, 200, origin);
-}
+// 관리자 통계(/admin/stats)는 관리자 전용 Worker(admin-worker/)로 옮김: 이 Worker에는 관리자 기능이 없음
 
 export default {
   async fetch(req, env) {
@@ -191,7 +158,6 @@ export default {
     const path = new URL(req.url).pathname;
     try {
       if (path === "/log" && req.method === "POST") return await handleLog(req, env, origin);
-      if (path === "/admin/stats" && req.method === "GET") return await handleStats(req, env, origin);
     } catch (e) {
       return reply({ error: "server", detail: String(e && e.message || e).slice(0, 200) }, 500, origin);
     }
