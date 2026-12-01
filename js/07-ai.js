@@ -30,7 +30,7 @@ function parseLocal(raw){
 // 필수 아닌 항목(나라)만 기본값으로 채움. 날씨는 글에서 읽지 않고 기상청 예보로 정함(15-weather.js, 예보 없으면 맑음으로 계산). 필수(누구랑 comp·크루즈 ship·관심사 interests)는 비워 두고 추가 질문으로 물어봄
 function fillDefaults(a){
   const byLang={ko:"kr",ja:"ja",zh:"zh",en:"us"};
-  return {nat:a.nat||byLang[state.lang],comp:a.comp||null,interests:a.interests&&a.interests.length?a.interests:[],weather:null};
+  return {nat:a.nat||byLang[state.lang],comp:a.comp||null,interests:a.interests&&a.interests.length?a.interests:[],weather:null,hours:a.hours||null};
 }
 // 꼭 알아야 하는 것 = 질문 화면의 질문(QUESTIONS). 그중 글에서 못 알아낸 것만 골라냄 (순서 = 질문 순서)
 function aiMissing(){return QUESTIONS.filter(k=>!qFilled(k))}
@@ -85,6 +85,8 @@ Read it and return ONLY a JSON object with these keys. Only fill what they actua
     if(!res.ship)res.ship=loc.ship;
   }
   if(!res){res=parseLocal(raw);state.aiMsg=t().ai_fail}
+  // 원하는 코스 길이(분). "2~3시간" → 180. 못 찾으면 null (js/07b-ai-hours.js)
+  res.a.hours=typeof parseHours==="function"?parseHours(raw):null;
   state.a=fillDefaults(res.a);
   state.ship=res.ship;
   state.aiNote=res.note||"";

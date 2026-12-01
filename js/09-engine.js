@@ -77,12 +77,17 @@ function plan(){
 }
 function planWith(places){
   const c=CRUISES.find(x=>x.id===state.ship);
-  const start=c.arr+DEPART_AFTER, limit=c.dep-RETURN_BEFORE, allAboard=limit;
+  // 입항 1시간 뒤가 원래 출발. 그보다 늦게 앱을 켰으면 지금 시각부터 (js/09b-now-start.js)
+  const ns=nowStart(c,c.arr+DEPART_AFTER),fromNow=ns.now;
+  const start=ns.start, limit=c.dep-RETURN_BEFORE, allAboard=limit;
+  // 손님이 "2~3시간 코스"처럼 길이를 말했으면 터미널 출발부터 복귀까지 그 안에 끝냄 (js/07b-ai-hours.js)
+  // 직접 고친 경로(state.route)에는 적용하지 않고 출항 2시간 전만 지킴
+  const want=state.a.hours, courseEnd=want?Math.min(limit,start+want):limit;
   // 사용자가 경로를 직접 고쳤으면 그 순서 그대로 시간표만 계산
   if(state.route){
     const chosen=state.route.map(findPlace).filter(Boolean);
     const sim=simulate(chosen,start);
-    return {c,start,allAboard,sim,ord:[...new Set(chosen.map(p=>p.zone))],chosen,dur:c.dep-c.arr,free:limit-start,none:false,custom:true,over:sim.end>limit};
+    return {c,start,allAboard,sim,ord:[...new Set(chosen.map(p=>p.zone))],chosen,dur:c.dep-c.arr,free:limit-start,none:false,custom:true,over:sim.end>limit,fromNow};
   }
   const W=state.a.weather,OUTMAX={rain:1,cold:2,hot:3}[W]??99;
   const isOut=p=>(ENV[p.id]||"out")==="out";
@@ -101,7 +106,7 @@ function planWith(places){
       // 쇼핑(shop)은 짐이 무거워지니 코스 맨 끝에, 나머지는 구역 순서·seq 순서대로
       const trial=chosen.concat(x.p).sort((a,b)=>(!!a.shop-!!b.shop)||ord.indexOf(a.zone)-ord.indexOf(b.zone)||a.seq-b.seq);
       const sm=simulate(trial,start);
-      if(sm.end<=limit&&!sm.late){chosen=trial;if(x.p.meal)meal=true}
+      if(sm.end<=courseEnd&&!sm.late){chosen=trial;if(x.p.meal)meal=true}
     }
     if(!chosen.length)continue;
     const total=chosen.reduce((n,p)=>n+scored.find(y=>y.p===p).s,0)-(ord.length-1)*1.2;
@@ -109,7 +114,7 @@ function planWith(places){
   }
   if(!best){best={ord:["E"],chosen:[],total:0,none:true}}
   const sim=simulate(best.chosen,start);
-  return {c,start,allAboard,sim,ord:best.ord,chosen:best.chosen,dur:c.dep-c.arr,free:limit-start,none:!!best.none};
+  return {c,start,allAboard,sim,ord:best.ord,chosen:best.chosen,dur:c.dep-c.arr,free:limit-start,none:!!best.none,fromNow};
 }
 // 기본 장소 + 사용자가 추가한 장소에서 id로 찾기
 function findPlace(id){return PLACES.find(p=>p.id===id)||state.customPlaces.find(p=>p.id===id)}
