@@ -1,1307 +1,1094 @@
-<!DOCTYPE html>
-<html lang="ko" data-skin="a">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>영도 크루즈 동선 추천</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<style>
-:root{
-  /* Layout: one phone-width column, step-by-step screens, sticky action bar at the bottom */
-  --sea:#0d4a5c;
-  --sea-deep:#08313d;
-  --buoy:#e5533b;
-  --sand:#f4f1ea;
-  --paper:#ffffff;
-  --ink:#1b2a30;
-  --muted:#5f7178;
-  --line:#dde3e2;
-  --good:#2f8a5b;
-  --warn:#c9822a;
-  --display:"Do Hyeon","Noto Sans KR",system-ui,sans-serif;
-  --body:"Noto Sans KR","Hiragino Sans","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
-  color-scheme:light;
-}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
-body{background:var(--sand);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
-.app{max-width:440px;margin:0 auto;min-height:100%;background:var(--paper);display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--line)}
-header.top{background:var(--sea);color:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand{font-family:var(--display);font-size:20px;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
-.brand svg{flex:none}
-.lang{display:flex;gap:4px}
-.lang button{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:6px;padding:4px 7px;font-size:13px;cursor:pointer;font-family:var(--body);min-height:32px}
-.lang button[aria-pressed="true"]{background:#fff;color:var(--sea);border-color:#fff;font-weight:700}
-main{flex:1;padding:20px 18px 110px;display:flex;flex-direction:column;gap:18px}
-h1,h2{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance;line-height:1.25}
-h1{font-size:28px;color:var(--sea-deep)}
-h2{font-size:22px;color:var(--sea-deep)}
-p{margin:0}
-.muted{color:var(--muted);font-size:14px}
-.progress{display:flex;gap:6px}
-.progress span{flex:1;height:4px;border-radius:2px;background:var(--line)}
-.progress span.on{background:var(--buoy)}
-.options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.options.one{grid-template-columns:1fr}
-.opt{border:1.5px solid var(--line);background:var(--paper);border-radius:12px;padding:14px 12px;text-align:left;font-size:15px;font-family:var(--body);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:58px}
-.opt small{color:var(--muted);font-size:13px}
-.opt[aria-pressed="true"]{border-color:var(--sea);background:#e8f1f2;box-shadow:inset 0 0 0 1px var(--sea)}
-.opt:focus-visible,.btn:focus-visible,.lang button:focus-visible,textarea:focus-visible,select:focus-visible,.link:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
-.bar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none}
-.bar-inner{width:100%;max-width:440px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--paper) 70%,rgba(255,255,255,0));display:flex;gap:10px;pointer-events:auto}
-.btn{flex:1;border:none;border-radius:12px;padding:15px;font-size:16px;font-weight:700;font-family:var(--body);cursor:pointer;background:var(--buoy);color:#fff;min-height:48px}
-.btn.ghost{flex:0 0 auto;background:var(--paper);color:var(--sea);border:1.5px solid var(--line);padding:15px 18px}
-.btn.sea{background:var(--sea)}
-.btn:disabled{background:#c9d1d1;cursor:not-allowed}
-.hero{background:var(--sea);color:#fff;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden}
-.hero h1{color:#fff;font-size:27px}
-.hero p{color:#cfe2e5;font-size:14.5px}
-.hero .wave{position:absolute;right:-10px;bottom:-6px;opacity:.18}
-.qr-tag{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border-radius:999px;padding:4px 10px;font-size:13px;width:fit-content}
-.aibox{border:1.5px solid var(--sea);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;background:#f3f8f9}
-textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:16px/1.5 var(--body);color:var(--ink);background:#fff;resize:vertical}
-select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:16px var(--body);background:#fff;color:var(--ink)}
-.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
-.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
-.steps-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
-.steps-list li{display:flex;gap:12px;align-items:flex-start;font-size:15px}
-.steps-list b{flex:none;width:26px;height:26px;border-radius:50%;background:#e8f1f2;color:var(--sea);display:grid;place-items:center;font-size:13px}
-.ship{border:1.5px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px;background:var(--paper);cursor:pointer;text-align:left;font-family:var(--body);color:var(--ink)}
-.datebar{display:flex;flex-direction:column;gap:8px}
-.datebar .dl{font-size:13.5px;font-weight:700;color:var(--sea-deep)}
-.dchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
-.dchips button{flex:none;border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 12px;font:600 13.5px var(--body);color:var(--ink);cursor:pointer;min-height:36px}
-.dchips button[aria-pressed="true"]{border-color:var(--sea);background:var(--sea);color:#fff}
-.dchips button:focus-visible,.dpick input:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
-.dpick{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted)}
-.dpick input{font:500 14px var(--body);padding:6px 8px;border:1.5px solid var(--line);border-radius:10px;color:var(--ink);background:var(--paper)}
-.nodate{font-size:14px;color:#a7341f;background:#fdece8;border-radius:10px;padding:10px 12px}
-.ship[aria-pressed="true"]{border-color:var(--sea);background:#e8f1f2;box-shadow:inset 0 0 0 1px var(--sea)}
-.ship .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.ship strong{font-size:16px}
-.times{font-variant-numeric:tabular-nums;font-size:14px;color:var(--muted)}
-.pill{font-size:13px;border-radius:999px;padding:2px 9px;font-weight:700;white-space:nowrap}
-.pill.high{background:#fbe3dd;color:#b23a24}
-.pill.mid{background:#fbefd9;color:#8a5a14}
-.pill.low{background:#dff1e6;color:#21653f}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{background:#e8f1f2;color:var(--sea);border-radius:999px;padding:4px 10px;font-size:13px}
-.alert{border-radius:12px;padding:12px 14px;background:#fdece8;border-left:4px solid var(--buoy);font-size:14.5px;display:flex;flex-direction:column;gap:2px}
-.alert strong{color:#a7341f;font-variant-numeric:tabular-nums}
-.ainote{border-radius:12px;padding:12px 14px;background:#e8f1f2;font-size:15px}
-.timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.tl{display:grid;grid-template-columns:52px 18px 1fr;gap:0 10px}
-.tl .t{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;color:var(--sea-deep);padding-top:1px}
-.tl .rail{display:flex;flex-direction:column;align-items:center}
-.tl .dot{width:12px;height:12px;border-radius:50%;background:var(--buoy);margin-top:6px;flex:none}
-.tl .dot.end{background:var(--sea)}
-.tl .line{flex:1;width:2px;background:var(--line);margin:4px 0}
-.tl .body{padding-bottom:16px;display:flex;flex-direction:column;gap:3px}
-.tl .body strong{font-size:16px}
-.tl .body .d{font-size:13.5px;color:var(--muted)}
-.leg{display:flex;flex-direction:column;gap:4px;margin-bottom:4px}
-.modes{display:flex;flex-wrap:wrap;gap:4px}
-.mode{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
-.mode.on{background:#dff1e6;border-color:var(--good);color:#21653f;font-weight:700}
-.tl .move{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:4px}
-.rt{font-size:14px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
-.rt .st{color:var(--warn)}
-.rt small{font-weight:400;color:var(--muted);font-size:13px}
-.maps{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.maps a{font-size:13px;color:var(--sea);border:1px solid var(--line);border-radius:999px;padding:6px 12px;text-decoration:none;min-height:32px;display:inline-flex;align-items:center}
-.maps a:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
-.tag-out{font-size:12px;background:#fbefd9;color:#8a5a14;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px}
-.card{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat{background:var(--sand);border-radius:10px;padding:10px 8px;text-align:center}
-.stat .n{font-family:var(--display);font-size:24px;color:var(--sea-deep);font-variant-numeric:tabular-nums;line-height:1.1}
-.stat .l{font-size:13px;color:var(--muted)}
-.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
-.meter i{display:block;height:100%;background:var(--sea)}
-.reasons{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
-.demo{font-size:13px;color:var(--muted);text-align:center}
-.stars{display:flex;gap:6px}
-.stars button{flex:1;border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:10px 0;font-size:18px;cursor:pointer;color:var(--warn);min-height:44px}
-.stars button[aria-pressed="true"]{background:#fbefd9;border-color:var(--warn)}
-.mapbox{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#dcebee}
-#smap svg{display:block;width:100%;height:auto}
-.adtoggle svg{flex:none}
-.adtoggle{white-space:nowrap}
-#kmap{width:100%;height:320px;display:none}
-.map-cap{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:var(--paper);border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
-.kpin{background:var(--buoy);color:#fff;border:2px solid #fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font:700 13px var(--body);box-shadow:0 1px 4px rgba(0,0,0,.35)}
-.kpin.t{background:var(--sea)}
-.ad-pin{cursor:pointer}
-.ad-pin:focus{outline:none}
-.ad-pin:focus-visible rect.bg{stroke:var(--sea);stroke-width:3}
-.kad{display:flex;flex-direction:column;align-items:center;cursor:pointer}
-.kad .ic{position:relative;width:30px;height:30px;border-radius:8px;background:#e0442d;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);display:grid;place-items:center}
-.kad .ic i{position:absolute;top:-7px;right:-9px;font:700 8.5px/1 var(--body);font-style:normal;background:#fff;color:#e0442d;border:1px solid #e0442d;border-radius:3px;padding:1px 2px}
-.kad .nm{font:600 11.5px var(--body);color:#1b2a30;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;margin-top:2px;white-space:nowrap}
-.adtoggle{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:3px 10px;font:600 12px var(--body);color:#e0442d;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
-.adtoggle[aria-pressed="false"]{color:var(--muted)}
-.adtoggle:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
-.adcard{border:1.5px solid #f3c6bd;background:#fff7f5;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
-.adcard .top{display:flex;align-items:center;gap:8px;justify-content:space-between}
-.adcard .lbl{font:700 10.5px var(--body);color:#e0442d;border:1px solid #e0442d;border-radius:4px;padding:1px 5px;flex:none}
-.adcard strong{font-size:16px}
-.adcard .promo{color:#a7341f;font-weight:700;font-size:14px}
-.adlist{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
-.adgroups{display:flex;flex-direction:column;gap:10px}
-.adgroup{display:flex;flex-direction:column;gap:5px}
-.adg-h{font-size:13.5px;font-weight:700;color:var(--sea-deep);display:flex;align-items:center;gap:6px}
-.adg-h .num{width:20px;height:20px;border-radius:50%;background:var(--buoy);color:#fff;display:grid;place-items:center;font-size:11.5px}
-.adlist small{color:var(--muted);font-size:11.5px}
-.adnear{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-size:12.5px}
-.adnear b{color:#a7341f;font-size:12px}
-.adnear button{border:1px solid #f3c6bd;background:#fff7f5;border-radius:999px;padding:4px 10px;font:500 12.5px var(--body);color:#7a2a1c;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
-.adnear button:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
-.adnear .dot{width:7px;height:7px;border-radius:2px;background:#e0442d}
-.adlist button{flex:none;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px;font:500 13px var(--body);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.adlist button[aria-pressed="true"]{border-color:#e0442d;color:#a7341f;background:#fff7f5}
-.adlist button:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
-.adlist .dot{width:8px;height:8px;border-radius:2px;background:#e0442d}
-.envb{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 5px;margin-right:2px;vertical-align:1px}
-.envb.in{background:#e3eef6;color:#1f5f8b}.envb.semi{background:#efeadf;color:#7a6234}.envb.out{background:#e4f1e6;color:#2f6b3d}
-.wxbar{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;border-radius:10px;padding:8px 12px;font-size:13.5px;background:#e8f1f2;color:var(--sea-deep)}
-.wxbar.rain{background:#e3eef6;color:#1f4f73}.wxbar.hot{background:#fbefd9;color:#7a4e12}.wxbar.cold{background:#eceff3;color:#3a4a5a}
-.alert .spare{display:block;margin-top:4px;font-size:13.5px;color:var(--good)}
-.alert .spare b{font-weight:700}
-.course-name{font-family:var(--display);font-size:24px;color:var(--sea-deep)}
-.link{background:none;border:0;color:var(--sea);text-decoration:underline;font:14px var(--body);cursor:pointer;padding:8px 0;min-height:44px}
-label.f{display:grid;gap:4px;font-size:14px;color:var(--muted)}
-/* operator analysis */
-.find{font-family:var(--display);font-size:26px;line-height:1.2;color:var(--sea-deep)}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.rows{display:grid;gap:8px}
-.drow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:14px}
-.drow .nm{overflow-wrap:anywhere;line-height:1.25}
-.track{position:relative;height:18px;background:var(--sand);border-radius:4px}
-.track .pl{position:absolute;top:0;bottom:0;left:0;border-right:2px solid var(--sea-deep)}
-.track .ac{position:absolute;top:5px;height:8px;left:0;border-radius:4px;background:var(--sea)}
-.track .ac.up{background:var(--buoy)}
-.drow .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
-.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted)}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
-.srow{display:grid;grid-template-columns:4.5em minmax(0,1fr) 5.4em;gap:8px;align-items:center;font-size:14px}
-.stack{display:flex;height:22px;border-radius:5px;overflow:hidden}
-.stack span{display:block;height:100%}
-.hours{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;align-items:end;height:120px}
-.hours div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px;color:var(--muted)}
-.hours b{display:block;width:80%;background:var(--sea);border-radius:4px 4px 0 0}
-.hours b.pk{background:var(--buoy)}
-.rv{border-top:1px solid var(--line);padding-top:10px;font-size:14.5px}
-.rv .meta{font-size:13px;color:var(--muted)}
-.todo{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14.5px}
-/* 영도 맛집 목록 */
-.fcats{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
-.fcats button{flex:none;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px;font:500 13px var(--body);color:var(--ink);cursor:pointer;min-height:34px}
-.fcats button[aria-pressed="true"]{border-color:var(--sea);background:#e8f1f2;color:var(--sea);font-weight:700}
-.fcats button:focus-visible,.fmore:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
-.flist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.fd{border-top:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:2px}
-.fd:first-child{border-top:0}
-.fd .nm{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.fd strong{font-size:15.5px}
-.fd .meta{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
-.fd .meta .st{color:var(--warn);font-weight:700}
-.fd .ds{font-size:13.5px;color:var(--ink)}
-.nearb{font-size:11.5px;font-weight:700;background:#dff1e6;color:#21653f;border-radius:4px;padding:1px 6px;display:inline-flex;align-items:center;gap:4px}
-.nearb .num{width:15px;height:15px;border-radius:50%;background:var(--buoy);color:#fff;display:grid;place-items:center;font-size:9.5px}
-.fbadge{font-size:11.5px;border:1px solid #c9d9db;color:var(--sea);border-radius:4px;padding:0 5px}
-.fmore{border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:10px;font:600 14px var(--body);color:var(--sea);cursor:pointer;min-height:44px}
-@media (prefers-reduced-motion:no-preference){
-  main>*{animation:rise .28s ease both}
-  @keyframes rise{from{transform:translateY(6px)}to{transform:none}}
-}
-</style>
-<style id="redesign">
-/* ===== 디자인 A "클린 블루" =====
-   이 <style id="redesign"> 블록을 지우고 <html>의 data-skin="a"를 빼면 이전 디자인으로 돌아갑니다.
-   흰 바탕·회색 배경·파란 포인트, 굵은 고딕 (한국 금융앱처럼 깔끔하게) */
-html[data-skin]{--r:16px}
-html[data-skin="a"]{
-  --sea:#3182f6;--sea-deep:#191f28;--buoy:#3182f6;--sand:#f2f4f6;--paper:#ffffff;--ink:#191f28;
-  --muted:#6b7684;--line:#e5e8eb;--good:#0f9d58;--warn:#d9822b;--tint:#e8f3ff;--hl:#3182f6;
-  --display:"Noto Sans KR",system-ui,sans-serif;--body:"Noto Sans KR","Hiragino Sans","PingFang SC",system-ui,sans-serif;
-  --shadow:0 1px 3px rgba(0,27,55,.06);
-}
-html[data-skin] body{background:var(--sand)}
-html[data-skin] body{word-break:keep-all;overflow-wrap:anywhere}
-html[data-skin] .app{background:var(--sand);box-shadow:none}
-html[data-skin] main{gap:16px;padding:18px 16px 120px}
-html[data-skin] h1,html[data-skin] h2,html[data-skin] .course-name{font-family:var(--display);color:var(--sea-deep);text-wrap:balance}
-html[data-skin="a"] h1,html[data-skin="a"] h2,html[data-skin="a"] .course-name{font-weight:800;letter-spacing:-.8px}
-html[data-skin] .course-name{font-size:26px}
-html[data-skin] .muted{color:var(--muted)}
-/* 헤더 */
-html[data-skin="a"] header.top{background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line)}
-html[data-skin="a"] .brand{font-family:var(--display);font-weight:800;color:var(--ink);letter-spacing:-.5px}
-html[data-skin="a"] .brand svg path:first-child{stroke:var(--sea)}
-html[data-skin] .lang{background:var(--sand);padding:3px;border-radius:999px;gap:2px}
-html[data-skin] .lang button{border:0;border-radius:999px;color:var(--muted);padding:4px 10px;min-height:30px;background:transparent}
-html[data-skin] .lang button[aria-pressed="true"]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-/* 첫 화면 */
-html[data-skin] .hero{border-radius:var(--r);padding:24px 20px;box-shadow:var(--shadow)}
-html[data-skin="a"] .hero{background:var(--paper);color:var(--ink)}
-html[data-skin="a"] .hero h1{color:var(--ink);font-size:27px}
-html[data-skin="a"] .hero p{color:var(--muted)}
-html[data-skin="a"] .hero .wave{display:none}
-html[data-skin="a"] .qr-tag{background:var(--tint);color:var(--sea);font-weight:700}
-html[data-skin] .qr-tag svg path{stroke:currentColor}
-html[data-skin] .aibox{border:0;border-radius:var(--r);background:var(--paper);box-shadow:var(--shadow);padding:18px}
-html[data-skin] .steps-list{background:var(--paper);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
-html[data-skin] .steps-list b{background:var(--tint);color:var(--sea);font-weight:800}
-/* 질문 */
-html[data-skin] .progress span{height:5px;border-radius:3px;background:var(--line)}
-html[data-skin] .progress span.on{background:var(--sea)}
-html[data-skin] .opt,html[data-skin] .ship{border:2px solid transparent;border-radius:var(--r);background:var(--paper);box-shadow:var(--shadow);position:relative}
-html[data-skin] .opt span{font-weight:700}
-html[data-skin] .opt[aria-pressed="true"],html[data-skin] .ship[aria-pressed="true"]{border-color:var(--sea);background:var(--tint);box-shadow:none}
-html[data-skin] .opt[aria-pressed="true"]::after,html[data-skin] .ship[aria-pressed="true"]::after{content:"";position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:50%;background:var(--sea) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
-html[data-skin] .ship[aria-pressed="true"]::after{top:auto;bottom:12px}
-/* 버튼 */
-html[data-skin] .bar-inner{background:linear-gradient(to top,var(--sand) 65%,rgba(0,0,0,0))}
-html[data-skin] .btn{border-radius:14px;background:var(--buoy);box-shadow:none;font-weight:800}
-html[data-skin] .btn.sea{background:var(--sea-deep)}
-html[data-skin] .btn:disabled{background:#c9d1d6}
-html[data-skin] .btn.ghost{background:var(--paper);color:var(--ink);border:0;box-shadow:var(--shadow)}
-/* 결과 */
-html[data-skin] .chip{background:var(--paper);color:var(--sea-deep);border:1px solid var(--line);font-weight:600}
-html[data-skin] .alert{background:var(--paper);border-left:0;border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
-html[data-skin] .alert strong{color:var(--sea);font-size:18px;font-weight:800}
-html[data-skin] .wxbar{border-radius:12px;background:var(--tint);color:var(--sea-deep)}
-html[data-skin] .card,html[data-skin] .timeline,html[data-skin] .mapbox{border:0;border-radius:var(--r);background:var(--paper);box-shadow:var(--shadow)}
-html[data-skin] .card{padding:18px}
-html[data-skin] .timeline{padding:18px 16px 4px}
-html[data-skin] .tl .t{color:var(--sea-deep);font-weight:800}
-html[data-skin] .tl .dot{background:var(--sea);box-shadow:0 0 0 4px var(--tint)}
-html[data-skin] .tl .dot.end{background:var(--sea-deep)}
-html[data-skin] .tl .line{background:var(--line)}
-html[data-skin] .tl .adnear .dot,html[data-skin] .adlist .dot{width:7px;height:7px;border-radius:2px;box-shadow:none;margin:0;background:#e0442d;flex:none}
-html[data-skin] .stat{background:var(--sand);border-radius:12px}
-html[data-skin] .stat .n{font-family:var(--display);color:var(--sea-deep)}
-html[data-skin] .meter i{background:var(--sea)}
-html[data-skin] .map-cap{flex-wrap:wrap;row-gap:6px}
-html[data-skin] .stars button{border-radius:12px}
-html[data-skin] .fmore{border-radius:14px}
-</style>
-</head>
-<body>
-<div class="app">
-  <header class="top">
-    <div class="brand" aria-label="Yeongdo Route">
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v4M12 6l7 9H5l7-9z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M2 18c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0 2-1 2-1" fill="none" stroke="#e5533b" stroke-width="2" stroke-linecap="round"/></svg>
-      <span id="brandText">영도 루트</span>
-    </div>
-    <div class="lang" id="langBar"></div>
-  </header>
-  <main id="screen" aria-live="polite"></main>
-</div>
-<div class="bar"><div class="bar-inner" id="actions"></div></div>
-
-<script>
-{
-const LANGS=[["ko","한"],["en","EN"],["ja","日"],["zh","中"]];
-
-const T={
-ko:{brand:"영도 루트",qr:"크루즈터미널 QR로 접속",heroT:"출항 전까지, 영도를 알차게",heroP:"하고 싶은 걸 말로 적거나 질문 몇 개에 답하면, AI가 남은 시간에 맞춰 영도 동선을 짜드려요. 이름이나 연락처는 묻지 않아요.",
-ai_h:"AI에게 말로 물어보기",ai_ph:"예: 부모님이랑 셋이 왔어요. 해산물 좋아하고 많이 못 걸어요. 비가 와요. Sea Aurora 타고 왔어요.",ai_btn:"AI 동선 추천받기",ai_wait:"AI가 동선을 짜는 중…",ai_fail:"AI 연결이 안 돼서 적어주신 단어로 추천했어요.",or:"또는 질문에 하나씩 답하기",
-how:"이렇게 진행돼요",h1:"국적·연령대·동행 선택",h2:"관심사와 오늘 날씨",h3:"타고 온 크루즈 선택",h4:"AI 맞춤 동선 확인",start:"질문으로 시작하기",next:"다음",back:"이전",see:"동선 추천받기",
-q_nat:"어느 나라에서 오셨어요?",q_age:"연령대를 골라주세요",q_comp:"누구와 함께 오셨어요?",q_int:"무엇에 관심 있으세요?",q_intS:"여러 개 고를 수 있어요",q_wx:"오늘 날씨는 어때요?",q_wxS:"날씨에 맞춰 실내·실외를 조절해요",q_ship:"타고 오신 크루즈는?",q_shipS:"하선·귀선 시간이 자동으로 들어가요",
-nat:{ja:"일본",zh:"중국",tw:"대만",us:"미국",kr:"한국",other:"기타"},
-age:{a20:"20대",a30:"30~40대",a50:"50~60대",a70:"70대 이상"},
-comp:{solo:"혼자",couple:"커플·부부",friends:"친구",family:"가족 (아이 동반)",group:"단체"},
-int:{food:"음식",cafe:"카페",photo:"사진",view:"바다 풍경",culture:"문화·예술",beauty:"쇼핑·뷰티"},
-intS:{food:"해산물, 시장",cafe:"바다 전망 카페",photo:"포토 스팟",view:"해안 절경",culture:"박물관, 예술마을",beauty:"다이소·올리브영·롯데백화점"},
-wx:{sun:"맑음",rain:"비",hot:"더움",cold:"추움·바람"},env:{in:"실내",semi:"지붕 있음",out:"야외"},cnt:"곳",wxDay:"날씨 반영",wxCut:{rain:n=>`비 오는 날 미끄럽고 위험해서 뺀 곳: ${n}. 야외는 한 곳까지만 넣었어요.`,cold:n=>`바닷바람을 바로 맞는 곳이라 뺀 곳: ${n}. 야외는 두 곳까지만 넣었어요.`},wxTip:{rain:"우산을 챙기고, 장소 사이는 택시로 이동하세요.",hot:"물을 챙기고, 한낮에는 실내에서 쉬어 가세요.",cold:"바닷바람이 차요. 겉옷을 챙기세요."},
-arr:"입항",dep:"출항",pax:"명",crowd:{high:"혼잡",mid:"보통",low:"여유"},
-resultT:"AI 추천 동선",returnBy:"터미널 도착 기한",leaveBy:"터미널로 출발",spare:t=>`여유 시간 ${t}`,spareTip:"관심 있는 곳에서 더 머물러도 늦지 않아요.",alertP:"출항 2시간 전까지 크루즈터미널에 돌아오도록 코스를 짰어요.",aiSays:"AI 한마디",
-move:"이동",min:"분",disembark:"터미널 출발 (입항 1시간 뒤)",terminal:"크루즈터미널 복귀",
-statsT:"비슷한 관광객 통계",sN:"같은 조건 관광객",sPct:"이 코스 선택",sRate:"만족도",
-whyT:"이렇게 추천한 이유",fbT:"다녀오신 뒤 후기를 남겨주세요",fbP:"후기와 머문 시간이 쌓일수록 다음 관광객의 추천이 정확해져요.",fbLong:"가장 오래 머문 곳",fbText:"한 줄 후기 (선택)",fbSave:"후기 보내기",fbThanks:"감사합니다! 후기가 통계에 반영돼요.",
-rtAria:"별점",rtSrc:"★ 별점은 영도 루트 이용자 후기 평균이에요. 괄호 안은 후기 수.",modes:{walk:"도보",taxi:"택시",bus:"버스"},recLbl:"추천",why:{near:"가까워서 걸어가요",rain:"비가 와서 택시가 편해요",comfort:"걷기 부담 없이 택시로 가요",cheap:"버스가 저렴하고 시간도 비슷해요",fast:"시간을 아끼려면 택시가 좋아요"},modeNote:"이동시간은 거리로 계산한 예상치예요. 초록색이 추천 교통수단이에요.",again:"처음부터",demo:"표시된 통계는 시연용 가상 데이터입니다.",outside:"영도 밖",ops:"운영자용 체류·소비 분석 보기",
-course:{E:"영도 동쪽 해안 코스",W:"영도 서쪽 감성 코스",EW:"영도 한 바퀴 코스",WE:"영도 한 바퀴 코스",O:"영도 + 롯데백화점 쇼핑 코스"},
-r:{int:i=>`고르신 관심사(${i})와 맞는 곳 위주로 골랐어요.`,stairs:"계단이 많은 흰여울문화마을과 해안산책로는 뺐어요.",family:"아이와 함께 즐기기 좋은 실내 장소를 넣었어요.",crowd:"오늘 입항 인원이 많아 태종대는 붐비는 하선 직후를 피해 뒤로 배치했어요.",beauty:"쇼핑을 좋아하셔서 영도대교 건너 롯데백화점 광복점도 넣었어요. 이 코스에서 유일하게 영도 밖이에요.",shopYd:"쇼핑을 고르셔서 영도 안의 다이소와 올리브영을 넣었어요.",tooShort:"출항 2시간 전까지 돌아오려면 오늘은 다녀올 시간이 부족해요. 터미널 주변에서 쉬어 가세요.",short:"정박 시간이 짧아 터미널 가까운 곳만 넣었어요.",meal:"점심은 동선 중간의 해산물 식당으로 잡았어요.",oneWay:"동쪽과 서쪽을 오가지 않게 한 방향으로 묶었어요.",rain:"비가 와서 실내 장소 위주로 바꿨어요.",hot:"더운 날이라 실내·카페에서 쉬어가도록 넣었어요.",cold:"바람이 차서 바닷가 산책로는 줄였어요."},
-pick:"하나를 골라주세요"},
-en:{brand:"Yeongdo Route",qr:"Opened from the terminal QR",heroT:"Make the most of Yeongdo before you sail",heroP:"Tell us what you'd like in your own words, or answer a few questions, and AI plans a Yeongdo route that fits your time ashore. No name or contact needed.",
-ai_h:"Ask AI in your own words",ai_ph:"e.g. Three of us with my parents. We love seafood but can't walk much. It's raining. We came on Sea Aurora.",ai_btn:"Get my AI route",ai_wait:"AI is planning your route…",ai_fail:"AI isn't reachable, so we planned from the words you typed.",or:"or answer step by step",
-how:"How it works",h1:"Country, age and travel group",h2:"Interests and today's weather",h3:"Choose your cruise",h4:"Get your AI route",start:"Start with questions",next:"Next",back:"Back",see:"Get my route",
-q_nat:"Where are you from?",q_age:"Your age group",q_comp:"Who are you travelling with?",q_int:"What are you into?",q_intS:"Choose as many as you like",q_wx:"How's the weather today?",q_wxS:"We balance indoor and outdoor stops",q_ship:"Which cruise did you arrive on?",q_shipS:"Your times ashore fill in automatically",
-nat:{ja:"Japan",zh:"China",tw:"Taiwan",us:"USA",kr:"Korea",other:"Other"},
-age:{a20:"20s",a30:"30s–40s",a50:"50s–60s",a70:"70+"},
-comp:{solo:"Solo",couple:"Couple",friends:"Friends",family:"Family with kids",group:"Tour group"},
-int:{food:"Food",cafe:"Cafés",photo:"Photos",view:"Sea views",culture:"Culture & art",beauty:"Shopping & beauty"},
-intS:{food:"Seafood, markets",cafe:"Ocean-view cafés",photo:"Photo spots",view:"Coastal cliffs",culture:"Museum, art village",beauty:"Daiso, Olive Young, Lotte"},
-wx:{sun:"Sunny",rain:"Rain",hot:"Hot",cold:"Cold & windy"},env:{in:"Indoor",semi:"Covered",out:"Outdoor"},cnt:"",wxDay:"Weather-adjusted",wxCut:{rain:n=>`Left out because they get slippery and unsafe in rain: ${n}. At most one outdoor stop.`,cold:n=>`Left out because they face the open sea wind: ${n}. At most two outdoor stops.`},wxTip:{rain:"Bring an umbrella and take a taxi between stops.",hot:"Carry water and rest indoors at midday.",cold:"The sea wind is cold. Bring a jacket."},
-arr:"Arrives",dep:"Departs",pax:"pax",crowd:{high:"Busy",mid:"Moderate",low:"Quiet"},
-resultT:"Your AI route",returnBy:"Back by",leaveBy:"Head back at",spare:t=>`Free time ${t}`,spareTip:"You can linger longer anywhere you like and still be on time.",alertP:"Your route gets you back to the cruise terminal 2 hours before departure.",aiSays:"A note from AI",
-move:"Travel",min:"min",disembark:"Leave terminal (1 h after arrival)",terminal:"Back to cruise terminal",
-statsT:"Travellers like you",sN:"Similar travellers",sPct:"Chose this route",sRate:"Rating",
-whyT:"Why this route",fbT:"Leave a review when you're back",fbP:"Reviews and time spent make the next traveller's route more accurate.",fbLong:"Where you stayed longest",fbText:"One-line review (optional)",fbSave:"Send review",fbThanks:"Thank you! Your review feeds the stats.",
-rtAria:"Rating",rtSrc:"★ Ratings are the average of Yeongdo Route traveller reviews; the number in brackets is the review count.",modes:{walk:"Walk",taxi:"Taxi",bus:"Bus"},recLbl:"Best:",why:{near:"Close enough to walk",rain:"Raining, so a taxi is easier",comfort:"Taxi saves your legs",cheap:"Bus is cheap and about as quick",fast:"Taxi saves the most time"},modeNote:"Travel times are estimates from distance. Green marks the suggested way to go.",again:"Start over",demo:"Statistics shown are sample data for this demo.",outside:"Outside Yeongdo",ops:"Operator view: stay & spending analysis",
-course:{E:"East Yeongdo Coast",W:"West Yeongdo Village Walk",EW:"Yeongdo Loop",WE:"Yeongdo Loop",O:"Yeongdo + Lotte Shopping"},
-r:{int:i=>`Stops match your interests (${i}).`,stairs:"Steep stairs at Huinnyeoul Village and the coastal trail are left out.",family:"An indoor stop kids enjoy is included.",crowd:"Many passengers today, so Taejongdae comes later to skip the post-disembark rush.",beauty:"You love shopping, so Lotte Department Store Gwangbok, just across Yeongdo Bridge, is added. It's the only stop outside Yeongdo.",shopYd:"You chose shopping, so Daiso and Olive Young in Yeongdo are on the route.",tooShort:"To be back 2 hours before departure, there isn't time for a stop today. Relax around the terminal.",short:"Short stay, so only spots near the terminal.",meal:"Lunch is a seafood stop mid-route.",oneWay:"The route runs one way so you don't cross the island twice.",rain:"It's raining, so indoor stops come first.",hot:"It's hot, so there's an indoor café break.",cold:"It's windy, so the seaside trail is cut back."},
-pick:"Choose one"},
-ja:{brand:"影島ルート",qr:"クルーズターミナルのQRから",heroT:"出航まで、影島をたっぷり",heroP:"やりたいことを言葉で書くか、いくつかの質問に答えると、AIが滞在時間に合わせて影島のルートを作ります。名前や連絡先は不要です。",
-ai_h:"AIに言葉で聞く",ai_ph:"例：両親と3人です。海鮮が好きで、あまり歩けません。雨です。Sea Auroraで来ました。",ai_btn:"AIルートを作る",ai_wait:"AIがルートを作成中…",ai_fail:"AIにつながらないため、入力された言葉からおすすめしました。",or:"または質問に答える",
-how:"進め方",h1:"国・年代・同行者",h2:"興味と今日の天気",h3:"ご乗船のクルーズを選ぶ",h4:"AIおすすめルート",start:"質問ではじめる",next:"次へ",back:"戻る",see:"ルートを見る",
-q_nat:"どちらの国から？",q_age:"年代を選んでください",q_comp:"どなたと一緒ですか？",q_int:"興味のあることは？",q_intS:"いくつでも選べます",q_wx:"今日の天気は？",q_wxS:"天気に合わせて屋内・屋外を調整します",q_ship:"ご乗船のクルーズは？",q_shipS:"下船・帰船時刻が自動で入ります",
-nat:{ja:"日本",zh:"中国",tw:"台湾",us:"アメリカ",kr:"韓国",other:"その他"},
-age:{a20:"20代",a30:"30〜40代",a50:"50〜60代",a70:"70代以上"},
-comp:{solo:"ひとり",couple:"カップル・夫婦",friends:"友人",family:"家族（子ども連れ）",group:"団体"},
-int:{food:"グルメ",cafe:"カフェ",photo:"写真",view:"海の景色",culture:"文化・アート",beauty:"ショッピング・美容"},
-intS:{food:"海鮮・市場",cafe:"オーシャンビュー",photo:"フォトスポット",view:"海岸の絶景",culture:"博物館・アート村",beauty:"ダイソー・オリーブヤング・ロッテ"},
-wx:{sun:"晴れ",rain:"雨",hot:"暑い",cold:"寒い・風"},env:{in:"屋内",semi:"屋根あり",out:"屋外"},cnt:"か所",wxDay:"天気を反映",wxCut:{rain:n=>`雨の日は滑りやすく危ないため外した場所：${n}。屋外は1か所までです。`,cold:n=>`海風を直接受けるため外した場所：${n}。屋外は2か所までです。`},wxTip:{rain:"傘を持ち、移動はタクシーがおすすめです。",hot:"水分を持ち、日中は屋内で休みましょう。",cold:"海風が冷たいので上着をお持ちください。"},
-arr:"入港",dep:"出港",pax:"名",crowd:{high:"混雑",mid:"普通",low:"空き"},
-resultT:"AIおすすめルート",returnBy:"ターミナル到着期限",leaveBy:"ターミナルへ出発",spare:t=>`余裕 ${t}`,spareTip:"気に入った場所でゆっくりしても間に合います。",alertP:"出港2時間前までにクルーズターミナルへ戻れるコースです。",aiSays:"AIからひとこと",
-move:"移動",min:"分",disembark:"ターミナル出発（入港1時間後）",terminal:"クルーズターミナルへ戻る",
-statsT:"似た旅行者の統計",sN:"同条件の旅行者",sPct:"このルートを選択",sRate:"満足度",
-whyT:"おすすめの理由",fbT:"戻ったら感想をお願いします",fbP:"感想と滞在時間が集まるほど、次の旅行者へのおすすめが正確になります。",fbLong:"いちばん長くいた場所",fbText:"ひとこと感想（任意）",fbSave:"送信",fbThanks:"ありがとうございます！統計に反映されます。",
-rtAria:"評価",rtSrc:"★ 評価は影島ルート利用者の感想の平均です。かっこ内は件数。",modes:{walk:"徒歩",taxi:"タクシー",bus:"バス"},recLbl:"おすすめ",why:{near:"近いので歩けます",rain:"雨なのでタクシーが楽です",comfort:"歩く負担のないタクシーで",cheap:"バスが安く時間もほぼ同じ",fast:"時間を節約するならタクシー"},modeNote:"移動時間は距離からの目安です。緑がおすすめの移動手段です。",again:"最初から",demo:"表示の統計はデモ用のサンプルデータです。",outside:"影島の外",ops:"運営者向け：滞在・消費分析",
-course:{E:"影島 東海岸コース",W:"影島 西側さんぽコース",EW:"影島一周コース",WE:"影島一周コース",O:"影島＋ロッテ百貨店ショッピング"},
-r:{int:i=>`選んだ興味（${i}）に合う場所を中心にしました。`,stairs:"階段の多い白瀬文化村と海岸散策路は外しました。",family:"子どもも楽しめる屋内スポットを入れました。",crowd:"本日は入港人数が多いため、太宗台は下船直後の混雑を避けて後にしました。",beauty:"ショッピング好きの方向けに、影島大橋を渡ってすぐのロッテ百貨店光復店も入れました。影島の外はここだけです。",shopYd:"ショッピングを選ばれたので、影島のダイソーとオリーブヤングを入れました。",tooShort:"出港2時間前に戻るには、今日は観光の時間が足りません。ターミナル周辺でお過ごしください。",short:"停泊が短いので、ターミナル近くだけにしました。",meal:"昼食はルート途中の海鮮店にしました。",oneWay:"東西を行き来しないよう一方向にまとめました。",rain:"雨なので屋内中心にしました。",hot:"暑いので屋内カフェで休めるようにしました。",cold:"風が冷たいので海沿いの散策路は減らしました。"},
-pick:"1つ選んでください"},
-zh:{brand:"影岛路线",qr:"来自邮轮码头二维码",heroT:"开船前，玩转影岛",heroP:"用自己的话写下想做的事，或回答几个问题，AI会根据您的上岸时间规划影岛路线。无需姓名或联系方式。",
-ai_h:"直接问AI",ai_ph:"例：我和父母三个人，喜欢海鲜，走不了太多路。今天下雨。坐Sea Aurora来的。",ai_btn:"生成AI路线",ai_wait:"AI正在规划路线…",ai_fail:"暂时连不上AI，已根据您输入的词语推荐。",or:"或逐步回答问题",
-how:"使用流程",h1:"国家·年龄·同行",h2:"兴趣和今天的天气",h3:"选择乘坐的邮轮",h4:"查看AI路线",start:"回答问题开始",next:"下一步",back:"上一步",see:"生成路线",
-q_nat:"您来自哪里？",q_age:"请选择年龄段",q_comp:"和谁一起来？",q_int:"您对什么感兴趣？",q_intS:"可多选",q_wx:"今天天气怎么样？",q_wxS:"根据天气调整室内外安排",q_ship:"您乘坐的邮轮是？",q_shipS:"上岸与返船时间将自动填入",
-nat:{ja:"日本",zh:"中国",tw:"台湾",us:"美国",kr:"韩国",other:"其他"},
-age:{a20:"20多岁",a30:"30~40多岁",a50:"50~60多岁",a70:"70岁以上"},
-comp:{solo:"独自",couple:"情侣·夫妻",friends:"朋友",family:"家庭（带孩子）",group:"旅行团"},
-int:{food:"美食",cafe:"咖啡馆",photo:"拍照",view:"海景",culture:"文化·艺术",beauty:"购物·美妆"},
-intS:{food:"海鲜·市场",cafe:"海景咖啡馆",photo:"打卡点",view:"海岸风光",culture:"博物馆·艺术村",beauty:"大创·Olive Young·乐天"},
-wx:{sun:"晴",rain:"下雨",hot:"炎热",cold:"寒冷·有风"},env:{in:"室内",semi:"有遮蔽",out:"户外"},cnt:"处",wxDay:"已按天气调整",wxCut:{rain:n=>`雨天湿滑危险，已移除：${n}。户外最多安排1处。`,cold:n=>`直接受海风，已移除：${n}。户外最多安排2处。`},wxTip:{rain:"请带伞，景点之间建议乘出租车。",hot:"请带水，中午在室内休息。",cold:"海风很冷，请带外套。"},
-arr:"入港",dep:"离港",pax:"人",crowd:{high:"拥挤",mid:"一般",low:"宽松"},
-resultT:"AI推荐路线",returnBy:"最晚抵达码头",leaveBy:"出发回码头",spare:t=>`空余时间 ${t}`,spareTip:"在喜欢的地方多停留也来得及。",alertP:"路线安排在离港前2小时回到邮轮码头。",aiSays:"AI的话",
-move:"移动",min:"分钟",disembark:"从码头出发（入港1小时后）",terminal:"返回邮轮码头",
-statsT:"相似游客统计",sN:"同条件游客",sPct:"选择此路线",sRate:"满意度",
-whyT:"推荐理由",fbT:"回来后请留下评价",fbP:"评价和停留时间越多，给下一位游客的推荐越准确。",fbLong:"停留最久的地方",fbText:"一句话评价（可选）",fbSave:"提交评价",fbThanks:"谢谢！您的评价将计入统计。",
-rtAria:"评分",rtSrc:"★ 评分为影岛路线用户评价的平均值，括号内为评价数。",modes:{walk:"步行",taxi:"出租车",bus:"公交"},recLbl:"推荐",why:{near:"距离近，步行即可",rain:"下雨，坐出租车更方便",comfort:"坐出租车，不用走太多路",cheap:"公交便宜，时间也差不多",fast:"想省时间就坐出租车"},modeNote:"交通时间为按距离估算。绿色为推荐的交通方式。",again:"重新开始",demo:"所示统计为演示用样本数据。",outside:"影岛外",ops:"运营方：停留与消费分析",
-course:{E:"影岛东海岸路线",W:"影岛西侧漫步路线",EW:"影岛环岛路线",WE:"影岛环岛路线",O:"影岛＋乐天百货购物"},
-r:{int:i=>`以您选择的兴趣（${i}）为主挑选地点。`,stairs:"已排除台阶较多的白滩文化村和海岸步道。",family:"加入了适合孩子的室内景点。",crowd:"今天入港人数多，太宗台安排在后面，避开下船后的高峰。",beauty:"您喜欢购物，加入了过影岛大桥即到的乐天百货光复店。这是路线中唯一在影岛外的地点。",shopYd:"您选择了购物，路线中加入了影岛的大创和Olive Young。",tooShort:"要在离港前2小时返回，今天没有足够时间游览，请在码头附近休息。",short:"停靠时间短，只安排码头附近的地点。",meal:"午餐安排在途中的海鲜餐厅。",oneWay:"路线单向进行，不会来回穿越东西两侧。",rain:"下雨，以室内景点为主。",hot:"天气炎热，安排了室内咖啡馆休息。",cold:"风大，减少了海边步道。"},
-pick:"请选择一项"}
-};
-
-// zone: E = east (near terminal), W = west, O = outside Yeongdo. seq = geographic order inside a zone
-const PLACES=[
-{id:"museum",zone:"E",seq:1,dwell:60,tags:["culture","view"],stairs:false,indoor:true,meal:false,
- name:{ko:"국립해양박물관",en:"National Maritime Museum",ja:"国立海洋博物館",zh:"国立海洋博物馆"},
- d:{ko:"터미널에서 도보 10분, 실내·엘리베이터",en:"10 min walk from terminal, indoor with lifts",ja:"ターミナルから徒歩10分、屋内・EVあり",zh:"距码头步行10分钟，室内有电梯"}},
-{id:"taejongdae",zone:"E",seq:2,dwell:90,tags:["view","photo"],stairs:false,meal:false,
- name:{ko:"태종대 (다누비열차·영도등대)",en:"Taejongdae (Danubi train, lighthouse)",ja:"太宗台（ダヌビ列車・灯台）",zh:"太宗台（Danubi小火车·灯塔）"},
- d:{ko:"열차로 절벽 해안과 전망대를 편하게",en:"Ride the train past sea cliffs to the lookout",ja:"列車で断崖と展望台へ",zh:"乘小火车游览海崖和观景台"}},
-{id:"gamji",zone:"E",seq:3,dwell:60,tags:["food","view"],stairs:false,meal:true,
- name:{ko:"감지해변 조개구이촌",en:"Gamji Beach clam grill",ja:"甘池海辺の貝焼き村",zh:"甘池海边烤贝村"},
- d:{ko:"바다를 보며 조개구이",en:"Grilled shellfish by the water",ja:"海を眺めて貝焼き",zh:"看海吃烤贝"}},
-{id:"haenyeo",zone:"E",seq:4,dwell:60,tags:["food","culture"],stairs:false,meal:true,
- name:{ko:"중리 해녀촌",en:"Jungni Haenyeo Village",ja:"中里 海女村",zh:"中里海女村"},
- d:{ko:"해녀가 잡은 해산물 모둠",en:"Seafood caught by haenyeo divers",ja:"海女が獲った海鮮盛り",zh:"海女捕捞的海鲜拼盘"}},
-{id:"huinnyeoul",zone:"W",seq:1,dwell:60,tags:["photo","view","cafe"],stairs:true,meal:false,
- name:{ko:"흰여울문화마을",en:"Huinnyeoul Culture Village",ja:"白瀬文化村",zh:"白滩文化村"},
- d:{ko:"절벽 위 골목과 바다 사진 명소",en:"Cliffside lanes, top photo spot",ja:"崖の上の路地、写真映え",zh:"悬崖小巷，热门拍照点"}},
-{id:"trail",zone:"W",seq:2,dwell:40,tags:["view","photo"],stairs:true,meal:false,
- name:{ko:"절영해안산책로",en:"Jeoryeong Coastal Trail",ja:"絶影海岸散策路",zh:"绝影海岸步道"},
- d:{ko:"파도 소리 들으며 해안 걷기",en:"Seaside walk below the village",ja:"波音を聞きながら散歩",zh:"听着海浪散步"}},
-{id:"cafe",zone:"W",seq:3,dwell:50,tags:["cafe","view"],stairs:false,indoor:true,meal:false,
- name:{ko:"바다 전망 대형 카페",en:"Ocean-view café",ja:"オーシャンビューカフェ",zh:"海景大咖啡馆"},
- d:{ko:"통유리 너머 부산항 풍경",en:"Harbour views through floor-to-ceiling glass",ja:"ガラス越しの釜山港",zh:"落地窗外的釜山港"}},
-{id:"kkangkkangi",zone:"W",seq:4,dwell:40,tags:["culture","photo"],stairs:false,meal:false,
- name:{ko:"깡깡이예술마을",en:"Kkangkkangi Art Village",ja:"カンカンイ芸術村",zh:"Kkangkkangi艺术村"},
- d:{ko:"선박 수리 골목의 벽화와 작품",en:"Murals in the old shipyard lanes",ja:"造船所路地の壁画",zh:"修船巷里的壁画"}},
-{id:"bongnae",zone:"W",seq:5,dwell:40,tags:["food","beauty"],stairs:false,indoor:true,meal:true,
- name:{ko:"봉래시장",en:"Bongnae Market",ja:"蓬莱市場",zh:"蓬莱市场"},
- d:{ko:"영도 토박이 전통시장 먹거리",en:"Local market eats",ja:"地元の市場グルメ",zh:"本地传统市场小吃"}},
-{id:"bridge",zone:"W",seq:6,dwell:30,tags:["view","photo"],stairs:false,meal:false,
- name:{ko:"영도대교",en:"Yeongdo Bridge",ja:"影島大橋",zh:"影岛大桥"},
- d:{ko:"도개 시간이 맞으면 관람 (운영일 확인)",en:"Catch the bridge lift if it runs today",ja:"跳開時間が合えば見学",zh:"若时间合适可看开桥"}},
-{id:"daiso",zone:"W",seq:5.5,dwell:40,tags:["beauty"],stairs:false,indoor:true,meal:false,shop:true,
- name:{ko:"다이소 (영도)",en:"Daiso (Yeongdo)",ja:"ダイソー（影島）",zh:"大创（影岛）"},
- d:{ko:"저렴한 K-뷰티 화장품, 간식, 기념품",en:"Budget K-beauty, snacks and souvenirs",ja:"プチプラK-ビューティー・お菓子・お土産",zh:"平价韩妆、零食和纪念品"}},
-{id:"oliveyoung",zone:"W",seq:6.5,dwell:40,tags:["beauty"],stairs:false,indoor:true,meal:false,shop:true,open:630,
- name:{ko:"올리브영 부산영도점",en:"Olive Young Busan Yeongdo",ja:"オリーブヤング 釜山影島店",zh:"Olive Young 釜山影岛店"},
- d:{ko:"K-뷰티 화장품, 영도대교 바로 앞 · 10:30 개점",en:"K-beauty by Yeongdo Bridge · opens 10:30",ja:"K-ビューティー、影島大橋のすぐ前・10:30開店",zh:"韩国美妆，影岛大桥旁 · 10:30开门"}},
-{id:"lotte",zone:"O",seq:1,dwell:80,tags:["beauty"],stairs:false,indoor:true,meal:false,out:true,shop:true,open:630,
- name:{ko:"롯데백화점 광복점",en:"Lotte Department Store Gwangbok",ja:"ロッテ百貨店 光復店",zh:"乐天百货 光复店"},
- d:{ko:"영도대교 건너 바로 · 명품·K-뷰티·식당가 · 10:30 개점",en:"Just across Yeongdo Bridge · luxury, K-beauty, food hall · opens 10:30",ja:"影島大橋を渡ってすぐ・ブランド・K-ビューティー・レストラン街・10:30開店",zh:"过影岛大桥即到 · 名品·韩妆·美食街 · 10:30开门"}}
-];
-
-let CRUISES=[
-{id:"aurora",name:"Sea Aurora",arr:8*60,dep:17*60,pax:3200},
-{id:"pearl",name:"Pacific Pearl",arr:10*60,dep:14*60,pax:1800},
-{id:"horizon",name:"Blue Horizon",arr:9*60,dep:15*60+30,pax:2400},
-{id:"swift",name:"Harbor Swift",arr:13*60,dep:15*60+30,pax:900}
-];
-/* ---------- 오늘의 크루즈 일정 불러오기 ----------
-   cruises.json: GitHub Actions가 매일 공공데이터포털 "부산광역시_크루즈 선석스케줄 정보" API를 불러 만들어 두는 파일
-   (scripts/fetch-cruises.mjs). 형태: [{name, arrive:"YYYY-MM-DDTHH:mm", depart:"YYYY-MM-DDTHH:mm", pax}]
-   이 중 오늘 영도에 머무는 배만 골라 보여주고, 파일을 불러오지 못하면 위의 예시 일정(CRUISES)을 씁니다. */
-const CRUISE_API="cruises.json";
-// 부산광역시 크루즈 선석스케줄 정보(공공데이터포털)에서 받은 영도 크루즈터미널 일정 (2026-11 ~ 2027-12)
-const CRUISES_INLINE=[{"name":"ADORA MAGIC CITY","arrive":"2026-11-02T10:00","depart":"2026-11-02T22:00","pax":5246},{"name":"SPECTRUM OF THE SEAS","arrive":"2026-11-03T08:00","depart":"2026-11-03T20:00","pax":5622},{"name":"NORWEGIAN JADE","arrive":"2026-11-05T14:00","depart":"2026-11-05T20:00","pax":2402},{"name":"ADORA MAGIC CITY","arrive":"2026-11-10T10:00","depart":"2026-11-10T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2026-11-14T10:00","depart":"2026-11-14T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2026-11-18T10:00","depart":"2026-11-18T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2026-11-22T10:00","depart":"2026-11-22T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2026-11-26T10:00","depart":"2026-11-26T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2026-11-30T10:00","depart":"2026-11-30T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2026-12-04T10:00","depart":"2026-12-04T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-01-01T10:00","depart":"2027-01-01T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-01-05T10:00","depart":"2027-01-05T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-01-09T10:00","depart":"2027-01-09T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-01-13T10:00","depart":"2027-01-13T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-01-17T10:00","depart":"2027-01-17T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-01-21T10:00","depart":"2027-01-21T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-01-25T10:00","depart":"2027-01-25T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-01-26T10:00","depart":"2027-01-26T21:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-01-29T10:00","depart":"2027-01-29T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-01-30T07:00","depart":"2027-01-30T21:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-02-03T10:00","depart":"2027-02-03T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-02-04T10:00","depart":"2027-02-04T21:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-02-07T10:00","depart":"2027-02-07T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-02-08T07:00","depart":"2027-02-08T21:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-02-12T10:00","depart":"2027-02-12T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-02-13T10:00","depart":"2027-02-13T21:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-02-16T10:00","depart":"2027-02-16T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-02-17T07:00","depart":"2027-02-17T21:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-02-20T10:00","depart":"2027-02-20T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-02-22T10:00","depart":"2027-02-22T21:00","pax":5654},{"name":"DREAM","arrive":"2027-02-24T11:00","depart":"2027-02-24T22:00","pax":2270},{"name":"MSC BELLISSIMA","arrive":"2027-02-26T07:00","depart":"2027-02-26T21:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-02-28T10:00","depart":"2027-02-28T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-03-03T10:00","depart":"2027-03-03T21:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-03-04T10:00","depart":"2027-03-04T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-03-08T10:00","depart":"2027-03-08T22:00","pax":5246},{"name":"SPECTRUM OF THE SEAS","arrive":"2027-03-14T07:00","depart":"2027-03-14T19:00","pax":5622},{"name":"DREAM","arrive":"2027-03-16T11:00","depart":"2027-03-16T22:00","pax":2270},{"name":"ADORA MAGIC CITY","arrive":"2027-03-20T10:00","depart":"2027-03-20T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-03-24T10:00","depart":"2027-03-24T22:00","pax":5246},{"name":"ADORA FLORA CITY","arrive":"2027-03-25T08:00","depart":"2027-03-25T22:00","pax":2130},{"name":"LE SOLEAL","arrive":"2027-03-26T07:00","depart":"2027-03-26T18:30","pax":200},{"name":"ADORA MAGIC CITY","arrive":"2027-03-28T10:00","depart":"2027-03-28T22:00","pax":5246},{"name":"ADORA FLORA CITY","arrive":"2027-03-30T08:00","depart":"2027-03-30T22:00","pax":2130},{"name":"LUMINARA","arrive":"2027-04-01T08:00","depart":"2027-04-01T17:00","pax":452},{"name":"ADORA MAGIC CITY","arrive":"2027-04-04T10:00","depart":"2027-04-04T22:00","pax":5246},{"name":"SILVER MUSE","arrive":"2027-04-05T07:00","depart":"2027-04-05T17:00","pax":623},{"name":"MEIN SCHIFF 6","arrive":"2027-04-06T07:00","depart":"2027-04-06T18:00","pax":2794},{"name":"ADORA FLORA CITY","arrive":"2027-04-08T10:00","depart":"2027-04-08T22:00","pax":2130},{"name":"ADORA MAGIC CITY","arrive":"2027-04-09T12:00","depart":"2027-04-09T22:00","pax":5246},{"name":"ADORA FLORA CITY","arrive":"2027-04-12T10:00","depart":"2027-04-12T22:00","pax":2130},{"name":"DREAM","arrive":"2027-04-13T11:00","depart":"2027-04-13T22:00","pax":2270},{"name":"LE SOLEAL","arrive":"2027-04-15T07:30","depart":"2027-04-15T17:30","pax":200},{"name":"ADORA FLORA CITY","arrive":"2027-04-16T10:00","depart":"2027-04-16T22:00","pax":2130},{"name":"DREAM","arrive":"2027-04-17T11:00","depart":"2027-04-17T22:00","pax":2270},{"name":"SILVER MUSE","arrive":"2027-04-19T07:00","depart":"2027-04-19T17:00","pax":623},{"name":"MEIN SCHIFF 6","arrive":"2027-04-20T07:00","depart":"2027-04-20T19:00","pax":2794},{"name":"DREAM","arrive":"2027-04-21T11:00","depart":"2027-04-21T22:00","pax":2270},{"name":"ADORA MAGIC CITY","arrive":"2027-04-24T10:00","depart":"2027-04-24T22:00","pax":5246},{"name":"DREAM","arrive":"2027-04-25T11:00","depart":"2027-04-25T22:00","pax":2270},{"name":"ADORA FLORA CITY","arrive":"2027-04-28T10:00","depart":"2027-04-28T22:00","pax":2130},{"name":"ADORA MAGIC CITY","arrive":"2027-04-29T07:00","depart":"2027-04-29T17:00","pax":5246},{"name":"LE SOLEAL","arrive":"2027-05-01T07:30","depart":"2027-05-02T17:00","pax":200},{"name":"ADORA MAGIC CITY","arrive":"2027-05-03T11:00","depart":"2027-05-03T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-05-04T07:00","depart":"2027-05-04T17:00","pax":5246},{"name":"CELEBRITY MILLENNIUM","arrive":"2027-05-07T07:00","depart":"2027-05-07T17:00","pax":2200},{"name":"MSC BELLISSIMA","arrive":"2027-05-08T16:00","depart":"2027-05-08T22:00","pax":5654},{"name":"ADORA FLORA CITY","arrive":"2027-05-11T08:00","depart":"2027-05-11T22:00","pax":2130},{"name":"MSC BELLISSIMA","arrive":"2027-05-13T16:00","depart":"2027-05-13T22:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-05-14T07:00","depart":"2027-05-14T17:00","pax":5246},{"name":"ADORA FLORA CITY","arrive":"2027-05-15T10:00","depart":"2027-05-15T22:00","pax":2130},{"name":"LE SOLEAL","arrive":"2027-05-17T06:30","depart":"2027-05-17T18:30","pax":200},{"name":"MSC BELLISSIMA","arrive":"2027-05-19T16:00","depart":"2027-05-19T22:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-05-20T10:00","depart":"2027-05-20T20:00","pax":5246},{"name":"DREAM","arrive":"2027-05-23T11:00","depart":"2027-05-23T22:00","pax":2270},{"name":"SAPPHIRE PRINCESS","arrive":"2027-05-24T07:00","depart":"2027-05-24T16:00","pax":3168},{"name":"ADORA MAGIC CITY","arrive":"2027-05-28T10:00","depart":"2027-05-28T22:00","pax":5246},{"name":"DREAM","arrive":"2027-05-31T11:00","depart":"2027-05-31T22:00","pax":2270},{"name":"SPECTRUM OF THE SEAS","arrive":"2027-06-01T07:00","depart":"2027-06-01T19:00","pax":5622},{"name":"ADORA MAGIC CITY","arrive":"2027-06-03T07:00","depart":"2027-06-03T17:00","pax":5246},{"name":"DREAM","arrive":"2027-06-04T11:00","depart":"2027-06-04T22:00","pax":2270},{"name":"ADORA MAGIC CITY","arrive":"2027-06-05T10:00","depart":"2027-06-05T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-06-09T10:00","depart":"2027-06-09T22:00","pax":5246},{"name":"DREAM","arrive":"2027-06-12T11:00","depart":"2027-06-12T22:00","pax":2270},{"name":"ADORA MAGIC CITY","arrive":"2027-06-13T10:00","depart":"2027-06-13T22:00","pax":5246},{"name":"DREAM","arrive":"2027-06-16T11:00","depart":"2027-06-16T22:00","pax":2270},{"name":"ADORA MAGIC CITY","arrive":"2027-06-17T10:00","depart":"2027-06-17T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-06-21T10:00","depart":"2027-06-21T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-06-25T08:00","depart":"2027-06-25T18:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-06-28T07:00","depart":"2027-06-28T17:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-06-29T08:00","depart":"2027-06-29T17:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-06-30T10:00","depart":"2027-06-30T22:00","pax":5246},{"name":"DREAM","arrive":"2027-07-02T11:00","depart":"2027-07-02T22:00","pax":2270},{"name":"ADORA MAGIC CITY","arrive":"2027-07-03T07:00","depart":"2027-07-03T17:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-07-04T10:00","depart":"2027-07-04T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-07-05T07:00","depart":"2027-07-05T20:00","pax":5654},{"name":"SPECTRUM OF THE SEAS","arrive":"2027-07-07T07:00","depart":"2027-07-07T19:00","pax":5622},{"name":"ADORA MAGIC CITY","arrive":"2027-07-08T10:00","depart":"2027-07-08T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-07-12T10:00","depart":"2027-07-12T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-07-13T07:00","depart":"2027-07-13T17:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-07-16T10:00","depart":"2027-07-16T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-07-17T07:00","depart":"2027-07-17T20:00","pax":5654},{"name":"MSC BELLISSIMA","arrive":"2027-07-18T08:00","depart":"2027-07-18T17:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-07-21T10:00","depart":"2027-07-21T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-07-25T10:00","depart":"2027-07-25T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-07-26T07:00","depart":"2027-07-26T16:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-07-29T08:00","depart":"2027-07-29T18:00","pax":5246},{"name":"DREAM","arrive":"2027-07-30T11:00","depart":"2027-07-30T22:00","pax":2270},{"name":"SPECTRUM OF THE SEAS","arrive":"2027-07-31T07:00","depart":"2027-07-31T19:00","pax":5622},{"name":"ADORA MAGIC CITY","arrive":"2027-08-02T07:00","depart":"2027-08-02T17:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-08-03T08:00","depart":"2027-08-03T18:00","pax":5246},{"name":"ADORA FLORA CITY","arrive":"2027-08-07T10:00","depart":"2027-08-07T22:00","pax":2130},{"name":"DREAM","arrive":"2027-08-11T11:00","depart":"2027-08-11T22:00","pax":2270},{"name":"ADORA MAGIC CITY","arrive":"2027-08-12T08:00","depart":"2027-08-12T18:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-08-13T07:00","depart":"2027-08-13T20:00","pax":5654},{"name":"ADORA FLORA CITY","arrive":"2027-08-16T10:00","depart":"2027-08-16T22:00","pax":2130},{"name":"ADORA MAGIC CITY","arrive":"2027-08-17T10:00","depart":"2027-08-17T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-08-18T10:00","depart":"2027-08-18T21:00","pax":5654},{"name":"ADORA FLORA CITY","arrive":"2027-08-20T10:00","depart":"2027-08-20T22:00","pax":2130},{"name":"ADORA MAGIC CITY","arrive":"2027-08-21T10:00","depart":"2027-08-21T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-08-22T10:00","depart":"2027-08-22T21:00","pax":5654},{"name":"DREAM","arrive":"2027-08-23T11:00","depart":"2027-08-23T22:00","pax":2270},{"name":"ADORA MAGIC CITY","arrive":"2027-08-25T10:00","depart":"2027-08-25T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-08-26T10:00","depart":"2027-08-26T21:00","pax":5654},{"name":"SPECTRUM OF THE SEAS","arrive":"2027-08-27T07:00","depart":"2027-08-27T19:00","pax":5622},{"name":"ADORA MAGIC CITY","arrive":"2027-08-29T10:00","depart":"2027-08-29T22:00","pax":5246},{"name":"DREAM","arrive":"2027-08-31T11:00","depart":"2027-08-31T22:00","pax":2270},{"name":"MSC BELLISSIMA","arrive":"2027-09-01T07:00","depart":"2027-09-01T20:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-09-02T08:00","depart":"2027-09-02T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-09-05T10:00","depart":"2027-09-05T21:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-09-06T07:00","depart":"2027-09-06T17:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-09-09T07:00","depart":"2027-09-09T20:00","pax":5654},{"name":"CELEBRITY MILLENNIUM","arrive":"2027-09-10T07:00","depart":"2027-09-10T18:00","pax":2200},{"name":"ADORA MAGIC CITY","arrive":"2027-09-11T07:00","depart":"2027-09-11T17:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-09-13T10:00","depart":"2027-09-13T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-09-14T10:00","depart":"2027-09-14T21:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-09-17T10:00","depart":"2027-09-17T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-09-19T07:00","depart":"2027-09-19T20:00","pax":5654},{"name":"DREAM","arrive":"2027-09-20T11:00","depart":"2027-09-20T22:00","pax":2270},{"name":"ADORA MAGIC CITY","arrive":"2027-09-21T10:00","depart":"2027-09-21T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-09-25T10:00","depart":"2027-09-25T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-09-29T10:00","depart":"2027-09-29T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-10-04T08:00","depart":"2027-10-04T18:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-10-05T07:00","depart":"2027-10-05T17:00","pax":5246},{"name":"DREAM","arrive":"2027-10-06T11:00","depart":"2027-10-06T22:00","pax":2270},{"name":"LE SOLEAL","arrive":"2027-10-07T06:30","depart":"2027-10-07T18:00","pax":200},{"name":"ADORA MAGIC CITY","arrive":"2027-10-09T10:00","depart":"2027-10-09T22:00","pax":5246},{"name":"LUMINARA","arrive":"2027-10-10T09:00","depart":"2027-10-10T16:00","pax":452},{"name":"MSC POESIA","arrive":"2027-10-13T07:00","depart":"2027-10-13T19:00","pax":3223},{"name":"ADORA MAGIC CITY","arrive":"2027-10-15T07:00","depart":"2027-10-15T17:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-10-17T10:00","depart":"2027-10-17T22:00","pax":5246},{"name":"VISIO","arrive":"2027-10-19T07:00","depart":"2027-10-19T14:00","pax":3470},{"name":"MSC POESIA","arrive":"2027-10-20T08:00","depart":"2027-10-20T20:00","pax":3223},{"name":"ADORA MAGIC CITY","arrive":"2027-10-21T10:00","depart":"2027-10-21T22:00","pax":5246},{"name":"DREAM","arrive":"2027-10-22T11:00","depart":"2027-10-22T22:00","pax":2270},{"name":"LE SOLEAL","arrive":"2027-10-23T07:30","depart":"2027-10-23T18:30","pax":200},{"name":"VISIO","arrive":"2027-10-24T07:00","depart":"2027-10-24T14:00","pax":3470},{"name":"ADORA MAGIC CITY","arrive":"2027-10-25T08:00","depart":"2027-10-25T18:00","pax":5246},{"name":"DREAM","arrive":"2027-10-26T11:00","depart":"2027-10-26T22:00","pax":2270},{"name":"MSC BELLISSIMA","arrive":"2027-10-29T07:00","depart":"2027-10-29T17:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-10-30T10:00","depart":"2027-10-30T22:00","pax":5246},{"name":"MSC POESIA","arrive":"2027-11-01T08:00","depart":"2027-11-01T18:00","pax":3223},{"name":"ADORA MAGIC CITY","arrive":"2027-11-03T10:00","depart":"2027-11-03T22:00","pax":5246},{"name":"DREAM","arrive":"2027-11-07T11:00","depart":"2027-11-07T22:00","pax":2270},{"name":"ADORA MAGIC CITY","arrive":"2027-11-11T10:00","depart":"2027-11-11T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-11-12T16:00","depart":"2027-11-12T22:00","pax":5654},{"name":"MSC BELLISSIMA","arrive":"2027-11-13T10:30","depart":"2027-11-13T18:30","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-11-15T10:00","depart":"2027-11-15T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-11-16T07:00","depart":"2027-11-16T16:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-11-19T10:00","depart":"2027-11-19T22:00","pax":5246},{"name":"MSC BELLISSIMA","arrive":"2027-11-22T10:30","depart":"2027-11-22T18:30","pax":5654},{"name":"DREAM","arrive":"2027-11-23T11:00","depart":"2027-11-23T22:00","pax":2270},{"name":"MSC BELLISSIMA","arrive":"2027-11-25T07:00","depart":"2027-11-25T16:00","pax":5654},{"name":"ADORA MAGIC CITY","arrive":"2027-11-27T10:00","depart":"2027-11-27T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-12-01T10:00","depart":"2027-12-01T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-12-05T10:00","depart":"2027-12-05T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-12-09T10:00","depart":"2027-12-09T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-12-13T10:00","depart":"2027-12-13T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-12-17T10:00","depart":"2027-12-17T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-12-21T10:00","depart":"2027-12-21T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-12-25T10:00","depart":"2027-12-25T22:00","pax":5246},{"name":"ADORA MAGIC CITY","arrive":"2027-12-29T10:00","depart":"2027-12-29T22:00","pax":5246}];
-let cruiseSrc="sample";
-const hmD=m=>m>=1440?hm(m-1440)+" (+1)":hm(m);
-const CSRC={
-ko:{apiDate:"선택한 날짜에 영도 크루즈터미널에 머무는 배 · 출처: 부산광역시 크루즈 선석스케줄 정보 (공공데이터포털)",apiNone:"출처: 부산광역시 크루즈 선석스케줄 정보 (공공데이터포털)",apiNext:"오늘은 영도 크루즈터미널 입항 예정이 없어요. 다가오는 일정이에요. · 출처: 부산광역시 크루즈 선석스케줄 정보 (공공데이터포털)",apiPast:"지난 영도 크루즈터미널 입항 기록이에요 (시연용). · 출처: 부산광역시 크루즈 선석스케줄 정보 (공공데이터포털)",api:"오늘 입출항 예정 · 출처: 부산광역시 크루즈 선석스케줄 정보 (공공데이터포털)",sample:"예시 일정이에요. 실제 입출항 일정은 아직 연결되지 않았어요."},
-en:{apiDate:"Ships at Yeongdo terminal on the chosen date · Source: Busan cruise berth schedule (data.go.kr)",apiNone:"Source: Busan cruise berth schedule (data.go.kr)",apiNext:"No calls at Yeongdo today. Upcoming schedule · Source: Busan cruise berth schedule (data.go.kr)",apiPast:"Past calls at Yeongdo terminal (demo) · Source: Busan cruise berth schedule (data.go.kr)",api:"Today's scheduled calls · Source: Busan cruise berth schedule (data.go.kr)",sample:"Sample schedule. Live port schedule not connected yet."},
-ja:{apiDate:"選んだ日に影島ターミナルに停泊する船・出典：釜山広域市クルーズ船席スケジュール",apiNone:"出典：釜山広域市クルーズ船席スケジュール",apiNext:"本日は影島への入港予定がありません。今後の予定です・出典：釜山広域市クルーズ船席スケジュール",apiPast:"影島ターミナルの過去の入港記録です（デモ用）・出典：釜山広域市クルーズ船席スケジュール",api:"本日の入出港予定・出典：釜山広域市クルーズ船席スケジュール（公共データポータル）",sample:"例のスケジュールです。実際の入出港予定はまだ接続されていません。"},
-zh:{apiDate:"所选日期停靠影岛码头的邮轮·来源：釜山广域市邮轮泊位计划",apiNone:"来源：釜山广域市邮轮泊位计划",apiNext:"今天影岛码头无入港计划，以下为近期日程·来源：釜山广域市邮轮泊位计划",apiPast:"影岛码头过往入港记录（演示用）·来源：釜山广域市邮轮泊位计划",api:"今日进出港计划·来源：釜山广域市邮轮泊位计划（公共数据门户）",sample:"示例日程，尚未接入实际进出港计划。"}};
-function parseIso(v){const d=new Date(v);return isNaN(d)?null:d}
-const midnight=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
-// 크루즈 일정 전체를 받아 두고, 고른 날짜(state.cdate)에 영도에 머무는 배만 보여줌
-let ALLC=[];
-const ymdOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-function setCruiseDate(ds){
-  state.cdate=ds;const base=new Date(ds+"T00:00"),next=new Date(+base+864e5);
-  const pick=ALLC.filter(c=>c.a<next&&c.d>base);
-  const m=d=>Math.round((d-base)/6e4);
-  CRUISES=pick.map((c,i)=>({id:"d"+ds.replace(/-/g,"")+"_"+i,name:c.name,arr:Math.max(0,m(c.a)),dep:m(c.d),pax:c.pax,date:""}));
-  cruiseSrc=pick.length?"apiDate":"apiNone";
-  if(!CRUISES.some(c=>c.id===state.ship))state.ship=null;
-}
-function arrivalDates(){ // 오늘 이후 영도 입항일 (중복 없이)
-  const t=ymdOf(new Date());return [...new Set(ALLC.map(c=>ymdOf(c.a)))].filter(d=>d>=t);
-}
-async function loadCruises(){
-  try{
-    const ctl=new AbortController();setTimeout(()=>ctl.abort(),5000);
-    // cruises.json을 못 읽으면(파일로 바로 열었을 때 등) 이 파일 안에 넣어둔 일정을 씀
-    let rows=CRUISES_INLINE;
-    try{const res=await fetch(CRUISE_API+"?v="+Date.now(),{signal:ctl.signal});if(res.ok){const j=await res.json();if(Array.isArray(j)&&j.length)rows=j}}catch(e){}
-    ALLC=rows.map(r=>({name:String(r.name||"").trim(),a:parseIso(r.arrive),d:parseIso(r.depart),pax:+r.pax||2000}))
-      .filter(c=>c.name&&c.a&&c.d&&c.d>c.a).sort((x,y)=>x.a-y.a);
-    if(!ALLC.length)return;
-    const today=ymdOf(new Date());
-    const hasToday=ALLC.some(c=>ymdOf(c.a)<=today&&ymdOf(c.d)>=today);
-    setCruiseDate(hasToday?today:(arrivalDates()[0]||ymdOf(ALLC[ALLC.length-1].a)));
-    if(state.screen==="q")render();
-  }catch(e){}
-}
-
-
-/* ---------- operator analysis: sample data (replace with real QR logs, reviews, card spending) ---------- */
-const DWELL={museum:52,taejongdae:104,gamji:71,haenyeo:66,huinnyeoul:78,trail:35,cafe:63,kkangkkangi:31,bongnae:47,bridge:22,lotte:88,daiso:44,oliveyoung:47};
-const RATING={museum:4.4,taejongdae:4.7,gamji:4.5,haenyeo:4.6,huinnyeoul:4.8,trail:4.3,cafe:4.6,kkangkkangi:4.1,bongnae:4.2,bridge:3.9,lotte:4.6,daiso:4.3,oliveyoung:4.5};
-const RCOUNT={museum:86,taejongdae:212,gamji:97,haenyeo:64,huinnyeoul:175,trail:41,cafe:133,kkangkkangi:28,bongnae:52,bridge:39,lotte:143,daiso:58,oliveyoung:74};
-// star rating from this app's own reviews: sample base + reviews left on this device
-function placeRating(id){
-  const mine=loadReviews().filter(r=>r.place===id);
-  const n=RCOUNT[id]+mine.length;
-  const avg=(RATING[id]*RCOUNT[id]+mine.reduce((s,r)=>s+r.stars,0))/n;
-  return {avg:avg.toFixed(1),n};
-}
-const mapLinks=(p,L)=>{const kk=L==="ko"?"카카오맵":"KakaoMap",nv=L==="ko"?"네이버 지도":"NAVER Map";const q=encodeURIComponent((p.out?"부산 ":"부산 영도 ")+p.name.ko.replace(/ \(.*\)/,""));return `<span class="maps"><a href="https://map.kakao.com/link/search/${q}" target="_blank" rel="noopener">${kk}</a><a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">${nv}</a></span>`};
-const SPEND=[
- {k:"ja",avg:38000,food:55,cafe:20,shop:25},
- {k:"zh",avg:52000,food:35,cafe:10,shop:55},
- {k:"us",avg:41000,food:45,cafe:30,shop:25},
- {k:"kr",avg:29000,food:50,cafe:35,shop:15}
-];
-const HOURS=[[9,180],[10,420],[11,610],[12,720],[13,540],[14,430],[15,300],[16,120],[17,40]];
-const SAMPLE_REVIEWS=[
- {stars:5,place:"huinnyeoul",nat:"ja",text:"写真がとてもきれいに撮れました。時間がもっと欲しかった。"},
- {stars:4,place:"taejongdae",nat:"us",text:"Train was easy for my parents. Lighthouse view was the highlight."},
- {stars:5,place:"gamji",nat:"zh",text:"海鲜很新鲜，看着海吃饭很开心。"},
- {stars:3,place:"bridge",nat:"kr",text:"도개 시간이 안 맞아서 아쉬웠어요. 시간 안내가 더 있었으면."}
-];
-
-// approximate map positions (lat, lng) used to estimate travel time by walking, taxi and bus
-const COORD={T:[35.0756,129.0789],museum:[35.0785,129.0804],taejongdae:[35.0596,129.0832],gamji:[35.0553,129.0852],haenyeo:[35.0612,129.0640],
- huinnyeoul:[35.0781,129.0446],trail:[35.0748,129.0466],cafe:[35.0880,129.0690],kkangkkangi:[35.0918,129.0360],bongnae:[35.0912,129.0430],
- daiso:[35.0905,129.0405],bridge:[35.0950,129.0355],oliveyoung:[35.0935,129.0375],lotte:[35.0975,129.0347]};
-function km(a,b){const R=6371,r=Math.PI/180,[la1,lo1]=COORD[a],[la2,lo2]=COORD[b];const dl=(la2-la1)*r,dn=(lo2-lo1)*r;
-  const h=Math.sin(dl/2)**2+Math.cos(la1*r)*Math.cos(la2*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))*1.35}
-function leg(a,b){
-  const {age,comp,weather}=state.a;
-  const d=km(a,b),slow=age==="a70";
-  const walk=Math.max(2,Math.round(d/(slow?3.2:4.2)*60));
-  const taxi=Math.max(3,Math.round(d/22*60)+4);
-  const bus=d<1.2?null:Math.round(d/15*60)+10;
-  const lim=(slow||weather==="rain"||weather==="hot")?10:15;
-  let mode,why;
-  if(walk<=lim){mode="walk";why="near"}
-  else if(weather==="rain"){mode="taxi";why="rain"}
-  else if(slow||comp==="family"){mode="taxi";why="comfort"}
-  else if(bus!==null&&bus-taxi<=10){mode="bus";why="cheap"}
-  else{mode="taxi";why="fast"}
-  return {d,walk,taxi,bus,mode,why,min:{walk,taxi,bus}[mode]};
-}
-
-const blankA=()=>({nat:null,age:null,comp:null,interests:[],weather:null});
-let state={foodCat:"all",foodMore:false,mapFull:false,adsOn:true,adSel:null,lang:detectLang(),screen:"home",q:0,a:blankA(),ship:null,rating:0,aiText:"",aiNote:"",aiBusy:false,aiMsg:"",fbSent:false};
-let sampleFn=null;
-try{window.claude?.use?.("sample")?.then(s=>{sampleFn=s||null}).catch(()=>{})}catch(e){}
-
-function detectLang(){const l=(navigator.language||"ko").toLowerCase();if(l.startsWith("ja"))return"ja";if(l.startsWith("zh"))return"zh";if(l.startsWith("ko"))return"ko";return"en"}
-const t=()=>T[state.lang];
-const hm=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const crowdOf=p=>p>=3000?"high":p>=2000?"mid":"low";
-const won=n=>"₩"+n.toLocaleString("ko-KR");
-
-function loadReviews(){try{return JSON.parse(localStorage.getItem("yd-reviews")||"[]")}catch(e){return[]}}
-function saveReview(r){try{const a=loadReviews();a.unshift(r);localStorage.setItem("yd-reviews",JSON.stringify(a.slice(0,30)))}catch(e){}}
-
-function renderLang(){
-  const bar=document.getElementById("langBar");
-  bar.innerHTML=LANGS.map(([k,l])=>`<button type="button" id="lang-${k}" aria-pressed="${state.lang===k}" data-l="${k}">${l}</button>`).join("");
-  bar.querySelectorAll("button").forEach(b=>b.onclick=()=>{state.lang=b.dataset.l;render()});
-  document.getElementById("brandText").textContent=t().brand;
-  document.documentElement.lang=state.lang==="zh"?"zh-CN":state.lang;
-}
-
-const QUESTIONS=["nat","age","comp","interests","weather","ship"];
-
-function render(){
-  renderLang();
-  const s=document.getElementById("screen"),a=document.getElementById("actions");
-  if(state.screen==="home"){renderHome(s,a)}
-  else if(state.screen==="q"){renderQ(s,a)}
-  else if(state.screen==="ops"){renderOps(s,a)}
-  else{renderResult(s,a)}
-  window.scrollTo({top:0});
-}
-
-function renderHome(s,a){
-  const x=t();
-  s.innerHTML=`
-<section class="hero">
-  <span class="qr-tag"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z" fill="none" stroke="#fff" stroke-width="2"/></svg>${x.qr}</span>
-  <h1>${x.heroT}</h1>
-  <p>${x.heroP}</p>
-  <svg class="wave" width="180" height="60" viewBox="0 0 180 60" aria-hidden="true"><path d="M0 30c15 12 30 12 45 0s30-12 45 0 30 12 45 0 30-12 45 0" fill="none" stroke="#fff" stroke-width="6"/></svg>
-</section>
-<section class="aibox">
-  <h2 style="font-size:20px">${x.ai_h}</h2>
-  <label for="aiText" class="muted" style="position:absolute;left:-9999px">${x.ai_h}</label>
-  <textarea id="aiText" placeholder="${esc(x.ai_ph)}">${esc(state.aiText)}</textarea>
-  <button class="btn sea" id="aiBtn" type="button" ${state.aiBusy?"disabled":""}>${state.aiBusy?x.ai_wait:x.ai_btn}</button>
-  ${state.aiMsg?`<p class="muted">${esc(state.aiMsg)}</p>`:""}
-</section>
-<div class="or">${x.or}</div>
-<section style="display:flex;flex-direction:column;gap:12px">
-  <h2>${x.how}</h2>
-  <ol class="steps-list">
-    <li><b>1</b><span>${x.h1}</span></li>
-    <li><b>2</b><span>${x.h2}</span></li>
-    <li><b>3</b><span>${x.h3}</span></li>
-    <li><b>4</b><span>${x.h4}</span></li>
-  </ol>
-</section>
-<button type="button" class="link" id="opsLink">${x.ops}</button>`;
-  a.innerHTML=`<button class="btn" id="startBtn" type="button">${x.start}</button>`;
-  document.getElementById("startBtn").onclick=()=>{state.screen="q";state.q=0;state.aiNote="";render()};
-  document.getElementById("opsLink").onclick=()=>{state.screen="ops";render()};
-  const ta=document.getElementById("aiText");
-  ta.oninput=()=>{state.aiText=ta.value};
-  document.getElementById("aiBtn").onclick=askAI;
-}
-
-/* ---------- AI: read free text into the same answers the questions collect ---------- */
-const KW={
- interests:{food:["해산물","음식","맛집","시장","먹","seafood","food","eat","market","海鮮","グルメ","食","海鲜","美食","吃"],
-  cafe:["카페","커피","cafe","café","coffee","カフェ","咖啡"],
-  photo:["사진","인스타","photo","picture","instagram","写真","映え","拍照","打卡"],
-  view:["바다","풍경","경치","등대","sea","ocean","view","coast","海","景色","绝景","海景"],
-  culture:["박물관","예술","문화","벽화","museum","art","culture","博物館","アート","文化","艺术","博物馆"],
-  beauty:["쇼핑","화장품","뷰티","다이소","올리브영","올영","백화점","롯데","lotte","department store","百貨店","百货","daiso","olive young","shopping","cosmetic","beauty","ショッピング","コスメ","買い物","购物","美妆","化妆品"]},
- comp:{family:["아이","애기","아들","딸","kid","child","son","daughter","子ども","子供","孩子","小孩"],
-  couple:["남편","아내","와이프","여자친구","남자친구","부부","커플","husband","wife","partner","couple","夫","妻","彼氏","彼女","夫妻","老公","老婆","情侣"],
-  friends:["친구","friend","友","朋友"],group:["단체","group","団体","旅行团"],solo:["혼자","alone","solo","myself","ひとり","一人","独自","自己"]},
- weather:{rain:["비","rain","雨"],hot:["덥","더워","hot","暑","热"],cold:["춥","추워","바람","cold","wind","寒","风","冷"]},
- nat:{ja:["일본","japan","日本"],zh:["중국","china","中国"],tw:["대만","taiwan","台湾"],us:["미국","america","usa"],kr:["한국","korea","韓国","韩国"]}
-};
-function has(txt,arr){return arr.some(w=>txt.includes(w.toLowerCase()))}
-function parseLocal(raw){
-  let txt=raw.toLowerCase();const out=blankA();
-  const ship=CRUISES.find(c=>txt.includes(c.name.toLowerCase())||txt.includes((c.name.split(" ")[1]||c.name).toLowerCase()));
-  CRUISES.forEach(c=>{txt=txt.split(c.name.toLowerCase()).join(" ")});
-  for(const [k,arr] of Object.entries(KW.interests))if(has(txt,arr))out.interests.push(k);
-  for(const [k,arr] of Object.entries(KW.comp))if(!out.comp&&has(txt,arr))out.comp=k;
-  for(const [k,arr] of Object.entries(KW.weather))if(!out.weather&&has(txt,arr))out.weather=k;
-  for(const [k,arr] of Object.entries(KW.nat))if(!out.nat&&has(txt,arr))out.nat=k;
-  if(has(txt,["부모님","어르신","할머니","할아버지","못 걸","무릎","parents","elderly","can't walk","両親","歩けな","父母","老人","走不"]))out.age="a70";
-  else if(/[56]0\s*(대|代|s|多)/.test(txt))out.age="a50";
-  else if(/[34]0\s*(대|代|s|多)/.test(txt))out.age="a30";
-  else if(/20\s*(대|代|s|多)/.test(txt))out.age="a20";
-  if(!out.comp&&has(txt,["부모님","parents","両親","父母"]))out.comp="family";
-  return {a:out,ship:ship?ship.id:null,note:""};
-}
-function fillDefaults(a){
-  const byLang={ko:"kr",ja:"ja",zh:"zh",en:"us"};
-  return {nat:a.nat||byLang[state.lang],age:a.age||"a30",comp:a.comp||"couple",interests:a.interests&&a.interests.length?a.interests:["view","food"],weather:a.weather||"sun"};
-}
-async function askAI(){
-  const raw=(state.aiText||"").trim();
-  if(!raw||state.aiBusy)return;
-  state.aiBusy=true;state.aiMsg="";render();
-  let res=null;
-  if(sampleFn){
-    const langName={ko:"Korean",en:"English",ja:"Japanese",zh:"Simplified Chinese"}[state.lang];
-    const prompt=`A cruise passenger who just got off the ship at Busan's Yeongdo cruise terminal wrote this about their day:
-"""${raw}"""
-Read it and return ONLY a JSON object with these keys:
-- nat: one of ja, zh, tw, us, kr, other, or null if not said
-- age: one of a20, a30, a50, a70, or null (use a70 if they mention elderly parents or trouble walking)
-- comp: one of solo, couple, friends, family, group, or null (family = travelling with kids or parents)
-- interests: array from food, cafe, photo, view, culture, beauty (beauty = shopping, cosmetics, Daiso, Olive Young, department store)
-- weather: one of sun, rain, hot, cold, or null
-- ship: one of ${CRUISES.map(c=>`${c.id} (${c.name})`).join(", ")}, or null if not named
-- note: one warm sentence in ${langName}, under 30 words, saying what you understood they want for today. No place names.`;
-    try{
-      const j=await sampleFn.json(prompt,{modelTier:"quick"});
-      if(j&&typeof j==="object"){
-        const ok=(v,list)=>list.includes(v)?v:null;
-        res={a:{nat:ok(j.nat,["ja","zh","tw","us","kr","other"]),age:ok(j.age,["a20","a30","a50","a70"]),comp:ok(j.comp,["solo","couple","friends","family","group"]),
-          interests:Array.isArray(j.interests)?j.interests.filter(v=>["food","cafe","photo","view","culture","beauty"].includes(v)):[],weather:ok(j.weather,["sun","rain","hot","cold"])},
-          ship:ok(j.ship,CRUISES.map(c=>c.id)),note:typeof j.note==="string"?j.note.slice(0,200):""};
-      }
-    }catch(e){res=null}
-  }
-  if(!res){res=parseLocal(raw);state.aiMsg=t().ai_fail}
-  state.a=fillDefaults(res.a);
-  state.ship=res.ship;
-  state.aiNote=res.note||"";
-  state.aiBusy=false;state.rating=0;state.fbSent=false;
-  if(state.ship){state.screen="result"}else{state.screen="q";state.q=QUESTIONS.indexOf("ship")}
-  render();
-}
-
-function renderQ(s,a){
-  const x=t(),key=QUESTIONS[state.q];
-  const prog=`<div class="progress" aria-label="${state.q+1}/${QUESTIONS.length}">${QUESTIONS.map((_,i)=>`<span class="${i<=state.q?"on":""}"></span>`).join("")}</div>`;
-  let title,sub="",opts="";
-  if(key==="nat"){title=x.q_nat;opts=grid(Object.keys(x.nat).map(k=>[k,x.nat[k]]),"nat")}
-  if(key==="age"){title=x.q_age;opts=grid(Object.keys(x.age).map(k=>[k,x.age[k]]),"age")}
-  if(key==="comp"){title=x.q_comp;opts=grid(Object.keys(x.comp).map(k=>[k,x.comp[k]]),"comp")}
-  if(key==="interests"){title=x.q_int;sub=x.q_intS;opts=grid(Object.keys(x.int).map(k=>[k,x.int[k],x.intS[k]]),"interests",true)}
-  if(key==="weather"){title=x.q_wx;sub=x.q_wxS;opts=grid(Object.keys(x.wx).map(k=>[k,x.wx[k]]),"weather")}
-  if(key==="ship"){title=x.q_ship;sub=x.q_shipS;opts=`${dateBarHTML()}${!CRUISES.length&&ALLC.length?`<p class="nodate">${DT[state.lang].none}</p>`:""}<div class="options one">${CRUISES.map(c=>{const cr=crowdOf(c.pax);return `
-    <button type="button" class="ship" id="ship-${c.id}" data-v="${c.id}" aria-pressed="${state.ship===c.id}">
-      <span class="row"><strong>${c.date?`<span class="muted" style="font-weight:500">${c.date}</span> `:""}${esc(c.name)}</strong><span class="pill ${cr}">${x.crowd[cr]}</span></span>
-      <span class="row times"><span>${x.arr} ${hmD(c.arr)} · ${x.dep} ${hmD(c.dep)}</span><span>${c.pax.toLocaleString()}${x.pax==="pax"?" pax":x.pax}</span></span>
-    </button>`}).join("")}</div><p class="muted" style="font-size:12.5px">${CSRC[state.lang][cruiseSrc]}</p>`}
-  s.innerHTML=`${prog}<div style="display:flex;flex-direction:column;gap:4px"><h2>${title}</h2>${sub?`<p class="muted">${sub}</p>`:""}</div>${opts}`;
-  s.querySelectorAll("[data-cd]").forEach(b=>b.onclick=()=>{setCruiseDate(b.dataset.cd);renderQ(s,a)});
-  const cdi=document.getElementById("cdate");if(cdi)cdi.onchange=()=>{if(cdi.value){setCruiseDate(cdi.value);renderQ(s,a)}};
-  s.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{
-    const v=b.dataset.v;
-    if(key==="interests"){const arr=state.a.interests;const i=arr.indexOf(v);i>=0?arr.splice(i,1):arr.push(v)}
-    else if(key==="ship"){state.ship=v}
-    else{state.a[key]=v}
-    renderQ(s,a);
-  });
-  const filled=key==="interests"?state.a.interests.length>0:key==="ship"?!!state.ship:!!state.a[key];
-  const last=state.q===QUESTIONS.length-1;
-  a.innerHTML=`<button class="btn ghost" id="backBtn" type="button">${x.back}</button><button class="btn" id="nextBtn" type="button" ${filled?"":"disabled"}>${last?x.see:x.next}</button>`;
-  document.getElementById("backBtn").onclick=()=>{if(state.q===0){state.screen="home"}else state.q--;render()};
-  document.getElementById("nextBtn").onclick=()=>{if(!filled)return;if(last){state.screen="result";state.rating=0;state.fbSent=false}else state.q++;render()};
-}
-const DT={
-ko:{lbl:"크루즈가 들어오는 날",other:"다른 날짜",today:"오늘",wd:["일","월","화","수","목","금","토"],none:"이 날은 영도 크루즈터미널에 머무는 배가 없어요. 위에서 다른 날짜를 골라 보세요.",fmt:(m,d,w)=>`${m}/${d} (${w})`},
-en:{lbl:"Day your cruise is in port",other:"Other date",today:"Today",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],none:"No ships at the Yeongdo terminal that day. Pick another date above.",fmt:(m,d,w)=>`${w} ${m}/${d}`},
-ja:{lbl:"クルーズの入港日",other:"他の日付",today:"今日",wd:["日","月","火","水","木","金","土"],none:"この日は影島ターミナルに停泊する船がありません。上で別の日付を選んでください。",fmt:(m,d,w)=>`${m}/${d}（${w}）`},
-zh:{lbl:"邮轮靠港日期",other:"其他日期",today:"今天",wd:["日","一","二","三","四","五","六"],none:"这天影岛码头没有停靠的邮轮，请在上方选择其他日期。",fmt:(m,d,w)=>`${m}/${d}（周${w}）`}};
-function dateBarHTML(){
-  if(!ALLC.length)return "";
-  const D=DT[state.lang],today=ymdOf(new Date());
-  let ds=arrivalDates().slice(0,8);
-  if(state.cdate&&!ds.includes(state.cdate))ds=[state.cdate,...ds].sort();
-  const lab=d=>{const x=new Date(d+"T00:00");return d===today?D.today:D.fmt(x.getMonth()+1,x.getDate(),D.wd[x.getDay()])};
-  const first=ymdOf(ALLC[0].a),last=ymdOf(ALLC[ALLC.length-1].d);
-  return `<div class="datebar"><p class="dl">${D.lbl}</p>
-    <div class="dchips" role="group" aria-label="${esc(D.lbl)}">${ds.map(d=>`<button type="button" id="cd-${d}" data-cd="${d}" aria-pressed="${state.cdate===d}">${lab(d)}</button>`).join("")}</div>
-    <label class="dpick" for="cdate">${D.other}<input type="date" id="cdate" value="${state.cdate||""}" min="${first}" max="${last}"></label></div>`;
-}
-function grid(items,key,multi){
-  return `<div class="options">${items.map(([k,l,sub])=>{
-    const on=multi?state.a.interests.includes(k):state.a[key]===k;
-    return `<button type="button" class="opt" id="${key}-${k}" data-v="${k}" aria-pressed="${on}"><span>${l}</span>${sub?`<small>${sub}</small>`:""}</button>`}).join("")}</div>`;
-}
-
-/* ---------- recommendation engine (rule-based stand-in for the AI model) ---------- */
-// 장소별 실내/야외 구분과 날씨별로 아예 빼는 곳
-const ENV={museum:"in",taejongdae:"out",gamji:"semi",haenyeo:"semi",huinnyeoul:"out",trail:"out",cafe:"in",kkangkkangi:"out",bongnae:"semi",bridge:"out",daiso:"in",oliveyoung:"in",lotte:"in"};
-const WX_BLOCK={rain:["trail","huinnyeoul","bridge"],cold:["trail","bridge"]};
-function score(p){
-  const {age,comp,nat,interests,weather}=state.a;
-  if((p.out||p.shop)&&!interests.includes("beauty"))return -1;
-  if(p.shop)return 12;
-  const m=p.tags.filter(g=>interests.includes(g)).length;
-  let s=m?1+3*m:0.6;
-  if(p.stairs&&age==="a70")s-=5;
-  if(p.stairs&&age==="a50")s-=1.5;
-  if(p.stairs&&comp==="family")s-=1;
-  if(p.stairs&&comp==="group")s-=1;
-  if(comp==="family"&&p.indoor)s+=2;
-  if(comp==="couple"&&(p.tags.includes("cafe")||p.tags.includes("photo")))s+=1;
-  if(comp==="friends"&&(p.tags.includes("food")||p.tags.includes("photo")))s+=1;
-  if(nat==="ja"&&p.id==="haenyeo")s+=0.8;
-  if((nat==="zh"||nat==="tw")&&(p.id==="bongnae"||p.id==="lotte"))s+=0.8;
-  if(nat==="us"&&p.tags.includes("culture"))s+=0.5;
-  // 날씨: 위험한 곳은 아예 빼고, 실내·지붕 있는 곳은 올리고 야외는 내림
-  if(WX_BLOCK[weather]?.includes(p.id))return -1;
-  const env=ENV[p.id]||"out";
-  if(weather==="rain")s+={in:3,semi:0.5,out:-3.5}[env];
-  if(weather==="hot"){s+={in:1.5,semi:0.3,out:-1}[env];if(p.id==="cafe")s+=1.5}
-  if(weather==="cold")s+={in:1,semi:0.3,out:-1.5}[env];
-  // places people actually stay longer than planned and rate highly get a small boost (learning from reviews)
-  s+=(RATING[p.id]-4.3)*0.8;
-  return s;
-}
-function simulate(route,start){
-  let tm=start,prev="T";const out=[];
-  for(const p of route){const lg=leg(prev,p.id);tm+=lg.min;if(p.open&&tm<p.open)tm=p.open;out.push({p,at:tm,lg});tm+=p.dwell;prev=p.id}
-  const backLeg=leg(prev,"T");
-  return {stops:out,end:tm+backLeg.min,leave:tm,back:backLeg.min,backLeg};
-}
-// 출항 몇 분 전까지 크루즈터미널에 돌아와 있어야 하는지
-const RETURN_BEFORE=120;
-// 입항 후 몇 분 뒤에 관광을 시작하는지 (하선·입국 수속 시간)
-const DEPART_AFTER=60;
-function plan(){
-  const c=CRUISES.find(x=>x.id===state.ship);
-  const start=c.arr+DEPART_AFTER, limit=c.dep-RETURN_BEFORE, allAboard=limit;
-  const W=state.a.weather,OUTMAX={rain:1,cold:2,hot:3}[W]??99;
-  const isOut=p=>(ENV[p.id]||"out")==="out";
-  // 비 오는 날 야외는 관심사와 아주 잘 맞는 곳(점수 3 이상) 한 곳까지만
-  const scored=PLACES.map(p=>({p,s:score(p)})).filter(x=>x.s>0&&!(W==="rain"&&isOut(x.p)&&x.s<3));
-  const beauty=state.a.interests.includes("beauty");
-  let orders=[["E"],["W"],["E","W"],["W","E"]];
-  if(beauty)orders=orders.concat([["E","O"],["W","O"],["E","W","O"]]);
-  let best=null;
-  for(const ord of orders){
-    const pool=scored.filter(x=>ord.includes(x.p.zone)).sort((a,b)=>b.s-a.s);
-    let chosen=[],meal=false;
-    for(const x of pool){
-      if(x.p.meal&&meal)continue;
-      if(isOut(x.p)&&chosen.filter(isOut).length>=OUTMAX)continue;
-      const trial=chosen.concat(x.p).sort((a,b)=>ord.indexOf(a.zone)-ord.indexOf(b.zone)||a.seq-b.seq);
-      if(simulate(trial,start).end<=limit){chosen=trial;if(x.p.meal)meal=true}
-    }
-    if(!chosen.length)continue;
-    const total=chosen.reduce((n,p)=>n+scored.find(y=>y.p===p).s,0)-(ord.length-1)*1.2;
-    if(!best||total>best.total)best={ord,chosen,total};
-  }
-  if(!best){best={ord:["E"],chosen:[],total:0,none:true}}
-  const sim=simulate(best.chosen,start);
-  return {c,start,allAboard,sim,ord:best.ord,chosen:best.chosen,dur:c.dep-c.arr,free:limit-start,none:!!best.none};
-}
-function seeded(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return((h>>>0)%10000)/10000}}
-
-/* ---------- 지도 ----------
-   KAKAO_JS_KEY: 카카오 개발자센터(developers.kakao.com)에서 발급한 JavaScript 키.
-   키를 넣고 이 파일을 키에 등록한 도메인에 올리면 실제 카카오 지도 위에 동선이 그려집니다.
-   키가 없거나 지도 SDK를 불러올 수 없는 곳(예: Claude 아티팩트)에서는 영도 약도(SVG)로 대신 그립니다. */
-const CONFIG={KAKAO_JS_KEY:""};
-const TERM_NAME={ko:"크루즈터미널",en:"Cruise Terminal",ja:"クルーズターミナル",zh:"邮轮码头"};
-const MAPT={
-ko:{full:"전체 보기",zoom:"동선 확대",sketch:"영도 약도 · 위치는 대략적이에요",real:"지도 데이터 © Kakao",legend:"숫자 = 방문 순서"},
-en:{full:"Whole island",zoom:"Zoom to route",sketch:"Sketch map of Yeongdo · positions approximate",real:"Map data © Kakao",legend:"Numbers = visit order"},
-ja:{full:"全体表示",zoom:"ルート拡大",sketch:"影島の略図・位置はおおよそです",real:"地図データ © Kakao",legend:"数字＝訪問順"},
-zh:{full:"查看全岛",zoom:"放大路线",sketch:"影岛示意图·位置为大致",real:"地图数据 © Kakao",legend:"数字＝游览顺序"}};
-/* ---------- 광고(제휴) 식당 ----------
-   아래는 시연용 가상 가게입니다. 실제 광고주를 받으면 이 목록만 바꾸면 지도·목록에 반영됩니다.
-   cat: food(식당) / seafood(해산물) / cafe(카페)   promo: drink / pct10 / dessert / menu */
-const ADS=[
- {id:"ad1",cat:"seafood",ll:[35.0588,129.0812],name:{ko:"등대 활어회센터",en:"Lighthouse Sashimi"},promo:"drink",menu:{ko:"모둠회",en:"Assorted sashimi"},price:"35,000~"},
- {id:"ad2",cat:"food",ll:[35.0628,129.0788],name:{ko:"태종대 돼지국밥",en:"Taejongdae Pork Soup"},promo:"pct10",menu:{ko:"돼지국밥",en:"Pork rice soup"},price:"10,000"},
- {id:"ad3",cat:"cafe",ll:[35.0793,129.0455],name:{ko:"파도소리 카페",en:"Wave Sound Café"},promo:"dessert",menu:{ko:"바다 라떼",en:"Sea latte"},price:"6,500"},
- {id:"ad4",cat:"seafood",ll:[35.0768,129.0482],name:{ko:"흰여울 해물칼국수",en:"Huinnyeoul Seafood Noodles"},promo:"pct10",menu:{ko:"해물칼국수",en:"Seafood noodles"},price:"11,000"},
- {id:"ad5",cat:"food",ll:[35.0896,129.0418],name:{ko:"봉래 손만두",en:"Bongnae Dumplings"},promo:"menu",menu:{ko:"찐만두",en:"Steamed dumplings"},price:"7,000"},
- {id:"ad6",cat:"cafe",ll:[35.0925,129.0368],name:{ko:"깡깡이 로스터리",en:"Kkangkkangi Roastery"},promo:"pct10",menu:{ko:"핸드드립",en:"Hand drip"},price:"6,000"},
- {id:"ad7",cat:"food",ll:[35.0806,129.0772],name:{ko:"동삼 밀면",en:"Dongsam Milmyeon"},promo:"drink",menu:{ko:"물밀면",en:"Cold wheat noodles"},price:"9,000"},
- {id:"ad8",cat:"cafe",ll:[35.0772,129.0826],name:{ko:"오션뷰 베이커리",en:"Ocean View Bakery"},promo:"dessert",menu:{ko:"소금빵",en:"Salt bread"},price:"3,500"},
- {id:"ad9",cat:"seafood",ll:[35.0618,129.0662],name:{ko:"중리 조개구이",en:"Jungni Clam Grill"},promo:"menu",menu:{ko:"조개구이 세트",en:"Grilled clam set"},price:"40,000~"}
-];
-const ADT={
-ko:{toggle:"광고 식당",ad:"광고",nearOf:s=>`${s} 근처`,walkN:n=>`도보 ${n}분`,nearStop:"근처 광고 식당",near:"동선 근처 광고 식당 (장소별)",from:s=>`${s}에서 도보 약`,walk:"분",cat:{food:"식당",seafood:"해산물",cafe:"카페"},promo:{drink:"크루즈 승객 음료 1잔 무료",pct10:"크루즈 승객 10% 할인",dessert:"주문 시 디저트 서비스",menu:"외국어 메뉴판·해외카드 결제"},tap:"지도에서 아이콘을 눌러 보세요.",show:"크루즈 탑승권을 보여주세요",sample:"가게 정보는 시연용 예시입니다."},
-en:{toggle:"Sponsored",ad:"Ad",nearOf:s=>`Near ${s}`,walkN:n=>`${n} min walk`,nearStop:"Sponsored nearby",near:"Sponsored places near your route",from:s=>`${s} →`,walk:" min walk",cat:{food:"Restaurant",seafood:"Seafood",cafe:"Café"},promo:{drink:"Free drink for cruise guests",pct10:"10% off for cruise guests",dessert:"Free dessert with order",menu:"English menu, foreign cards OK"},tap:"Tap an icon on the map.",show:"Show your cruise card",sample:"Shop details are sample data."},
-ja:{toggle:"広告店舗",ad:"広告",nearOf:s=>`${s}周辺`,walkN:n=>`徒歩${n}分`,nearStop:"近くの広告店舗",near:"ルート近くの広告店舗",from:s=>`${s}から徒歩約`,walk:"分",cat:{food:"食堂",seafood:"海鮮",cafe:"カフェ"},promo:{drink:"クルーズ客はドリンク1杯無料",pct10:"クルーズ客10%割引",dessert:"注文でデザートサービス",menu:"外国語メニュー・海外カード可"},tap:"地図のアイコンをタップしてください。",show:"クルーズカードを提示してください",sample:"店舗情報はデモ用の例です。"},
-zh:{toggle:"广告店铺",ad:"广告",nearOf:s=>`${s}附近`,walkN:n=>`步行${n}分钟`,nearStop:"附近广告店铺",near:"路线附近的广告店铺",from:s=>`距${s}步行约`,walk:"分钟",cat:{food:"餐厅",seafood:"海鲜",cafe:"咖啡馆"},promo:{drink:"邮轮游客免费饮料1杯",pct10:"邮轮游客9折",dessert:"点餐送甜点",menu:"外语菜单·可刷外卡"},tap:"点击地图上的图标查看。",show:"请出示邮轮卡",sample:"店铺信息为演示样例。"}};
-const ICON={
- food:'<path d="M8 4v6.5M6 4v4.5a2 2 0 0 0 4 0V4M8 11v9M16.5 4c-1.8 0-2.8 2.6-2.8 5.4 0 2 .9 3.4 2.8 3.6V20" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
- seafood:'<path d="M3.5 12c2.8-3.8 7.6-4.8 11.4-2.6L19.5 6.5v11l-4.6-2.9C11.1 16.8 6.3 15.8 3.5 12z" fill="#fff"/><circle cx="8" cy="11.2" r="1.1" fill="#e0442d"/>',
- cafe:'<path d="M5 8.5h10.5v4.2A4.8 4.8 0 0 1 10.7 17.5h-.9A4.8 4.8 0 0 1 5 12.7z" fill="#fff"/><path d="M15.5 10h1.6a2.1 2.1 0 0 1 0 4.2h-1.6" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M4 20h13" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>'};
-const adName=(a,L)=>L==="ko"?a.name.ko:a.name.en;
-function distM([a1,b1],[a2,b2]){const r=Math.PI/180,x=(b2-b1)*r*Math.cos((a1+a2)/2*r),y=(a2-a1)*r;return Math.sqrt(x*x+y*y)*6371000}
-function nearAds(r){
-  const stops=r.sim.stops.map((st,i)=>({p:st.p,i,ll:COORD[st.p.id]}));
-  return ADS.map(a=>{let best=null;stops.forEach(s=>{const d=distM(a.ll,s.ll);if(!best||d<best.d)best={d,p:s.p,i:s.i}});return {a,...best,walk:best?Math.max(1,Math.round(best.d*1.3/70)):0}})
-    .filter(x=>x.d<=800).sort((x,y)=>x.i-y.i||x.d-y.d);
-}
-function adCardHTML(id,r){
-  const L=state.lang,A=ADT[L],a=ADS.find(v=>v.id===id);if(!a)return "";
-  const n=nearAds(r).find(v=>v.a.id===id);
-  const where=n?`<span class="muted">${A.from(esc(n.p.name[L].split(" (")[0].split("（")[0]))} ${Math.max(1,Math.round(n.d*1.3/70))}${A.walk}</span>`:"";
-  return `<div class="adcard" role="region" aria-label="${esc(adName(a,L))}">
-    <div class="top"><strong>${esc(adName(a,L))}</strong><span class="lbl">${A.ad}</span></div>
-    <span class="muted">${A.cat[a.cat]} · ${esc(L==="ko"?a.menu.ko:a.menu.en)} ₩${a.price}</span>
-    <span class="promo">${A.promo[a.promo]}</span>
-    <span class="muted">${A.show}</span>${where}</div>`;
-}
-function adsSvg(r){
-  if(!state.adsOn)return "";
-  const L=state.lang,near=new Set(nearAds(r).map(v=>v.a.id));
-  return ADS.map(a=>{
-    const [x,y]=proj(...a.ll),sel=state.adSel===a.id,s=(sel?1.1:.82)/ZK;
-    const lbl=sel?`<text x="0" y="22" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1b2a30" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(adName(a,L))}</text>`:"";
-    return `<g class="ad-pin" data-ad="${a.id}" tabindex="0" role="button" aria-label="${esc(ADT[L].ad+": "+adName(a,L))}" transform="translate(${x} ${y}) scale(${s})">
-      <rect class="bg" x="-12" y="-12" width="24" height="24" rx="6" fill="#e0442d" stroke="${sel?"#0d4a5c":"#fff"}" stroke-width="2"/>
-      <g transform="translate(-9 -9) scale(.75)">${ICON[a.cat]}</g>
-      <rect x="6" y="-17" width="14" height="9" rx="2" fill="#fff" stroke="#e0442d" stroke-width=".8"/>
-      <text x="13" y="-10.4" text-anchor="middle" font-size="6.5" font-weight="700" fill="#e0442d">AD</text>
-      ${lbl}</g>`}).join("");
-}
-function wireAds(r){
-  const sel=(id,el)=>{const fromTl=el&&el.closest(".adnear");state.adSel=fromTl?id:(state.adSel===id?null:id);refreshMap(r);if(fromTl)document.getElementById("adCard")?.scrollIntoView({block:"center",behavior:"smooth"})};
-  document.querySelectorAll("#smap [data-ad], #adlist [data-ad], .adnear [data-ad]").forEach(el=>{
-    el.onclick=()=>sel(el.dataset.ad,el);
-    el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();sel(el.dataset.ad,el)}};
-  });
-  const zt=document.getElementById("zoomToggle");
-  if(zt)zt.onclick=()=>{state.mapFull=!state.mapFull;zt.textContent=state.mapFull?MAPT[state.lang].zoom:MAPT[state.lang].full;refreshMap(r)};
-  const tg=document.getElementById("adToggle");
-  if(tg)tg.onclick=()=>{state.adsOn=!state.adsOn;if(!state.adsOn)state.adSel=null;refreshMap(r)};
-}
-function adPanelHTML(r){
-  const L=state.lang,A=ADT[L],near=nearAds(r);
-  if(!state.adsOn)return "";
-  return `<div style="display:flex;flex-direction:column;gap:8px">
-    <p style="font-weight:700;font-size:14.5px">${A.near}</p>
-    <div class="adgroups" id="adlist">${[...new Set(near.map(v=>v.i))].map(i=>{
-      const g=near.filter(v=>v.i===i),stop=g[0].p.name[L].split(" (")[0].split("（")[0];
-      return `<div class="adgroup"><p class="adg-h"><span class="num">${i+1}</span>${esc(A.nearOf(stop))}</p>
-        <div class="adlist">${g.map(v=>`<button type="button" id="adbtn-${v.a.id}" data-ad="${v.a.id}" aria-pressed="${state.adSel===v.a.id}"><span class="dot"></span>${esc(adName(v.a,L))} <small>${A.cat[v.a.cat]} · ${A.walkN(v.walk)}</small></button>`).join("")}</div></div>`}).join("")}</div>
-    <div id="adCard">${state.adSel?adCardHTML(state.adSel,r):`<p class="muted">${A.tap}</p>`}</div>
-    <p class="demo" style="text-align:left">${A.sample}</p></div>`;
-}
-function refreshMap(r){
-  const sm=document.getElementById("smap");if(sm)sm.innerHTML=sketchMap(r);
-  const ap=document.getElementById("adPanel");if(ap)ap.innerHTML=adPanelHTML(r);
-  const tg=document.getElementById("adToggle");if(tg)tg.setAttribute("aria-pressed",String(state.adsOn));
-  if(kmapObj)drawKakaoAds(r);
-  wireAds(r);
-}
-
-const MB={lat0:35.101,lat1:35.047,lng0:129.026,lng1:129.094,W:400,H:390};
-const proj=(la,ln)=>[+((ln-MB.lng0)/(MB.lng1-MB.lng0)*MB.W).toFixed(1),+((MB.lat0-la)/(MB.lat0-MB.lat1)*MB.H).toFixed(1)];
-const COAST=[[35.0962,129.0368],[35.0972,129.0450],[35.0952,129.0560],[35.0930,129.0650],[35.0902,129.0748],[35.0868,129.0822],[35.0822,129.0868],
- [35.0790,129.0838],[35.0745,129.0842],[35.0700,129.0862],[35.0640,129.0885],[35.0570,129.0898],[35.0518,129.0878],[35.0512,129.0830],
- [35.0545,129.0790],[35.0592,129.0752],[35.0618,129.0700],[35.0605,129.0625],[35.0680,129.0560],[35.0740,129.0470],[35.0798,129.0418],
- [35.0848,129.0365],[35.0890,129.0322],[35.0932,129.0328]];
-const MAINLAND=[[35.1012,129.0255],[35.1012,129.0560],[35.0995,129.0500],[35.0985,129.0400],[35.0968,129.0340],[35.0962,129.0255]];
-const poly=arr=>arr.map(([a,b])=>proj(a,b).join(",")).join(" ");
-let ZK=1; // 약도 확대 배율 (마커·글자는 배율과 상관없이 같은 크기로 보이게 1/ZK로 줄여 그림)
-function routeView(xy){
-  // 동선(터미널+방문지)이 화면을 꽉 채우도록 viewBox 계산. 너무 가까이 가지 않게 최소 폭 제한
-  if(state.mapFull)return [0,0,MB.W,MB.H];
-  const xs=xy.map(p=>p[0]),ys=xy.map(p=>p[1]),pad=34;
-  let x0=Math.min(...xs)-pad,x1=Math.max(...xs)+pad,y0=Math.min(...ys)-pad,y1=Math.max(...ys)+pad;
-  let w=Math.max(x1-x0,130),h=Math.max(y1-y0,130*MB.H/MB.W);
-  if(w/h>MB.W/MB.H)h=w*MB.H/MB.W;else w=h*MB.W/MB.H;
-  const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
-  return [cx-w/2,cy-h/2,w,h].map(v=>+v.toFixed(1));
-}
-function sketchMap(r){
-  const L=state.lang,ids=["T",...r.sim.stops.map(st=>st.p.id)];
-  const xy=ids.map(id=>proj(...COORD[id]));
-  const vb=routeView(xy);ZK=MB.W/vb[2];
-  const k=1/ZK,f=n=>+(n*k).toFixed(2);
-  const out=xy.map(p=>p.join(",")).join(" ");
-  const back=[xy[xy.length-1],xy[0]].map(p=>p.join(",")).join(" ");
-  const short=p=>p.name[L].split(" (")[0].split("（")[0];
-  const midX=vb[0]+vb[2]*0.62;
-  let marks="";
-  r.sim.stops.forEach((st,i)=>{
-    const [x,y]=xy[i+1],left=x>midX;
-    marks+=`<g transform="translate(${x} ${y}) scale(${k.toFixed(3)})">
-      <circle r="11" fill="#e5533b" stroke="#fff" stroke-width="2.5"/>
-      <text y="4.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">${i+1}</text>
-      <text x="${left?-16:16}" y="4" text-anchor="${left?"end":"start"}" font-size="12" font-weight="500" fill="#1b2a30" stroke="#fff" stroke-width="3.5" paint-order="stroke">${esc(short(st.p))}</text></g>`;
-  });
-  const [tx,ty]=xy[0];
-  const np=proj(35.1001,129.029),yd=proj(35.0735,129.066);
-  return `<svg viewBox="${vb.join(" ")}" role="img" aria-label="${esc(MAPT[L].sketch)}" font-family="Noto Sans KR, sans-serif">
-    <defs><pattern id="mgrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#c9dfe3" stroke-width="${f(1)}"/></pattern>
-    <marker id="marr" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="${f(5/3.5*3.5)}" markerHeight="${f(5)}" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e5533b"/></marker></defs>
-    <rect x="-200" y="-200" width="${MB.W+400}" height="${MB.H+400}" fill="#dcebee"/>
-    <rect x="-200" y="-200" width="${MB.W+400}" height="${MB.H+400}" fill="url(#mgrid)"/>
-    <polygon points="${poly(MAINLAND)}" fill="#efe9dc" stroke="#cfc6b3" stroke-width="${f(1)}"/>
-    <text x="${np[0]}" y="${np[1]}" font-size="${f(11)}" fill="#8a8170">남포·광복 Nampo</text>
-    <polygon points="${poly(COAST)}" fill="#f4f1ea" stroke="#9fb8bc" stroke-width="${f(1.5)}"/>
-    ${state.mapFull?`<text x="${yd[0]}" y="${yd[1]}" font-size="20" fill="#b9c4c2" text-anchor="middle" font-family="Do Hyeon, sans-serif">YEONGDO 영도</text>`:""}
-    <polyline points="${back}" fill="none" stroke="#0d4a5c" stroke-width="${f(2.5)}" stroke-dasharray="${f(5)} ${f(5)}" opacity=".7"/>
-    <polyline points="${out}" fill="none" stroke="#e5533b" stroke-width="${f(3.5)}" stroke-linejoin="round" marker-mid="url(#marr)"/>
-    ${adsSvg(r)}
-    ${foodSvg(r)}
-    ${marks}
-    <g transform="translate(${tx} ${ty}) scale(${k.toFixed(3)})">
-      <rect x="-13" y="-13" width="26" height="26" rx="7" fill="#0d4a5c" stroke="#fff" stroke-width="2.5"/>
-      <text y="4.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">T</text>
-      <text x="18" y="22" font-size="11.5" font-weight="700" fill="#0d4a5c" stroke="#fff" stroke-width="3.5" paint-order="stroke">${esc(TERM_NAME[L])}</text></g>
-  </svg>`;
-}
-let kakaoP=null,kmapObj=null,kAds=[];
-function drawKakaoAds(r){
-  kAds.forEach(o=>o.setMap(null));kAds=[];
-  if(!state.adsOn||!kmapObj)return;
-  const K=kakao.maps,L=state.lang;
-  ADS.forEach(a=>{
-    const el=document.createElement("div");el.className="kad";el.setAttribute("role","button");el.tabIndex=0;
-    el.innerHTML=`<span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">${ICON[a.cat]}</svg><i>AD</i></span><span class="nm">${esc(adName(a,L))}</span>`;
-    el.onclick=()=>{state.adSel=a.id;refreshMap(r)};
-    kAds.push(new K.CustomOverlay({map:kmapObj,position:new K.LatLng(...a.ll),yAnchor:.3,content:el,zIndex:1}));
-  });
-}
-function loadKakao(){
-  if(!CONFIG.KAKAO_JS_KEY)return Promise.reject("no key");
-  if(kakaoP)return kakaoP;
-  kakaoP=new Promise((res,rej)=>{
-    const sc=document.createElement("script");
-    sc.src="https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&appkey="+encodeURIComponent(CONFIG.KAKAO_JS_KEY);
-    sc.onload=()=>{try{kakao.maps.load(res)}catch(e){rej(e)}};
-    sc.onerror=rej;document.head.appendChild(sc);setTimeout(()=>rej("timeout"),6000);
-  });
-  return kakaoP;
-}
-function kakaoMap(r){
-  loadKakao().then(()=>{
-    const el=document.getElementById("kmap");if(!el)return;
-    el.style.display="block";document.getElementById("smap").style.display="none";
-    document.getElementById("mapCap").textContent=MAPT[state.lang].real;
-    const K=kakao.maps,path=["T",...r.sim.stops.map(st=>st.p.id)].map(id=>new K.LatLng(...COORD[id]));
-    const map=new K.Map(el,{center:path[0],level:6});kmapObj=map;
-    new K.Polyline({map,path,strokeWeight:5,strokeColor:"#e5533b",strokeOpacity:.9});
-    new K.Polyline({map,path:[path[path.length-1],path[0]],strokeWeight:3,strokeColor:"#0d4a5c",strokeOpacity:.7,strokeStyle:"dash"});
-    const b=new K.LatLngBounds();
-    path.forEach((p,i)=>{b.extend(p);new K.CustomOverlay({map,position:p,yAnchor:.5,content:`<div class="kpin${i?"":" t"}">${i||"T"}</div>`})});
-    map.setBounds(b,40,40,40,40);
-    drawKakaoAds(r);drawKakaoFoods(r);
-  }).catch(()=>{});
-}
-
-/* ---------- 영도 맛집 목록 ----------
-   출처: 부산어디?(busan-where.com) 영도구 맛집 목록 1~3페이지, 인기순, 2026-11-23 기준.
-   [이름, 분류, 소개, 네이버 평점, 리뷰 수, 인증 배지, 동네(E=동쪽·터미널 쪽 / W=서쪽, 소개에 동네가 나온 곳만)] */
-let FOOD=[
-["카페 385","cafe","해변을 한눈에 보며 여유롭게 쉬는 카페"],
-["피아크 카페&베이커리","cafe","하버뷰 베이커리카페"],
-["그라치에","west","이탈리안, 감자뇨끼·오징어먹물리조또 인기",4.8,11447,["safe"]],
-["스페이스 원지","west","높은 층고와 뷰가 특징",4.5,1702],
-["여울 책장","cafe","바다 전경의 북카페",4.5,2753],
-["몽작","west","신선한 고기와 야경, 가족 식사",4.9,6960,["safe"]],
-["미피카페 부산","cafe","미피 캐릭터 카페"],
-["재기돼지국밥","pork","남항시장에서 55년 된 전통 돼지국밥",null,null,null,"W"],
-["모모스 로스터리 & 커피바","cafe","부산 대표 로스터리",4.4,2091],
-["에테르","cafe","흰여울문화마을 바다뷰 카페",4.3,4499,null,"W"],
-["오구카페","cafe","남항대교와 바다가 보이는 베이커리 카페",4.6,4306,null,"W"],
-["아르프","west","비건 메뉴 레스토랑",null,null,["bib"]],
-["도날드즉석떡볶이","snack","해물 육수 즉석떡볶이",4.6,3725],
-["헤일르","cafe","흰여울길 오션뷰 카페",null,null,null,"W"],
-["리스보아","cafe","절영로, 바다 보며 커피",4.9,1891,null,"W"],
-["선생조고매","cafe","고구마 음료와 디저트"],
-["아델라베일리 부산","west","24층에서 영도대교 전망, 가족 친화",4.6,802,null,"W"],
-["영도해녀촌","sea","해녀가 잡은 해산물과 김밥"],
-["꼬쇼네","cafe","유럽풍 인테리어 오션뷰 카페"],
-["아트센트","cafe","청학동 옛 목욕탕 건물을 고친 카페",4.8,1689,["safe"],"E"],
-["제주복국","sea","복요리 전문점",null,null,["model","safe"]],
-["청해수산","sea","두껍게 썬 회로 유명, 웨이팅 있음"],
-["태종대짬뽕","cn","태종대 근처 해산물 짬뽕",4.7,8233,null,"E"],
-["목장원","kr","바다 풍경 복합외식공간",null,null,["safe"]],
-["몽벨쉘터 영도점","bakery","애견동반 빵집·식당",4.9,2003],
-["화목정따로국밥","kr","국물 깔끔한 따로국밥",4.5,456],
-["알지비","cafe","3층에서 남항대교 경치",null,null,null,"W"],
-["선인장식당 영도본점","west","한우·한돈 함박스테이크, 치킨카레"],
-["사카나","jp","일본요리, 런치세트",4.6,509],
-["덕이네돼지국밥","pork","돼지국밥 정식",4.7,2163],
-["함흥보쌈사계절냉면","mil","보쌈과 냉면"],
-["와인드","cafe","목재 보트 콘셉트 카페",4.9,1339],
-["빨간등대 영도본점","kr","남항 해산물 식당 (2층)",4.9,4582,null,"W"],
-["무명일기","cafe","봉래동 폐공장을 고친 카페",4.5,1461,null,"W"],
-["토로","west","골목 이탈리안 레스토랑",null,null,["safe"]],
-["영도면옥","kr","칼국수·국밥·냉면, 청학수변공원 근처",4.8,4358,null,"E"],
-["르봉비","bakery","커피와 빵, 브런치"],
-["신기커피영도","cafe","옛 유치원을 고친 카페"],
-["가마솥돼지국밥","pork","신선동 돼지국밥",null,null,null,"W"],
-["삼형제오리부산1호점","kr","오리바베큐와 양꼬치"],
-["금영돼지국밥","pork","전통 돼지국밥"],
-["비엘르","cafe","해안 풍경 카페"],
-["라운지비","cafe","부산항 조망 카페",5.0,1044],
-["쿠시이로","jp","일본 술과 안주"],
-["작은시장횟집","sea","흰여울 근처 로컬 횟집",4.6,370,null,"W"],
-["영도 흰여울 카페거리","cafe","바다 전망 카페가 모인 거리",null,null,null,"W"],
-["야끼팩토리","jp","이자카야",null,null,["safe"]],
-["Izakaya NETA","jp","맥주·사케와 일품요리 이자카야"],
-["도요","cafe","아늑한 디저트 카페"],
-["영도횟집","sea","남항동 해산물 전문점",null,null,null,"W"],
-["화복반점","cn","청학동 중식당, 짬뽕 추천",null,null,null,"E"],
-["영도우","chick","부산항이 보이는 피자 전문점"],
-["호시이자카야","jp","남항동 이자카야",null,null,null,"W"],
-["르모아","cafe","절영 바다를 보는 카페",null,null,null,"W"],
-["댄싱컵 영도영선점","cafe","영선동 카페",null,null,null,"W"],
-["대교횟집","sea","생선회 전문"],
-["만풍","jp","바다 보며 일본식 안주와 술",5.0,40,["safe"]],
-["167호","bar","동삼동 요리주점",null,null,null,"E"]
-].map(([n,c,d,r,rv,b,z],i)=>({i,n,c,d,r,rv,b:b||[],z:z||null}));
-const FCAT_ORDER=["cafe","sea","kr","pork","west","jp","cn","bakery","mil","snack","chick","bar"];
-const FT={
-ko:{h:n=>`영도 맛집 ${n}곳`,sub:"부산어디? 인기순 · ★ 네이버 평점",subApi:"한국관광공사 관광정보 · 동선에서 가까운 순",pin:"지도의 초록 점 = 동선 근처 맛집",srcApi:d=>`출처: 한국관광공사 TourAPI(공공데이터포털), ${d} 업데이트. 매일 새벽 자동으로 새로 받아와요. 평점은 제공되지 않아요.`,all:"전체",near:"동선 근처",more:n=>`${n}곳 더 보기`,less:"접기",rev:"리뷰",
- src:"출처: 부산어디?(busan-where.com) 영도 맛집 목록, 2026-11-23 기준. 번호는 가까운 동선 장소예요. 위치와 도보 시간은 가게 소개에 나온 동네 기준이라 대략적이에요.",
- cat:{cafe:"카페·디저트",sea:"해산물·회",kr:"한식",pork:"돼지국밥",west:"양식",jp:"일식·초밥",cn:"중식",bakery:"베이커리",mil:"밀면",snack:"분식",chick:"치킨·피자",bar:"주점"},
- badge:{safe:"안심식당",model:"모범음식점",bib:"빕 구르망"}},
-en:{h:n=>`${n} places to eat in Yeongdo`,sub:"Popularity order from Busan-where · ★ NAVER rating",subApi:"Korea Tourism Organization data · closest to your route first",pin:"Green dots on the map = places to eat near your route",srcApi:d=>`Source: Korea Tourism Organization TourAPI, updated ${d}. Refreshed automatically every morning. No ratings in this data.`,all:"All",near:"Near your route",more:n=>`Show ${n} more`,less:"Show less",rev:"reviews",
- src:"Source: Busan-where (busan-where.com) Yeongdo restaurant list, as of 23 Nov 2026. 'Near your route' is a rough guide based on the neighbourhood in each listing. Descriptions are in Korean.",
- cat:{cafe:"Café & dessert",sea:"Seafood & sashimi",kr:"Korean",pork:"Pork rice soup",west:"Western",jp:"Japanese",cn:"Chinese",bakery:"Bakery",mil:"Milmyeon noodles",snack:"Street food",chick:"Chicken & pizza",bar:"Bar"},
- badge:{safe:"Safe restaurant",model:"Model restaurant",bib:"Bib Gourmand"}},
-ja:{h:n=>`影島グルメ${n}店`,sub:"釜山オディ？人気順・★NAVER評価",subApi:"韓国観光公社データ・ルートに近い順",pin:"地図の緑の点＝ルート近くの店",srcApi:d=>`出典：韓国観光公社 TourAPI、${d}更新。毎朝自動で更新されます。評価はありません。`,all:"すべて",near:"ルート近く",more:n=>`あと${n}店を見る`,less:"閉じる",rev:"件",
- src:"出典：釜山オディ？(busan-where.com) 影島グルメ一覧、2026年11月23日時点。「ルート近く」は店舗紹介の地名によるおおよその目安です。紹介文は韓国語です。",
- cat:{cafe:"カフェ・デザート",sea:"海鮮・刺身",kr:"韓国料理",pork:"テジクッパ",west:"洋食",jp:"和食・寿司",cn:"中華",bakery:"ベーカリー",mil:"ミルミョン",snack:"粉食",chick:"チキン・ピザ",bar:"居酒屋"},
- badge:{safe:"安心食堂",model:"模範飲食店",bib:"ビブグルマン"}},
-zh:{h:n=>`影岛美食${n}家`,sub:"釜山哪里？人气排序 · ★ NAVER评分",subApi:"韩国观光公社数据 · 按离路线远近排序",pin:"地图上的绿点＝路线附近餐厅",srcApi:d=>`来源：韩国观光公社 TourAPI，${d}更新。每天早上自动更新。无评分数据。`,all:"全部",near:"路线附近",more:n=>`再看${n}家`,less:"收起",rev:"条评价",
- src:"来源：釜山哪里？(busan-where.com) 影岛美食列表，截至2026年11月23日。“路线附近”按店铺介绍中的街区大致判断。介绍为韩语。",
- cat:{cafe:"咖啡·甜点",sea:"海鲜·生鱼片",kr:"韩餐",pork:"猪肉汤饭",west:"西餐",jp:"日料·寿司",cn:"中餐",bakery:"面包店",mil:"小麦冷面",snack:"小吃",chick:"炸鸡·披萨",bar:"酒馆"},
- badge:{safe:"安心餐厅",model:"模范餐厅",bib:"必比登推介"}}};
-// 가게 소개에 나온 동네 → 대략적인 위치 (앞에서부터 먼저 맞는 것)
-const FAREA=[[/흰여울|영선|절영/,[35.0785,129.0445]],[/남항대교/,[35.0830,129.0420]],[/남항/,[35.0890,129.0400]],[/영도대교|대교동/,[35.0935,129.0365]],
- [/봉래/,[35.0915,129.0420]],[/신선/,[35.0850,129.0470]],[/청학수변/,[35.0905,129.0660]],[/청학/,[35.0920,129.0600]],[/태종대/,[35.0600,129.0820]],[/동삼/,[35.0750,129.0720]]];
-function foodNear(f,r){
-  // foods.json에서 받은 가게는 실제 좌표(f.ll), 기본 목록은 소개에 나온 동네 위치로 계산
-  const ll=f.ll||(FAREA.find(([re])=>re.test(f.d||""))||[])[1];if(!ll)return null;
-  let best=null;r.sim.stops.forEach((st,i)=>{const d=distM(ll,COORD[st.p.id]);if(!best||d<best.d)best={d,i,p:st.p}});
-  return best&&best.d<=800?{...best,walk:Math.max(2,Math.round(best.d*1.3/70))}:null;
-}
-function foodHTML(r){
-  const L=state.lang,F=FT[L],zones=new Set(r.chosen.map(p=>p.zone).filter(z=>z==="E"||z==="W"));
-  const cats=FCAT_ORDER.filter(c=>FOOD.some(f=>f.c===c)).map(c=>[c,FOOD.filter(f=>f.c===c).length]);
-  const list=FOOD.filter(f=>state.foodCat==="all"||f.c===state.foodCat).map(f=>({...f,nr:foodNear(f,r)}))
-    .sort((a,b)=>(!!b.nr-!!a.nr)||((a.nr?.i??0)-(b.nr?.i??0))||((a.nr?.d??0)-(b.nr?.d??0))||(a.i-b.i));
-  const LIMIT=8,shown=state.foodMore?list:list.slice(0,LIMIT);
-  const kk=L==="ko"?"카카오맵":"KakaoMap",nv=L==="ko"?"네이버 지도":"NAVER Map";
-  const item=f=>{const q=encodeURIComponent("부산 영도 "+f.n);return `<li class="fd">
-    <span class="nm"><strong>${esc(f.n)}</strong>${f.nr?`<span class="nearb"><span class="num">${f.nr.i+1}</span>${esc(ADT[L].nearOf(f.nr.p.name[L].split(" (")[0].split("（")[0]))} · ${ADT[L].walkN(f.nr.walk)}</span>`:""}</span>
-    <span class="meta"><span>${F.cat[f.c]}</span>${f.r?`<span><span class="st">★ ${f.r.toFixed(1)}</span> (${F.rev} ${f.rv.toLocaleString()})</span>`:""}${f.b.map(b=>`<span class="fbadge">${F.badge[b]}</span>`).join("")}</span>
-    <span class="ds">${esc(f.d)}</span>
-    <span class="maps"><a href="${f.ll?`https://map.kakao.com/link/map/${encodeURIComponent(f.n)},${f.ll[0]},${f.ll[1]}`:`https://map.kakao.com/link/search/${q}`}" target="_blank" rel="noopener">${kk}</a><a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">${nv}</a></span></li>`};
-  return `<h2 style="font-size:19px">${F.h(FOOD.length)}</h2><p class="muted">${foodSrc==="api"?F.subApi:F.sub}${nearFoodsLL(r).length?` · ${F.pin}`:""}</p>
-    <div class="fcats" role="group" aria-label="${esc(F.h(FOOD.length))}">${[["all",FOOD.length]].concat(cats).map(([c,n])=>`<button type="button" id="fcat-${c}" data-fc="${c}" aria-pressed="${state.foodCat===c}">${c==="all"?F.all:F.cat[c]} ${n}</button>`).join("")}</div>
-    <ol class="flist">${shown.map(item).join("")}</ol>
-    ${list.length>LIMIT?`<button type="button" class="fmore" id="foodMore">${state.foodMore?F.less:F.more(list.length-LIMIT)}</button>`:""}
-    <p class="demo" style="text-align:left">${foodSrc==="api"?F.srcApi(foodUpdated):F.src}</p>`;
-}
-/* ---------- 매일 바뀌는 맛집 목록 불러오기 ----------
-   foods.json: GitHub Actions가 매일 새벽 한국관광공사 TourAPI에서 영도 음식점을 받아 만들어 두는 파일
-   (scripts/fetch-foods.mjs). 형태: {updated, items:[{id,name,cat,addr,lat,lng,tel}]}
-   불러오지 못하면 위의 기본 목록(FOOD, 부산어디? 58곳)을 그대로 씁니다. */
-const FOOD_API="foods.json";
-let foodSrc="sample",foodUpdated="",lastR=null,kFoods=[];
-function nearFoodsLL(r){
-  return FOOD.filter(f=>f.ll).map(f=>({f,nr:foodNear(f,r)})).filter(x=>x.nr).sort((a,b)=>a.nr.d-b.nr.d).slice(0,15);
-}
-function foodSvg(r){
-  return nearFoodsLL(r).map(({f})=>{const [x,y]=proj(...f.ll);
-    return `<g transform="translate(${x} ${y}) scale(${(1/ZK).toFixed(3)})"><title>${esc(f.n)}</title><circle r="5.5" fill="#2f8a5b" stroke="#fff" stroke-width="1.8"/></g>`}).join("");
-}
-function drawKakaoFoods(r){
-  kFoods.forEach(o=>o.setMap(null));kFoods=[];if(!kmapObj)return;const K=kakao.maps;
-  nearFoodsLL(r).forEach(({f})=>kFoods.push(new K.CustomOverlay({map:kmapObj,position:new K.LatLng(...f.ll),yAnchor:.5,zIndex:0,
-    content:`<div title="${esc(f.n)}" style="width:12px;height:12px;border-radius:50%;background:#2f8a5b;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)"></div>`})));
-}
-async function loadFoods(){
-  try{
-    const ctl=new AbortController();setTimeout(()=>ctl.abort(),5000);
-    const res=await fetch(FOOD_API+"?v="+Date.now(),{signal:ctl.signal});if(!res.ok)return;
-    const j=await res.json();const rows=Array.isArray(j)?j:(j&&j.items);if(!Array.isArray(rows))return;
-    const items=rows.map((x,i)=>{const la=+x.lat,ln=+x.lng;return {i,n:String(x.name||"").trim(),c:FCAT_ORDER.includes(x.cat)?x.cat:"kr",d:String(x.addr||""),r:null,rv:null,b:[],z:null,
-      ll:(la>35&&la<35.2&&ln>128.9&&ln<129.2)?[la,ln]:null}}).filter(f=>f.n);
-    if(items.length<10)return;
-    FOOD=items;foodSrc="api";foodUpdated=String(j.updated||"").slice(0,10);
-    if(state.foodCat!=="all"&&!FOOD.some(f=>f.c===state.foodCat))state.foodCat="all";
-    if(state.screen==="result"&&lastR){const sec=document.getElementById("foodSec");if(sec){sec.innerHTML=foodHTML(lastR);wireFood(lastR)}refreshMap(lastR);if(kmapObj)drawKakaoFoods(lastR)}
-  }catch(e){}
-}
-function wireFood(r){
-  const sec=document.getElementById("foodSec");if(!sec)return;
-  sec.querySelectorAll("[data-fc]").forEach(b=>b.onclick=()=>{state.foodCat=b.dataset.fc;state.foodMore=false;sec.innerHTML=foodHTML(r);wireFood(r)});
-  const m=document.getElementById("foodMore");
-  if(m)m.onclick=()=>{state.foodMore=!state.foodMore;sec.innerHTML=foodHTML(r);wireFood(r);if(!state.foodMore)sec.scrollIntoView({block:"start"})};
-}
-
-function legHTML(lg,x){
-  const m=k=>{const v=lg[k];const on=lg.mode===k;return `<span class="mode${on?" on":""}">${x.modes[k]} ${v===null?"—":v+x.min}</span>`};
-  return `<div class="leg"><div class="modes">${m("walk")}${m("taxi")}${m("bus")}</div><span class="move"><b>${x.recLbl} ${x.modes[lg.mode]}</b> · ${x.why[lg.why]}</span></div>`;
-}
-function fmtDur(m,L){const h=Math.floor(m/60),n=m%60;
-  if(L==="en")return (h?h+" h ":"")+(n?n+" min":"").trim();
-  if(L==="ja")return (h?h+"時間":"")+(n?n+"分":"");
-  if(L==="zh")return (h?h+"小时":"")+(n?n+"分钟":"");
-  return (h?h+"시간 ":"")+(n?n+"분":"");}
-function renderResult(s,a){
-  const x=t(),r=plan(),L=state.lang;
-  const ordKey=r.ord.includes("O")?"O":r.ord.join("");
-  const ids=r.chosen.map(p=>p.id);
-  const rnd=seeded([state.a.nat,state.a.age,state.a.comp,state.a.weather,state.a.interests.slice().sort().join(),ids.join()].join("|"));
-  const n=40+Math.floor(rnd()*150),pct=48+Math.floor(rnd()*27),rate=(4.3+rnd()*0.5).toFixed(1);
-  const intNames=state.a.interests.map(k=>x.int[k]).join(", ");
-  const reasons=[x.r.int(intNames)];
-  const W=state.a.weather;
-  if(W&&W!=="sun"){
-    reasons.push(x.r[W]);
-    const cut=(WX_BLOCK[W]||[]).map(id=>PLACES.find(p=>p.id===id)).filter(Boolean).map(p=>p.name[L].split(" (")[0].split("（")[0]);
-    if(cut.length&&x.wxCut[W])reasons.push(x.wxCut[W](cut.join(", ")));
-    if(x.wxTip[W])reasons.push(x.wxTip[W]);
-  }
-  const hasStairsSkip=(state.a.age==="a70"||state.a.age==="a50")&&!ids.includes("huinnyeoul");
-  if(hasStairsSkip)reasons.push(x.r.stairs);
-  if(state.a.comp==="family"&&ids.includes("museum"))reasons.push(x.r.family);
-  if(crowdOf(r.c.pax)==="high"&&ids.includes("taejongdae")&&ids.includes("museum"))reasons.push(x.r.crowd);
-  if(ids.includes("daiso")||ids.includes("oliveyoung"))reasons.push(x.r.shopYd);
-  if(ids.includes("lotte"))reasons.push(x.r.beauty);
-  if(r.none)reasons.unshift(x.r.tooShort);else if(r.free<=150)reasons.push(x.r.short);
-  if(r.chosen.some(p=>p.meal))reasons.push(x.r.meal);
-  if(r.ord.length>1&&!r.ord.includes("O"))reasons.push(x.r.oneWay);
-
-  const prof=[x.nat[state.a.nat],x.age[state.a.age],x.comp[state.a.comp],state.a.weather?x.wx[state.a.weather]:null].filter(Boolean).map(v=>`<span class="chip">${esc(v)}</span>`).join("")+state.a.interests.map(k=>`<span class="chip">${esc(x.int[k])}</span>`).join("");
-  let tl=`<li class="tl"><span class="t">${hm(r.start)}</span><span class="rail"><span class="dot end"></span><span class="line"></span></span><div class="body"><strong>${x.disembark}</strong><span class="d">${r.c.name}</span></div></li>`;
-  const nearAll=nearAds(r);
-  r.sim.stops.forEach((st,i)=>{
-    tl+=`<li class="tl"><span class="t">${hm(st.at)}</span><span class="rail"><span class="dot"></span><span class="line"></span></span><div class="body">
-      ${legHTML(st.lg,x)}
-      <strong>${i+1}. ${esc(st.p.name[L])}${st.p.out?`<span class="tag-out">${x.outside}</span>`:""}</strong>
-      <span class="rt" aria-label="${x.rtAria} ${placeRating(st.p.id).avg}/5"><span class="st">★</span> ${placeRating(st.p.id).avg} <small>(${placeRating(st.p.id).n})</small></span>
-      <span class="d"><span class="envb ${ENV[st.p.id]||"out"}">${x.env[ENV[st.p.id]||"out"]}</span> ${esc(st.p.d[L])} · ${st.p.dwell}${x.min}</span>
-      ${mapLinks(st.p,L)}
-      ${state.adsOn?(()=>{const g=nearAll.filter(v=>v.i===i);return g.length?`<span class="adnear"><b>${ADT[L].nearStop}</b>${g.map(v=>`<button type="button" data-ad="${v.a.id}"><span class="dot"></span>${esc(adName(v.a,L))} · ${ADT[L].walkN(v.walk)}</button>`).join("")}</span>`:""})():""}</div></li>`;
-  });
-  tl+=`<li class="tl"><span class="t">${hm(r.sim.end)}</span><span class="rail"><span class="dot end"></span></span><div class="body">${legHTML(r.sim.backLeg,x)}<strong>${x.terminal}</strong></div></li>`;
-
-  const fb=state.fbSent?`<p style="color:var(--good);font-size:14px">${x.fbThanks}</p>`:`
-    <div class="stars">${[1,2,3,4,5].map(i=>`<button type="button" id="star-${i}" data-s="${i}" aria-pressed="${state.rating>=i}" aria-label="${i}/5">★</button>`).join("")}</div>
-    <label class="f" for="fbLong">${x.fbLong}<select id="fbLong">${r.chosen.map(p=>`<option value="${p.id}">${esc(p.name[L])}</option>`).join("")}</select></label>
-    <label class="f" for="fbText">${x.fbText}<textarea id="fbText" style="min-height:64px"></textarea></label>
-    <button class="btn sea" id="fbSave" type="button" ${state.rating?"":"disabled"}>${x.fbSave}</button>`;
-
-  s.innerHTML=`
-  <div style="display:flex;flex-direction:column;gap:8px">
-    <p class="muted">${x.resultT} · ${state.cdate&&ALLC.length?(()=>{const x=new Date(state.cdate+"T00:00"),D=DT[L];return D.fmt(x.getMonth()+1,x.getDate(),D.wd[x.getDay()])+" · "})():""}${esc(r.c.name)} · ${hmD(r.c.arr)}–${hmD(r.c.dep)}</p>
-    <div class="course-name">${x.course[ordKey]}</div>
-    ${W&&W!=="sun"?(()=>{const c={in:0,semi:0,out:0};r.chosen.forEach(p=>c[ENV[p.id]||"out"]++);return `<div class="wxbar ${W}"><b>${x.wxDay} · ${esc(x.wx[W])}</b><span>${x.env.in} ${c.in}${x.cnt} · ${x.env.semi} ${c.semi}${x.cnt} · ${x.env.out} ${c.out}${x.cnt}</span></div>`})():""}
-    <div class="chips">${prof}</div>
-  </div>
-  ${state.aiNote?`<div class="ainote"><b>${x.aiSays}</b><br>${esc(state.aiNote)}</div>`:""}
-  ${state.aiMsg&&!state.aiNote?`<p class="muted">${esc(state.aiMsg)}</p>`:""}
-  <div class="alert" role="note"><span>${x.leaveBy} <strong>${hmD(r.sim.leave)}</strong> · ${x.returnBy} <strong>${hmD(r.allAboard)}</strong></span><span class="muted">${x.alertP} (${x.dep} ${hmD(r.c.dep)})</span>${(()=>{const sp=r.allAboard-r.sim.end;return !r.none&&sp>=20?`<span class="spare"><b>${x.spare(fmtDur(sp,L))}</b> ${x.spareTip}</span>`:""})()}</div>
-  <section class="mapbox" aria-label="map">
-    <div id="kmap"></div>
-    <div id="smap">${sketchMap(r)}</div>
-    <div class="map-cap"><span id="mapCap">${MAPT[L].sketch}</span><span style="display:flex;gap:6px"><button type="button" class="adtoggle" id="zoomToggle" style="color:var(--sea)">${state.mapFull?MAPT[L].zoom:MAPT[L].full}</button><button type="button" class="adtoggle" id="adToggle" aria-pressed="${state.adsOn}"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5" fill="currentColor"/></svg>${ADT[L].toggle}</button></span></div>
-  </section>
-  <div id="adPanel">${adPanelHTML(r)}</div>
-  <ol class="timeline">${tl}</ol>
-  <section class="card" id="foodSec">${foodHTML(r)}</section>
-  <p class="muted" style="margin-top:-8px">${x.rtSrc} ${x.modeNote}</p>
-  <section class="card">
-    <h2 style="font-size:19px">${x.statsT}</h2>
-    <div class="stats">
-      <div class="stat"><div class="n">${n}</div><div class="l">${x.sN}</div></div>
-      <div class="stat"><div class="n">${pct}%</div><div class="l">${x.sPct}</div></div>
-      <div class="stat"><div class="n">${rate}</div><div class="l">${x.sRate} / 5</div></div>
-    </div>
-    <div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div>
-  </section>
-  <section class="card">
-    <h2 style="font-size:19px">${x.whyT}</h2>
-    <ul class="reasons">${reasons.map(v=>`<li>${esc(v)}</li>`).join("")}</ul>
-  </section>
-  <section class="card" id="fb">
-    <h2 style="font-size:19px">${x.fbT}</h2>
-    <p class="muted">${x.fbP}</p>
-    ${fb}
-  </section>
-  <p class="demo">${x.demo}</p>`;
-  lastR=r;kmapObj=null;kakaoMap(r);wireAds(r);wireFood(r);
-  s.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{
-    state.rating=+b.dataset.s;
-    s.querySelectorAll("[data-s]").forEach(o=>o.setAttribute("aria-pressed",String(+o.dataset.s<=state.rating)));
-    const sv=document.getElementById("fbSave");if(sv)sv.disabled=false;
-  });
-  const sv=document.getElementById("fbSave");
-  if(sv)sv.onclick=()=>{
-    saveReview({stars:state.rating,place:document.getElementById("fbLong").value,nat:state.a.nat,text:document.getElementById("fbText").value.trim().slice(0,200),mine:true});
-    state.fbSent=true;renderResult(s,a);document.getElementById("fb").scrollIntoView({block:"center"});
-  };
-  a.innerHTML=`<button class="btn ghost" id="backBtn" type="button">${x.back}</button><button class="btn" id="againBtn" type="button">${x.again}</button>`;
-  document.getElementById("backBtn").onclick=()=>{state.screen="q";state.q=QUESTIONS.length-1;render()};
-  document.getElementById("againBtn").onclick=()=>{state={...state,screen:"home",q:0,a:blankA(),ship:null,rating:0,aiText:"",aiNote:"",aiMsg:"",fbSent:false};render()};
-}
-
-/* ---------- operator view (Korean only): stay time, reviews, spending patterns ---------- */
-function renderOps(s,a){
-  const nm=id=>PLACES.find(p=>p.id===id).name.ko.replace(/ \(.*\)/,"");
-  const rows=PLACES.map(p=>({id:p.id,plan:p.dwell,act:DWELL[p.id],diff:DWELL[p.id]-p.dwell})).sort((x,y)=>y.diff-x.diff);
-  const top=rows[0],low=rows[rows.length-1];
-  const maxM=Math.max(...rows.map(r=>Math.max(r.plan,r.act)));
-  const avgDiff=Math.round(rows.reduce((n,r)=>n+r.diff,0)/rows.length);
-  const mine=loadReviews();
-  const allRev=mine.concat(SAMPLE_REVIEWS);
-  const avgStars=(allRev.reduce((n,r)=>n+r.stars,0)/allRev.length).toFixed(1);
-  const peak=HOURS.reduce((p,h)=>h[1]>p[1]?h:p);
-  const maxH=peak[1];
-  const natName={ja:"일본",zh:"중국",us:"미국",kr:"한국",tw:"대만",other:"기타"};
-  const col={food:"#0d4a5c",cafe:"#7fb3bf",shop:"#e5533b"};
-  const topSpend=SPEND.reduce((p,c)=>c.avg>p.avg?c:p);
-  s.innerHTML=`
-  <div style="display:flex;flex-direction:column;gap:8px">
-    <p class="muted">운영자용 · 체류·후기·소비 분석</p>
-    <div class="find">${nm(top.id)}에서 계획보다 ${top.diff}분 더 머물러요</div>
-    <p class="muted">추천 동선의 예상 시간과 실제 머문 시간을 비교하면, 사람들이 오래 머무는 곳에 상권을 키울 수 있어요.</p>
-  </div>
-  <div class="kpis">
-    <div class="stat"><div class="n">${avgDiff>0?"+":""}${avgDiff}분</div><div class="l">평균 체류 차이</div></div>
-    <div class="stat"><div class="n">${avgStars}</div><div class="l">평균 후기 별점</div></div>
-    <div class="stat"><div class="n">${peak[0]}시</div><div class="l">방문 가장 많은 시간</div></div>
-  </div>
-  <section class="card">
-    <h2 style="font-size:19px">장소별 체류시간: 계획 vs 실제</h2>
-    <div class="legend"><span><i style="background:var(--buoy)"></i>계획보다 김</span><span><i style="background:var(--sea)"></i>계획보다 짧음</span><span><i style="border:2px solid var(--sea-deep);background:none"></i>계획 시간</span></div>
-    <div class="rows">${rows.map(r=>`<div class="drow"><span class="nm">${esc(nm(r.id))}</span><span class="track"><span class="pl" style="width:${r.plan/maxM*100}%"></span><span class="ac ${r.diff>0?"up":""}" style="width:${r.act/maxM*100}%"></span></span><span class="v">${r.diff>0?"+":""}${r.diff}분</span></div>`).join("")}</div>
-    <p class="muted">${nm(low.id)}은(는) 계획보다 ${-low.diff}분 짧아요. 볼거리 안내를 보강하거나 동선 시간을 줄여도 돼요.</p>
-  </section>
-  <section class="card">
-    <h2 style="font-size:19px">국적별 1인 평균 지출과 쓰는 곳</h2>
-    <div class="legend"><span><i style="background:${col.food}"></i>음식</span><span><i style="background:${col.cafe}"></i>카페</span><span><i style="background:${col.shop}"></i>쇼핑</span></div>
-    <div class="rows">${SPEND.map(d=>`<div class="srow"><span>${natName[d.k]}</span><span class="stack" aria-label="음식 ${d.food}%, 카페 ${d.cafe}%, 쇼핑 ${d.shop}%"><span style="width:${d.food}%;background:${col.food}"></span><span style="width:${d.cafe}%;background:${col.cafe}"></span><span style="width:${d.shop}%;background:${col.shop}"></span></span><span class="v" style="text-align:right;font-weight:700;white-space:nowrap">${won(d.avg)}</span></div>`).join("")}</div>
-    <p class="muted">${natName[topSpend.k]} 승객이 가장 많이 쓰고, 그중 쇼핑 비중이 ${topSpend.shop}%예요.</p>
-  </section>
-  <section class="card">
-    <h2 style="font-size:19px">시간대별 영도 방문 인원</h2>
-    <div class="hours">${HOURS.map(h=>`<div><b class="${h===peak?"pk":""}" style="height:${h[1]/maxH*85}%"></b>${h[0]}</div>`).join("")}</div>
-    <p class="muted">${peak[0]}시 전후로 몰려요. 식당은 이 시간 전에 준비를 끝내면 좋아요.</p>
-  </section>
-  <section class="card">
-    <h2 style="font-size:19px">최근 후기</h2>
-    ${allRev.slice(0,6).map(r=>`<div class="rv"><div class="meta">${"★".repeat(r.stars)}${"☆".repeat(5-r.stars)} · ${esc(nm(r.place))} · ${natName[r.nat]||"기타"}${r.mine?" · 이 기기에서 작성":""}</div>${r.text?esc(r.text):'<span class="muted">별점만 남김</span>'}</div>`).join("")}
-  </section>
-  <section class="card">
-    <h2 style="font-size:19px">그래서 이렇게 해볼 수 있어요</h2>
-    <ul class="todo">
-      <li>${nm(top.id)}처럼 오래 머무는 곳 주변 가게에 입항일 정보를 먼저 알려요.</li>
-      <li>${peak[0]}시 점심 피크 전에 해산물 식당 대기 안내를 앱에 띄워요.</li>
-      <li>${natName[topSpend.k]} 승객이 많은 날은 쇼핑 동선(다이소·올리브영·롯데백화점 광복점)을 더 앞에 둬요.</li>
-    </ul>
-  </section>
-  <p class="demo">위 숫자와 예시 후기는 시연용 가상 데이터예요. 실제로는 QR 접속 기록, 후기·체류시간 입력, 카드 결제 통계로 채워요. 이 기기에서 남긴 후기는 맨 위에 함께 보여요.</p>`;
-  a.innerHTML=`<button class="btn ghost" id="backBtn" type="button">이전</button><button class="btn" id="homeBtn" type="button">관광객 화면으로</button>`;
-  document.getElementById("backBtn").onclick=()=>{state.screen="home";render()};
-  document.getElementById("homeBtn").onclick=()=>{state.screen="home";render()};
-}
-
-render();
-loadCruises();
-loadFoods();
-}
-</script>
-</body>
-</html>
+[
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2026-11-02T10:00",
+  "depart": "2026-11-02T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "SPECTRUM OF THE SEAS",
+  "arrive": "2026-11-03T08:00",
+  "depart": "2026-11-03T20:00",
+  "pax": 5622
+ },
+ {
+  "name": "NORWEGIAN JADE",
+  "arrive": "2026-11-05T14:00",
+  "depart": "2026-11-05T20:00",
+  "pax": 2402
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2026-11-10T10:00",
+  "depart": "2026-11-10T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2026-11-14T10:00",
+  "depart": "2026-11-14T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2026-11-18T10:00",
+  "depart": "2026-11-18T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2026-11-22T10:00",
+  "depart": "2026-11-22T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2026-11-26T10:00",
+  "depart": "2026-11-26T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2026-11-30T10:00",
+  "depart": "2026-11-30T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2026-12-04T10:00",
+  "depart": "2026-12-04T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-01-01T10:00",
+  "depart": "2027-01-01T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-01-05T10:00",
+  "depart": "2027-01-05T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-01-09T10:00",
+  "depart": "2027-01-09T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-01-13T10:00",
+  "depart": "2027-01-13T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-01-17T10:00",
+  "depart": "2027-01-17T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-01-21T10:00",
+  "depart": "2027-01-21T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-01-25T10:00",
+  "depart": "2027-01-25T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-01-26T10:00",
+  "depart": "2027-01-26T21:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-01-29T10:00",
+  "depart": "2027-01-29T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-01-30T07:00",
+  "depart": "2027-01-30T21:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-02-03T10:00",
+  "depart": "2027-02-03T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-02-04T10:00",
+  "depart": "2027-02-04T21:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-02-07T10:00",
+  "depart": "2027-02-07T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-02-08T07:00",
+  "depart": "2027-02-08T21:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-02-12T10:00",
+  "depart": "2027-02-12T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-02-13T10:00",
+  "depart": "2027-02-13T21:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-02-16T10:00",
+  "depart": "2027-02-16T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-02-17T07:00",
+  "depart": "2027-02-17T21:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-02-20T10:00",
+  "depart": "2027-02-20T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-02-22T10:00",
+  "depart": "2027-02-22T21:00",
+  "pax": 5654
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-02-24T11:00",
+  "depart": "2027-02-24T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-02-26T07:00",
+  "depart": "2027-02-26T21:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-02-28T10:00",
+  "depart": "2027-02-28T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-03-03T10:00",
+  "depart": "2027-03-03T21:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-03-04T10:00",
+  "depart": "2027-03-04T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-03-08T10:00",
+  "depart": "2027-03-08T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "SPECTRUM OF THE SEAS",
+  "arrive": "2027-03-14T07:00",
+  "depart": "2027-03-14T19:00",
+  "pax": 5622
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-03-16T11:00",
+  "depart": "2027-03-16T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-03-20T10:00",
+  "depart": "2027-03-20T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-03-24T10:00",
+  "depart": "2027-03-24T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA FLORA CITY",
+  "arrive": "2027-03-25T08:00",
+  "depart": "2027-03-25T22:00",
+  "pax": 2130
+ },
+ {
+  "name": "LE SOLEAL",
+  "arrive": "2027-03-26T07:00",
+  "depart": "2027-03-26T18:30",
+  "pax": 200
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-03-28T10:00",
+  "depart": "2027-03-28T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA FLORA CITY",
+  "arrive": "2027-03-30T08:00",
+  "depart": "2027-03-30T22:00",
+  "pax": 2130
+ },
+ {
+  "name": "LUMINARA",
+  "arrive": "2027-04-01T08:00",
+  "depart": "2027-04-01T17:00",
+  "pax": 452
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-04-04T10:00",
+  "depart": "2027-04-04T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "SILVER MUSE",
+  "arrive": "2027-04-05T07:00",
+  "depart": "2027-04-05T17:00",
+  "pax": 623
+ },
+ {
+  "name": "MEIN SCHIFF 6",
+  "arrive": "2027-04-06T07:00",
+  "depart": "2027-04-06T18:00",
+  "pax": 2794
+ },
+ {
+  "name": "ADORA FLORA CITY",
+  "arrive": "2027-04-08T10:00",
+  "depart": "2027-04-08T22:00",
+  "pax": 2130
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-04-09T12:00",
+  "depart": "2027-04-09T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA FLORA CITY",
+  "arrive": "2027-04-12T10:00",
+  "depart": "2027-04-12T22:00",
+  "pax": 2130
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-04-13T11:00",
+  "depart": "2027-04-13T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "LE SOLEAL",
+  "arrive": "2027-04-15T07:30",
+  "depart": "2027-04-15T17:30",
+  "pax": 200
+ },
+ {
+  "name": "ADORA FLORA CITY",
+  "arrive": "2027-04-16T10:00",
+  "depart": "2027-04-16T22:00",
+  "pax": 2130
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-04-17T11:00",
+  "depart": "2027-04-17T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "SILVER MUSE",
+  "arrive": "2027-04-19T07:00",
+  "depart": "2027-04-19T17:00",
+  "pax": 623
+ },
+ {
+  "name": "MEIN SCHIFF 6",
+  "arrive": "2027-04-20T07:00",
+  "depart": "2027-04-20T19:00",
+  "pax": 2794
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-04-21T11:00",
+  "depart": "2027-04-21T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-04-24T10:00",
+  "depart": "2027-04-24T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-04-25T11:00",
+  "depart": "2027-04-25T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "ADORA FLORA CITY",
+  "arrive": "2027-04-28T10:00",
+  "depart": "2027-04-28T22:00",
+  "pax": 2130
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-04-29T07:00",
+  "depart": "2027-04-29T17:00",
+  "pax": 5246
+ },
+ {
+  "name": "LE SOLEAL",
+  "arrive": "2027-05-01T07:30",
+  "depart": "2027-05-02T17:00",
+  "pax": 200
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-05-03T11:00",
+  "depart": "2027-05-03T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-05-04T07:00",
+  "depart": "2027-05-04T17:00",
+  "pax": 5246
+ },
+ {
+  "name": "CELEBRITY MILLENNIUM",
+  "arrive": "2027-05-07T07:00",
+  "depart": "2027-05-07T17:00",
+  "pax": 2200
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-05-08T16:00",
+  "depart": "2027-05-08T22:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA FLORA CITY",
+  "arrive": "2027-05-11T08:00",
+  "depart": "2027-05-11T22:00",
+  "pax": 2130
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-05-13T16:00",
+  "depart": "2027-05-13T22:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-05-14T07:00",
+  "depart": "2027-05-14T17:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA FLORA CITY",
+  "arrive": "2027-05-15T10:00",
+  "depart": "2027-05-15T22:00",
+  "pax": 2130
+ },
+ {
+  "name": "LE SOLEAL",
+  "arrive": "2027-05-17T06:30",
+  "depart": "2027-05-17T18:30",
+  "pax": 200
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-05-19T16:00",
+  "depart": "2027-05-19T22:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-05-20T10:00",
+  "depart": "2027-05-20T20:00",
+  "pax": 5246
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-05-23T11:00",
+  "depart": "2027-05-23T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "SAPPHIRE PRINCESS",
+  "arrive": "2027-05-24T07:00",
+  "depart": "2027-05-24T16:00",
+  "pax": 3168
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-05-28T10:00",
+  "depart": "2027-05-28T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-05-31T11:00",
+  "depart": "2027-05-31T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "SPECTRUM OF THE SEAS",
+  "arrive": "2027-06-01T07:00",
+  "depart": "2027-06-01T19:00",
+  "pax": 5622
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-06-03T07:00",
+  "depart": "2027-06-03T17:00",
+  "pax": 5246
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-06-04T11:00",
+  "depart": "2027-06-04T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-06-05T10:00",
+  "depart": "2027-06-05T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-06-09T10:00",
+  "depart": "2027-06-09T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-06-12T11:00",
+  "depart": "2027-06-12T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-06-13T10:00",
+  "depart": "2027-06-13T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-06-16T11:00",
+  "depart": "2027-06-16T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-06-17T10:00",
+  "depart": "2027-06-17T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-06-21T10:00",
+  "depart": "2027-06-21T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-06-25T08:00",
+  "depart": "2027-06-25T18:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-06-28T07:00",
+  "depart": "2027-06-28T17:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-06-29T08:00",
+  "depart": "2027-06-29T17:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-06-30T10:00",
+  "depart": "2027-06-30T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-07-02T11:00",
+  "depart": "2027-07-02T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-07-03T07:00",
+  "depart": "2027-07-03T17:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-07-04T10:00",
+  "depart": "2027-07-04T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-07-05T07:00",
+  "depart": "2027-07-05T20:00",
+  "pax": 5654
+ },
+ {
+  "name": "SPECTRUM OF THE SEAS",
+  "arrive": "2027-07-07T07:00",
+  "depart": "2027-07-07T19:00",
+  "pax": 5622
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-07-08T10:00",
+  "depart": "2027-07-08T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-07-12T10:00",
+  "depart": "2027-07-12T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-07-13T07:00",
+  "depart": "2027-07-13T17:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-07-16T10:00",
+  "depart": "2027-07-16T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-07-17T07:00",
+  "depart": "2027-07-17T20:00",
+  "pax": 5654
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-07-18T08:00",
+  "depart": "2027-07-18T17:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-07-21T10:00",
+  "depart": "2027-07-21T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-07-25T10:00",
+  "depart": "2027-07-25T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-07-26T07:00",
+  "depart": "2027-07-26T16:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-07-29T08:00",
+  "depart": "2027-07-29T18:00",
+  "pax": 5246
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-07-30T11:00",
+  "depart": "2027-07-30T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "SPECTRUM OF THE SEAS",
+  "arrive": "2027-07-31T07:00",
+  "depart": "2027-07-31T19:00",
+  "pax": 5622
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-08-02T07:00",
+  "depart": "2027-08-02T17:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-08-03T08:00",
+  "depart": "2027-08-03T18:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA FLORA CITY",
+  "arrive": "2027-08-07T10:00",
+  "depart": "2027-08-07T22:00",
+  "pax": 2130
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-08-11T11:00",
+  "depart": "2027-08-11T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-08-12T08:00",
+  "depart": "2027-08-12T18:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-08-13T07:00",
+  "depart": "2027-08-13T20:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA FLORA CITY",
+  "arrive": "2027-08-16T10:00",
+  "depart": "2027-08-16T22:00",
+  "pax": 2130
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-08-17T10:00",
+  "depart": "2027-08-17T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-08-18T10:00",
+  "depart": "2027-08-18T21:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA FLORA CITY",
+  "arrive": "2027-08-20T10:00",
+  "depart": "2027-08-20T22:00",
+  "pax": 2130
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-08-21T10:00",
+  "depart": "2027-08-21T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-08-22T10:00",
+  "depart": "2027-08-22T21:00",
+  "pax": 5654
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-08-23T11:00",
+  "depart": "2027-08-23T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-08-25T10:00",
+  "depart": "2027-08-25T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-08-26T10:00",
+  "depart": "2027-08-26T21:00",
+  "pax": 5654
+ },
+ {
+  "name": "SPECTRUM OF THE SEAS",
+  "arrive": "2027-08-27T07:00",
+  "depart": "2027-08-27T19:00",
+  "pax": 5622
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-08-29T10:00",
+  "depart": "2027-08-29T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-08-31T11:00",
+  "depart": "2027-08-31T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-09-01T07:00",
+  "depart": "2027-09-01T20:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-09-02T08:00",
+  "depart": "2027-09-02T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-09-05T10:00",
+  "depart": "2027-09-05T21:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-09-06T07:00",
+  "depart": "2027-09-06T17:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-09-09T07:00",
+  "depart": "2027-09-09T20:00",
+  "pax": 5654
+ },
+ {
+  "name": "CELEBRITY MILLENNIUM",
+  "arrive": "2027-09-10T07:00",
+  "depart": "2027-09-10T18:00",
+  "pax": 2200
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-09-11T07:00",
+  "depart": "2027-09-11T17:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-09-13T10:00",
+  "depart": "2027-09-13T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-09-14T10:00",
+  "depart": "2027-09-14T21:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-09-17T10:00",
+  "depart": "2027-09-17T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-09-19T07:00",
+  "depart": "2027-09-19T20:00",
+  "pax": 5654
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-09-20T11:00",
+  "depart": "2027-09-20T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-09-21T10:00",
+  "depart": "2027-09-21T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-09-25T10:00",
+  "depart": "2027-09-25T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-09-29T10:00",
+  "depart": "2027-09-29T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-10-04T08:00",
+  "depart": "2027-10-04T18:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-10-05T07:00",
+  "depart": "2027-10-05T17:00",
+  "pax": 5246
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-10-06T11:00",
+  "depart": "2027-10-06T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "LE SOLEAL",
+  "arrive": "2027-10-07T06:30",
+  "depart": "2027-10-07T18:00",
+  "pax": 200
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-10-09T10:00",
+  "depart": "2027-10-09T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "LUMINARA",
+  "arrive": "2027-10-10T09:00",
+  "depart": "2027-10-10T16:00",
+  "pax": 452
+ },
+ {
+  "name": "MSC POESIA",
+  "arrive": "2027-10-13T07:00",
+  "depart": "2027-10-13T19:00",
+  "pax": 3223
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-10-15T07:00",
+  "depart": "2027-10-15T17:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-10-17T10:00",
+  "depart": "2027-10-17T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "VISIO",
+  "arrive": "2027-10-19T07:00",
+  "depart": "2027-10-19T14:00",
+  "pax": 3470
+ },
+ {
+  "name": "MSC POESIA",
+  "arrive": "2027-10-20T08:00",
+  "depart": "2027-10-20T20:00",
+  "pax": 3223
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-10-21T10:00",
+  "depart": "2027-10-21T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-10-22T11:00",
+  "depart": "2027-10-22T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "LE SOLEAL",
+  "arrive": "2027-10-23T07:30",
+  "depart": "2027-10-23T18:30",
+  "pax": 200
+ },
+ {
+  "name": "VISIO",
+  "arrive": "2027-10-24T07:00",
+  "depart": "2027-10-24T14:00",
+  "pax": 3470
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-10-25T08:00",
+  "depart": "2027-10-25T18:00",
+  "pax": 5246
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-10-26T11:00",
+  "depart": "2027-10-26T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-10-29T07:00",
+  "depart": "2027-10-29T17:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-10-30T10:00",
+  "depart": "2027-10-30T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC POESIA",
+  "arrive": "2027-11-01T08:00",
+  "depart": "2027-11-01T18:00",
+  "pax": 3223
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-11-03T10:00",
+  "depart": "2027-11-03T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-11-07T11:00",
+  "depart": "2027-11-07T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-11-11T10:00",
+  "depart": "2027-11-11T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-11-12T16:00",
+  "depart": "2027-11-12T22:00",
+  "pax": 5654
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-11-13T10:30",
+  "depart": "2027-11-13T18:30",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-11-15T10:00",
+  "depart": "2027-11-15T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-11-16T07:00",
+  "depart": "2027-11-16T16:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-11-19T10:00",
+  "depart": "2027-11-19T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-11-22T10:30",
+  "depart": "2027-11-22T18:30",
+  "pax": 5654
+ },
+ {
+  "name": "DREAM",
+  "arrive": "2027-11-23T11:00",
+  "depart": "2027-11-23T22:00",
+  "pax": 2270
+ },
+ {
+  "name": "MSC BELLISSIMA",
+  "arrive": "2027-11-25T07:00",
+  "depart": "2027-11-25T16:00",
+  "pax": 5654
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-11-27T10:00",
+  "depart": "2027-11-27T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-12-01T10:00",
+  "depart": "2027-12-01T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-12-05T10:00",
+  "depart": "2027-12-05T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-12-09T10:00",
+  "depart": "2027-12-09T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-12-13T10:00",
+  "depart": "2027-12-13T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-12-17T10:00",
+  "depart": "2027-12-17T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-12-21T10:00",
+  "depart": "2027-12-21T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-12-25T10:00",
+  "depart": "2027-12-25T22:00",
+  "pax": 5246
+ },
+ {
+  "name": "ADORA MAGIC CITY",
+  "arrive": "2027-12-29T10:00",
+  "depart": "2027-12-29T22:00",
+  "pax": 5246
+ }
+]
