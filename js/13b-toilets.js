@@ -188,7 +188,7 @@ function wcPanelHTML(){
     <p class="wch"><b>🚻 ${A.near}</b><span class="muted">${wcBase.src==="me"?A.byMe:A.byT}</span></p>
     ${wcBase.why?`<p class="wcnote">${A[wcBase.why]}</p>`:""}
     <ol class="wclist">${wcNear.map(({w,d},i)=>`<li><button type="button" data-wcl="${esc(w.id)}" aria-pressed="${wcSel===w.id}">
-      <span class="n">${i+1}</span><span class="t"><b>${esc(w.n)}</b><small>${w.open?esc(A.open+" "+w.open):""}</small></span><span class="d">${fmtM(d)}</span></button></li>`).join("")}</ol></div>`;
+      <span class="n">${i+1}</span><span class="t"><b>${esc(w.n)}</b>${typeof wcTr==="function"&&wcTr(w.n)?`<small class="wctr">${esc(wcTr(w.n))}</small>`:""}<small>${w.open?esc(A.open+" "+w.open):""}</small></span><span class="d">${fmtM(d)}</span></button></li>`).join("")}</ol></div>`;
 }
 function renderWcPanel(){
   const p=document.getElementById("wcPanel");if(!p)return;
