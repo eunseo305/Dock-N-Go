@@ -10,7 +10,7 @@ const TOURIST=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?"/site/?admin
 
 const KO=T.ko;
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const placeName=(id,name)=>id==="food"?`🍴 ${name||"맛집"}`:id==="custom"?"직접 추가한 장소":(PLACES.find(p=>p.id===id)?.name.ko||id).replace(/ \(.*\)/,"");
+const placeName=(id,name)=>id==="app"?"📱 앱 후기":id==="food"?`🍴 ${name||"맛집"}`:id==="custom"?"직접 추가한 장소":(PLACES.find(p=>p.id===id)?.name.ko||id).replace(/ \(.*\)/,"");
 const LANG_KO={ko:"한국어",en:"영어",ja:"일본어",zh:"중국어"};
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 const hm=m=>m==null?"":String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
@@ -176,7 +176,7 @@ function renderAll(){
   </section>
 
   <section class="card"><h2>후기</h2><p class="sub">관광객이 보낸 후기 (최근 300개)</p>
-    ${d.reviews.length?d.reviews.map(r=>`<div class="rv"><div class="meta">${"★".repeat(r.stars)}${"☆".repeat(5-r.stars)} · ${esc(placeName(r.place))} · ${LANG_KO[r.lang]||""} · ${when(r.ts)}</div>${r.text?esc(r.text):'<span style="color:var(--muted)">별점만 남김</span>'}</div>`).join(""):`<p class="empty">아직 받은 후기가 없어요. 관광객 화면에 후기 입력이 다시 생기면 여기에 쌓여요.</p>`}
+    ${d.reviews.length?d.reviews.map(r=>`<div class="rv"><div class="meta">${"★".repeat(r.stars)}${"☆".repeat(5-r.stars)} · ${esc(placeName(r.place))} · ${LANG_KO[r.lang]||""} · ${when(r.ts)}</div>${r.text?esc(r.text):'<span style="color:var(--muted)">별점만 남김</span>'}</div>`).join(""):`<p class="empty">아직 받은 후기가 없어요. 관광객이 결과 화면의 후기 팝업으로 보내면 여기에 쌓여요.</p>`}
   </section>
 
   ${loginsHTML(d.logins)}`;
