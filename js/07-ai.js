@@ -10,7 +10,8 @@ const KW={
   culture:["박물관","예술","문화","벽화","museum","art","culture","博物館","アート","文化","艺术","博物馆"],
   activity:["액티비티","체험","짚라인","다누비","열차","낚시","어촌","activity","activities","zipline","zip line","train","fishing","アクティビティ","体験","ジップライン","釣り","活动","体验","滑索","钓鱼"],
   beauty:["쇼핑","화장품","뷰티","다이소","올리브영","올영","백화점","롯데","lotte","department store","百貨店","百货","daiso","olive young","shopping","cosmetic","beauty","ショッピング","コスメ","買い物","购物","美妆","化妆品"]},
- comp:{care:["노약자","부모님","어르신","할머니","할아버지","노인","못 걸","무릎","휠체어","거동","장애","parents","elderly","senior","grandparent","can't walk","wheelchair","mobility","disab","両親","高齢","歩けな","車椅子","障害","父母","老人","长辈","走不","轮椅","残疾","行动不便"],
+ // care(노약자): AI가 노약자라고 답해도 글에 이 말 중 하나가 없으면 믿지 않음 (askAI). "엄마·아빠"는 아이와 온 부모도 쓰는 말이라 넣지 않음
+ comp:{care:["노약자","부모님","어르신","할머니","할아버지","노인","못 걸","무릎","휠체어","거동","장애","어머니","아버지","노모","노부모","시부모","장모","지팡이","다리가 불편","다리 불편","걷기 힘","걷기 어려","걷는 게 힘","걷는게 힘","parents","elderly","senior","grandparent","grandma","grandpa","can't walk","cannot walk","wheelchair","mobility","disab","walking stick","両親","高齢","歩けな","車椅子","障害","祖母","祖父","おばあ","おじい","杖","足が悪","父母","老人","长辈","走不","轮椅","残疾","行动不便","爷爷","奶奶","外公","外婆","拐杖","腿脚不便"],
   family:["아이","애기","아들","딸","kid","child","son","daughter","子ども","子供","孩子","小孩"],
   couple:["남편","아내","와이프","여자친구","남자친구","부부","커플","husband","wife","partner","couple","夫","妻","彼氏","彼女","夫妻","老公","老婆","情侣"],
   friends:["친구","friend","友","朋友"],fam:["가족","family","家族","家人"],solo:["혼자","alone","solo","myself","ひとり","一人","独自","自己"]},
@@ -101,6 +102,13 @@ Read it and return ONLY a JSON object with these keys. Only fill what they actua
     else if(lc==="both"||(hasCare(lc)&&hasKids(ac))||(hasKids(lc)&&hasCare(ac)&&ac!==lc))res.a.comp="both";
     else if(hasCare(lc)&&!hasCare(ac))res.a.comp=lc;
     else if(hasKids(lc)&&!hasKids(ac)&&!hasCare(ac))res.a.comp=lc; // AI가 가족(fam)·커플 등으로 봤어도 아이가 보이면 아이 동반
+    // AI가 노약자(care·both)라고 해도 글에 노약자 말(KW.comp.care)이 없으면 믿지 않음 (2026-12-02 사용자 요청)
+    // 중계 서버(worker/)의 예시 답이 노약자라서, 애매한 글이면 AI가 예시를 따라 노약자를 고르는 일이 잦았음.
+    // 그럴 땐 단어 찾기 결과를 씀 (아이 말이 있으면 family, 없으면 친구·가족 등, 아무것도 없으면 null → "누구랑" 질문으로 직접 고름)
+    if(hasCare(res.a.comp)&&!hasCare(lc)){
+      res.a.comp=lc||null;
+      res.note=""; // 노약자를 가정하고 쓴 AI 한마디도 버림
+    }
     if(!res.a.interests.length)res.a.interests=loc.a.interests;
     res.a.want=loc.a.want; // 콕 집은 장소는 AI 답과 상관없이 단어로 찾음
     if(!res.ship)res.ship=loc.ship;
