@@ -1,0 +1,232 @@
+/* "맞춤" 탭 음식·카페 TOP 5를 손님이 말한 상황에 맞춰 바꿈 (2026-12-02 사용자 요청)
+   담당: ③ AI·동선
+   - 예: 질문 칸에 "소주 먹고 싶어요" → 맛집 칸이 "술 한잔"에 맞는 가게(횟집·이자카야·국밥 등)로 바뀜
+   - 상황 태그: 아래 MOOD_TAG (가게 이름 또는 코스 장소 id → 태그)
+     · 가게 소개·분류를 보고 붙인 것. 술 태그 중 아델라베일리·그라치에·토로는 사용자 확인, 나머지(횟집·국밥·고깃집·이자카야)는 업종으로 추정
+     · 모르는 건 비워 둠
+   - 상황 읽기: AI 버튼을 누를 때 질문 칸 글에서 단어로 찾음 (MOOD_KW). 결과는 state.aiMood
+     질문 칸 글이 바뀌거나 "처음부터"를 누르면(글이 지워짐) 쓰지 않음
+   - 순서: 맞는 태그 수 많은 순 → 구글 리뷰 수(16b의 MY_TOP·MY_CAFE_TOP) → 네이버 리뷰 수
+     맞는 곳이 하나도 없으면 원래 TOP 5 그대로
+   - 영업일 규칙(myFoodOk)은 그대로 지킴
+   - 다녀왔다고 한 곳은 코스와 TOP 5에서 뺌 (맨 아래)
+   - js/16b-custom-top10.js 다음에 불러야 함 (myTopItems·myCafeTopItems·myCustomHTML을 감쌈) */
+
+// 상황 태그
+// 술: soju 소주 · beer 맥주(수제맥주 포함) · wine 와인 · cocktail 칵테일·위스키 · trad 전통주·증류주(화요·복분자·백세주 등)
+//     그냥 "술·한잔"이라고 하면 다섯 다
+// sea 회·해산물 · soup 국밥·해장 · spicy 매운 것 · meat 고기 · noodle 면 · vegan 비건 · cheap 가볍고 저렴
+// dessert 디저트·빵 · view 바다·전망
+// 앞에 ~ 를 붙인 태그는 "곁들일 수는 있는" 약한 태그 (반 점). 예: 국밥·복국집의 ~soju, 횟집의 ~beer
+// 2026-12-02 사용자 확인: 아델라베일리(맥주·와인·칵테일·위스키), 그라치에(와인만), 토로(와인·맥주),
+//   스페이스 원지(소주·맥주·자체 수제맥주·화요·복분자·백세주·천년약속 등 전통주·증류주), 영도면옥(소주·맥주), 목장원(소주·맥주)
+// 횟집·고깃집·국밥집·이자카야의 소주·맥주는 업종으로 추정
+const MOOD_TAG={
+  // 코스 장소 (음식·카페 칸)
+  samjin:["sea","cheap"],haenyeo:["sea","view","soju","~beer"],namhang:["sea","cheap"],gamji:["sea","view","soju","~beer"],bongnae:["cheap"],
+  peak:["view","dessert"],momos:[],heilleu:["view"],
+  // 맛집 목록 (js/11-food.js FOOD 이름)
+  "카페 385":["view"],
+  "피아크 카페&베이커리":["view","dessert"],
+  "그라치에":["wine"],
+  "스페이스 원지":["view","soju","beer","trad"],
+  "몽작":["meat","view","soju","beer"],
+  "미피카페 부산":["dessert"],
+  "재기돼지국밥":["soup","cheap","~soju"],
+  "모모스 로스터리 & 커피바":[],
+  "에테르":["view"],
+  "오구카페":["view","dessert"],
+  "아르프":["vegan"],
+  "도날드즉석떡볶이":["spicy","cheap"],
+  "리스보아":["view","dessert"],
+  "선생조고매":["dessert"],
+  "아델라베일리 부산":["view","beer","wine","cocktail"],
+  "영도해녀촌":["sea","view","soju","~beer"],
+  "아트센트":[],
+  "제주복국":["sea","soup","~soju"],
+  "청해수산":["sea","soju","~beer"],
+  "태종대짬뽕":["noodle","spicy","sea"],
+  "목장원":["view","soju","beer"],
+  "화목정따로국밥":["soup","cheap","~soju"],
+  "선인장식당 영도본점":["meat"],
+  "사카나":["sea","beer","~soju"],
+  "빨간등대 영도본점":["sea","view","soju","~beer"],
+  "무명일기":[],
+  "토로":["meat","wine","beer"],
+  "영도면옥":["noodle","soup","cheap","soju","beer"],
+  "신기커피영도":[],
+  "금영돼지국밥":["soup","cheap","~soju"],
+  "비엘르":["view","dessert"],
+  "라운지비":["view"],
+  "작은시장횟집":["sea","soju","~beer"],
+  "도요":["dessert"],
+  "영도횟집":["sea","soju","~beer"],
+  "화복반점":["noodle","spicy"]
+};
+const MOOD_FOOD=["drink","soju","beer","wine","cocktail","trad","sea","soup","spicy","meat","noodle","vegan","cheap","view"];
+const MOOD_CAFE=["dessert","view"];
+
+// 질문 칸 글에서 찾을 말 (소문자로 비교). 다른 낱말 속에 들어가기 쉬운 한 글자(술·회)는 정규식으로 (예술·기술, 기회 등은 빼려고)
+const MOOD_KW={
+  drink:[/(^|[^기미수예마학무외입요])술/,"한잔","한 잔","안주","이자카야","drink","alcohol","izakaya","pub","お酒","飲み","居酒屋","喝酒","喝一杯"],
+  soju:["소주","soju","焼酎","烧酒"],
+  beer:["맥주","생맥","치맥","수제맥주","beer","ビール","啤酒","精酿"],
+  trad:["전통주","증류주",/화요(?!일)/,"복분자","백세주","천년약속","막걸리","traditional liquor","korean liquor","makgeolli","伝統酒","マッコリ","传统酒","米酒"],
+  wine:["와인","wine","ワイン","葡萄酒","红酒"],
+  cocktail:["칵테일","위스키","하이볼","cocktail","whisky","whiskey","highball","カクテル","ウイスキー","ハイボール","鸡尾酒","威士忌"],
+  sea:["해산물","횟집","생선","조개","사시미","물회","모둠회","생선회","회 먹","회먹",/(^|[\s,.])회(\s|$|[,.]|랑|에|나|도 먹)/,"seafood","sashimi","raw fish","clam","海鮮","刺身","海鲜","生鱼片"],
+  soup:["국밥","해장","국물","뜨끈","soup","hangover","gukbap","スープ","クッパ","二日酔い","汤饭","解酒","热汤"],
+  spicy:["매운","맵게","얼큰","칼칼","spicy","辛い","激辛","辣"],
+  meat:["고기","삼겹","갈비","스테이크","meat","bbq","barbecue","steak","焼肉","肉","烤肉","牛排"],
+  noodle:["국수","짬뽕","짜장","냉면","칼국수","밀면","면 요리","면요리","noodle","ramen","麺","ラーメン","面条","拉面","炸酱面"],
+  vegan:["비건","채식","vegan","vegetarian","plant-based","ヴィーガン","ベジタリアン","素食","纯素"],
+  cheap:["저렴","가성비","간단히","가볍게","cheap","budget","affordable","安い","手軽","便宜","实惠"],
+  dessert:["디저트","케이크","베이커리","빵","달달","dessert","cake","bakery","pastry","sweets","スイーツ","ケーキ","甜点","蛋糕","面包"],
+  view:["바다","전망","오션뷰","바다뷰","경치","ocean","sea view","views","海が見え","景色","海景","景观"]
+};
+const MOODT={
+  ko:{drink:"술 한잔",soju:"소주",beer:"맥주",wine:"와인",cocktail:"칵테일·위스키",trad:"전통주·증류주",sea:"회·해산물",soup:"국밥·해장",spicy:"매운 것",meat:"고기",noodle:"면",vegan:"비건",cheap:"가볍고 저렴",dessert:"디저트·빵",view:"바다 전망",fit:l=>`${l}에 맞춘 곳`},
+  en:{drink:"Drinks",soju:"Soju",beer:"Beer",wine:"Wine",cocktail:"Cocktails & whisky",trad:"Korean traditional liquor",sea:"Sashimi & seafood",soup:"Hot soup",spicy:"Spicy",meat:"Meat",noodle:"Noodles",vegan:"Vegan",cheap:"Cheap & quick",dessert:"Desserts",view:"Sea view",fit:l=>`Picks for: ${l}`},
+  ja:{drink:"お酒",soju:"焼酎",beer:"ビール",wine:"ワイン",cocktail:"カクテル・ウイスキー",trad:"韓国の伝統酒",sea:"刺身・海鮮",soup:"スープ・クッパ",spicy:"辛いもの",meat:"肉",noodle:"麺",vegan:"ヴィーガン",cheap:"手軽",dessert:"スイーツ",view:"海の眺め",fit:l=>`${l}に合うお店`},
+  zh:{drink:"喝一杯",soju:"烧酒",beer:"啤酒",wine:"葡萄酒",cocktail:"鸡尾酒·威士忌",trad:"韩国传统酒",sea:"生鱼片·海鲜",soup:"热汤",spicy:"辣",meat:"肉",noodle:"面食",vegan:"素食",cheap:"实惠",dessert:"甜点",view:"海景",fit:l=>`适合${l}的店`}
+};
+const moodT=()=>MOODT[state.lang]||MOODT.en;
+
+function moodsOf(raw){
+  const txt=" "+(raw||"").toLowerCase()+" ";
+  const ms=Object.keys(MOOD_KW).filter(k=>MOOD_KW[k].some(w=>w instanceof RegExp?w.test(txt):txt.includes(w.toLowerCase())));
+  // "맥주 한잔"처럼 술 종류를 말했으면 그냥 "술"(drink)은 빼고 그 종류로만
+  return MOOD_DRINKS.some(k=>ms.includes(k))?ms.filter(k=>k!=="drink"):ms;
+}
+// 지금 쓸 상황: AI 버튼을 누른 그 글이 질문 칸에 그대로 있을 때만
+function moodNow(){
+  const m=state.aiMood;
+  return m&&m.text&&m.text===(state.aiText||"").trim()?m.moods:[];
+}
+// AI 버튼을 누를 때 상황을 읽어 둠 (06-app.js가 그릴 때 aiBtn.onclick=askAI 로 연결하므로 그 전에 바꿔 둠)
+const askAIBase=askAI;
+askAI=function(){
+  const raw=(state.aiText||"").trim();
+  state.aiMood={text:raw,moods:moodsOf(raw),visited:visitedOf(raw)};
+  return askAIBase();
+};
+
+const moodTagsOf=key=>MOOD_TAG[key]||[];
+// 상황과 맞는 태그와 점수 (상황 하나당 보통 태그 1점, ~ 태그 0.5점). 그냥 "술"은 소주·맥주·와인·칵테일 중 아무거나
+const MOOD_DRINKS=["soju","beer","wine","cocktail","trad"];
+function moodHit(key,moods){
+  const tags=moodTagsOf(key),hit=[];let score=0;
+  for(const m of moods){
+    const want=m==="drink"?MOOD_DRINKS:[m];let best=0;
+    for(const t of tags){const weak=t[0]==="~",k=weak?t.slice(1):t;if(want.includes(k))best=Math.max(best,weak?.5:1)}
+    if(best){hit.push(m);score+=best}
+  }
+  return {hit,score};
+}
+const myLabelMoods=(p,hit)=>{
+  if(!hit.length)return p;
+  const T=moodT(),lbl=hit.map(k=>T[k]).join("·"),d={};
+  for(const k in p.d)d[k]=[p.d[k],`✓ ${lbl}`].filter(Boolean).join(" · ");
+  return {...p,d};
+};
+// 후보들(key: 이름 또는 id, obj: 화면용 장소)을 상황에 맞춰 줄 세움
+function moodRank(cands,moods,topList){
+  const rankOf=k=>{const i=topList.findIndex(x=>x[0]===k);return i<0?1e9:i};
+  return cands.filter(c=>!isVisited(c.key)).map(c=>({...c,...moodHit(c.key,moods)}))
+    .filter(c=>c.hit.length)
+    .sort((a,b)=>b.score-a.score||rankOf(a.key)-rankOf(b.key)||(b.rv||0)-(a.rv||0))
+    .slice(0,MY_TOP_N);
+}
+function moodWithScore(c,topList){
+  const g=topList.find(x=>x[0]===c.key);
+  return myLabelMoods(g?myWithGoogle(c.obj,g[1],g[2]):c.obj,c.hit);
+}
+
+// 원래 TOP 5 (16b와 같은 규칙)에서 다녀온 곳만 빼고 다음 순위로 채움
+function myTopPlain(list,L,cafe){
+  const out=[];
+  for(const [k,star,cnt] of list){
+    if(out.length>=MY_TOP_N)break;
+    if(isVisited(k))continue;
+    let p=cafe?PLACES.find(x=>x.id===k&&MY_CAT[x.id]==="cafe"):null;
+    if(!p){const f=FOOD.find(x=>x.n===k);if(!f||!myFoodOk(f)||myIsCafeFood(f)!==cafe)continue;p=myFoodObj(f,L)}
+    out.push(myWithGoogle(p,star,cnt));
+  }
+  return out;
+}
+
+const myTopItemsBase=myTopItems;
+myTopItems=function(L){
+  const moods=moodNow().filter(k=>MOOD_FOOD.includes(k));
+  if(!moods.length)return visitedNow().length?myTopPlain(MY_TOP,L,false):myTopItemsBase(L);
+  const cands=FOOD.filter(f=>myFoodOk(f)&&!myIsCafeFood(f)).map(f=>({key:f.n,obj:myFoodObj(f,L),rv:f.rv}))
+    .concat(PLACES.filter(p=>MY_CAT[p.id]==="food").map(p=>({key:p.id,obj:p,rv:0})));
+  const top=moodRank(cands,moods,MY_TOP);
+  return top.length?top.map(c=>moodWithScore(c,MY_TOP)):myTopPlain(MY_TOP,L,false);
+};
+
+const myCafeTopItemsBase=myCafeTopItems;
+myCafeTopItems=function(L){
+  const moods=moodNow().filter(k=>MOOD_CAFE.includes(k));
+  if(!moods.length)return visitedNow().length?myTopPlain(MY_CAFE_TOP,L,true):myCafeTopItemsBase(L);
+  const cands=PLACES.filter(p=>MY_CAT[p.id]==="cafe").map(p=>({key:p.id,obj:p,rv:0}))
+    .concat(FOOD.filter(f=>myFoodOk(f)&&myIsCafeFood(f)).map(f=>({key:f.n,obj:myFoodObj(f,L),rv:f.rv})));
+  const top=moodRank(cands,moods,MY_CAFE_TOP);
+  return top.length?top.map(c=>moodWithScore(c,MY_CAFE_TOP)):myTopPlain(MY_CAFE_TOP,L,true);
+};
+
+// 맛집 칸 작은 제목 "음식 TOP 5" → "음식 · 술 한잔에 맞춘 곳"
+const myCustomHTMLMood=myCustomHTML;
+myCustomHTML=function(r){
+  let h=myCustomHTMLMood(r);
+  if(state.myCat!=="eat")return h;
+  const M=custT(),T=moodT(),moods=moodNow();
+  const swap=(cat,list,items)=>{
+    const ms=moods.filter(k=>list.includes(k));
+    if(!ms.length||!items.some(p=>/✓ /.test(p.d[state.lang]||p.d.en||"")))return;
+    h=h.replace(`>${esc(`${M.cat[cat]} TOP 5`)}<`,`>${esc(`${M.cat[cat]} · ${T.fit(ms.map(k=>T[k]).join("·"))}`)}<`);
+  };
+  swap("food",MOOD_FOOD,myTopItems(state.lang));
+  swap("cafe",MOOD_CAFE,myCafeTopItems(state.lang));
+  return h;
+};
+
+/* ---------- 다녀온 곳은 추천하지 않음 (2026-12-02 사용자 요청) ----------
+   - 질문 칸에 "빨간등대 갔었어요", "태종대는 어제 다녀왔어요"처럼 쓰면 그곳을 코스와 맞춤 탭 TOP 5에서 뺌
+     (맞춤 탭의 전체 목록에는 남겨 둠. 손님이 또 가고 싶으면 직접 고를 수 있게)
+   - 글을 마디(쉼표·마침표·"는데"·"지만" 등)로 나눠, "갔었/다녀왔/가 봤/먹었/visited/行った/去过" 같은 말이 있는
+     마디에 나온 장소 이름만 다녀온 곳으로 봄. "안 가 봤어요", "아직", "never" 같은 말이 있으면 다녀온 걸로 보지 않음
+   - 장소 이름: 코스 장소(4개 언어, 괄호 앞), 맛집 이름(지점 이름 뺀 것도), 아래 VISIT_ALIAS
+     긴 이름부터 찾고 찾은 부분은 지워서 "태종대짬뽕"을 "태종대"로 또 잡지 않음 */
+const VISIT_ALIAS={
+  taejongdae:["태종대","다누비","영도등대","taejongdae","太宗台"],huinnyeoul:["흰여울","huinnyeoul","白瀬","白滩"],
+  haenyeo:["해녀촌","해녀문화전시관"],gamji:["감지해변","조개구이"],museum:["해양박물관","maritime museum"],
+  arte:["아르떼","arte museum"],zipline:["짚라인","zipline","zip line"],kkangkkangi:["깡깡이"],
+  peak:["피아크","p.ark"],momos:["모모스","momos"],heilleu:["헤일르"],bridge:["영도대교"],
+  "아델라베일리 부산":["아델라","adela"],"빨간등대 영도본점":["빨간등대"],"선인장식당 영도본점":["선인장식당"]
+};
+const VISIT_RE=/(갔(었|어|다|던|는데|고|지|음|습)|가 ?봤|가 ?본|다녀 ?왔|다녀 ?옴|다녀 ?온|들렀|들렸|먹어 ?봤|먹었|방문했|been to|went to|visited|already (went|been|ate)|行った|行って(き|来)|訪れ|去过|去了|来过)/;
+const VISIT_NOT=/(안 ?가|안 ?갔|못 ?가|못 ?갔|아직|never|haven't|have not|not been|行ってない|行ったことがない|没去|没有去)/;
+function visitNameList(){
+  const out=[],add=(key,n)=>{n=(n||"").split(/[(（]/)[0].trim().toLowerCase();if(n.length>1)out.push([n,key])};
+  for(const p of PLACES)for(const n of Object.values(p.name))add(p.id,n);
+  for(const f of FOOD){add(f.n,f.n);add(f.n,f.n.replace(/\s*(영도본점|영도점|본점|부산|영도)$/,""))}
+  for(const [k,list] of Object.entries(VISIT_ALIAS))list.forEach(n=>add(k,n));
+  return out.sort((a,b)=>b[0].length-a[0].length);
+}
+function visitedOf(raw){
+  const ids=new Set();
+  for(let part of (raw||"").toLowerCase().split(/[.,!?;\n。！？、，]|는데|지만|그리고|\band\b|\bbut\b|けど|但是/){
+    if(!VISIT_RE.test(part)||VISIT_NOT.test(part))continue;
+    for(const [n,key] of visitNameList())if(part.includes(n)){ids.add(key);part=part.split(n).join(" ")}
+  }
+  return [...ids];
+}
+function visitedNow(){
+  const m=state.aiMood;
+  return m&&m.text&&m.text===(state.aiText||"").trim()&&m.visited?m.visited:[];
+}
+const isVisited=key=>visitedNow().includes(key);
+// 코스: 다녀온 곳은 점수를 -1로 (09-engine.js의 score는 -1이면 아예 뺌). "콕 집어 말한 곳(want)"이어도 뺌
+const scoreBase=score;
+score=function(p){return isVisited(p.id)?-1:scoreBase(p)};
