@@ -70,6 +70,9 @@ function simulate(route,start){
 const RETURN_BEFORE=120;
 // 입항 후 몇 분 뒤에 관광을 시작하는지 (하선·입국 수속 시간)
 const DEPART_AFTER=60;
+// 추천 코스의 장소 수: 최소 3곳, 최대 7곳 (2026-12-02 사용자 요청)
+// 최소는 시간이 되는 만큼만 채움 (출항 2시간 전 복귀·영업시간 규칙이 먼저)
+const ROUTE_MIN=3,ROUTE_MAX=7;
 function plan(){
   // 추천 장소만으로 먼저 짜 보고, 한 곳도 못 넣으면 예비 장소까지 넣어 다른 코스를 짬
   const main=planWith(PLACES.filter(p=>!p.alt));
@@ -102,17 +105,27 @@ function planWith(places){
   for(const ord of orders){
     const pool=scored.filter(x=>ord.includes(x.p.zone)).sort((a,b)=>b.s-a.s);
     let chosen=[],meal=false;
-    for(const x of pool){
-      if(x.p.meal&&meal)continue;
-      if(isOut(x.p)&&chosen.filter(isOut).length>=OUTMAX)continue;
+    const tryAdd=p=>{
+      if(chosen.length>=ROUTE_MAX)return;
+      if(p.meal&&meal)return;
+      if(isOut(p)&&chosen.filter(isOut).length>=OUTMAX)return;
       // 쇼핑(shop)은 짐이 무거워지니 코스 맨 끝에, 나머지는 구역 순서·seq 순서대로
-      const trial=chosen.concat(x.p).sort((a,b)=>(!!a.shop-!!b.shop)||ord.indexOf(a.zone)-ord.indexOf(b.zone)||a.seq-b.seq);
+      const trial=chosen.concat(p).sort((a,b)=>(!!a.shop-!!b.shop)||ord.indexOf(a.zone)-ord.indexOf(b.zone)||a.seq-b.seq);
       const sm=simulate(trial,start);
-      if(sm.end<=courseEnd&&!sm.late){chosen=trial;if(x.p.meal)meal=true}
+      if(sm.end<=courseEnd&&!sm.late){chosen=trial;if(p.meal)meal=true}
+    };
+    for(const x of pool)tryAdd(x.p);
+    // 관심사에 맞는 곳만으로 ROUTE_MIN곳이 안 되면, 같은 구역의 다른 장소를 별점 높은 순으로 넣어 채움 (시간이 되는 만큼만)
+    if(chosen.length<ROUTE_MIN){
+      const rt=p=>(typeof RATING!=="undefined"&&RATING[p.id])||0;
+      const extra=places.filter(p=>ord.includes(p.zone)&&!chosen.includes(p)&&!(W==="rain"&&isOut(p))).sort((a,b)=>rt(b)-rt(a));
+      for(const p of extra){if(chosen.length>=ROUTE_MIN)break;tryAdd(p)}
     }
     if(!chosen.length)continue;
-    const total=chosen.reduce((n,p)=>n+scored.find(y=>y.p===p).s,0)-(ord.length-1)*1.2;
-    if(!best||total>best.total)best={ord,chosen,total};
+    const total=chosen.reduce((n,p)=>n+(scored.find(y=>y.p===p)?.s||0),0)-(ord.length-1)*1.2;
+    // ROUTE_MIN곳 이상인 코스를 먼저 고르고, 그 안에서 점수가 높은 코스
+    const ok=chosen.length>=ROUTE_MIN;
+    if(!best||ok>best.ok||(ok===best.ok&&total>best.total))best={ord,chosen,total,ok};
   }
   if(!best){best={ord:["E"],chosen:[],total:0,none:true}}
   const sim=simulate(best.chosen,start);
