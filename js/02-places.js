@@ -9,7 +9,7 @@
 //
 // 영업시간 출처 (2026-11-25 인터넷 검색, 바뀔 수 있으니 가끔 다시 확인)
 //   삼진어묵 본점   09:00~19:00 연중무휴        삼진어묵 공식몰·비짓부산
-//   해녀촌          직판장 시간 못 찾음 (전시관은 09:00~18:00, 월 휴관)  영도해녀문화전시관 안내
+//   해녀촌          직판장 매일 09:00~19:00 (여름 마지막 주문 20:00, 바깥 자리는 24시간) 팀 확인 2026-11-27 / 전시관 09:00~18:00, 월 휴관
 //   남항시장        점포마다 다름               한국관광공사 정보
 //   모모스커피      08:00~18:00 (라스트오더 17:30)  foods.json·여행 블로그 (09:00 개점이라는 글도 있음)
 //   피아크          10:00~22:00 연중무휴        장소 안내 사이트
@@ -17,10 +17,10 @@
 //   국립해양박물관  09:00~18:00 (주말·공휴일 19:00), 월요일 휴관, 입장 마감 30분 전  박물관 공식·문체부
 //   아르떼뮤지엄    10:00~20:00 (입장 마감 19:00) 연중무휴  아르떼뮤지엄 공식 FAQ
 //   조내기 고구마   역사기념관 10:00~18:00, 월요일 휴관  영도구 안내
-//   다이소 동삼점   지점 시간 못 찾음
+//   다이소 영도대교점 매일 09:00~22:00  팀 확인 2026-11-27
 //   올리브영 영도점 10:30~22:00                한국관광공사 정보 (2026-09 기준)
 //   롯데 광복점     10:30~20:00 (식당가 21:00), 휴점일은 공식 사이트 확인  롯데백화점 공식
-//   짚라인          2026-10-06 재개장 후 시간 못 찾음 (요금 2만 원)  부산일보 등
+//   짚라인          매일 09:00~18:00 (요금 2만 원)  팀 확인 2026-11-27
 //   다누비열차      09:20~17:30, 월요일 휴무    부산시 보도자료(2017)·관광 안내
 //   동삼어촌체험마을 시간·예약 방법 못 찾음
 // alt:true = 예비 장소. 추천 목록(alt 없는 곳)만으로 코스를 못 짤 때만 써요
@@ -29,7 +29,7 @@ const PLACES=[
 {id:"samjin",zone:"W",seq:4.5,dwell:30,tags:["food"],stairs:false,indoor:true,meal:false,open:540,close:1140,
  name:{ko:"삼진어묵 본점",en:"Samjin Eomuk (fish cake) flagship",ja:"サムジン練り物 本店",zh:"三进鱼糕 总店"},
  d:{ko:"부산 어묵의 원조, 갓 튀긴 어묵 간식 · 실내",en:"Busan's original fish cakes, fresh and hot · indoor",ja:"釜山練り物の元祖、揚げたてをおやつに・屋内",zh:"釜山鱼糕老字号，现炸小吃 · 室内"}},
-{id:"haenyeo",zone:"E",seq:7,dwell:60,tags:["food","culture","view"],stairs:false,meal:true,
+{id:"haenyeo",zone:"E",seq:7,dwell:60,tags:["food","culture","view"],stairs:false,meal:true,open:540,close:1140,
  name:{ko:"중리 해녀촌 (영도해녀문화전시관)",en:"Jungni Haenyeo Village (Haenyeo Culture Hall)",ja:"中里 海女村（影島海女文化展示館）",zh:"中里海女村（影岛海女文化展馆）"},
  d:{ko:"해녀가 잡은 해산물 · 전시관 1층 지붕 아래 자리",en:"Seafood caught by haenyeo divers · covered seats at the hall",ja:"海女が獲った海鮮・展示館1階の屋根の下",zh:"海女捕捞的海鲜 · 展馆一楼有遮蔽座位"}},
 {id:"namhang",zone:"W",seq:3,dwell:40,tags:["food"],stairs:false,meal:true,
@@ -67,9 +67,9 @@ const PLACES=[
  d:{ko:"조선에 고구마가 처음 온 곳 · 언덕 위 공원과 역사기념관 · 월요일 휴관",en:"Where sweet potatoes first reached Korea · hillside park and memorial hall · closed Mondays",ja:"朝鮮にさつまいもが初めて伝わった地・丘の上の公園と記念館・月曜休館",zh:"红薯最早传入朝鲜之地 · 山坡公园和纪念馆 · 周一闭馆"}},
 
 /* ---------- 쇼핑·뷰티 ---------- */
-{id:"daiso",zone:"W",seq:6.2,dwell:30,tags:["beauty"],stairs:false,indoor:true,meal:false,shop:true,open:600,close:1320,
+{id:"daiso",zone:"W",seq:6.2,dwell:30,tags:["beauty"],stairs:false,indoor:true,meal:false,shop:true,open:540,close:1320,
  name:{ko:"다이소 영도대교점",en:"Daiso Yeongdo Bridge",ja:"ダイソー 影島大橋店",zh:"大创 影岛大桥店"},
- d:{ko:"저렴한 K-뷰티 화장품, 간식, 기념품 · 올리브영에서 걸어서 5분 · 10:00 개점",en:"Budget K-beauty, snacks and souvenirs · 5 min walk from Olive Young · opens 10:00",ja:"プチプラK-ビューティー・お菓子・お土産・オリーブヤングから徒歩5分・10:00開店",zh:"平价韩妆、零食和纪念品 · 距Olive Young步行5分钟 · 10:00开门"}},
+ d:{ko:"저렴한 K-뷰티 화장품, 간식, 기념품 · 올리브영에서 걸어서 5분 · 09:00 개점",en:"Budget K-beauty, snacks and souvenirs · 5 min walk from Olive Young · opens 09:00",ja:"プチプラK-ビューティー・お菓子・お土産・オリーブヤングから徒歩5分・09:00開店",zh:"平价韩妆、零食和纪念品 · 距Olive Young步行5分钟 · 09:00开门"}},
 {id:"oliveyoung",zone:"W",seq:6,dwell:30,tags:["beauty"],stairs:false,indoor:true,meal:false,shop:true,open:630,close:1320,
  name:{ko:"올리브영 부산영도점",en:"Olive Young Busan Yeongdo",ja:"オリーブヤング 釜山影島店",zh:"Olive Young 釜山影岛店"},
  d:{ko:"K-뷰티 화장품 · 대교로 16, 부산대교 앞 봉래교차로 근처 · 10:30 개점",en:"K-beauty · 16 Daegyo-ro, near Bongnae junction by Busan Bridge · opens 10:30",ja:"K-ビューティー・大橋路16、釜山大橋前の蓬莱交差点近く・10:30開店",zh:"韩国美妆 · 大桥路16号，釜山大桥前蓬莱路口附近 · 10:30开门"}},
@@ -78,9 +78,9 @@ const PLACES=[
  d:{ko:"영도대교 건너 바로 · 명품·K-뷰티·식당가 · 10:30 개점",en:"Just across Yeongdo Bridge · luxury, K-beauty, food hall · opens 10:30",ja:"影島大橋を渡ってすぐ・ブランド・K-ビューティー・レストラン街・10:30開店",zh:"过影岛大桥即到 · 名品·韩妆·美食街 · 10:30开门"}},
 
 /* ---------- 액티비티 ---------- */
-{id:"zipline",zone:"E",seq:5,dwell:40,tags:["activity","view"],stairs:false,meal:false,
+{id:"zipline",zone:"E",seq:5,dwell:40,tags:["activity","view"],stairs:false,meal:false,open:540,close:1080,
  name:{ko:"태종대 오션 플라잉 (짚라인)",en:"Taejongdae Ocean Flying (zipline)",ja:"太宗台オーシャンフライング（ジップライン）",zh:"太宗台海洋飞翔（滑索）"},
- d:{ko:"바다 위를 나는 짚라인 · 체중 30~100kg만 탑승 가능 · 야외, 비·강풍엔 운영 중단 · 운영시간은 현장 확인",en:"Zipline over the sea · riders must weigh 30–100 kg · outdoor, closed in rain or strong wind · check hours on site",ja:"海の上を飛ぶジップライン・体重30〜100kgの方のみ・屋外、雨・強風時は休止・営業時間は現地で確認",zh:"海上滑索 · 仅限体重30~100公斤 · 户外，雨天大风停运 · 营业时间请现场确认"}},
+ d:{ko:"바다 위를 나는 짚라인 · 체중 30~100kg만 탑승 가능 · 야외, 비·강풍엔 운영 중단 · 매일 09:00~18:00",en:"Zipline over the sea · riders must weigh 30–100 kg · outdoor, closed in rain or strong wind · open daily 09:00–18:00",ja:"海の上を飛ぶジップライン・体重30〜100kgの方のみ・屋外、雨・強風時は休止・毎日09:00〜18:00",zh:"海上滑索 · 仅限体重30~100公斤 · 户外，雨天大风停运 · 每天09:00~18:00"}},
 {id:"taejongdae",zone:"E",seq:6,dwell:90,tags:["view","photo","activity"],stairs:false,meal:false,open:560,close:1050,closed:[1],
  name:{ko:"태종대 다누비열차 (영도등대)",en:"Taejongdae Danubi train (lighthouse)",ja:"太宗台 ダヌビ列車（影島灯台）",zh:"太宗台 Danubi小火车（影岛灯塔）"},
  d:{ko:"열차로 절벽 해안과 전망대를 편하게 · 내리면 야외 · 월요일 운휴",en:"Ride the train past sea cliffs to the lookout · outdoor stops · no trains Mondays",ja:"列車で断崖と展望台へ・降りると屋外・月曜運休",zh:"乘小火车游览海崖和观景台 · 下车后为户外 · 周一停运"}},
