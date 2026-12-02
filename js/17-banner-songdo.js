@@ -1,4 +1,4 @@
-/* 지도 밑 배너 슬라이드: "송도 여의주" ↔ "부산 한탕" (CJ올리브네트웍스 시연용 배너 자리를 바꿈)
+/* 지도 밑 배너 슬라이드: "송도 여의주" ↔ "부산 목욕탕 유형테스트 / 탕BTI" (CJ올리브네트웍스 시연용 배너 자리를 바꿈)
    담당: ② 화면
 
    하는 일
@@ -14,7 +14,7 @@
      두 배너 중 더 높은 쪽에 높이를 맞춤 (넘어갈 때 아래 내용이 들썩이지 않게)
    - 배너마다 모양:
        송도 여의주  images/songdo-yeouiju.png  하늘·바다·모래, 여의주·반짝이
-       부산 한탕    images/hero-bath.png      그림을 배경으로 꽉 채우고 왼쪽 위에 광고 + 이름 (송도와 다른 모양)
+       탕BTI        images/hero-bath.png      그림을 배경으로 꽉 채우고 왼쪽 위에 광고 + 제목 두 줄 (송도와 다른 모양)
    - 눌러서 갈 곳이 아직 정해지지 않아 링크 없음.
 
    붙이는 법
@@ -25,9 +25,10 @@ const YJ_SLIDES=[
    name:{ko:"송도 여의주",en:"Songdo Yeouiju",ja:"ソンド・ヨウィジュ",zh:"松岛如意珠"},
    sub:{ko:"반짝이는 여의주 들고 송도 바다에서 소원 빌기!",en:"Grab a shining pearl and make a wish by the Songdo sea!",
         ja:"光る如意珠を手に、ソンドの海で願いごと！",zh:"手握闪亮如意珠，在松岛海边许个愿！"}},
-  // 부산 한탕: 송도와 다른 모양. hero 그림을 배너 배경으로 꽉 채우고 왼쪽 위에 이름만 (2026-12-02 사용자 요청)
-  {id:"hantang",img:"images/hero-bath.png",photo:true,
-   name:{ko:"부산 한탕",en:"Busan Hantang",ja:"Busan Hantang",zh:"Busan Hantang"}}
+  // 탕BTI: 송도와 다른 모양. hero 그림을 배너 배경으로 꽉 채우고 왼쪽 위에 두 줄 제목 (2026-12-02 사용자 요청)
+  // 제목은 사용자가 적은 그대로, 모든 언어에서 같은 글 (윗줄 / 아랫줄)
+  {id:"tangbti",img:"images/hero-bath.png",photo:true,
+   lines:["부산 목욕탕 유형테스트","탕BTI"]}
 ];
 const YJ_EVERY=3000,YJ_HOLD=6000,YJ_SWIPE=.2; // 자동 넘김 간격, 손댄 뒤 멈춤, 넘어가는 드래그 거리(배너 폭 비율)
 
@@ -77,11 +78,13 @@ const YJ_EVERY=3000,YJ_HOLD=6000,YJ_SWIPE=.2; // 자동 넘김 간격, 손댄 �
 .banner.yj-songdo{background:linear-gradient(#6ec3f7 0 10px,#8cd1f9 10px 22px,#aee0fb 22px 38px,#3aa2e8 38px 46px,#2f93df 46px 54px,#2784d2 54px 62px,#f4e0b2 62px)}
 .banner.yj-songdo::before{top:38px;height:2px;background:repeating-linear-gradient(90deg,transparent 0 22px,rgba(255,255,255,.75) 22px 30px,transparent 30px 58px)}
 
-/* 부산 한탕: hero 그림을 배경으로 꽉 채움 (캐릭터·목욕탕 입구가 보이게 오른쪽 아래 쪽으로 맞춤), 왼쪽 위 하늘 자리에 이름 */
-.banner.yj-hantang{--ink:#1d4f9c;--yj-hl:#ffd27a;padding:0;overflow:hidden;background:#bfe3fa}
+/* 탕BTI: hero 그림을 배경으로 꽉 채움 (캐릭터·목욕탕 입구가 보이게 오른쪽 아래 쪽으로 맞춤), 왼쪽 위 하늘 자리에 제목 두 줄 */
+.banner.yj-tangbti{--ink:#1d4f9c;--yj-hl:#ffd27a;padding:0;overflow:hidden;background:#bfe3fa}
 .yj-photo{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:62% 68%;image-rendering:pixelated}
-.yj-corner{position:absolute;left:10px;top:8px;display:flex;align-items:center;gap:7px}
-.yj-corner b{font-size:24px}`;
+.yj-corner{position:absolute;left:10px;top:6px;display:flex;flex-direction:column;align-items:flex-start}
+.yj-l1{display:flex;align-items:center;gap:7px}
+.banner.yj .yj-corner .yj-l1 b{font-size:17px}
+.banner.yj .yj-corner b.yj-l2{font-size:28px;line-height:1.2;color:var(--yj-hl)}`;
   document.head.appendChild(st);
 })();
 
@@ -96,13 +99,13 @@ const YJ_DECO={songdo:YJ_SPARK("#ffd84a")+YJ_PEARL+YJ_SPARK("#fff")};
 let yjIdx=0,yjHoldUntil=0;
 
 function yjSlideHTML(sl,i,lbl,L){
-  const name=sl.name[L]||sl.name.en,sub=sl.sub?(sl.sub[L]||sl.sub.en):"";
-  // 이름의 뒷단어(여의주·한탕 등)만 강조색
+  const name=sl.lines?sl.lines.join(" "):(sl.name[L]||sl.name.en),sub=sl.sub?(sl.sub[L]||sl.sub.en):"";
+  // 이름의 뒷단어(여의주 등)만 강조색
   const m=name.match(/^(.*[\s・])(\S+)$/),nameHTML=m?`${esc(m[1])}<em>${esc(m[2])}</em>`:esc(name);
   const head=`<div class="banner yj yj-${sl.id}${i===yjIdx?" on":""}" role="group" aria-roledescription="slide" aria-label="${esc(`${i+1}/${YJ_SLIDES.length} · ${name}${sub?" · "+sub:""}`)}"${i===yjIdx?"":' aria-hidden="true"'}>`;
-  // 그림 배경형: 그림을 꽉 채우고 왼쪽 위에 광고 + 이름
-  if(sl.photo)return `${head}<img class="yj-photo" src="${sl.img}" alt="" loading="lazy">
-    <span class="yj-corner"><span class="lbl">${esc(lbl)}</span><b>${nameHTML}</b></span></div>`;
+  // 그림 배경형: 그림을 꽉 채우고 왼쪽 위에 윗줄(광고 + 작은 제목) / 아랫줄(큰 제목, 강조색)
+  if(sl.photo)return `${head}<img class="yj-photo" src="${sl.img}" alt="" loading="lazy" draggable="false">
+    <span class="yj-corner"><span class="yj-l1"><span class="lbl">${esc(lbl)}</span><b>${esc(sl.lines[0])}</b></span><b class="yj-l2">${esc(sl.lines[1])}</b></span></div>`;
   return `${head}<span class="yj-face"><img src="${sl.img}" alt="" loading="lazy"></span>
     <span class="yj-txt"><span class="yj-top"><span class="lbl">${esc(lbl)}</span><b>${nameHTML}</b></span><small>${esc(sub)}</small></span>
     <span class="yj-deco">${YJ_DECO[sl.id]||""}</span></div>`;
