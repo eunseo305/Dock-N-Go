@@ -30,6 +30,8 @@ function wantIds(txt){
   for(const p of PLACES)for(const n of Object.values(p.name)){const k=n.split(/[(（]/)[0].trim().toLowerCase();if(k.length>1&&txt.includes(k))ids.add(p.id)}
   return [...ids];
 }
+// AI가 아이 동반을 지어내지 않게: 글에 아이를 가리키는 말이 있을 때만 AI 답을 받아들임 (askAI, 김시은 95b4008)
+const KID_HINT=/아이|애기|아기|애들|아들|딸|자녀|어린이|유아|초등|유모차|\bkids?\b|child|\bsons?\b|daughter|baby|toddler|子ども|子供|息子|娘|赤ちゃん|孩子|小孩|儿子|女儿|宝宝/i;
 function has(txt,arr){return arr.some(w=>txt.includes(w.toLowerCase()))}
 function parseLocal(raw){
   let txt=raw.toLowerCase();const out=blankA();
@@ -111,6 +113,11 @@ Read it and return ONLY a JSON object with these keys. Only fill what they actua
     if(hasCare(res.a.comp)&&!hasCare(lc)){
       res.a.comp=lc||null;
       res.note=""; // 노약자를 가정하고 쓴 AI 한마디도 버림
+    }
+    // 아이 동반(family·both)도 글에 아이 말이 있을 때만 (김시은 95b4008). 노약자+아이(both)면 노약자만 남김, 아니면 단어 찾기 결과(없으면 질문으로)
+    if(hasKids(res.a.comp)&&!(hasKids(loc.a.comp)||KID_HINT.test(raw))){
+      res.a.comp=res.a.comp==="both"?"care":(loc.a.comp&&!hasKids(loc.a.comp)?loc.a.comp:null);
+      res.note=""; // 아이를 가정하고 쓴 AI 한마디도 버림
     }
     if(!res.a.interests.length)res.a.interests=loc.a.interests;
     res.a.want=loc.a.want; // 콕 집은 장소는 AI 답과 상관없이 단어로 찾음
