@@ -250,9 +250,10 @@ score=function(p){
   const s=scoreBase(p);
   if(s<0)return s;
   // 질문 칸 상황(소주·회·디저트 등)과 맞는 곳은 크게 올림 (맛집 후보·코스 장소 모두)
+  // 맛집 목록에서 온 후보는 +4 더: 식사 자리가 코스에 한 번뿐이라, 안 그러면 같은 태그의 코스 장소(해녀촌 등)가 늘 그 자리를 가져감
   const moods=moodNow().filter(k=>MOOD_FOOD.includes(k)||MOOD_CAFE.includes(k));
   const mh=moods.length?moodHit(p.moodKey||p.id,moods).score:0;
-  return s+mh*3+(p.wantBoost||0);
+  return s+mh*3+(p.courseFood&&mh?4:0)+(p.wantBoost||0);
 };
 
 /* ---------- 코스에도 맛집 목록(js/11-food.js)을 넣음 (2026-12-02 사용자 요청: "뭘 검색해도 영도 22곳밖에 안 나와") ----------
