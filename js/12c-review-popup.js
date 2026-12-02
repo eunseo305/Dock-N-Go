@@ -1,4 +1,4 @@
-/* 앱 후기 팝업: 탭에 들어가지 않아도 이 앱(도크 & 고)에 대한 별점·한 줄 후기를 남길 수 있게 함
+/* 앱 후기 팝업: 탭에 들어가지 않아도 이 앱(도크 앤 고)에 대한 별점·한 줄 후기를 남길 수 있게 함
    담당: ② 화면
    - 결과 화면 아래 버튼 줄에 "⭐" 버튼: 누르면 언제든 팝업이 열림
    - 결과 화면을 REVIEW_DELAY 동안 보고 있으면 저절로 한 번 띄움
@@ -11,10 +11,10 @@
 const REVIEW_DELAY=90*1000;          // 결과 화면을 이만큼 보고 있으면 저절로 띄움
 const REVIEW_LATER=24*60*60*1000;    // "나중에" 누른 뒤 다시 띄우기까지
 const REVIEWT={
-  ko:{btn:"⭐ 후기",h:"도크 & 고, 어떠셨나요?",p:"별점을 눌러 주세요. 다음 관광객을 위한 앱을 만드는 데 쓰여요.",stars:"별점",star:n=>`${n}점`,text:"한 줄 후기 (선택)",send:"보내기",later:"나중에",thanks:"감사합니다! 후기가 잘 전달됐어요.",ok:"닫기"},
-  en:{btn:"⭐ Review",h:"How was Dock&Go?",p:"Tap a star rating. It helps us improve the app for the next traveller.",stars:"Rating",star:n=>`${n} star${n>1?"s":""}`,text:"One-line review (optional)",send:"Send",later:"Later",thanks:"Thank you! Your review has been sent.",ok:"Close"},
-  ja:{btn:"⭐ 感想",h:"Dock&Goはいかがでしたか？",p:"星を選んでください。次の旅行者のためにアプリを良くするのに使います。",stars:"評価",star:n=>`${n}点`,text:"ひとこと感想（任意）",send:"送信",later:"あとで",thanks:"ありがとうございます！感想を受け取りました。",ok:"閉じる"},
-  zh:{btn:"⭐ 评价",h:"Dock&Go 好用吗？",p:"请点选星级。您的评价将帮助我们为下一位游客改进应用。",stars:"评分",star:n=>`${n}星`,text:"一句话评价（可选）",send:"提交",later:"以后再说",thanks:"谢谢！评价已提交。",ok:"关闭"}
+  ko:{btn:"⭐ 후기",h:"도크 앤 고, 어떠셨나요?",p:"별점을 눌러 주세요. 다음 관광객을 위한 앱을 만드는 데 쓰여요.",stars:"별점",star:n=>`${n}점`,text:"한 줄 후기 (선택)",send:"보내기",later:"나중에",thanks:"감사합니다! 후기가 잘 전달됐어요.",ok:"닫기"},
+  en:{btn:"⭐ Review",h:"How was Dock & Go?",p:"Tap a star rating. It helps us improve the app for the next traveller.",stars:"Rating",star:n=>`${n} star${n>1?"s":""}`,text:"One-line review (optional)",send:"Send",later:"Later",thanks:"Thank you! Your review has been sent.",ok:"Close"},
+  ja:{btn:"⭐ 感想",h:"ドック＆ゴーはいかがでしたか？",p:"星を選んでください。次の旅行者のためにアプリを良くするのに使います。",stars:"評価",star:n=>`${n}点`,text:"ひとこと感想（任意）",send:"送信",later:"あとで",thanks:"ありがとうございます！感想を受け取りました。",ok:"閉じる"},
+  zh:{btn:"⭐ 评价",h:"Dock & Go 好用吗？",p:"请点选星级。您的评价将帮助我们为下一位游客改进应用。",stars:"评分",star:n=>`${n}星`,text:"一句话评价（可选）",send:"提交",later:"以后再说",thanks:"谢谢！评价已提交。",ok:"关闭"}
 };
 
 const reviewMark=()=>{try{return JSON.parse(localStorage.getItem("yd-app-review")||"null")}catch(e){return null}};
