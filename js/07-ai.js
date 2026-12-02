@@ -3,7 +3,7 @@
 
 /* ---------- AI: read free text into the same answers the questions collect ---------- */
 const KW={
- interests:{food:["해산물","음식","맛집","시장","먹","seafood","food","eat","market","海鮮","グルメ","食","海鲜","美食","吃"],
+ interests:{food:["해산물","음식","맛집","시장","먹","횟집","회에","회를","회랑","소주","맥주","막걸리","한잔","soju","beer","sashimi","刺身","ビール","焼酎","啤酒","烧酒","seafood","food","eat","market","海鮮","グルメ","食","海鲜","美食","吃"],
   cafe:["카페","커피","cafe","café","coffee","カフェ","咖啡"],
   photo:["사진","인스타","photo","picture","instagram","写真","映え","拍照","打卡"],
   view:["바다","풍경","경치","등대","sea","ocean","view","coast","海","景色","绝景","海景"],
@@ -29,6 +29,10 @@ function wantIds(txt){
   for(const p of PLACES)for(const n of Object.values(p.name)){const k=n.split(/[(（]/)[0].trim().toLowerCase();if(k.length>1&&txt.includes(k))ids.add(p.id)}
   return [...ids];
 }
+// AI가 노약자·아이 동반을 지어내지 않게: 글에 그런 사람·몸 상태를 가리키는 말이 있을 때만 AI 답을 받아들임 (askAI)
+// 작은 모델이 중계 서버(worker/)의 예시 답(부모님+해산물 → care+food)을 따라 해서, 해산물·회 얘기만 해도 노약자 동반으로 넣는 일이 있었음
+const CARE_HINT=/부모|어머니|아버지|엄마|아빠|할머니|할아버지|할매|할배|어르신|노인|노약|장애|휠체어|다리|무릎|허리|거동|불편|못 ?걸|걷기 ?(힘|어려)|지팡이|parent|mother|father|\bmom\b|\bdad\b|grand|elder|senior|wheelchair|disab|mobility|knee|walk|両親|母|父|祖|高齢|お年寄り|車椅子|足|膝|歩|障|妈|爸|奶奶|爷爷|老人|长辈|轮椅|腿|走路|残疾/i;
+const KID_HINT=/아이|애기|아기|애들|아들|딸|자녀|어린이|유아|초등|유모차|\bkids?\b|child|\bsons?\b|daughter|baby|toddler|子ども|子供|息子|娘|赤ちゃん|孩子|小孩|儿子|女儿|宝宝/i;
 function has(txt,arr){return arr.some(w=>txt.includes(w.toLowerCase()))}
 function parseLocal(raw){
   let txt=raw.toLowerCase();const out=blankA();
@@ -61,16 +65,19 @@ async function askProxy(raw){
 async function askAI(){
   const raw=(state.aiText||"").trim();
   if(!raw||state.aiBusy)return;
+  // "흰여울 빼고", "빨간등대는 갔었어"처럼 빼 달라는 장소 이름은 글에서 지우고 읽음 (js/16c-custom-mood.js)
+  // → 그 이름(흰여울"문화"마을)으로 관심사·콕 집은 장소가 잡히지 않게
+  const txt=typeof avoidStrip==="function"?avoidStrip(raw):raw;
   state.aiBusy=true;state.aiMsg="";render();
   let res=null,j=null;
   // 글자(한글·영어·일본어·중국어 등)가 하나도 없고 숫자·기호뿐이면 AI에게 묻지 않음.
   // AI가 뜻 없는 글을 받으면 예시 답(노약자·음식)을 그대로 따라 하기 때문. 단어 찾기만 하고 빠진 건 질문으로 물어봄
   const hasWord=/\p{L}/u.test(raw);
-  if(!hasWord)res=parseLocal(raw);
+  if(!hasWord)res=parseLocal(txt);
   if(sampleFn&&hasWord){
     const langName={ko:"Korean",en:"English",ja:"Japanese",zh:"Simplified Chinese"}[state.lang];
     const prompt=`A cruise passenger who just got off the ship at Busan's Yeongdo cruise terminal wrote this about their day:
-"""${raw}"""
+"""${txt}"""
 Read it and return ONLY a JSON object with these keys. Only fill what they actually said or clearly implied; do not guess (use null or [] instead):
 - nat: one of ja, zh, tw, us, kr, other, or null if not said
 - comp: one of solo, couple, friends, family, care, both, fam, or null (family = travelling with children; care = travelling with older adults or someone with limited mobility, e.g. elderly parents, wheelchair, trouble walking; both = children and older adults or someone with limited mobility together; fam = travelling with family but no children and no older adults or limited mobility mentioned)
@@ -80,14 +87,14 @@ Read it and return ONLY a JSON object with these keys. Only fill what they actua
     try{j=await sampleFn.json(prompt,{modelTier:"quick"})}catch(e){j=null}
   }
   // claude.ai 밖(GitHub Pages 등)에서는 Cloudflare 중계 서버(worker/)의 Workers AI에 물어봄
-  if(!(j&&typeof j==="object")&&AI_PROXY&&hasWord)j=await askProxy(raw);
+  if(!(j&&typeof j==="object")&&AI_PROXY&&hasWord)j=await askProxy(txt);
   if(j&&typeof j==="object"){
     const ok=(v,list)=>list.includes(v)?v:null;
     res={a:{nat:ok(j.nat,["ja","zh","tw","us","kr","other"]),comp:ok(j.comp,["solo","couple","friends","family","care","both","fam"]),
       interests:Array.isArray(j.interests)?j.interests.filter(v=>["food","cafe","photo","view","culture","beauty","activity"].includes(v)):[],weather:null},
       ship:ok(j.ship,CRUISES.map(c=>c.id)),note:typeof j.note==="string"?j.note.slice(0,200):""};
     // AI가 놓친 건 단어 찾기 결과로 채움. 노약자·아이는 단어로 잡히면 AI 답에 더해 줌 (안전 쪽으로)
-    const loc=parseLocal(raw);
+    const loc=parseLocal(txt);
     // AI가 뜻 없는 글("ㅋㅋㅋ", "ㅏㅓㅗ", "뷁" 등)을 받으면 중계 서버(worker/)의 예시 답(노약자+음식)을 그대로 따라 함.
     // 답이 예시와 같은데 글에 노약자·음식 단어가 없으면 그 답(동행·관심사·한마디)을 버리고 질문 화면에서 직접 고르게 함
     if(res.a.comp==="care"&&res.a.interests.length===1&&res.a.interests[0]==="food"&&!hasCare(loc.a.comp)&&!loc.a.interests.includes("food")){
@@ -101,11 +108,16 @@ Read it and return ONLY a JSON object with these keys. Only fill what they actua
     else if(lc==="both"||(hasCare(lc)&&hasKids(ac))||(hasKids(lc)&&hasCare(ac)&&ac!==lc))res.a.comp="both";
     else if(hasCare(lc)&&!hasCare(ac))res.a.comp=lc;
     else if(hasKids(lc)&&!hasKids(ac)&&!hasCare(ac))res.a.comp=lc; // AI가 가족(fam)·커플 등으로 봤어도 아이가 보이면 아이 동반
+    // 노약자·아이 동반은 글에 근거가 있을 때만 (없으면 빼고 질문 화면에서 직접 고르게 함). 바뀌면 AI 한마디도 버림 (부모님 얘기가 들어 있을 수 있어서)
+    {const careOk=hasCare(loc.a.comp)||CARE_HINT.test(raw),kidOk=hasKids(loc.a.comp)||KID_HINT.test(raw),before=res.a.comp;let c=before;
+     if(hasCare(c)&&!careOk)c=hasKids(c)&&kidOk?"family":(loc.a.comp&&!hasCare(loc.a.comp)?loc.a.comp:null);
+     if(hasKids(c)&&!kidOk)c=c==="both"?"care":(loc.a.comp&&!hasKids(loc.a.comp)?loc.a.comp:null);
+     if(c!==before){res.a.comp=c;res.note=""}}
     if(!res.a.interests.length)res.a.interests=loc.a.interests;
     res.a.want=loc.a.want; // 콕 집은 장소는 AI 답과 상관없이 단어로 찾음
     if(!res.ship)res.ship=loc.ship;
   }
-  if(!res){res=parseLocal(raw);state.aiMsg=t().ai_fail}
+  if(!res){res=parseLocal(txt);state.aiMsg=t().ai_fail}
   // 원하는 코스 길이(분). "2~3시간" → 180. 못 찾으면 null (js/07b-ai-hours.js)
   res.a.hours=typeof parseHours==="function"?parseHours(raw):null;
   state.a=fillDefaults(res.a);

@@ -18,6 +18,7 @@
 // sea 회·해산물 · soup 국밥·해장 · spicy 매운 것 · meat 고기 · noodle 면 · vegan 비건 · cheap 가볍고 저렴
 // dessert 디저트·빵 · view 바다·전망
 // 앞에 ~ 를 붙인 태그는 "곁들일 수는 있는" 약한 태그 (반 점). 예: 국밥·복국집의 ~soju, 횟집의 ~beer
+// 앞에 + 를 붙인 태그는 "그게 대표인" 강한 태그 (1.5점). 예: 자체 수제맥주가 있는 스페이스 원지의 +beer (2026-12-02 사용자 요청)
 // 2026-12-02 사용자 확인: 아델라베일리(맥주·와인·칵테일·위스키), 그라치에(와인만), 토로(와인·맥주),
 //   스페이스 원지(소주·맥주·자체 수제맥주·화요·복분자·백세주·천년약속 등 전통주·증류주), 영도면옥(소주·맥주), 목장원(소주·맥주)
 // 횟집·고깃집·국밥집·이자카야의 소주·맥주는 업종으로 추정
@@ -29,7 +30,7 @@ const MOOD_TAG={
   "카페 385":["view"],
   "피아크 카페&베이커리":["view","dessert"],
   "그라치에":["wine"],
-  "스페이스 원지":["view","soju","beer","trad"],
+  "스페이스 원지":["view","soju","+beer","trad"],
   "몽작":["meat","view","soju","beer"],
   "미피카페 부산":["dessert"],
   "재기돼지국밥":["soup","cheap","~soju"],
@@ -112,13 +113,13 @@ askAI=function(){
 };
 
 const moodTagsOf=key=>MOOD_TAG[key]||[];
-// 상황과 맞는 태그와 점수 (상황 하나당 보통 태그 1점, ~ 태그 0.5점). 그냥 "술"은 소주·맥주·와인·칵테일 중 아무거나
+// 상황과 맞는 태그와 점수 (상황 하나당 보통 태그 1점, ~ 태그 0.5점, + 태그 1.5점). 그냥 "술"은 소주·맥주·와인·칵테일 중 아무거나
 const MOOD_DRINKS=["soju","beer","wine","cocktail","trad"];
 function moodHit(key,moods){
   const tags=moodTagsOf(key),hit=[];let score=0;
   for(const m of moods){
     const want=m==="drink"?MOOD_DRINKS:[m];let best=0;
-    for(const t of tags){const weak=t[0]==="~",k=weak?t.slice(1):t;if(want.includes(k))best=Math.max(best,weak?.5:1)}
+    for(const t of tags){const w=t[0]==="~"?.5:t[0]==="+"?1.5:1,k=w===1?t:t.slice(1);if(want.includes(k))best=Math.max(best,w)}
     if(best){hit.push(m);score+=best}
   }
   return {hit,score};
@@ -191,8 +192,9 @@ myCustomHTML=function(r){
   return h;
 };
 
-/* ---------- 다녀온 곳은 추천하지 않음 (2026-12-02 사용자 요청) ----------
-   - 질문 칸에 "빨간등대 갔었어요", "태종대는 어제 다녀왔어요"처럼 쓰면 그곳을 코스와 맞춤 탭 TOP 5에서 뺌
+/* ---------- 다녀온 곳·빼 달라는 곳은 추천하지 않음 (2026-12-02 사용자 요청) ----------
+   - 질문 칸에 "빨간등대 갔었어요", "태종대는 어제 다녀왔어요", "흰여울 문화마을은 빼고"처럼 쓰면 그곳을 코스와 맞춤 탭 TOP 5에서 뺌
+   - 빼 달라는 장소 이름은 글에서 지운 뒤 관심사를 읽음 (흰여울"문화"마을 → 문화 관심사로 잡히지 않게, 07-ai.js)
      (맞춤 탭의 전체 목록에는 남겨 둠. 손님이 또 가고 싶으면 직접 고를 수 있게)
    - 글을 마디(쉼표·마침표·"는데"·"지만" 등)로 나눠, "갔었/다녀왔/가 봤/먹었/visited/行った/去过" 같은 말이 있는
      마디에 나온 장소 이름만 다녀온 곳으로 봄. "안 가 봤어요", "아직", "never" 같은 말이 있으면 다녀온 걸로 보지 않음
@@ -207,26 +209,39 @@ const VISIT_ALIAS={
 };
 const VISIT_RE=/(갔(었|어|다|던|는데|고|지|음|습)|가 ?봤|가 ?본|다녀 ?왔|다녀 ?옴|다녀 ?온|들렀|들렸|먹어 ?봤|먹었|방문했|been to|went to|visited|already (went|been|ate)|行った|行って(き|来)|訪れ|去过|去了|来过)/;
 const VISIT_NOT=/(안 ?가|안 ?갔|못 ?가|못 ?갔|아직|never|haven't|have not|not been|行ってない|行ったことがない|没去|没有去)/;
+// "흰여울 빼고", "태종대 말고", "skip Taejongdae"처럼 빼 달라는 말 (2026-12-02 사용자 요청). 이런 마디의 장소도 똑같이 뺌
+const EXCL_RE=/(빼고|빼 ?줘|빼 ?주|빼 ?달|제외|말고|싫어|싫고|가기 ?싫|안 ?갈|안 ?가고 싶|skip|except|without|exclude|not interested|以外|抜き|行きたくない|除外|除了|不要|不想去|不去)/;
+// 장소 이름을 띄어쓰기와 상관없이 찾는 정규식 ("흰여울 문화마을" = "흰여울문화마을")
+const nameRe=n=>new RegExp([...n.replace(/\s+/g,"")].map(c=>c.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("\\s*"),"g");
 function visitNameList(){
-  const out=[],add=(key,n)=>{n=(n||"").split(/[(（]/)[0].trim().toLowerCase();if(n.length>1)out.push([n,key])};
+  const out=[],add=(key,n)=>{n=(n||"").split(/[(（]/)[0].trim().toLowerCase();if(n.replace(/\s/g,"").length>1)out.push([n,key,nameRe(n)])};
   for(const p of PLACES)for(const n of Object.values(p.name))add(p.id,n);
   for(const f of FOOD){add(f.n,f.n);add(f.n,f.n.replace(/\s*(영도본점|영도점|본점|부산|영도)$/,""))}
   for(const [k,list] of Object.entries(VISIT_ALIAS))list.forEach(n=>add(k,n));
-  return out.sort((a,b)=>b[0].length-a[0].length);
+  return out.sort((a,b)=>b[0].replace(/\s/g,"").length-a[0].replace(/\s/g,"").length);
 }
-function visitedOf(raw){
-  const ids=new Set();
-  for(let part of (raw||"").toLowerCase().split(/[.,!?;\n。！？、，]|는데|지만|그리고|\band\b|\bbut\b|けど|但是/){
-    if(!VISIT_RE.test(part)||VISIT_NOT.test(part))continue;
-    for(const [n,key] of visitNameList())if(part.includes(n)){ids.add(key);part=part.split(n).join(" ")}
+// 글을 마디로 나눠, 다녀왔다/빼 달라는 마디에 나온 장소 → {ids: 뺄 장소, names: 글에서 찾은 이름 정규식}
+function avoidScan(raw){
+  const ids=new Set(),res=[];
+  for(let part of (raw||"").toLowerCase().split(/[.,!?;\n。！？、，]|는데|지만|그리고|\band\b|\bbut\b|けど|但是/)){
+    const visit=VISIT_RE.test(part)&&!VISIT_NOT.test(part),excl=EXCL_RE.test(part);
+    if(!visit&&!excl)continue;
+    for(const [n,key,re] of visitNameList()){re.lastIndex=0;if(re.test(part)){ids.add(key);res.push(re);part=part.replace(re," ")}}
   }
-  return [...ids];
+  return {ids:[...ids],res};
+}
+const visitedOf=raw=>avoidScan(raw).ids;
+// 빼 달라는 장소 이름을 글에서 지움 (07-ai.js askAI가 관심사·콕 집은 장소를 읽기 전에 부름)
+function avoidStrip(raw){
+  let out=raw||"";
+  for(const re of avoidScan(raw).res){const r=new RegExp(re.source,"gi");out=out.replace(r," ")}
+  return out;
 }
 function visitedNow(){
   const m=state.aiMood;
   return m&&m.text&&m.text===(state.aiText||"").trim()&&m.visited?m.visited:[];
 }
 const isVisited=key=>visitedNow().includes(key);
-// 코스: 다녀온 곳은 점수를 -1로 (09-engine.js의 score는 -1이면 아예 뺌). "콕 집어 말한 곳(want)"이어도 뺌
+// 코스: 다녀온 곳·빼 달라는 곳은 점수를 -1로 (09-engine.js의 score는 -1이면 아예 뺌). "콕 집어 말한 곳(want)"이어도 뺌
 const scoreBase=score;
 score=function(p){return isVisited(p.id)?-1:scoreBase(p)};
