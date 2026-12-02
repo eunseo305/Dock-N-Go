@@ -143,7 +143,7 @@ function renderAll(){
 
   <div class="grid2">
     <section class="card"><h2>일별 접속</h2><p class="sub">한국 시간 기준 · 막대에 마우스를 올리면 자세히</p>
-      ${colsHTML(days.map(x=>({label:x.k.slice(5).replace("-","/"),v:x.n,tip:`${x.k}\n접속 ${x.n} · 기기 ${x.u} · 코스 ${x.p}`})),Math.ceil(days.length/8))}</section>
+      ${colsHTML(days.map(x=>({label:x.k.slice(5).replace("-","/"),v:x.n,tip:`${x.k}\n접속 ${x.n} · 코스 ${x.p}`})),Math.ceil(days.length/8))}</section>
   </div>
 
   <section class="card">
