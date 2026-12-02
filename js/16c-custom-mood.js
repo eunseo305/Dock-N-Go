@@ -9,7 +9,8 @@
    - 순서: 맞는 태그 수 많은 순 → 구글 리뷰 수(16b의 MY_TOP·MY_CAFE_TOP) → 네이버 리뷰 수
      맞는 곳이 하나도 없으면 원래 TOP 5 그대로
    - 영업일 규칙(myFoodOk)은 그대로 지킴
-   - 다녀왔다고 한 곳은 코스와 TOP 5에서 뺌 (맨 아래)
+   - 다녀왔다고 한 곳·빼 달라는 곳은 코스와 TOP 5에서 뺌 (맨 아래)
+   - 코스에도 상황에 맞는 맛집·카페(js/11-food.js)를 후보로 넣음 (맨 아래, plan을 감쌈)
    - js/16b-custom-top10.js 다음에 불러야 함 (myTopItems·myCafeTopItems·myCustomHTML을 감쌈) */
 
 // 상황 태그
@@ -244,4 +245,74 @@ function visitedNow(){
 const isVisited=key=>visitedNow().includes(key);
 // 코스: 다녀온 곳·빼 달라는 곳은 점수를 -1로 (09-engine.js의 score는 -1이면 아예 뺌). "콕 집어 말한 곳(want)"이어도 뺌
 const scoreBase=score;
-score=function(p){return isVisited(p.id)?-1:scoreBase(p)};
+score=function(p){
+  if(isVisited(p.id)||(p.moodKey&&isVisited(p.moodKey)))return -1;
+  const s=scoreBase(p);
+  if(s<0)return s;
+  // 질문 칸 상황(소주·회·디저트 등)과 맞는 곳은 크게 올림 (맛집 후보·코스 장소 모두)
+  const moods=moodNow().filter(k=>MOOD_FOOD.includes(k)||MOOD_CAFE.includes(k));
+  const mh=moods.length?moodHit(p.moodKey||p.id,moods).score:0;
+  return s+mh*3+(p.wantBoost||0);
+};
+
+/* ---------- 코스에도 맛집 목록(js/11-food.js)을 넣음 (2026-12-02 사용자 요청: "뭘 검색해도 영도 22곳밖에 안 나와") ----------
+   - 원래 코스는 PLACES 22곳에서만 골랐음. 이제 아래 맛집·카페를 코스 후보에 더해서 엔진(09-engine.js plan)이 같이 고름
+     · 질문 칸에 상황(소주·맥주·회·국밥·디저트 등)을 말했으면: 그 상황에 맞는 맛집 3곳 + 카페 2곳 (맞춤 탭 TOP 5와 같은 순위)
+     · 상황은 없고 관심사가 음식·카페면: 구글 리뷰 수 TOP 맛집 3곳 / 카페 2곳
+     · 질문 칸에 맛집 이름을 콕 집어 말했으면("빨간등대 가고 싶어요") 그 가게도 (코스 장소의 want처럼 +8)
+   - 쉬는 날·다녀온 곳·빼 달라는 곳은 넣지 않음. 영업시간·브레이크타임은 엔진이 원래대로 지킴
+   - 구역(E/W)과 순서(seq)는 가장 가까운 코스 장소를 따라감 → 동쪽·서쪽 한 방향 코스 규칙이 그대로 맞음
+   - 코스에 뽑힌 가게만 '내가 추가한 곳'(state.customPlaces)에 저장 → 일정 탭에서 고치거나 지도에 그릴 때도 찾을 수 있게
+   - 사용자가 일정을 직접 고친 경우(state.route)에는 건드리지 않음 */
+const COURSE_FOOD_N=3,COURSE_CAFE_N=2;
+function courseFoodObj(f,boost,hit){
+  const id=foodPid(f),cafe=myIsCafeFood(f),LS=Object.keys(FT);
+  COORD[id]=f.ll;ENV[id]="in";
+  // 가장 가까운 코스 장소의 구역·순서를 따름 (영도 밖 쇼핑은 빼고)
+  let near=null;
+  for(const p of PLACES){if(p.zone!=="E"&&p.zone!=="W"||!COORD[p.id])continue;const d=km(id,p.id);if(!near||d<near.d)near={d,p}}
+  const h=foodHours(f.h);
+  if(h.close!=null&&h.close<=h.open)h.close+=1440; // "17:00~다음 날 01:00"처럼 자정을 넘기는 곳
+  const T=moodT(),lbl=hit&&hit.length?`✓ ${hit.map(k=>T[k]).join("·")}`:"";
+  return {id,moodKey:f.n,zone:near?near.p.zone:"W",seq:near?near.p.seq+0.05:0,dwell:cafe?40:60,tags:[cafe?"cafe":"food"],
+    stairs:false,meal:!cafe,indoor:true,custom:true,food:true,courseFood:true,ll:f.ll.slice(),wantBoost:boost||0,
+    name:Object.fromEntries(LS.map(k=>[k,f.n])),
+    d:Object.fromEntries(LS.map(k=>[k,[FT[k].cat[f.c]||"",k==="ko"?f.d:"",lbl].filter(Boolean).join(" · ")])),...h};
+}
+function courseFoodCands(){
+  if(state.route)return [];
+  const moods=moodNow(),ints=state.a.interests||[],out=new Map();
+  const ok=f=>f.ll&&myFoodOk(f)&&!isVisited(f.n);
+  const add=(f,boost,hit)=>{if(f&&ok(f)&&!out.has(f.n))out.set(f.n,courseFoodObj(f,boost,hit))};
+  const pick=(cafe,moodList,top,n)=>{
+    const ms=moods.filter(k=>moodList.includes(k));
+    const cands=FOOD.filter(f=>ok(f)&&myIsCafeFood(f)===cafe).map(f=>({key:f.n,f,rv:f.rv}));
+    if(ms.length){for(const c of moodRank(cands,ms,top).slice(0,n))add(c.f,0,c.hit);return}
+    if(!ints.includes(cafe?"cafe":"food"))return;
+    let k=0;for(const [name] of top){if(k>=n)break;const f=FOOD.find(x=>x.n===name);if(f&&ok(f)&&myIsCafeFood(f)===cafe){add(f,0,null);k++}}
+  };
+  pick(false,MOOD_FOOD,MY_TOP,COURSE_FOOD_N);
+  pick(true,MOOD_CAFE,MY_CAFE_TOP,COURSE_CAFE_N);
+  // 콕 집어 말한 맛집 (빼 달라는 이름은 지운 글에서 찾음)
+  const m=state.aiMood,raw=m&&m.text&&m.text===(state.aiText||"").trim()?avoidStrip(m.text).toLowerCase():"";
+  if(raw)for(const f of FOOD){
+    const names=[f.n,f.n.replace(/\s*(영도본점|영도점|본점|부산|영도)$/,""),...(VISIT_ALIAS[f.n]||[])];
+    if(names.some(n=>n.replace(/\s/g,"").length>1&&nameRe(n.toLowerCase()).test(raw))){
+      if(out.has(f.n))out.get(f.n).wantBoost=8;else add(f,8,null);
+    }
+  }
+  return [...out.values()];
+}
+const planBase=plan;
+plan=function(){
+  const extra=courseFoodCands();
+  if(!extra.length)return planBase();
+  PLACES.push(...extra);
+  let r;
+  try{r=planBase()}finally{for(const p of extra){const i=PLACES.indexOf(p);if(i>=0)PLACES.splice(i,1)}}
+  // 코스에 뽑힌 가게만 저장
+  let saved=false;
+  for(const p of r.chosen)if(p.courseFood&&!state.customPlaces.some(q=>q.id===p.id)){state.customPlaces.push(p);saved=true}
+  if(saved)saveCustom();
+  return r;
+};
