@@ -29,7 +29,9 @@ const WXF_MORE={ko:"자세히",en:"Details",ja:"詳しく",zh:"详情"};
 .wxf-more i{font-style:normal;display:inline-block;transition:transform .2s}
 .wxf[open] .wxf-more i{transform:rotate(180deg)}
 .wxf-body{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.wxf-body>small{font-size:11.5px;opacity:.6}`;
+.wxf-body>small{font-size:11.5px;opacity:.6}
+.wxf-line{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.wxf-line>b{font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis}`;
   document.head.appendChild(st);
 })();
 
@@ -44,24 +46,13 @@ const WXF_MORE={ko:"자세히",en:"Details",ja:"詳しく",zh:"详情"};
     const info=wxSummary();
     const deg=v=>v==null?"–":Math.round(v)+"°";
 
-    const det=document.createElement("details");
-    det.className="wxf";det.open=wxFoldOpen;
-    const sum=document.createElement("summary");
-    // 한 줄: 제목·날짜 + 아이콘·최고/최저 + 자세히 ▾
+    // 접기(아코디언) 없이 한 줄만 보여 줌: 제목·날짜 + 아이콘·최고/최저 (2026-12-02 사용자 요청)
+    // 강수량·바람 칸, 동선 안내, 출처, "지금 ○°" 줄은 뺌
+    const line=document.createElement("div");line.className="wxf-line";
     const title=hd&&hd.querySelector("b");
-    if(title)sum.appendChild(title);
-    sum.insertAdjacentHTML("beforeend",
-      `<strong class="wxf-t">${WX_ICON[info.cat]||""} ${deg(info.tMax)} / ${deg(info.tMin)}</strong>`+
-      `<span class="wxf-more"><span>${WXF_MORE[state.lang]||WXF_MORE.en}</span> <i aria-hidden="true">▾</i></span>`);
-    const body=document.createElement("div");body.className="wxf-body";
-    // "지금 ○° (관측)" 문구는 줄이 길어지지 않게 펼친 쪽 맨 위로 옮김
-    const now=hd&&hd.querySelector(".wxa-now");
-    if(now)body.appendChild(now);
-    if(hd)hd.remove();
-    while(box.firstChild)body.appendChild(box.firstChild);
-    det.append(sum,body);
-    box.appendChild(det);
-    det.addEventListener("toggle",()=>{wxFoldOpen=det.open});
+    if(title)line.appendChild(title);
+    line.insertAdjacentHTML("beforeend",`<strong class="wxf-t">${WX_ICON[info.cat]||""} ${deg(info.tMax)} / ${deg(info.tMin)}</strong>`);
+    box.replaceChildren(line);
   };
 })();
 

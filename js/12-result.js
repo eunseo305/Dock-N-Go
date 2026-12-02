@@ -351,7 +351,7 @@ function renderResult(s,a){
   s.innerHTML=`
   <div style="display:flex;flex-direction:column;gap:8px">
     <div class="course-name">${r.custom?E.course:x.course[ordKey]}</div>
-    ${W?(()=>{const c={in:0,semi:0,out:0};r.chosen.forEach(p=>c[ENV[p.id]||"out"]++);return `<div class="wxbar ${W}"><b>${x.wxDay} · ${esc(x.wx[W])}</b><span>${x.env.in} ${c.in}${x.cnt} · ${x.env.semi} ${c.semi}${x.cnt} · ${x.env.out} ${c.out}${x.cnt}</span></div>`})():""}
+    ${/* "날씨 반영 · 맑음 / 실내 ○곳…" 줄은 뺌 (2026-12-02 사용자 요청). 그 자리에 15-weather.js·15b-weather-fold.js 가 "영도 날씨 · 날짜 ☀️ 최고/최저" 한 줄을 넣음 */""}
   </div>
   ${state.aiMsg&&!state.aiNote?`<p class="muted">${esc(state.aiMsg)}</p>`:""}
   <div class="alert" role="note"><span>${x.leaveBy} <strong>${hmD(r.sim.leave)}</strong> · ${x.returnBy} <strong>${hmD(r.allAboard)}</strong></span><span class="muted">${x.alertP} (${x.dep} ${hmD(r.c.dep)})</span>${(()=>{const sp=r.allAboard-r.sim.end;return !r.none&&sp>=60?`<span class="spare"><b>${x.spare(fmtDur(sp,L))}</b> ${x.spareTip}</span>`:""})()}${r.over?`<span class="over" role="alert">${E.over(hmD(r.sim.end),hmD(r.allAboard))}</span>`:""}${r.none?`<span class="over" role="alert">${x.r.tooShort}</span>`:""}
