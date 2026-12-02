@@ -114,6 +114,10 @@ function renderAll(){
     const k=ymd(t),x=dayMap.get(k)||{n:0,u:0};days.push({k,...x,p:planDay.get(k)||0});
   }
 
+  // 일별 막대 말풍선: 그날 시간대별 접속 수 (접속이 있었던 시간만)
+  const hourMap=new Map();(V.byHour||[]).forEach(x=>{if(!hourMap.has(x.d))hourMap.set(x.d,[]);hourMap.get(x.d).push(x)});
+  const hourTip=k=>{const hs=hourMap.get(k)||[];return `${k}\n`+(hs.length?hs.map(x=>`${String(x.h).padStart(2,"0")}시  ${x.n}명`).join("\n"):"접속 없음")};
+
   // 장소: 코스에 들어간 횟수, 손님이 바꾼 평균 머무는 시간 vs 기본값
   const pl=new Map();
   // 맛집은 가게마다 따로 셈 (food:가게이름)
@@ -142,8 +146,8 @@ function renderAll(){
   </div>
 
   <div class="grid2">
-    <section class="card"><h2>일별 접속</h2><p class="sub">한국 시간 기준 · 막대에 마우스를 올리면 자세히</p>
-      ${colsHTML(days.map(x=>({label:x.k.slice(5).replace("-","/"),v:x.n,tip:`${x.k}\n접속 ${x.n} · 코스 ${x.p}`})),Math.ceil(days.length/8))}</section>
+    <section class="card"><h2>일별 접속</h2><p class="sub">한국 시간 기준 · 막대에 마우스를 올리면 그날 시간대별 접속 수</p>
+      ${colsHTML(days.map(x=>({label:x.k.slice(5).replace("-","/"),v:x.n,tip:hourTip(x.k)})),Math.ceil(days.length/8))}</section>
   </div>
 
   <section class="card">

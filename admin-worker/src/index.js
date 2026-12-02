@@ -123,8 +123,10 @@ async function handleStats(req, env) {
   const since = Date.now() - days * 864e5;
   const KST = 9 * 3600 * 1000;
   await ensureLogins(env);
-  const [byDay, byLang, totals, plans, reviews, loginUsers, loginRecent] = await env.DB.batch([
+  const [byDay, byHour, byLang, totals, plans, reviews, loginUsers, loginRecent] = await env.DB.batch([
     env.DB.prepare(`SELECT date((ts + ?) / 1000, 'unixepoch') AS d, COUNT(*) AS n, COUNT(DISTINCT sid) AS u FROM visits WHERE ts >= ? GROUP BY d ORDER BY d`).bind(KST, since),
+    // 일별 막대에 마우스를 올리면 그날 시간대별 접속 수를 보여 줌 (한국 시간)
+    env.DB.prepare(`SELECT date((ts + ?) / 1000, 'unixepoch') AS d, CAST(strftime('%H', (ts + ?) / 1000, 'unixepoch') AS INTEGER) AS h, COUNT(*) AS n FROM visits WHERE ts >= ? GROUP BY d, h ORDER BY d, h`).bind(KST, KST, since),
     env.DB.prepare(`SELECT lang, COUNT(*) AS n FROM visits WHERE ts >= ? GROUP BY lang ORDER BY n DESC`).bind(since),
     env.DB.prepare(`SELECT COUNT(*) AS n, COUNT(DISTINCT sid) AS u FROM visits WHERE ts >= ?`).bind(since),
     env.DB.prepare(`SELECT id, sid, lang, ship, ship_name, cdate, comp, interests, weather, ai, custom, over, stops, start_min, end_min, created, updated
@@ -136,7 +138,7 @@ async function handleStats(req, env) {
   ]);
   return json({
     days, since,
-    visits: { total: totals.results[0].n, users: totals.results[0].u, byDay: byDay.results, byLang: byLang.results },
+    visits: { total: totals.results[0].n, users: totals.results[0].u, byDay: byDay.results, byHour: byHour.results, byLang: byLang.results },
     plans: plans.results.map(p => ({ ...p, interests: JSON.parse(p.interests || "[]"), stops: JSON.parse(p.stops || "[]") })),
     reviews: reviews.results,
     logins: { users: loginUsers.results, recent: loginRecent.results },
