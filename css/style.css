@@ -103,6 +103,10 @@ button.chip:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
 @keyframes pmFade{from{opacity:0}}
 @keyframes pmUp{from{transform:translateY(24px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.pmodal,.pm-box{animation:none}}
+.rv-stars{display:flex;justify-content:center;gap:6px}
+.rv-stars button{font-size:38px;line-height:1;width:52px;height:52px;border:none;background:none;color:#c9d1d1;cursor:pointer;border-radius:10px;padding:0}
+.rv-stars button.on{color:#f5a623}
+.rv-stars button:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
 .alert{border-radius:12px;padding:12px 14px;background:#fdece8;border-left:4px solid var(--buoy);font-size:14.5px;display:flex;flex-direction:column;gap:2px}
 .alert strong{color:#a7341f;font-variant-numeric:tabular-nums}
 .ainote{border-radius:12px;padding:12px 14px;background:#e8f1f2;font-size:15px}

@@ -10,7 +10,7 @@ const TOURIST=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?"/site/?admin
 
 const KO=T.ko;
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const placeName=(id,name)=>id==="food"?`🍴 ${name||"맛집"}`:id==="custom"?"직접 추가한 장소":(PLACES.find(p=>p.id===id)?.name.ko||id).replace(/ \(.*\)/,"");
+const placeName=(id,name)=>id==="app"?"📱 앱 후기":id==="food"?`🍴 ${name||"맛집"}`:id==="custom"?"직접 추가한 장소":(PLACES.find(p=>p.id===id)?.name.ko||id).replace(/ \(.*\)/,"");
 const LANG_KO={ko:"한국어",en:"영어",ja:"일본어",zh:"중국어"};
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 const hm=m=>m==null?"":String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
@@ -114,6 +114,10 @@ function renderAll(){
     const k=ymd(t),x=dayMap.get(k)||{n:0,u:0};days.push({k,...x,p:planDay.get(k)||0});
   }
 
+  // 일별 막대 말풍선: 그날 시간대별 접속 수 (접속이 있었던 시간만)
+  const hourMap=new Map();(V.byHour||[]).forEach(x=>{if(!hourMap.has(x.d))hourMap.set(x.d,[]);hourMap.get(x.d).push(x)});
+  const hourTip=k=>{const hs=hourMap.get(k)||[];return `${k}\n`+(hs.length?hs.map(x=>`${String(x.h).padStart(2,"0")}시  ${x.n}명`).join("\n"):"접속 없음")};
+
   // 장소: 코스에 들어간 횟수, 손님이 바꾼 평균 머무는 시간 vs 기본값
   const pl=new Map();
   // 맛집은 가게마다 따로 셈 (food:가게이름)
@@ -132,7 +136,7 @@ function renderAll(){
 
   main.innerHTML=`
   <div class="kpis">
-    ${kpi(V.total.toLocaleString(),"접속 수",`기기 ${V.users.toLocaleString()}대`)}
+    ${kpi(V.total.toLocaleString(),"접속 수")}
     ${kpi(P.length.toLocaleString(),"만든 코스",`평균 ${avgStops}곳`)}
     ${kpi(pct(planUsers,V.users)+"%","코스까지 간 비율","코스 만든 기기 ÷ 접속 기기")}
     ${kpi(pct(P.filter(p=>p.ai).length,P.length)+"%","AI로 물어본 코스","")}
@@ -142,8 +146,8 @@ function renderAll(){
   </div>
 
   <div class="grid2">
-    <section class="card"><h2>일별 접속</h2><p class="sub">한국 시간 기준 · 막대에 마우스를 올리면 자세히</p>
-      ${colsHTML(days.map(x=>({label:x.k.slice(5).replace("-","/"),v:x.n,tip:`${x.k}\n접속 ${x.n} · 기기 ${x.u} · 코스 ${x.p}`})),Math.ceil(days.length/8))}</section>
+    <section class="card"><h2>일별 접속</h2><p class="sub">한국 시간 기준 · 막대에 마우스를 올리면 그날 시간대별 접속 수</p>
+      ${colsHTML(days.map(x=>({label:x.k.slice(5).replace("-","/"),v:x.n,tip:hourTip(x.k)})),Math.ceil(days.length/8))}</section>
   </div>
 
   <section class="card">
@@ -176,7 +180,7 @@ function renderAll(){
   </section>
 
   <section class="card"><h2>후기</h2><p class="sub">관광객이 보낸 후기 (최근 300개)</p>
-    ${d.reviews.length?d.reviews.map(r=>`<div class="rv"><div class="meta">${"★".repeat(r.stars)}${"☆".repeat(5-r.stars)} · ${esc(placeName(r.place))} · ${LANG_KO[r.lang]||""} · ${when(r.ts)}</div>${r.text?esc(r.text):'<span style="color:var(--muted)">별점만 남김</span>'}</div>`).join(""):`<p class="empty">아직 받은 후기가 없어요. 관광객 화면에 후기 입력이 다시 생기면 여기에 쌓여요.</p>`}
+    ${d.reviews.length?d.reviews.map(r=>`<div class="rv"><div class="meta">${"★".repeat(r.stars)}${"☆".repeat(5-r.stars)} · ${esc(placeName(r.place))} · ${LANG_KO[r.lang]||""} · ${when(r.ts)}</div>${r.text?esc(r.text):'<span style="color:var(--muted)">별점만 남김</span>'}</div>`).join(""):`<p class="empty">아직 받은 후기가 없어요. 관광객이 결과 화면의 후기 팝업으로 보내면 여기에 쌓여요.</p>`}
   </section>
 
   ${loginsHTML(d.logins)}`;
