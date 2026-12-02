@@ -1,0 +1,44 @@
+/* 로딩 화면: 처음 들어올 때 앱을 짧게 소개하면서 데이터·지도를 불러오는 동안 보여 줌
+   담당: ② 화면
+   - index.html의 <div id="splash"> 바로 아래에서 불러옴 (다른 js보다 먼저 실행돼야 바로 보임)
+   - 최소 SPLASH_MIN(3초) 동안 보여 주고, 페이지가 다 열리면 사라짐. 아무 데나 누르면 바로 넘어감
+   - 같은 탭에서 새로고침할 때는 다시 띄우지 않음 (sessionStorage "yd-splash")
+   - 언어: 주소 끝 ?lang=ko > 이 기기에서 마지막으로 고른 언어 > 한국어 */
+(function(){
+  const el=document.getElementById("splash");
+  if(!el)return;
+  let seen=false;try{seen=!!sessionStorage.getItem("yd-splash")}catch(e){}
+  if(seen){el.remove();return}
+  const SPLASH_MIN=3000,SPLASH_MAX=10000;
+  const T={
+    ko:{t:"출항 전까지, 영도를 알차게",p:"크루즈 손님을 위한 영도 여행 도우미",f:["🚢 배 출항 시간에 맞춘 여행 코스 추천","✋ 맞춤 탭에서 원하는 장소 수정 가능"],l:"준비하고 있어요…",skip:"눌러서 바로 시작"},
+    en:{t:"Make the most of Yeongdo before you sail",p:"A Yeongdo trip helper for cruise passengers",f:["🚢 Routes recommended around your ship's departure","✋ Change places as you like in the My pick tab"],l:"Getting ready…",skip:"Tap to start now"},
+    ja:{t:"出航まで、影島をたっぷり",p:"クルーズ旅行者のための影島旅行ガイド",f:["🚢 出航時刻に合わせた観光コースをおすすめ","✋ カスタムタブで行きたい場所を変更できます"],l:"準備しています…",skip:"タップしてすぐ開始"},
+    zh:{t:"开船前，玩转影岛",p:"专为邮轮游客打造的影岛旅行助手",f:["🚢 按开船时间推荐游览路线","✋ 在“自选”页面自由修改想去的地点"],l:"正在准备…",skip:"点击立即开始"}
+  };
+  // 주소 끝 ?lang=ko > 이 기기에서 마지막으로 고른 언어 > 한국어
+  let L=(location.search.match(/[?&]lang=(ko|en|ja|zh)/)||[])[1];
+  if(!L){try{const v=localStorage.getItem("yd-lang");if(/^(ko|en|ja|zh)$/.test(v||""))L=v}catch(e){}}
+  if(!L)L="ko"; // 지금은 한국어가 기본 (사용자 요청 2026-12-02). 브라우저 언어를 따르려면 js/06-app.js의 detectLang 규칙을 다시 넣을 것
+  const x=T[L];
+  const set=(sel,v)=>{const n=el.querySelector(sel);if(n)n.textContent=v};
+  set(".sp-t",x.t);set(".sp-p",x.p);set(".sp-l",x.l);set(".sp-skip",x.skip);
+  el.querySelectorAll(".sp-f li").forEach((li,i)=>{if(x.f[i])li.textContent=x.f[i]});
+  el.setAttribute("lang",L);
+
+  const t0=Date.now();let done=false;
+  document.documentElement.classList.add("splash-on");
+  const hide=()=>{
+    if(done)return;done=true;
+    try{sessionStorage.setItem("yd-splash","1")}catch(e){}
+    el.classList.add("out");
+    document.documentElement.classList.remove("splash-on");
+    setTimeout(()=>el.remove(),450);
+  };
+  const ready=()=>setTimeout(hide,Math.max(0,SPLASH_MIN-(Date.now()-t0)));
+  if(document.readyState==="complete")ready();else window.addEventListener("load",ready);
+  setTimeout(hide,SPLASH_MAX); // 지도·글꼴이 늦게 와도 너무 오래 붙잡지 않음
+  el.addEventListener("click",hide);
+  el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "||e.key==="Escape"){e.preventDefault();hide()}});
+  el.focus();
+})();
