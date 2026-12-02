@@ -32,11 +32,27 @@ function wantIds(txt){
 }
 // AI가 아이 동반을 지어내지 않게: 글에 아이를 가리키는 말이 있을 때만 AI 답을 받아들임 (askAI, 김시은 95b4008)
 const KID_HINT=/아이|애기|아기|애들|아들|딸|자녀|어린이|유아|초등|유모차|\bkids?\b|child|\bsons?\b|daughter|baby|toddler|子ども|子供|息子|娘|赤ちゃん|孩子|小孩|儿子|女儿|宝宝/i;
+// 부정한 노약자·아이 말은 지우고 읽음: "노약자 아이 없음", "아이는 없고", "no kids", "子供なし", "没有孩子" (2026-12-02 사용자 요청)
+// - 뒤 8글자 안에 없·아니·안 와/왔·なし·いない·没有 등이 있으면 부정. 단 그 사이에 랑·하고·와·과·and·with·和·跟(다른 사람을 잇는 말)이 있으면 아님
+//   ("부모님이랑 아이 없이" → 부모님은 그대로). 거리를 짧게 잡은 건 "아이 먹을 게 없어" 같은 글을 잘못 지우지 않으려고
+// - 앞 12글자 안에 no·without·not with·没有·没带·不带·无 가 있으면 부정 (쉼표·마침표를 넘어가지는 않음)
+const NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|with|和|跟)[^.,!?;\n]){0,8}?(?:없|아니|안\s?(?:와|왔|오|데려)|なし|無し|いな|いません|没有|没)/;
+const NEG_BEFORE=/(?:\bno\b|without|not with|没有|没带|不带|无)[^.,!?;\n]{0,12}$/;
+let COMP_WORD_RE=null;
+function stripNegComp(txt){
+  if(!COMP_WORD_RE){
+    const words=[...KW.comp.care,...KW.comp.family].map(w=>w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
+    COMP_WORD_RE=new RegExp(words.join("|")+"|"+KID_HINT.source,"gi");
+  }
+  return txt.replace(COMP_WORD_RE,(m,i,s)=>
+    NEG_AFTER.test(s.slice(i+m.length,i+m.length+12))||NEG_BEFORE.test(s.slice(Math.max(0,i-20),i))?" ".repeat(m.length):m);
+}
 function has(txt,arr){return arr.some(w=>txt.includes(w.toLowerCase()))}
 function parseLocal(raw){
   let txt=raw.toLowerCase();const out=blankA();
   const ship=CRUISES.find(c=>txt.includes(c.name.toLowerCase())||txt.includes((c.name.split(" ")[1]||c.name).toLowerCase()));
   CRUISES.forEach(c=>{txt=txt.split(c.name.toLowerCase()).join(" ")});
+  txt=stripNegComp(txt); // "노약자 아이 없음" → 노약자·아이로 잡지 않음
   for(const [k,arr] of Object.entries(KW.interests))if(has(txt,arr))out.interests.push(k);
   for(const [k,arr] of Object.entries(KW.comp))if(!out.comp&&has(txt,arr))out.comp=k;
   if(has(txt,KW.comp.care)&&has(txt,KW.comp.family))out.comp="both"; // 노약자와 아이가 함께면 둘 다
@@ -115,7 +131,7 @@ Read it and return ONLY a JSON object with these keys. Only fill what they actua
       res.note=""; // 노약자를 가정하고 쓴 AI 한마디도 버림
     }
     // 아이 동반(family·both)도 글에 아이 말이 있을 때만 (김시은 95b4008). 노약자+아이(both)면 노약자만 남김, 아니면 단어 찾기 결과(없으면 질문으로)
-    if(hasKids(res.a.comp)&&!(hasKids(loc.a.comp)||KID_HINT.test(raw))){
+    if(hasKids(res.a.comp)&&!(hasKids(loc.a.comp)||KID_HINT.test(stripNegComp(raw.toLowerCase())))){
       res.a.comp=res.a.comp==="both"?"care":(loc.a.comp&&!hasKids(loc.a.comp)?loc.a.comp:null);
       res.note=""; // 아이를 가정하고 쓴 AI 한마디도 버림
     }
