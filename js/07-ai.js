@@ -3,7 +3,7 @@
 
 /* ---------- AI: read free text into the same answers the questions collect ---------- */
 const KW={
- interests:{food:["해산물","음식","맛집","시장","먹","seafood","food","eat","market","海鮮","グルメ","食","海鲜","美食","吃"],
+ interests:{food:["해산물","음식","맛집","시장","먹","횟집","회에","회를","회랑","소주","맥주","막걸리","한잔","soju","beer","sashimi","刺身","ビール","焼酎","啤酒","烧酒","seafood","food","eat","market","海鮮","グルメ","食","海鲜","美食","吃"],
   cafe:["카페","커피","cafe","café","coffee","カフェ","咖啡"],
   photo:["사진","인스타","photo","picture","instagram","写真","映え","拍照","打卡"],
   view:["바다","풍경","경치","등대","sea","ocean","view","coast","海","景色","绝景","海景"],
@@ -62,16 +62,19 @@ async function askProxy(raw){
 async function askAI(){
   const raw=(state.aiText||"").trim();
   if(!raw||state.aiBusy)return;
+  // "흰여울 빼고", "빨간등대는 갔었어"처럼 빼 달라는 장소 이름은 글에서 지우고 읽음 (js/16c-custom-mood.js)
+  // → 그 이름(흰여울"문화"마을)으로 관심사·콕 집은 장소가 잡히지 않게
+  const txt=typeof avoidStrip==="function"?avoidStrip(raw):raw;
   state.aiBusy=true;state.aiMsg="";render();
   let res=null,j=null;
   // 글자(한글·영어·일본어·중국어 등)가 하나도 없고 숫자·기호뿐이면 AI에게 묻지 않음.
   // AI가 뜻 없는 글을 받으면 예시 답(노약자·음식)을 그대로 따라 하기 때문. 단어 찾기만 하고 빠진 건 질문으로 물어봄
   const hasWord=/\p{L}/u.test(raw);
-  if(!hasWord)res=parseLocal(raw);
+  if(!hasWord)res=parseLocal(txt);
   if(sampleFn&&hasWord){
     const langName={ko:"Korean",en:"English",ja:"Japanese",zh:"Simplified Chinese"}[state.lang];
     const prompt=`A cruise passenger who just got off the ship at Busan's Yeongdo cruise terminal wrote this about their day:
-"""${raw}"""
+"""${txt}"""
 Read it and return ONLY a JSON object with these keys. Only fill what they actually said or clearly implied; do not guess (use null or [] instead):
 - nat: one of ja, zh, tw, us, kr, other, or null if not said
 - comp: one of solo, couple, friends, family, care, both, fam, or null (family = travelling with children; care = travelling with older adults or someone with limited mobility, e.g. elderly parents, wheelchair, trouble walking; both = children and older adults or someone with limited mobility together; fam = travelling with family but no children and no older adults or limited mobility mentioned)
@@ -81,14 +84,14 @@ Read it and return ONLY a JSON object with these keys. Only fill what they actua
     try{j=await sampleFn.json(prompt,{modelTier:"quick"})}catch(e){j=null}
   }
   // claude.ai 밖(GitHub Pages 등)에서는 Cloudflare 중계 서버(worker/)의 Workers AI에 물어봄
-  if(!(j&&typeof j==="object")&&AI_PROXY&&hasWord)j=await askProxy(raw);
+  if(!(j&&typeof j==="object")&&AI_PROXY&&hasWord)j=await askProxy(txt);
   if(j&&typeof j==="object"){
     const ok=(v,list)=>list.includes(v)?v:null;
     res={a:{nat:ok(j.nat,["ja","zh","tw","us","kr","other"]),comp:ok(j.comp,["solo","couple","friends","family","care","both","fam"]),
       interests:Array.isArray(j.interests)?j.interests.filter(v=>["food","cafe","photo","view","culture","beauty","activity"].includes(v)):[],weather:null},
       ship:ok(j.ship,CRUISES.map(c=>c.id)),note:typeof j.note==="string"?j.note.slice(0,200):""};
     // AI가 놓친 건 단어 찾기 결과로 채움. 노약자·아이는 단어로 잡히면 AI 답에 더해 줌 (안전 쪽으로)
-    const loc=parseLocal(raw);
+    const loc=parseLocal(txt);
     // AI가 뜻 없는 글("ㅋㅋㅋ", "ㅏㅓㅗ", "뷁" 등)을 받으면 중계 서버(worker/)의 예시 답(노약자+음식)을 그대로 따라 함.
     // 답이 예시와 같은데 글에 노약자·음식 단어가 없으면 그 답(동행·관심사·한마디)을 버리고 질문 화면에서 직접 고르게 함
     if(res.a.comp==="care"&&res.a.interests.length===1&&res.a.interests[0]==="food"&&!hasCare(loc.a.comp)&&!loc.a.interests.includes("food")){
@@ -113,7 +116,7 @@ Read it and return ONLY a JSON object with these keys. Only fill what they actua
     res.a.want=loc.a.want; // 콕 집은 장소는 AI 답과 상관없이 단어로 찾음
     if(!res.ship)res.ship=loc.ship;
   }
-  if(!res){res=parseLocal(raw);state.aiMsg=t().ai_fail}
+  if(!res){res=parseLocal(txt);state.aiMsg=t().ai_fail}
   // 원하는 코스 길이(분). "2~3시간" → 180. 못 찾으면 null (js/07b-ai-hours.js)
   res.a.hours=typeof parseHours==="function"?parseHours(raw):null;
   state.a=fillDefaults(res.a);
