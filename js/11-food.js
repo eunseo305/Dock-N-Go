@@ -58,17 +58,17 @@ ko:{h:n=>`영도 맛집 ${n}곳`,sub:"부산어디? 인기순 · ★ 네이버 �
  cat:{cafe:"카페·디저트",sea:"해산물·회",kr:"한식",pork:"돼지국밥",west:"양식",jp:"일식·초밥",cn:"중식",bakery:"베이커리",mil:"밀면",snack:"분식",chick:"치킨·피자",bar:"주점"},
  badge:{safe:"안심식당",model:"모범음식점",bib:"빕 구르망"}},
 en:{h:n=>`${n} places to eat in Yeongdo`,sub:"Popularity order from Busan-where · ★ NAVER rating",srcAdd:(n,d)=>` Plus ${n} more places found only in Korea Tourism Organization TourAPI data (updated ${d}), which has no ratings or opening hours.`,all:"All",near:"Near your route",more:n=>`Show ${n} more`,less:"Show less",rev:"reviews",add:"＋ Add to route",inRoute:"✓ On your route",addAria:n=>`Add ${n} to route`,ovP:(n,e,b)=>`With ${n} added you get back to the terminal at ${e}, after the all-aboard time of ${b}. Take it out again?`,undo:"Yes, take it out",
- src:"Source: Busan-where (busan-where.com) Yeongdo restaurant list (23 Nov 2026), keeping the 36 places whose address we could confirm, plus 3 from Korea Tourism Organization TourAPI. Addresses, hours and closing days were looked up on 24 Nov and 3 Dec 2026 and may change, so check NAVER Map before you go. Descriptions and hours are in Korean.",
+ src:"Source: Busan-where (busan-where.com) Yeongdo restaurant list (23 Nov 2026), keeping the 36 places whose address we could confirm, plus 3 from Korea Tourism Organization TourAPI. Addresses, hours and closing days were looked up on 24 Nov and 3 Dec 2026 and may change, so check NAVER Map before you go. The small Korean name next to each place is its sign name, handy for showing to staff or a taxi driver.",
  hr:{open:"Hours",off:"Closed",bk:"Break",none:"No opening-hours info",today:"Closed that day"},
  cat:{cafe:"Café & dessert",sea:"Seafood & sashimi",kr:"Korean",pork:"Pork rice soup",west:"Western",jp:"Japanese",cn:"Chinese",bakery:"Bakery",mil:"Milmyeon noodles",snack:"Street food",chick:"Chicken & pizza",bar:"Bar"},
  badge:{safe:"Safe restaurant",model:"Model restaurant",bib:"Bib Gourmand"}},
 ja:{h:n=>`影島グルメ${n}店`,sub:"釜山オディ？人気順・★NAVER評価",srcAdd:(n,d)=>`さらに韓国観光公社 TourAPI（${d}更新）にのみ載っている${n}店を追加しました。これらの店には評価・営業時間の情報がありません。`,all:"すべて",near:"ルート近く",more:n=>`あと${n}店を見る`,less:"閉じる",rev:"件",add:"＋ ルートに追加",inRoute:"✓ ルートに入っています",addAria:n=>`${n}をルートに追加`,ovP:(n,e,b)=>`${n}を入れるとターミナルに${e}に戻ります。帰船時刻${b}より遅れます。外しますか？`,undo:"はい、外します",
- src:"出典：釜山オディ？(busan-where.com) 影島グルメ一覧(2026年11月23日)のうち住所を確認できた36店と、韓国観光公社 TourAPIの3店。住所・営業時間・定休日は2026年11月24日・12月3日に調べた情報で、変わることがあります。行く前にNAVER地図で確認してください。紹介文と営業時間は韓国語です。",
+ src:"出典：釜山オディ？(busan-where.com) 影島グルメ一覧(2026年11月23日)のうち住所を確認できた36店と、韓国観光公社 TourAPIの3店。住所・営業時間・定休日は2026年11月24日・12月3日に調べた情報で、変わることがあります。行く前にNAVER地図で確認してください。店名の横の小さな韓国語は看板の表記です。店員さんやタクシーに見せるときに使えます。",
  hr:{open:"営業",off:"定休日",bk:"休憩",none:"営業時間の情報なし",today:"この日は定休日"},
  cat:{cafe:"カフェ・デザート",sea:"海鮮・刺身",kr:"韓国料理",pork:"テジクッパ",west:"洋食",jp:"和食・寿司",cn:"中華",bakery:"ベーカリー",mil:"ミルミョン",snack:"粉食",chick:"チキン・ピザ",bar:"居酒屋"},
  badge:{safe:"安心食堂",model:"模範飲食店",bib:"ビブグルマン"}},
 zh:{h:n=>`影岛美食${n}家`,sub:"釜山哪里？人气排序 · ★ NAVER评分",srcAdd:(n,d)=>`另外加入了仅在韩国观光公社 TourAPI（${d}更新）中的${n}家，这些店没有评分和营业时间信息。`,all:"全部",near:"路线附近",more:n=>`再看${n}家`,less:"收起",rev:"条评价",add:"＋ 加入路线",inRoute:"✓ 已在路线中",addAria:n=>`将${n}加入路线`,ovP:(n,e,b)=>`加入${n}后将在${e}回到码头，晚于返船时间${b}。要移除吗？`,undo:"是的，移除",
- src:"来源：釜山哪里？(busan-where.com) 影岛美食列表（2026年11月23日）中能确认地址的36家，以及韩国观光公社 TourAPI的3家。地址、营业时间和休息日为2026年11月24日、12月3日查询的信息，可能有变，出发前请在NAVER地图再确认。介绍和营业时间为韩语。",
+ src:"来源：釜山哪里？(busan-where.com) 影岛美食列表（2026年11月23日）中能确认地址的36家，以及韩国观光公社 TourAPI的3家。地址、营业时间和休息日为2026年11月24日、12月3日查询的信息，可能有变，出发前请在NAVER地图再确认。店名旁边的小字韩语是招牌名称，可出示给店员或出租车司机。",
  hr:{open:"营业",off:"休息",bk:"休息时段",none:"无营业时间信息",today:"当天休息"},
  cat:{cafe:"咖啡·甜点",sea:"海鲜·生鱼片",kr:"韩餐",pork:"猪肉汤饭",west:"西餐",jp:"日料·寿司",cn:"中餐",bakery:"面包店",mil:"小麦冷面",snack:"小吃",chick:"炸鸡·披萨",bar:"酒馆"},
  badge:{safe:"安心餐厅",model:"模范餐厅",bib:"必比登推介"}}};
@@ -84,13 +84,14 @@ function foodHTML(r){
     .sort((a,b)=>(!!b.nr-!!a.nr)||((a.nr?.i??0)-(b.nr?.i??0))||((a.nr?.d??0)-(b.nr?.d??0))||(a.i-b.i));
   const LIMIT=8,shown=state.foodMore?list:list.slice(0,LIMIT);
   const nv=L==="ko"?"네이버 지도":"NAVER Map";
-  const item=f=>{const q=encodeURIComponent("부산 영도 "+f.n);return `<li class="fd">
-    <span class="nm"><strong>${esc(f.n)}</strong>${f.nr?`<span class="nearb"><span class="num">${f.nr.i+1}</span>${esc(ADT[L].nearOf(f.nr.p.name[L].split(" (")[0].split("（")[0]))} · ${ADT[L].walkN(f.nr.walk)}</span>`:""}</span>
+  // 이름·소개·영업시간은 화면 언어로 (js/11d-food-names.js). 외국어 화면에서는 한국어 이름을 작게 같이 보여 줌
+  const item=f=>{const q=encodeURIComponent("부산 영도 "+f.n),fn=foodNameL(f,L),fd=foodDescL(f,L),fh=foodHoursText(f,L);return `<li class="fd">
+    <span class="nm"><strong>${esc(fn)}</strong>${fn!==f.n?` <small class="fko" lang="ko">${esc(f.n)}</small>`:""}${f.nr?`<span class="nearb"><span class="num">${f.nr.i+1}</span>${esc(ADT[L].nearOf(f.nr.p.name[L].split(" (")[0].split("（")[0]))} · ${ADT[L].walkN(f.nr.walk)}</span>`:""}</span>
     <span class="meta"><span>${F.cat[f.c]}</span>${f.r?`<span><span class="st">★ ${f.r.toFixed(1)}</span> (${F.rev} ${f.rv.toLocaleString()})</span>`:""}${f.b.map(b=>`<span class="fbadge">${F.badge[b]}</span>`).join("")}</span>
-    ${f.d?`<span class="ds">${esc(f.d)}</span>`:""}
+    ${fd?`<span class="ds">${esc(fd)}</span>`:""}
     ${f.a?`<span class="fad">${esc(f.a)}</span>`:""}
-    ${`<span class="fhr">${f.h||f.off||f.bk?[f.h&&`${F.hr.open} ${esc(f.h)}`,f.off&&`${F.hr.off} ${esc(f.off)}`,f.bk&&`${F.hr.bk} ${esc(f.bk)}`].filter(Boolean).join(" · "):F.hr.none}</span>`}
-    <span class="maps">${f.ll?(foodInRoute(f,r)?`<button type="button" class="fadd" disabled>${F.inRoute}</button>`:foodOffOn(f.off)?`<button type="button" class="fadd" disabled>${F.hr.today}</button>`:`<button type="button" class="fadd" data-fadd="${foodPid(f)}" aria-label="${esc(F.addAria(f.n))}">${F.add}</button>`):""}<a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">${nv}</a></span></li>`};
+    ${`<span class="fhr">${fh?esc(fh):F.hr.none}</span>`}
+    <span class="maps">${f.ll?(foodInRoute(f,r)?`<button type="button" class="fadd" disabled>${F.inRoute}</button>`:foodOffOn(f.off)?`<button type="button" class="fadd" disabled>${F.hr.today}</button>`:`<button type="button" class="fadd" data-fadd="${foodPid(f)}" aria-label="${esc(F.addAria(fn))}">${F.add}</button>`):""}<a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">${nv}</a></span></li>`};
   return `<h2 style="font-size:19px">${F.h(FOOD.length)}</h2><p class="muted">${F.sub}</p>
     <div class="fcats" role="group" aria-label="${esc(F.h(FOOD.length))}">${[["all",FOOD.length]].concat(cats).map(([c,n])=>`<button type="button" id="fcat-${c}" data-fc="${c}" aria-pressed="${state.foodCat===c}">${c==="all"?F.all:F.cat[c]} ${n}</button>`).join("")}</div>
     <ol class="flist">${shown.map(item).join("")}</ol>
@@ -155,7 +156,7 @@ function foodPlace(f){
   if(!p){
     const LS=Object.keys(FT),cafe=f.c==="cafe"||f.c==="bakery";
     p={id,zone:"C",seq:0,dwell:cafe?40:60,tags:[],stairs:false,meal:!cafe,custom:true,food:true,ll:f.ll.slice(),
-      name:Object.fromEntries(LS.map(k=>[k,f.n])),d:Object.fromEntries(LS.map(k=>[k,FT[k].cat[f.c]||""])),...foodHours(f.h)};
+      name:Object.fromEntries(LS.map(k=>[k,foodNameL(f,k)])),d:Object.fromEntries(LS.map(k=>[k,FT[k].cat[f.c]||""])),...foodHours(f.h)};
     state.customPlaces.push(p);saveCustom();
   }
   COORD[id]=p.ll;return p;
@@ -172,7 +173,7 @@ function addFoodToRoute(f,r){
   show();
   const r2=lastR;if(!r2.over||wasOver)return;
   const F=FT[state.lang]||FT.en,E=EDT[state.lang]||EDT.en;
-  askModal({title:E.ovT,body:F.ovP(f.n,hmD(r2.sim.end),hmD(r2.allAboard)),no:E.ovKeep,yes:F.undo},yes=>{
+  askModal({title:E.ovT,body:F.ovP(foodNameL(f,state.lang),hmD(r2.sim.end),hmD(r2.allAboard)),no:E.ovKeep,yes:F.undo},yes=>{
     if(yes){state.route=state.route.filter(id=>id!==p.id);state.resTab="food";renderResult(s,a);document.querySelector(`[data-fadd="${p.id}"]`)?.focus()}
     else show();
   });

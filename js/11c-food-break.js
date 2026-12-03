@@ -46,7 +46,9 @@ function foodBreakText(p){
 // 맛집은 목록에 적힌 글 그대로, 관광지는 js/02-places.js의 open/close. 둘 다 없으면 빈 글
 function placeHoursLine(p,L){
   const H=(FT[L]||FT.en).hr,f=p.food?foodById(p.id):null;
-  let h=f?.h||"";const bk=f?.bk||"";
+  // 맛집 글은 화면 언어로 바꿔 보여 줌 (js/11d-food-names.js). 계산은 위 함수들이 한국어 원문으로 함
+  const tr=s=>typeof foodHrL==="function"?foodHrL(s,L):s;
+  let h=tr(f?.h||"");const bk=tr(f?.bk||"");
   if(!h&&p.open!=null&&p.close!=null)h=hm(p.open)+"~"+hm(p.close);
   return [h&&`${H.open} ${h}`,bk&&`${H.bk} ${bk}`].filter(Boolean).join(" · ");
 }

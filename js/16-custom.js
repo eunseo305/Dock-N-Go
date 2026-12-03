@@ -58,7 +58,7 @@ function myFoodObj(f,L){
   const cafe=f.c==="cafe"||f.c==="bakery",F=FT[L]||FT.en;
   COORD[foodPid(f)]=f.ll;
   return {id:foodPid(f),zone:"C",seq:0,dwell:cafe?40:60,tags:[],stairs:false,meal:!cafe,food:true,ll:f.ll,
-    name:{[L]:f.n,en:f.n},d:{[L]:[F.cat[f.c],f.d].filter(Boolean).join(" · "),en:f.d},...foodHours(f.h)};
+    name:{[L]:foodNameL(f,L),en:foodNameL(f,"en")},d:{[L]:[F.cat[f.c],foodDescL(f,L)].filter(Boolean).join(" · "),en:foodDescL(f,"en")},...foodHours(f.h)};
 }
 function myFoods(L){return FOOD.filter(f=>f.ll).map(f=>myFoodObj(f,L))}
 function myFind(id,L){return PLACES.find(p=>p.id===id)||myFoods(L).find(p=>p.id===id)||null}

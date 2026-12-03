@@ -420,8 +420,8 @@ function courseFoodObj(f,boost,hit){
   const T=moodT(),lbl=hit&&hit.length?`✓ ${hit.map(k=>T[k]).join("·")}`:"";
   return {id,moodKey:f.n,zone:near?near.p.zone:"W",seq:near?near.p.seq+0.05:0,dwell:cafe?40:60,tags:[cafe?"cafe":"food"],
     stairs:false,meal:!cafe,indoor:true,custom:true,food:true,courseFood:true,ll:f.ll.slice(),wantBoost:boost||0,
-    name:Object.fromEntries(LS.map(k=>[k,f.n])),
-    d:Object.fromEntries(LS.map(k=>[k,[FT[k].cat[f.c]||"",k==="ko"?f.d:"",lbl].filter(Boolean).join(" · ")])),...h};
+    name:Object.fromEntries(LS.map(k=>[k,foodNameL(f,k)])),
+    d:Object.fromEntries(LS.map(k=>[k,[FT[k].cat[f.c]||"",foodDescL(f,k),lbl].filter(Boolean).join(" · ")])),...h};
 }
 function courseFoodCands(){
   if(state.route)return [];
