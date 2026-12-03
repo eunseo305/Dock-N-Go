@@ -1,4 +1,4 @@
-/* 지도 밑 배너 슬라이드: "송도 여의주" ↔ "부산 목욕탕 유형테스트 / 탕BTI" (CJ올리브네트웍스 시연용 배너 자리를 바꿈)
+/* 지도 밑 배너 슬라이드: "송도 여의주" ↔ "부산 목욕탕 유형테스트 / 탕BTI" (CJ올리브네트웍스 시연용 배너 자리를 바꿈, 둘 다 영·일·중 글이 따로 있음)
    담당: ② 화면
 
    하는 일
@@ -26,9 +26,11 @@ const YJ_SLIDES=[
    sub:{ko:"반짝이는 여의주 들고 송도 바다에서 소원 빌기!",en:"Grab a shining pearl and make a wish by the Songdo sea!",
         ja:"光る如意珠を手に、ソンドの海で願いごと！",zh:"手握闪亮如意珠，在松岛海边许个愿！"}},
   // 탕BTI: 송도와 다른 모양. hero 그림을 배너 배경으로 꽉 채우고 왼쪽 위에 두 줄 제목 (2026-12-02 사용자 요청)
-  // 제목은 사용자가 적은 그대로, 모든 언어에서 같은 글 (윗줄 / 아랫줄)
+  // 제목 두 줄 (윗줄 / 아랫줄). 처음엔 모든 언어에서 한국어 그대로였는데, 외국어 화면에서 읽을 수 없어서 언어별로 바꿈 (2026-12-03)
+  // 아랫줄 "탕BTI"는 이름이라 소리대로 옮김 (탕 = 목욕탕의 탕, MBTI 말장난). 일본어는 같은 뜻의 "湯"(ゆ/トウ) 대신 소리대로 タン
   {id:"tangbti",img:"images/hero-bath.png",photo:true,
-   lines:["부산 목욕탕 유형테스트","탕BTI"]}
+   lines:{ko:["부산 목욕탕 유형테스트","탕BTI"],en:["Busan Bath Type Test","TangBTI"],
+          ja:["釜山 銭湯タイプ診断","タンBTI"],zh:["釜山澡堂类型测试","TangBTI"]}}
 ];
 const YJ_EVERY=3000,YJ_HOLD=6000,YJ_SWIPE=.2; // 자동 넘김 간격, 손댄 뒤 멈춤, 넘어가는 드래그 거리(배너 폭 비율)
 
@@ -99,13 +101,14 @@ const YJ_DECO={songdo:YJ_SPARK("#ffd84a")+YJ_PEARL+YJ_SPARK("#fff")};
 let yjIdx=0,yjHoldUntil=0;
 
 function yjSlideHTML(sl,i,lbl,L){
-  const name=sl.lines?sl.lines.join(" "):(sl.name[L]||sl.name.en),sub=sl.sub?(sl.sub[L]||sl.sub.en):"";
+  const lines=sl.lines?(sl.lines[L]||sl.lines.en):null;
+  const name=lines?lines.join(" "):(sl.name[L]||sl.name.en),sub=sl.sub?(sl.sub[L]||sl.sub.en):"";
   // 이름의 뒷단어(여의주 등)만 강조색
   const m=name.match(/^(.*[\s・])(\S+)$/),nameHTML=m?`${esc(m[1])}<em>${esc(m[2])}</em>`:esc(name);
   const head=`<div class="banner yj yj-${sl.id}${i===yjIdx?" on":""}" role="group" aria-roledescription="slide" aria-label="${esc(`${i+1}/${YJ_SLIDES.length} · ${name}${sub?" · "+sub:""}`)}"${i===yjIdx?"":' aria-hidden="true"'}>`;
   // 그림 배경형: 그림을 꽉 채우고 왼쪽 위에 윗줄(광고 + 작은 제목) / 아랫줄(큰 제목, 강조색)
   if(sl.photo)return `${head}<img class="yj-photo" src="${sl.img}" alt="" loading="lazy" draggable="false">
-    <span class="yj-corner"><span class="yj-l1"><span class="lbl">${esc(lbl)}</span><b>${esc(sl.lines[0])}</b></span><b class="yj-l2">${esc(sl.lines[1])}</b></span></div>`;
+    <span class="yj-corner"><span class="yj-l1"><span class="lbl">${esc(lbl)}</span><b>${esc(lines[0])}</b></span><b class="yj-l2">${esc(lines[1])}</b></span></div>`;
   return `${head}<span class="yj-face"><img src="${sl.img}" alt="" loading="lazy"></span>
     <span class="yj-txt"><span class="yj-top"><span class="lbl">${esc(lbl)}</span><b>${nameHTML}</b></span><small>${esc(sub)}</small></span>
     <span class="yj-deco">${YJ_DECO[sl.id]||""}</span></div>`;
