@@ -10,6 +10,10 @@ const MAX_SHIPS = 40;   // 크루즈 목록 길이 제한
 const NAT = ["ja", "zh", "tw", "us", "kr", "other"];
 const COMP = ["solo", "couple", "friends", "family", "care", "both", "fam"];
 const INTERESTS = ["food", "cafe", "photo", "view", "culture", "beauty", "activity"];
+// 먹고 싶은 것 (페이지 js/16c-custom-mood.js MOOD_KW의 키와 같아야 함)
+const MOODS = ["drink", "soju", "beer", "wine", "cocktail", "trad", "sea", "soup", "spicy", "meat", "noodle", "vegan", "cheap", "dessert", "view",
+  "western", "italian", "japanese", "chinese", "korean", "snack", "chicken"];
+const MOODS_DESC = "drink (any alcohol, kind not said), soju, beer, wine, cocktail (cocktails, whisky, highball), trad (Korean traditional liquor, makgeolli), sea (raw fish, sashimi, seafood, shellfish), soup (gukbap, hot soup, hangover food), spicy, meat (grilled meat, BBQ, steak), noodle, vegan, cheap (cheap, quick or light meal), dessert (desserts, cake, bread, bakery), view (eating with a sea view), western (Western food), italian (pasta, pizza, risotto, Italian), japanese (sushi, ramen, udon, tonkatsu, Japanese), chinese (jjajang, jjamppong, dumplings, mala, Chinese), korean (Korean meal, rice and side dishes), snack (tteokbokki, gimbap, fish cake, street food), chicken (fried chicken, pizza)";
 const LANG_NAME = { ko: "Korean", en: "English", ja: "Japanese", zh: "Simplified Chinese" };
 
 function allowedOrigin(req, env) {
@@ -42,6 +46,7 @@ Only fill what they actually said or clearly implied; do not guess (use null or 
 - comp: one of ${COMP.join(", ")}, or null (family = travelling with children; care = travelling with older adults or someone with limited mobility, e.g. elderly parents, wheelchair, trouble walking; both = children and older adults or someone with limited mobility together; fam = travelling with family but no children and no older adults or limited mobility mentioned)
 - interests: array from ${INTERESTS.join(", ")} (beauty = shopping, cosmetics, Daiso, Olive Young, department store; activity = zipline, Danubi train, fishing village experience)
 - ship: one of ${ships.length ? ships.map(s => `${s.id} (${s.name})`).join(", ") : "(none)"}, or null if not named
+- moods: array of what they want to eat or drink, from: ${MOODS_DESC}. Map any dish, menu or cuisine they name, in any language, to the closest ones. [] if they say nothing about food or drink
 - note: one warm sentence in ${LANG_NAME[lang] || "English"}, under 30 words, saying what you understood they want for today. No place names.${lang === "ko" ? " Write it in natural Korean using Hangul only (no Chinese characters)." : ""}
 Rules:
 - interests: include only interests the text actually mentions. Do not add any that are not mentioned.
@@ -51,7 +56,7 @@ Rules:
 The text may be in Korean, Japanese, Chinese or English.`;
   // 예시 한 쌍: 작은 모델이 규칙을 더 잘 따르게 함
   const exUser = "부모님이랑 왔어요. 해산물 좋아하고 많이 못 걸어요.";
-  const exAnswer = JSON.stringify({ nat: null, comp: "care", interests: ["food"], ship: null, note: lang === "ko" ? "부모님과 무리 없이 다니며 맛있는 해산물을 즐기는 하루를 원하시는군요." : "You'd like an easy day with your parents enjoying seafood." });
+  const exAnswer = JSON.stringify({ nat: null, comp: "care", interests: ["food"], ship: null, moods: ["sea"], note: lang === "ko" ? "부모님과 무리 없이 다니며 맛있는 해산물을 즐기는 하루를 원하시는군요." : "You'd like an easy day with your parents enjoying seafood." });
   return [
     { role: "system", content: system },
     { role: "user", content: exUser },
@@ -67,9 +72,10 @@ const SCHEMA = {
     comp: { type: ["string", "null"] },
     interests: { type: "array", items: { type: "string" } },
     ship: { type: ["string", "null"] },
+    moods: { type: "array", items: { type: "string" } },
     note: { type: "string" },
   },
-  required: ["nat", "comp", "interests", "ship", "note"],
+  required: ["nat", "comp", "interests", "ship", "moods", "note"],
 };
 
 // 모델 답을 허용된 값만 남겨서 정리 (페이지에서도 한 번 더 검사함)
@@ -80,6 +86,7 @@ function clean(j, ships) {
     comp: ok(j.comp, COMP),
     interests: Array.isArray(j.interests) ? [...new Set(j.interests.filter(v => INTERESTS.includes(v)))] : [],
     ship: ok(j.ship, ships.map(s => s.id)),
+    moods: Array.isArray(j.moods) ? [...new Set(j.moods.filter(v => MOODS.includes(v)))] : [],
     note: typeof j.note === "string" ? j.note.slice(0, 200) : "",
   };
 }

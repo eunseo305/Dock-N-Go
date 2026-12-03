@@ -98,6 +98,7 @@ Read it and return ONLY a JSON object with these keys. Only fill what they actua
 - comp: one of solo, couple, friends, family, care, both, fam, or null (family = travelling with children; care = travelling with older adults or someone with limited mobility, e.g. elderly parents, wheelchair, trouble walking; both = children and older adults or someone with limited mobility together; fam = travelling with family but no children and no older adults or limited mobility mentioned)
 - interests: array from food, cafe, photo, view, culture, beauty, activity (beauty = shopping, cosmetics, Daiso, Olive Young, department store; activity = zipline, Danubi train, fishing village experience)
 - ship: one of ${CRUISES.map(c=>`${c.id} (${c.name})`).join(", ")}, or null if not named
+- moods: array of what they want to eat or drink, from: drink (any alcohol, kind not said), soju, beer, wine, cocktail (cocktails, whisky, highball), trad (Korean traditional liquor, makgeolli), sea (raw fish, sashimi, seafood, shellfish), soup (gukbap, hot soup, hangover food), spicy, meat (grilled meat, BBQ, steak), noodle, vegan, cheap (cheap, quick or light meal), dessert (desserts, cake, bread, bakery), view (eating with a sea view), western (Western food), italian (pasta, pizza, risotto, Italian), japanese (sushi, ramen, udon, tonkatsu, Japanese), chinese (jjajang, jjamppong, dumplings, mala, Chinese), korean (Korean meal, rice and side dishes), snack (tteokbokki, gimbap, fish cake, street food), chicken (fried chicken, pizza). Map any dish, menu or cuisine they name, in any language, to the closest ones. [] if they say nothing about food or drink
 - note: one warm sentence in ${langName}, under 30 words, saying what you understood they want for today. No place names.`;
     try{j=await sampleFn.json(prompt,{modelTier:"quick"})}catch(e){j=null}
   }
@@ -107,13 +108,14 @@ Read it and return ONLY a JSON object with these keys. Only fill what they actua
     const ok=(v,list)=>list.includes(v)?v:null;
     res={a:{nat:ok(j.nat,["ja","zh","tw","us","kr","other"]),comp:ok(j.comp,["solo","couple","friends","family","care","both","fam"]),
       interests:Array.isArray(j.interests)?j.interests.filter(v=>["food","cafe","photo","view","culture","beauty","activity"].includes(v)):[],weather:null},
-      ship:ok(j.ship,CRUISES.map(c=>c.id)),note:typeof j.note==="string"?j.note.slice(0,200):""};
+      ship:ok(j.ship,CRUISES.map(c=>c.id)),note:typeof j.note==="string"?j.note.slice(0,200):"",
+      moods:Array.isArray(j.moods)?j.moods:[]}; // 먹고 싶은 것(파스타·일식·국밥 등). 16c-custom-mood.js moodMergeAI가 검사해서 씀
     // AI가 놓친 건 단어 찾기 결과로 채움. 노약자·아이는 단어로 잡히면 AI 답에 더해 줌 (안전 쪽으로)
     const loc=parseLocal(txt);
     // AI가 뜻 없는 글("ㅋㅋㅋ", "ㅏㅓㅗ", "뷁" 등)을 받으면 중계 서버(worker/)의 예시 답(노약자+음식)을 그대로 따라 함.
     // 답이 예시와 같은데 글에 노약자·음식 단어가 없으면 그 답(동행·관심사·한마디)을 버리고 질문 화면에서 직접 고르게 함
     if(res.a.comp==="care"&&res.a.interests.length===1&&res.a.interests[0]==="food"&&!hasCare(loc.a.comp)&&!loc.a.interests.includes("food")){
-      res.a.comp=null;res.a.interests=[];res.note="";
+      res.a.comp=null;res.a.interests=[];res.note="";res.moods=[];
     }
     const lc=loc.a.comp,ac=res.a.comp;
     if(!res.a.nat)res.a.nat=loc.a.nat;
@@ -142,6 +144,8 @@ Read it and return ONLY a JSON object with these keys. Only fill what they actua
   if(!res){res=parseLocal(txt);state.aiMsg=t().ai_fail}
   // 원하는 코스 길이(분). "2~3시간" → 180. 못 찾으면 null (js/07b-ai-hours.js)
   res.a.hours=typeof parseHours==="function"?parseHours(raw):null;
+  // AI가 읽은 먹고 싶은 것을 단어 찾기 결과에 더함 (js/16c-custom-mood.js). 음식·디저트를 말했으면 관심사에도 음식·카페를 넣음
+  if(typeof moodMergeAI==="function")for(const k of moodMergeAI(raw,res.moods))if(!res.a.interests.includes(k))res.a.interests.push(k);
   state.a=fillDefaults(res.a);
   state.ship=res.ship;
   state.aiNote=res.note||"";
