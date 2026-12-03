@@ -35,7 +35,7 @@ function statsPlan(){
   if(!r||!r.c)return;
   if(!state.planId)state.planId=statsRid();
   const o={type:"plan",id:state.planId,ship:r.c.id,shipName:r.c.name,cdate:state.cdate||null,
-    comp:state.a.comp,interests:state.a.interests,weather:state.a.weather,ai:!!state.aiNote,custom:!!r.custom,over:!!r.over,
+    comp:compLog(),interests:state.a.interests,weather:state.a.weather,ai:!!state.aiNote,custom:!!r.custom,over:!!r.over,
     // 맛집 탭에서 넣은 가게는 가게 이름까지, 손님이 직접 찍은 장소는 이름 없이 "custom"으로
     stops:r.sim.stops.map(st=>st.p.food?{id:"food",name:st.p.name.ko,dw:st.dw}:{id:st.p.custom?"custom":st.p.id,dw:st.dw}),start:r.start,end:r.sim.end};
   const key=JSON.stringify(o);

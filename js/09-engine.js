@@ -24,7 +24,7 @@ function score(p){
   if(p.closed&&p.closed.includes(cruiseDow()))return -1;
   const m=p.tags.filter(g=>interests.includes(g)).length;
   let s=m?1+3*m:0.6;
-  const care=hasCare(comp),kids=hasKids(comp); // 노약자·아이 동반 (둘 다면 둘 다 적용)
+  const care=careOn(),kids=hasKids(comp); // 노약자·아이 동반 (둘 다면 둘 다 적용)
   if(p.stairs&&care)return -1; // 노약자 동반: 계단 많은 곳은 아예 뺌 (안내 팝업과 맞춤)
   if(p.stairs&&kids)s-=1;
   if(kids&&p.indoor)s+=2;

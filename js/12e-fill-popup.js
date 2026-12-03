@@ -116,7 +116,7 @@ const showSparePopupBase=showSparePopup;
 showSparePopup=function(r){
   if(!r||r.none||r.custom||state.route||document.querySelector(".pmodal"))return showSparePopupBase(r);
   const a=state.a||{};
-  const key=JSON.stringify([r.c.id,state.cdate,a.comp,a.interests,a.hours,a.want,state.aiText||""]);
+  const key=JSON.stringify([r.c.id,state.cdate,a.comp,a.care,a.interests,a.hours,a.want,state.aiText||""]);
   if(state.fillKey===key)return showSparePopupBase(r);
   state.fillKey=key;
   showFillPopup(r,()=>showSparePopupBase(r));

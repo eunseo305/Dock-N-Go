@@ -48,6 +48,13 @@ function stripNegComp(txt){
     NEG_AFTER.test(s.slice(i+m.length,i+m.length+12))||NEG_BEFORE.test(s.slice(Math.max(0,i-20),i))?" ".repeat(m.length):m);
 }
 function has(txt,arr){return arr.some(w=>txt.includes(w.toLowerCase()))}
+// 노약자 말 말고 누구랑 왔는지(친구·커플·혼자·가족·아이) 말만 찾음. 배려와 같이 쓰려고 (splitComp)
+function compWho(raw){
+  const txt=stripNegComp(String(raw||"").toLowerCase());
+  if(has(txt,KW.comp.family))return "family";
+  for(const k of ["friends","couple","solo","fam"])if(has(txt,KW.comp[k]))return k;
+  return null;
+}
 function parseLocal(raw){
   let txt=raw.toLowerCase();const out=blankA();
   const ship=CRUISES.find(c=>txt.includes(c.name.toLowerCase())||txt.includes((c.name.split(" ")[1]||c.name).toLowerCase()));
@@ -63,7 +70,7 @@ function parseLocal(raw){
 // 필수 아닌 항목(나라)만 기본값으로 채움. 날씨는 글에서 읽지 않고 기상청 예보로 정함(15-weather.js, 예보 없으면 맑음으로 계산). 필수(누구랑 comp·크루즈 ship·관심사 interests)는 비워 두고 추가 질문으로 물어봄
 function fillDefaults(a){
   const byLang={ko:"kr",ja:"ja",zh:"zh",en:"us"};
-  return {nat:a.nat||byLang[state.lang],comp:a.comp||null,interests:a.interests&&a.interests.length?a.interests:[],weather:null,want:a.want||[],hours:a.hours||null};
+  return {nat:a.nat||byLang[state.lang],comp:a.comp||null,care:!!a.care,interests:a.interests&&a.interests.length?a.interests:[],weather:null,want:a.want||[],hours:a.hours||null};
 }
 // 꼭 알아야 하는 것 = 질문 화면의 질문(QUESTIONS). 그중 글에서 못 알아낸 것만 골라냄 (순서 = 질문 순서)
 function aiMissing(){return QUESTIONS.filter(k=>!qFilled(k))}
@@ -156,6 +163,8 @@ ${aiFoodList().map(f=>`${f.n} | ${f.c} | ${f.d}`).join("\n")}`;
   res.a.hours=typeof parseHours==="function"?parseHours(raw):null;
   // AI가 읽은 먹고 싶은 것을 단어 찾기 결과에 더함 (js/16c-custom-mood.js). 음식·디저트를 말했으면 관심사에도 음식·카페를 넣음
   if(typeof moodMergeAI==="function")for(const k of moodMergeAI(raw,res.moods,res.picks))if(!res.a.interests.includes(k))res.a.interests.push(k);
+  // 누구랑 + 배려로 나눔 (js/06-app.js splitComp). "휠체어 탄 친구랑" → 친구 + 배려, "부모님 모시고" → 가족(어른끼리) + 배려
+  {const sp=splitComp(res.a.comp,compWho(txt));res.a.comp=sp.comp;res.a.care=sp.care}
   state.a=fillDefaults(res.a);
   state.ship=res.ship;
   state.aiNote=res.note||"";
@@ -166,5 +175,5 @@ ${aiFoodList().map(f=>`${f.n} | ${f.c} | ${f.d}`).join("\n")}`;
   state.screen=miss.length?"q":"result";
   render();
   // 글에서 노약자 동반을 알아챘으면, 질문에서 고를 때처럼 어떤 점을 배려하는지 팝업으로 알려 줌
-  if(hasCare(state.a.comp))showCareInfo(null);
+  if(careOn())showCareInfo(null);
 }

@@ -27,7 +27,7 @@ function showSparePopup(r){
   const {sp,want}=spareInfo(r);
   if(sp<SPARE_MIN)return;
   const a=state.a||{};
-  const key=JSON.stringify([r.c.id,state.cdate,a.comp,a.interests,a.hours,a.want]);
+  const key=JSON.stringify([r.c.id,state.cdate,a.comp,a.care,a.interests,a.hours,a.want]);
   if(state.spareKey===key)return;
   state.spareKey=key;
   const L=state.lang,x=t(),P=SPARET[L]||SPARET.en;

@@ -267,7 +267,7 @@ function fmtDur(m,L){const h=Math.floor(m/60),n=m%60;
   if(L==="zh")return (h?h+"小时":"")+(n?n+"分钟":"");
   return (h?h+"시간 ":"")+(n?n+"분":"");}
 /* 선호도 다시 고르기 모달 (결과 화면 위에 뜸)
-   - 동행: 혼자·커플·친구·해당없음은 누르면 바로 반영하고 닫힘. 가족의 아이·노약자는 둘 다 고를 수 있어서 "결과 보기"로 반영
+   - 동행: 누구랑과 배려(천천히 다녀야 하는 분)를 같이 고칠 수 있게 "결과 보기"로 반영
    - 관심사: 여러 개 고른 뒤 "결과 보기"로 반영
    - 바깥 클릭 / Esc: 바꾼 것 취소 (이전 버튼은 없음) */
 function openPrefModal(key,s,a,opener){
@@ -290,7 +290,7 @@ function openPrefModal(key,s,a,opener){
     }
     document.removeEventListener("keydown",onKey);document.body.style.overflow=prevOv;m.remove();
     if(apply){renderResult(s,a);const c=s.querySelector(`[data-edit="${key}"]`);if(c)c.focus();
-      if(key==="comp"&&hasCare(state.a.comp)&&!hasCare(snap.comp))showCareInfo(c)}else opener.focus();
+      if(key==="comp"&&careOn()&&!careOn(snap))showCareInfo(c)}else opener.focus();
   };
   const onKey=e=>{if(e.key==="Escape")close(false)};
   document.addEventListener("keydown",onKey);
@@ -306,8 +306,8 @@ function openPrefModal(key,s,a,opener){
     if(pm)return pm.dataset.pm==="ok"?(qFilled(key)&&close(true)):close(false);
     const v=e.target.closest("[data-v]");if(!v)return;
     qApply(m.querySelector(".pm-body"),key,v.dataset.v);
-    // 관심사, 가족 칸(펼치기)·아이·노약자는 여러 번 누를 수 있게 열어 두고 "결과 보기"로 반영. 혼자·커플·친구·해당없음은 바로 반영
-    if(key==="interests"||(key==="comp"&&["mix","kid","old"].includes(v.dataset.v)))ok();else close(true);
+    // 관심사·동행은 여러 번 누를 수 있게 열어 두고 "결과 보기"로 반영 (동행은 누구랑 + 배려 체크를 같이 고르니까)
+    if(key==="interests"||key==="comp")ok();else close(true);
   };
   ok();
   (m.querySelector('[aria-pressed="true"]')||m.querySelector("[data-v]")).focus();
@@ -324,7 +324,8 @@ function renderResult(s,a){
   const caret='<svg class="chip-caret" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 3.5h8L6 9z" fill="currentColor"/></svg>';
   const chip=(k,v)=>`<button type="button" class="chip" data-edit="${k}" aria-haspopup="dialog" aria-label="${esc(E.chipAria(v))}">${caret}${esc(v)}</button>`;
   // 맨 앞은 크루즈(배 이름): 눌러서 날짜·배를 바꿀 수 있음 (openPrefModal의 "ship")
-  const prof=chip("ship",r.c.name)+[["comp",x.comp[state.a.comp]]].filter(([,v])=>v).map(([k,v])=>chip(k,v)).join("")+state.a.interests.map(k=>chip("interests",x.int[k])).join("");
+  // 배려(천천히 다녀야 하는 분)는 누구랑 칩 옆에 따로 칩 하나 (누르면 같은 동행 팝업)
+  const prof=chip("ship",r.c.name)+[["comp",x.comp[state.a.comp]],["comp",careOn()?x.careChip:""]].filter(([,v])=>v).map(([k,v])=>chip(k,v)).join("")+state.a.interests.map(k=>chip("interests",x.int[k])).join("");
   // 장소 하나 = 카드 하나. ☰ 손잡이로 끌어서 순서 바꾸기, 머무는 시간 숫자 칸은 누르면 바로 입력
   const addAt=addPosOf(r),nStop=r.sim.stops.length;
   const grip='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';

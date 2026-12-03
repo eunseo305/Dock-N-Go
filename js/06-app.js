@@ -1,10 +1,22 @@
 /* 공통 상태(state)와 도구 함수, 언어 버튼, 화면 전환(render), 첫 화면
    담당: ② 화면 */
 
-const blankA=()=>({nat:null,comp:null,interests:[],weather:null});
-// 동행 "가족" 칸의 세부 선택: 아이·노약자는 따로 켜고 끔 → family=아이, care=노약자, both=둘 다, fam=해당없음 (state.a.mix=그 칸을 펼쳤는지)
-const MIXV=["family","care","both","fam"];
+const blankA=()=>({nat:null,comp:null,care:false,interests:[],weather:null});
+// 동행(state.a.comp) = 누구랑: solo 혼자 · couple 커플·부부 · friends 친구 · family 가족(아이와 함께) · fam 가족(어른끼리)
+// 배려(state.a.care) = 천천히 다녀야 하는 분(노약자·장애인·휠체어)이 있는지. 누구랑과 따로 켜고 끔 (2026-12-03 사용자 요청:
+//   노약자·장애인은 친구·혼자·부부와도 올 수 있음). 예전 값 care(노약자)·both(노약자+아이)는 AI 읽기 중간값과 이용 기록에만 씀
+const MIXV=["family","fam"];
 const hasCare=c=>c==="care"||c==="both", hasKids=c=>c==="family"||c==="both";
+// 지금 고른 답에 배려가 켜져 있는지 (코스 계산·이동수단·안내 팝업이 씀)
+const careOn=(a=state.a)=>!!(a&&(a.care||hasCare(a.comp)));
+// 예전 한 칸 값(care·both)을 누구랑 + 배려로 나눔. who = 글에서 찾은 다른 동행(친구·커플 등), 없으면 가족
+function splitComp(c,who){
+  if(c==="both")return {comp:"family",care:true};
+  if(c==="care")return {comp:who&&!hasCare(who)?(who==="family"?"family":who):"fam",care:true};
+  return {comp:c||null,care:false};
+}
+// 이용 기록(관리자 통계)용 한 칸 값: 관리자 DB가 아직 예전 칸 하나라서 배려가 켜져 있으면 care·both로 보냄
+const compLog=(a=state.a)=>a.care?(hasKids(a.comp)?"both":"care"):a.comp;
 let state={resTab:"map",foodCat:"all",foodMore:false,mapFull:false,photosOn:false,photoBig:null,adsOn:false,adSel:null,lang:detectLang(),screen:"home",q:0,a:blankA(),ship:null,rating:0,aiText:"",aiNote:"",aiBusy:false,aiMsg:"",aiFollow:null,fbSent:false,route:null,customPlaces:[],picking:null,addAt:null,editing:false};
 // route: 사용자가 고친 경로(장소 id 순서). null이면 자동 추천 경로
 // customPlaces: 사용자가 지도에서 직접 찍어 추가한 장소. picking: 위치 찍는 중인 장소 {name,dwell,at}

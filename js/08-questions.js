@@ -136,15 +136,13 @@ function qApply(blk,key,v){
   if(key==="interests"){const arr=state.a.interests;const j=arr.indexOf(v);j>=0?arr.splice(j,1):arr.push(v)}
   else if(key==="ship"){state.ship=v}
   else if(key==="comp"){
-    // "가족"(mix)은 칸만 펼침. 아래에서 아이·노약자(따로 켜고 끔, 둘 다 가능) 또는 해당없음을 골라야 답한 것으로 침
+    // 가족(mix)을 누르면 바로 가족(fam)으로 답한 것으로 치고, 아래 "아이 동반" 체크를 켜면 family, 끄면 다시 fam
+    // 배려(care)는 누구랑과 따로 켜고 끔
     const c=state.a.comp;
-    if(v==="mix"){state.a.mix=true;if(!MIXV.includes(c))state.a.comp=null}
-    else if(v==="kid"||v==="old"){
-      let kid=hasKids(c),old=hasCare(c);
-      if(v==="kid")kid=!kid;else old=!old;
-      state.a.comp=kid&&old?"both":kid?"family":old?"care":null;state.a.mix=true;
-    }
-    else{state.a.comp=v;state.a.mix=MIXV.includes(v)}
+    if(v==="care")state.a.care=!state.a.care;
+    else if(v==="mix"){state.a.mix=true;if(!MIXV.includes(c))state.a.comp="fam"}
+    else if(v==="kid"){state.a.comp=c==="family"?"fam":"family";state.a.mix=true}
+    else{state.a.comp=v;state.a.mix=false}
     const sub=blk.querySelector(".comp-sub");if(sub)sub.hidden=!state.a.mix;
   }
   else{state.a[key]=v}
@@ -153,19 +151,20 @@ function qApply(blk,key,v){
     o.setAttribute("aria-pressed",key==="interests"?state.a.interests.includes(ov):key==="ship"?state.ship===ov:key==="comp"?compPressed(ov):state.a[key]===ov);
   });
 }
-// 동행 버튼이 눌린 상태인지: 아이·노약자는 따로, 가족(mix)은 칸이 펼쳐졌을 때
+// 동행 버튼이 눌린 상태인지: 가족(mix)은 가족 둘 중 하나일 때, 배려(care)는 따로
 function compPressed(k){
   const c=state.a.comp;
-  return k==="mix"?(!!state.a.mix||MIXV.includes(c)):k==="kid"?hasKids(c):k==="old"?hasCare(c):c===k;
+  return k==="care"?careOn():k==="mix"?(!!state.a.mix||MIXV.includes(c)):k==="kid"?hasKids(c):c===k;
 }
-// 동행 질문: 혼자·커플·친구·가족 + (가족을 펼치면) 아이 / 노약자 (둘 다 고를 수 있음) / 해당없음
+// 동행 질문: 혼자·커플·친구·가족 + (가족이면) "아이 동반" 체크 + 맨 아래 배려 체크 한 줄 (어느 칸과도 같이 켤 수 있음)
 function compOptsHTML(){
   const x=t(),mix=compPressed("mix");
   const btn=(k,l)=>`<button type="button" class="opt" id="comp-${k}" data-v="${k}" aria-pressed="${compPressed(k)}"><span>${l}</span></button>`;
+  const chk=(k,b,sm)=>`<button type="button" class="care-opt" id="comp-${k}" data-v="${k}" aria-pressed="${compPressed(k)}">
+      <span class="care-box" aria-hidden="true"></span><span class="care-txt"><b>${b}</b>${sm?`<small>${sm}</small>`:""}</span></button>`;
   return `<div class="options">${["solo","couple","friends"].map(k=>btn(k,x.comp[k])).join("")}${btn("mix",x.compMix)}</div>
-    <div class="comp-sub" role="group" aria-labelledby="comp-sub-t"${mix?"":" hidden"}>
-      <p id="comp-sub-t" class="comp-sub-t">${x.compSubQ}</p>
-      <div class="options three">${["kid","old","fam"].map(k=>btn(k,x.compSub[k])).join("")}</div></div>`;
+    <div class="comp-sub"${mix?"":" hidden"}>${chk("kid",x.compSub.kid)}</div>
+    ${chk("care",x.careOpt,x.careOptS)}`;
 }
 
 function renderQ(s,a){
@@ -187,15 +186,16 @@ function renderQ(s,a){
     const blk=b.closest(".qblock"),key=blk.dataset.key,i=+blk.dataset.i,v=b.dataset.v;
 
     // 선택 표시만 갱신 (전체 다시 그리기 X)
-    const was=state.a[key];
+    const wasCare=careOn();
     qApply(blk,key,v);
 
     // 맨 아래(가장 최근에 열린) 질문에 답했으면 다음 질문을 펼침
     // 관심사와 가족의 아이·노약자는 더 고를 수 있게 자동 스크롤하지 않음
-    const next=()=>{if(i===state.q&&qFilled(key)&&i<qList().length-1)qRevealNext(key!=="interests"&&!(key==="comp"&&(v==="kid"||v==="old")))};
+    // 동행은 다음 질문을 펼치기만 하고 그쪽으로 내려가지 않음 → 바로 아래 "아이와 함께"·배려 체크 줄을 보고 고를 수 있게
+    const next=()=>{if(i===state.q&&qFilled(key)&&i<qList().length-1)qRevealNext(key!=="interests"&&key!=="comp")};
     qSync(a);
     // 노약자(노약자·둘 다)를 새로 고르면 어떤 점을 배려하는지 팝업으로 알려 주고, 닫은 뒤 다음 질문으로
-    if(key==="comp"&&hasCare(state.a.comp)&&!hasCare(was))showCareInfo(b,next);else next();
+    if(key==="comp"&&careOn()&&!wasCare)showCareInfo(b,next);else next();
   };
 
   stack.onchange=e=>{
