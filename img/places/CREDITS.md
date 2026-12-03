@@ -22,6 +22,28 @@
 | myeonok.jpg | 영도면옥 |
 | singi.jpg | 신기커피영도 |
 | geumyeong.jpg | 금영돼지국밥 |
+| baekseol.jpg | 백설대학 |
+| bielle.jpg | 비엘르 |
+| ddosia.jpg | 또시아 |
+| amso.jpg | 태종대암소한마당 |
+| doyo.jpg | 도요 |
+| hwabok.jpg | 화복반점 |
+| jageunsijang.jpg | 작은시장횟집 |
+| loungeb.jpg | 라운지비 |
+| yeongdohoe.jpg | 영도횟집 |
+
+위 9장(백설대학~영도횟집)은 처음에 `img/places/`에 올라와 있던 것을 2026-12-03에 `img/food/`로 옮기고 jpg로 바꿈. [확인 필요: 사진마다 찍은 사람·허락받은 곳]
+
+## 관광지 사진 (2026-12-03 추가)
+
+팀이 한글 이름으로 올린 사진을 장소 id 이름으로 바꿈. [확인 필요: 사진마다 찍은 사람·허락받은 곳]
+
+| 파일 | 장소 | 올라온 이름 |
+|---|---|---|
+| dongsam.jpg | 동삼어촌체험마을 | 어촌체험마을.jpg |
+| daiso.jpg | 다이소 영도대교점 | 영도 다이소.png |
+| oliveyoung.jpg | 올리브영 부산영도점 | 영도 올리브영.webp |
+| zipline.jpg | 태종대 오션 플라잉 (짚라인) | 짚라인.jpg |
 
 ## 사진 없음 (저작권 걱정 없이 쓸 수 있는 사진을 찾지 못함)
 

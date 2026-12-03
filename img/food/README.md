@@ -46,25 +46,25 @@
 | `artscent` | 아트센트 ✅ | 카페 |
 | `jejubok` | 제주복국 ✅ | 해산물 |
 | `cheonghae` | 청해수산 ✅ | 해산물 |
-| `tjdjjamppong` | 태종대짬뽕 | 중식 |
-| `mokjangwon` | 목장원 | 한식 |
-| `hwamokjeong` | 화목정따로국밥 | 한식 |
-| `cactus` | 선인장식당 영도본점 | 양식 |
-| `sakana` | 사카나 | 일식 |
-| `redlighthouse` | 빨간등대 영도본점 | 한식 |
-| `mumyeong` | 무명일기 | 카페 |
-| `toro` | 토로 | 양식 |
-| `myeonok` | 영도면옥 | 한식 |
-| `singi` | 신기커피영도 | 카페 |
-| `geumyeong` | 금영돼지국밥 | 돼지국밥 |
-| `bielle` | 비엘르 | 카페 |
-| `loungeb` | 라운지비 | 카페 |
-| `jageunsijang` | 작은시장횟집 | 해산물 |
-| `doyo` | 도요 | 카페 |
-| `yeongdohoe` | 영도횟집 | 해산물 |
-| `hwabok` | 화복반점 | 중식 |
-| `baekseol` | 백설대학 | 분식 |
-| `amso` | 태종대암소한마당 | 한식 |
-| `ddosia` | 또시아 | 중식 |
+| `tjdjjamppong` | 태종대짬뽕 ✅ | 중식 |
+| `mokjangwon` | 목장원 ✅ | 한식 |
+| `hwamokjeong` | 화목정따로국밥 ✅ | 한식 |
+| `cactus` | 선인장식당 영도본점 ✅ | 양식 |
+| `sakana` | 사카나 ✅ | 일식 |
+| `redlighthouse` | 빨간등대 영도본점 ✅ | 한식 |
+| `mumyeong` | 무명일기 ✅ | 카페 |
+| `toro` | 토로 ✅ | 양식 |
+| `myeonok` | 영도면옥 ✅ | 한식 |
+| `singi` | 신기커피영도 ✅ | 카페 |
+| `geumyeong` | 금영돼지국밥 ✅ | 돼지국밥 |
+| `bielle` | 비엘르 ✅ | 카페 |
+| `loungeb` | 라운지비 ✅ | 카페 |
+| `jageunsijang` | 작은시장횟집 ✅ | 해산물 |
+| `doyo` | 도요 ✅ | 카페 |
+| `yeongdohoe` | 영도횟집 ✅ | 해산물 |
+| `hwabok` | 화복반점 ✅ | 중식 |
+| `baekseol` | 백설대학 ✅ | 분식 |
+| `amso` | 태종대암소한마당 ✅ | 한식 |
+| `ddosia` | 또시아 ✅ | 중식 |
 
 새 가게를 맛집 목록(`js/11-food.js`)에 더하면 `js/11f-food-photo.js`의 `FOOD_PHOTO_ID` 표와 이 표에도 id를 더해 주세요.
