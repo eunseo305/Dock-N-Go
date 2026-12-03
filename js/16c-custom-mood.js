@@ -22,6 +22,7 @@
 //   횟집·복국집은 매운탕·지리를 같이 파는 게 보통이라 업종으로 추정해 붙임
 // 메뉴·요리 종류 (2026-12-03 사용자 요청: "파스타, 국밥, 양식, 일식 같은 걸 치면 그런 식당이 나왔으면")
 // western 양식 · italian 파스타·이탈리안 · japanese 일식 · chinese 중식 · korean 한식 · snack 분식 · chicken 치킨·피자
+//   "돼지국밥"·"국밥"은 한식(korean)으로도 연결 (2026-12-03 사용자 요청: 돼지국밥 분류를 한식으로 합침). 국밥·해장(soup)도 그대로 붙음
 //   이 태그는 아래 MOOD_TAG에 적지 않아도 맛집 목록의 분류(f.c: west·jp·cn·kr·snack·chick 등)에서 저절로 붙음 (moodTagsOf)
 //   → 매일 바뀌는 foods.json(관광공사) 가게에도 똑같이 붙음
 // 앞에 ~ 를 붙인 태그는 "곁들일 수는 있는" 약한 태그 (반 점). 예: 국밥·복국집의 ~soju, 횟집의 ~beer
@@ -74,7 +75,7 @@ const MOOD_TAG={
 const MOOD_FOOD=["drink","soju","beer","wine","cocktail","trad","sea","soup","stew","spicy","meat","noodle","vegan","cheap","view",
   "western","italian","japanese","chinese","korean","snack","chicken"];
 // 맛집 분류(js/11-food.js FCAT_ORDER) → 저절로 붙는 태그
-const MOOD_CAT={west:["western"],jp:["japanese"],cn:["chinese"],kr:["korean"],pork:["korean","soup"],mil:["korean","noodle"],
+const MOOD_CAT={west:["western"],jp:["japanese"],cn:["chinese"],kr:["korean"],mil:["korean","noodle"],
   snack:["snack","cheap"],chick:["chicken"],sea:["sea"],bakery:["dessert"]};
 // 소개 글에 이런 말이 있으면 이탈리안으로 봄 ("골목 이탈리안" 등)
 const MOOD_ITALIAN_RE=/이탈리안|이태리|파스타|피자|리조또|뇨끼|italian|pasta|pizza|risotto/i;
@@ -102,7 +103,7 @@ const MOOD_KW={
   italian:["파스타","스파게티","이탈리안","이태리","리조또","뇨끼","피자","pasta","spaghetti","italian","risotto","pizza","パスタ","イタリアン","ピザ","意面","意大利","披萨"],
   japanese:["일식","일본 음식","일본음식","초밥","스시","오마카세","돈카츠","돈까스","우동","라멘","japanese","sushi","omakase","tonkatsu","udon","ramen","和食","寿司","日本料理","日料","日餐"],
   chinese:["중식","중국집","중국 음식","중국음식","중화","짜장","짬뽕","탕수육","마라","chinese","jjajang","jjamppong","中華","中国料理","中餐","中国菜","炸酱面"],
-  korean:["한식","한정식","백반","밥집","집밥","korean food","korean cuisine","korean meal","韓国料理","韓食","韩餐","韩国菜","韩食"],
+  korean:["한식","한정식","돼지국밥","국밥","백반","밥집","집밥","korean food","korean cuisine","korean meal","韓国料理","韓食","韩餐","韩国菜","韩食"],
   snack:["분식","떡볶이","김밥","순대","어묵","tteokbokki","street food","fish cake","トッポッキ","粉食","屋台","炒年糕","小吃","鱼糕"],
   chicken:["치킨","통닭","피자","chicken","pizza","チキン","ピザ","炸鸡","披萨"]
 };
@@ -314,8 +315,42 @@ myTopItems=function(L){
   const cands=FOOD.filter(f=>myFoodOk(f)&&!myIsCafeFood(f)).map(f=>({key:f.n,obj:myFoodObj(f,L),rv:f.rv}))
     .concat(PLACES.filter(p=>MY_CAT[p.id]==="food").map(p=>({key:p.id,obj:p,rv:0})));
   const top=moodRank(cands,moods,MY_TOP);
-  return top.length?top.map(c=>moodWithScore(c,MY_TOP)):myTopPlain(MY_TOP,L,false);
+  // 맞는 가게가 그날 휴무뿐이면 (예: 비건 = 아르프, 목요일 휴무) 다른 가게로 몰래 바꾸지 않고 "이날 휴무"로 보여 줌 (2026-12-03)
+  const closed=top.length>=MY_TOP_N?[]:moodClosedRank(moods).slice(0,MY_TOP_N-top.length);
+  if(!top.length&&!closed.length)return myTopPlain(MY_TOP,L,false);
+  return top.map(c=>moodWithScore(c,MY_TOP)).concat(closed.map(c=>moodClosedObj(c,L)));
 };
+/* 손님이 말한 음식에 맞는데 그날(크루즈 날짜, 없으면 오늘) 휴무인 가게 (2026-12-03 사용자 요청: "비건 집 알려달라고 했는데 안 알려줘")
+   - 비건 가게는 아르프 한 곳뿐이고 목요일 휴무라, 목요일엔 TOP 5가 비건과 상관없는 가게로 바뀌어 아무 설명 없이 나왔음
+   - 이제 맞춤 탭 TOP 5 끝에 "이날 휴무"로 보여 주고(고를 수는 없음), 결과 화면 위에 안내 한 줄 (moodClosedNote, 12-result.js)
+   - 코스에는 넣지 않음 (courseFoodCands가 휴무 가게를 빼는 건 그대로) */
+function moodClosedRank(moods){
+  const cands=FOOD.filter(f=>f.ll&&!myIsCafeFood(f)&&foodOffOn(f.off)&&!Object.values(MY_SAME).some(w=>f.n.includes(w)))
+    .map(f=>({key:f.n,f,rv:f.rv}));
+  // AI 추천("ai")만으로 걸린 곳은 빼고, 말한 음식 태그가 실제로 맞는 곳만
+  return moodRank(cands,moods,MY_TOP).filter(c=>c.hit.some(k=>k!=="ai"));
+}
+function moodClosedObj(c,L){
+  const p=myLabelMoods(myFoodObj(c.f,L),c.hit),F=FT[L]||FT.en,d={};
+  for(const k in p.d)d[k]=`${p.d[k]} · ${(FT[k]||F).hr.today}`;
+  return {...p,d,closedDay:true};
+}
+// 결과 화면 안내: 말한 음식에 맞는 가게가 그날 모두 휴무면 → "비건에 맞는 아르프은(는) 이날 휴무라 코스에 넣지 못했어요"
+function moodClosedNote(){
+  const moods=moodNow().filter(k=>MOOD_FOOD.includes(k));
+  if(!moods.length)return "";
+  const open=FOOD.filter(f=>myFoodOk(f)&&!myIsCafeFood(f)).map(f=>({key:f.n,f,rv:f.rv}))
+    .concat(PLACES.filter(p=>MY_CAT[p.id]==="food").map(p=>({key:p.id,rv:0})));
+  if(moodRank(open,moods,MY_TOP).some(c=>c.hit.some(k=>k!=="ai")))return "";
+  const closed=moodClosedRank(moods);
+  if(!closed.length)return "";
+  const L=state.lang,T=moodT(),what=[...new Set(closed.flatMap(c=>c.hit))].map(k=>T[k]).join("·");
+  const names=closed.slice(0,3).map(c=>foodNameL(c.f,L)).join(", ");
+  return ({ko:`${what}에 맞는 ${names}은(는) 이날 휴무라 코스에 넣지 못했어요. 다른 날이라면 들러 보세요.`,
+    en:`${names} (${what}) is closed that day, so it isn't in your course.`,
+    ja:`${what}の${names}はこの日定休日のため、コースに入れられませんでした。`,
+    zh:`适合${what}的${names}当天休息，所以没能放进路线。`})[L]||"";
+}
 
 const myCafeTopItemsBase=myCafeTopItems;
 myCafeTopItems=function(L){
@@ -338,8 +373,11 @@ myCustomHTML=function(r){
     if(!ms.length||!items.some(p=>/✓ /.test(p.d[state.lang]||p.d.en||"")))return;
     h=h.replace(`>${esc(`${M.cat[cat]} TOP 5`)}<`,`>${esc(`${M.cat[cat]} · ${T.fit(ms.map(k=>T[k]).join("·"))}`)}<`);
   };
-  swap("food",MOOD_FOOD,myTopItems(state.lang));
+  const foodTop=myTopItems(state.lang);
+  swap("food",MOOD_FOOD,foodTop);
   swap("cafe",MOOD_CAFE,myCafeTopItems(state.lang));
+  // 그날 휴무인 가게는 고를 수 없게 (16-custom.js가 aria-disabled 버튼은 눌러도 넘어감)
+  for(const p of foodTop)if(p.closedDay)h=h.split(`data-my="${p.id}" aria-pressed="false"`).join(`data-my="${p.id}" aria-pressed="false" aria-disabled="true" style="opacity:.55;cursor:not-allowed"`);
   return h;
 };
 

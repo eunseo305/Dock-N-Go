@@ -14,7 +14,7 @@ let FOOD=[
 ["스페이스 원지","west","높은 층고와 뷰가 특징",4.5,1702,null,"봉래나루로 214",[35.09638,129.04470],"10:30~21:00","월요일","평일 15:00~17:00 (카페는 이용 가능)"],
 ["몽작","west","신선한 고기와 야경, 가족 식사 (네이버 예약제)",4.9,6960,["safe"],"남항서로 36",[35.08480,129.03611],"평일 17:00~23:30, 토 13:00~22:30, 일 12:30~22:00","연중무휴",""],
 ["미피카페 부산","cafe","미피 캐릭터 카페",null,null,null,"와치로51번길 2",[35.08806,129.06094],"11:00~22:00","",""],
-["재기돼지국밥","pork","남항시장에서 55년 된 전통 돼지국밥",null,null,null,"절영로49번길 25 1층",[35.08963,129.03987],"08:00~21:00","월요일",""],
+["재기돼지국밥","kr","남항시장에서 55년 된 전통 돼지국밥",null,null,null,"절영로49번길 25 1층",[35.08963,129.03987],"08:00~21:00","월요일",""],
 ["모모스 로스터리 & 커피바","cafe","부산 대표 로스터리, 옛 창고를 고친 매장",4.4,2091,null,"봉래나루로 160",[35.09603,129.04258],"08:00~18:00 (라스트오더 17:30)","",""],
 ["에테르","cafe","흰여울문화마을 바다뷰 카페",4.3,4499,null,"절영로 234",[35.07726,129.04649],"10:00~21:00","연중무휴",""],
 ["오구카페","cafe","남항대교와 바다가 보이는 베이커리 카페",4.6,4306,null,"남항서로 52",[35.08558,129.03483],"09:00~22:00","연중무휴",""],
@@ -37,7 +37,7 @@ let FOOD=[
 ["토로","west","골목 이탈리안, 숙성 스테이크",null,null,["safe"],"태종로750번길 46",[35.06917,129.07817],"11:30~22:00","연중무휴",""],
 ["영도면옥","kr","칼국수·국밥·냉면",4.8,4358,null,"해양로 211",[35.08771,129.07305],"11:00~20:30","연중무휴","15:00~17:00"],
 ["신기커피영도","cafe","옛 산새소리유치원을 고친 카페(신기숲), 노키즈존",null,null,null,"와치로 65",[35.08685,129.06027],"11:00~21:00","연중무휴",""],
-["금영돼지국밥","pork","전통 돼지국밥",null,null,null,"와치로 213 절영아파트 상가",[35.07644,129.06577],"10:00~19:00","일요일",""],
+["금영돼지국밥","kr","전통 돼지국밥",null,null,null,"와치로 213 절영아파트 상가",[35.07644,129.06577],"10:00~19:00","일요일",""],
 ["비엘르","cafe","흰여울 근처 해안 풍경 디저트 카페",null,null,null,"절영로 202-2",[35.07945,129.04437],"평일 10:00~20:00, 주말 09:00~20:00","연중무휴",""],
 ["라운지비","cafe","부산항 조망 카페",5.0,1044,null,"해양로111번길 33",[35.09575,129.06755],"10:00~22:00","연중무휴",""],
 ["작은시장횟집","sea","흰여울 근처 로컬 횟집",4.6,370,null,"작은시장1길 16",[35.08415,129.04162],"11:00~21:00","",""],
@@ -51,30 +51,30 @@ let FOOD=[
 ["또시아","cn","대만식 중식, 홍소우육면·가지튀김·마파두부",4.89,8498,["safe"],"절영로 6 1층",[35.09367,129.04033],"11:30~21:30 (점심 라스트오더 14:30)","화요일","15:00~17:00"]
 ].map(([n,c,d,r,rv,b,a,ll,h,off,bk],i)=>({i,n,c,d,r,rv,b:b||[],a:a||"",ll:ll||null,h:h||"",off:off||"",bk:bk||""}));
 // 맛집 탭에 보일 분류: 돼지국밥(pork)은 따로 칸을 두지 않고 한식으로 (2026-12-03 사용자 요청)
-// 데이터(f.c)는 그대로 둠 → 국밥 태그(16c-custom-mood.js의 MOOD_CAT) 등 계산은 그대로
+// 재기·금영돼지국밥 데이터도 한식(kr)으로 바꿈. 혹시 남은 "pork"(예전 foods.json 등)도 한식 칸에 보이게 FCAT_MERGE는 둠
 const FCAT_MERGE={pork:"kr"};
 const fcatTab=c=>FCAT_MERGE[c]||c;
-const FCAT_ORDER=["cafe","sea","kr","pork","west","jp","cn","bakery","mil","snack","chick","bar"];
+const FCAT_ORDER=["cafe","sea","kr","west","jp","cn","bakery","mil","snack","chick","bar"];
 const FT={
 ko:{h:n=>`영도 맛집 ${n}곳`,sub:"부산어디? 인기순 · ★ 네이버 평점",srcAdd:(n,d)=>` 여기에 한국관광공사 TourAPI(공공데이터포털, ${d} 업데이트)에만 있는 ${n}곳을 더했어요. 이 가게들은 평점·영업시간 정보가 없어요.`,all:"전체",near:"동선 근처",more:n=>`${n}곳 더 보기`,less:"접기",rev:"리뷰",add:"＋ 경로에 추가",inRoute:"✓ 경로에 있어요",addAria:n=>`${n} 경로에 추가`,ovP:(n,e,b)=>`${n}을(를) 넣으면 ${e}에 터미널에 돌아와요. 귀선 시간 ${b}보다 늦어요. 다시 뺄까요?`,undo:"네, 다시 뺄게요",
  src:"출처: 부산어디?(busan-where.com) 영도 맛집 목록(2026-11-23) 중 주소가 확인된 36곳과 한국관광공사 TourAPI의 3곳. 주소·영업시간·휴무는 2026-11-24·12-03에 검색한 정보라 바뀌었을 수 있어요. 가기 전에 네이버 지도에서 한 번 더 확인하세요. 번호는 가까운 동선 장소예요.",
  hr:{open:"영업",off:"휴무",bk:"브레이크",none:"영업시간 정보 없음",today:"이날 휴무"},
- cat:{cafe:"카페·디저트",sea:"해산물·회",kr:"한식",pork:"돼지국밥",west:"양식",jp:"일식·초밥",cn:"중식",bakery:"베이커리",mil:"밀면",snack:"분식",chick:"치킨·피자",bar:"주점"},
+ cat:{cafe:"카페·디저트",sea:"해산물·회",kr:"한식",west:"양식",jp:"일식·초밥",cn:"중식",bakery:"베이커리",mil:"밀면",snack:"분식",chick:"치킨·피자",bar:"주점"},
  badge:{safe:"안심식당",model:"모범음식점",bib:"빕 구르망"}},
 en:{h:n=>`${n} places to eat in Yeongdo`,sub:"Popularity order from Busan-where · ★ NAVER rating",srcAdd:(n,d)=>` Plus ${n} more places found only in Korea Tourism Organization TourAPI data (updated ${d}), which has no ratings or opening hours.`,all:"All",near:"Near your route",more:n=>`Show ${n} more`,less:"Show less",rev:"reviews",add:"＋ Add to route",inRoute:"✓ On your route",addAria:n=>`Add ${n} to route`,ovP:(n,e,b)=>`With ${n} added you get back to the terminal at ${e}, after the all-aboard time of ${b}. Take it out again?`,undo:"Yes, take it out",
  src:"Source: Busan-where (busan-where.com) Yeongdo restaurant list (23 Nov 2026), keeping the 36 places whose address we could confirm, plus 3 from Korea Tourism Organization TourAPI. Addresses, hours and closing days were looked up on 24 Nov and 3 Dec 2026 and may change, so check NAVER Map before you go. The small Korean name next to each place is its sign name, handy for showing to staff or a taxi driver.",
  hr:{open:"Hours",off:"Closed",bk:"Break",none:"No opening-hours info",today:"Closed that day"},
- cat:{cafe:"Café & dessert",sea:"Seafood & sashimi",kr:"Korean",pork:"Pork rice soup",west:"Western",jp:"Japanese",cn:"Chinese",bakery:"Bakery",mil:"Milmyeon noodles",snack:"Street food",chick:"Chicken & pizza",bar:"Bar"},
+ cat:{cafe:"Café & dessert",sea:"Seafood & sashimi",kr:"Korean",west:"Western",jp:"Japanese",cn:"Chinese",bakery:"Bakery",mil:"Milmyeon noodles",snack:"Street food",chick:"Chicken & pizza",bar:"Bar"},
  badge:{safe:"Safe restaurant",model:"Model restaurant",bib:"Bib Gourmand"}},
 ja:{h:n=>`影島グルメ${n}店`,sub:"釜山オディ？人気順・★NAVER評価",srcAdd:(n,d)=>`さらに韓国観光公社 TourAPI（${d}更新）にのみ載っている${n}店を追加しました。これらの店には評価・営業時間の情報がありません。`,all:"すべて",near:"ルート近く",more:n=>`あと${n}店を見る`,less:"閉じる",rev:"件",add:"＋ ルートに追加",inRoute:"✓ ルートに入っています",addAria:n=>`${n}をルートに追加`,ovP:(n,e,b)=>`${n}を入れるとターミナルに${e}に戻ります。帰船時刻${b}より遅れます。外しますか？`,undo:"はい、外します",
  src:"出典：釜山オディ？(busan-where.com) 影島グルメ一覧(2026年11月23日)のうち住所を確認できた36店と、韓国観光公社 TourAPIの3店。住所・営業時間・定休日は2026年11月24日・12月3日に調べた情報で、変わることがあります。行く前にNAVER地図で確認してください。店名の横の小さな韓国語は看板の表記です。店員さんやタクシーに見せるときに使えます。",
  hr:{open:"営業",off:"定休日",bk:"休憩",none:"営業時間の情報なし",today:"この日は定休日"},
- cat:{cafe:"カフェ・デザート",sea:"海鮮・刺身",kr:"韓国料理",pork:"テジクッパ",west:"洋食",jp:"和食・寿司",cn:"中華",bakery:"ベーカリー",mil:"ミルミョン",snack:"粉食",chick:"チキン・ピザ",bar:"居酒屋"},
+ cat:{cafe:"カフェ・デザート",sea:"海鮮・刺身",kr:"韓国料理",west:"洋食",jp:"和食・寿司",cn:"中華",bakery:"ベーカリー",mil:"ミルミョン",snack:"粉食",chick:"チキン・ピザ",bar:"居酒屋"},
  badge:{safe:"安心食堂",model:"模範飲食店",bib:"ビブグルマン"}},
 zh:{h:n=>`影岛美食${n}家`,sub:"釜山哪里？人气排序 · ★ NAVER评分",srcAdd:(n,d)=>`另外加入了仅在韩国观光公社 TourAPI（${d}更新）中的${n}家，这些店没有评分和营业时间信息。`,all:"全部",near:"路线附近",more:n=>`再看${n}家`,less:"收起",rev:"条评价",add:"＋ 加入路线",inRoute:"✓ 已在路线中",addAria:n=>`将${n}加入路线`,ovP:(n,e,b)=>`加入${n}后将在${e}回到码头，晚于返船时间${b}。要移除吗？`,undo:"是的，移除",
  src:"来源：釜山哪里？(busan-where.com) 影岛美食列表（2026年11月23日）中能确认地址的36家，以及韩国观光公社 TourAPI的3家。地址、营业时间和休息日为2026年11月24日、12月3日查询的信息，可能有变，出发前请在NAVER地图再确认。店名旁边的小字韩语是招牌名称，可出示给店员或出租车司机。",
  hr:{open:"营业",off:"休息",bk:"休息时段",none:"无营业时间信息",today:"当天休息"},
- cat:{cafe:"咖啡·甜点",sea:"海鲜·生鱼片",kr:"韩餐",pork:"猪肉汤饭",west:"西餐",jp:"日料·寿司",cn:"中餐",bakery:"面包店",mil:"小麦冷面",snack:"小吃",chick:"炸鸡·披萨",bar:"酒馆"},
+ cat:{cafe:"咖啡·甜点",sea:"海鲜·生鱼片",kr:"韩餐",west:"西餐",jp:"日料·寿司",cn:"中餐",bakery:"面包店",mil:"小麦冷面",snack:"小吃",chick:"炸鸡·披萨",bar:"酒馆"},
  badge:{safe:"安心餐厅",model:"模范餐厅",bib:"必比登推介"}}};
 function foodNear(f,r){
   const ll=f.ll;if(!ll)return null;
