@@ -167,7 +167,7 @@ function courseListHTML(r){
   return `<div class="crpanel">
     <ol class="crlist">
       ${row("T"," term",TERM_NAME[L],startLabel(r),hm(r.start),"T")}
-      ${r.sim.stops.map((st,i)=>row(i+1,"",st.p.name[L],placeHoursLine(st.p,L),hm(st.at),st.p.id)).join("")}
+      ${r.sim.stops.map((st,i)=>row(i+1,"",st.p.name[L],[typeof placeKind==="function"?placeKind(st.p,L):"",placeHoursLine(st.p,L)].filter(Boolean).join(" · "),hm(st.at),st.p.id)).join("")}
       ${row("T"," term",TERM_NAME[L],x.terminal,hm(r.sim.end),"T")}
     </ol></div>`;
 }

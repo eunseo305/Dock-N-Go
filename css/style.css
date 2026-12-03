@@ -343,6 +343,8 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--muted)}
 .stopcard{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:14px;background:#fff;padding:10px 8px 10px 12px;box-shadow:0 1px 4px rgba(16,40,60,.05)}
 .sc-head{display:flex;align-items:flex-start;gap:2px}
 .sc-head strong{flex:1;min-width:0;padding-top:6px}
+/* 어떤 곳인지 (js/12e-place-kind.js): 이름 옆 작은 회색 글씨 */
+.sc-head .kind{font-size:12.5px;font-weight:500;color:var(--muted);white-space:nowrap}
 .draghandle{flex:none;width:40px;height:40px;border:0;background:none;border-radius:10px;color:var(--muted);cursor:grab;touch-action:none;display:grid;place-items:center;-webkit-user-select:none;user-select:none}
 .draghandle:hover{background:#eef5fe;color:var(--sea)}
 .draghandle:active{cursor:grabbing}
