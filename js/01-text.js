@@ -6,7 +6,7 @@ const LANGS=[["ko","한"],["en","EN"],["ja","日"],["zh","中"]];
 const T={
 ko:{ai_chips:["가족 여행","해산물","2~3시간 코스"],brand:"도크 앤 고",qr:"크루즈터미널 QR로 접속",heroT:"출항 전까지, 영도를 알차게",heroP:"남은 여행 시간, 어떻게 보내면 좋을까요? AI가 취향과 일정에 맞춰 영도의 맛집부터 관광지까지 추천해 드려요.",
 ai_h:"AI에게 말로 물어보기",ai_ph:"예: 아이 둘이랑 왔어요. 바다 보이는 카페랑 해산물 맛집 가고 싶어요. Sea Aurora 타고 왔어요.",ai_btn:"AI 동선 추천받기",ai_wait:"AI가 동선을 짜는 중…",ai_fail:"AI 연결이 안 돼서 적어주신 단어로 추천했어요.",or:"또는 질문에 하나씩 답하기",
-how:"이렇게 진행돼요",h1:"누구와 왔는지 선택",h2:"타고 온 크루즈 선택",h3:"관심 있는 테마 선택",h4:"AI 맞춤 동선 확인",start:"질문으로 시작하기",next:"다음",back:"이전",see:"동선 추천받기",
+how:"이렇게 진행돼요",h1:"누구와 왔는지 선택",h2:"타고 온 크루즈 선택",h3:"관심 있는 테마 선택",h4:"AI 맞춤 동선 확인",start:"맞춤 코스로 시작하기",next:"다음",back:"이전",see:"동선 추천받기",
 q_nat:"어느 나라에서 오셨어요?",q_comp:"누구와 함께 오셨어요?",q_int:"무엇에 관심 있으세요?",q_intS:"여러 개 고를 수 있어요",q_wx:"오늘 날씨는 어때요?",q_wxS:"날씨에 맞춰 실내·실외를 조절해요",q_ship:"타고 오신 크루즈는?",q_shipS:"하선·귀선 시간이 자동으로 들어가요",
 nat:{ja:"일본",zh:"중국",tw:"대만",us:"미국",kr:"한국",other:"기타"},
 
@@ -25,7 +25,7 @@ r:{closedDay:n=>`이날 쉬는 곳이라 뺐어요: ${n}.`,alt:"고르신 조건
 pick:"하나를 골라주세요"},
 en:{ai_chips:["Family trip","Seafood","2–3 hour route"],brand:"Dock & Go",qr:"Opened from the terminal QR",heroT:"Make the most of Yeongdo before you sail",heroP:"How will you spend the rest of your trip? AI recommends Yeongdo's best food and sights, tailored to your tastes and schedule.",
 ai_h:"Ask AI in your own words",ai_ph:"e.g. We're here with our two kids. We'd like an ocean-view cafe and a good seafood place. We came on Sea Aurora.",ai_btn:"Get my AI route",ai_wait:"AI is planning your route…",ai_fail:"AI isn't reachable, so we planned from the words you typed.",or:"or answer step by step",
-how:"How it works",h1:"Who you're with",h2:"Choose your cruise",h3:"Pick your interests",h4:"Get your AI route",start:"Start with questions",next:"Next",back:"Back",see:"Get my route",
+how:"How it works",h1:"Who you're with",h2:"Choose your cruise",h3:"Pick your interests",h4:"Get your AI route",start:"Start with a custom course",next:"Next",back:"Back",see:"Get my route",
 q_nat:"Where are you from?",q_comp:"Who are you travelling with?",q_int:"What are you into?",q_intS:"Choose as many as you like",q_wx:"How's the weather today?",q_wxS:"We balance indoor and outdoor stops",q_ship:"Which cruise did you arrive on?",q_shipS:"Your times ashore fill in automatically",
 nat:{ja:"Japan",zh:"China",tw:"Taiwan",us:"USA",kr:"Korea",other:"Other"},
 
@@ -44,7 +44,7 @@ r:{closedDay:n=>`Closed on this day, so left out: ${n}.`,alt:"Not enough of our 
 pick:"Choose one"},
 ja:{ai_chips:["家族旅行","海鮮","2〜3時間コース"],brand:"ドック＆ゴー",qr:"クルーズターミナルのQRから",heroT:"出航まで、影島をたっぷり",heroP:"残りの旅の時間、どう過ごしますか？AIが好みと日程に合わせて、影島のグルメから観光スポットまでおすすめします。",
 ai_h:"AIに言葉で聞く",ai_ph:"例：子ども2人と来ました。海の見えるカフェと海鮮のおいしいお店に行きたいです。Sea Auroraで来ました。",ai_btn:"AIルートを作る",ai_wait:"AIがルートを作成中…",ai_fail:"AIにつながらないため、入力された言葉からおすすめしました。",or:"または質問に答える",
-how:"進め方",h1:"同行者を選ぶ",h2:"ご乗船のクルーズを選ぶ",h3:"興味のあるテーマ",h4:"AIおすすめルート",start:"質問ではじめる",next:"次へ",back:"戻る",see:"ルートを見る",
+how:"進め方",h1:"同行者を選ぶ",h2:"ご乗船のクルーズを選ぶ",h3:"興味のあるテーマ",h4:"AIおすすめルート",start:"おすすめコースではじめる",next:"次へ",back:"戻る",see:"ルートを見る",
 q_nat:"どちらの国から？",q_comp:"どなたと一緒ですか？",q_int:"興味のあることは？",q_intS:"いくつでも選べます",q_wx:"今日の天気は？",q_wxS:"天気に合わせて屋内・屋外を調整します",q_ship:"ご乗船のクルーズは？",q_shipS:"下船・帰船時刻が自動で入ります",
 nat:{ja:"日本",zh:"中国",tw:"台湾",us:"アメリカ",kr:"韓国",other:"その他"},
 
@@ -63,7 +63,7 @@ r:{closedDay:n=>`この日は休みのため外しました：${n}。`,alt:"条�
 pick:"1つ選んでください"},
 zh:{ai_chips:["家庭出游","海鲜","2~3小时路线"],brand:"Dock & Go",qr:"来自邮轮码头二维码",heroT:"开船前，玩转影岛",heroP:"剩下的旅行时间，怎么度过才好？AI会根据您的喜好和行程，为您推荐影岛的美食和景点。",
 ai_h:"直接问AI",ai_ph:"例：我带着两个孩子来的。想去能看海的咖啡厅和海鲜餐厅。坐Sea Aurora来的。",ai_btn:"生成AI路线",ai_wait:"AI正在规划路线…",ai_fail:"暂时连不上AI，已根据您输入的词语推荐。",or:"或逐步回答问题",
-how:"使用流程",h1:"选择同行人",h2:"选择乘坐的邮轮",h3:"感兴趣的主题",h4:"查看AI路线",start:"回答问题开始",next:"下一步",back:"上一步",see:"生成路线",
+how:"使用流程",h1:"选择同行人",h2:"选择乘坐的邮轮",h3:"感兴趣的主题",h4:"查看AI路线",start:"从定制路线开始",next:"下一步",back:"上一步",see:"生成路线",
 q_nat:"您来自哪里？",q_comp:"和谁一起来？",q_int:"您对什么感兴趣？",q_intS:"可多选",q_wx:"今天天气怎么样？",q_wxS:"根据天气调整室内外安排",q_ship:"您乘坐的邮轮是？",q_shipS:"上岸与返船时间将自动填入",
 nat:{ja:"日本",zh:"中国",tw:"台湾",us:"美国",kr:"韩国",other:"其他"},
 

@@ -17,7 +17,7 @@
     zh:{t:"开船前，玩转影岛",p:"专为邮轮游客打造的影岛旅行助手",f:["🚢 按开船时间推荐游览路线","✋ 在“自选”页面自由修改想去的地点"],l:"正在准备…",skip:"点击立即开始"}
   };
   // 주소 끝 ?lang=ko > 이 기기에서 마지막으로 고른 언어 > 한국어
-  let L=(location.search.match(/[?&]lang=(ko|en|ja|zh)/)||[])[1];
+  let L=(location.search.match(/[?&]lang=(ko|en|ja|zh)\b/)||[])[1];
   if(!L){try{const v=localStorage.getItem("yd-lang");if(/^(ko|en|ja|zh)$/.test(v||""))L=v}catch(e){}}
   if(!L)L="ko"; // 지금은 한국어가 기본 (사용자 요청 2026-12-02). 브라우저 언어를 따르려면 js/06-app.js의 detectLang 규칙을 다시 넣을 것
   const x=T[L];

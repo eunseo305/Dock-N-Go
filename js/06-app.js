@@ -13,7 +13,7 @@ let sampleFn=null;
 try{window.claude?.use?.("sample")?.then(s=>{sampleFn=s||null}).catch(()=>{})}catch(e){}
 
 // 언어: 주소 끝 ?lang=ko > 이 기기에서 마지막으로 고른 언어 > 브라우저 언어 (js/00-splash.js도 같은 규칙)
-function detectLang(){const q=(location.search.match(/[?&]lang=(ko|en|ja|zh)/)||[])[1];if(q)return q;try{const v=localStorage.getItem("yd-lang");if(/^(ko|en|ja|zh)$/.test(v||""))return v}catch(e){}const l=(navigator.language||"ko").toLowerCase();if(l.startsWith("ja"))return"ja";if(l.startsWith("zh"))return"zh";if(l.startsWith("ko"))return"ko";return"en"}
+function detectLang(){const q=(location.search.match(/[?&]lang=(ko|en|ja|zh)\b/)||[])[1];if(q)return q;try{const v=localStorage.getItem("yd-lang");if(/^(ko|en|ja|zh)$/.test(v||""))return v}catch(e){}const l=(navigator.language||"ko").toLowerCase();if(l.startsWith("ja"))return"ja";if(l.startsWith("zh"))return"zh";if(l.startsWith("ko"))return"ko";return"en"}
 const t=()=>T[state.lang];
 const hm=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
