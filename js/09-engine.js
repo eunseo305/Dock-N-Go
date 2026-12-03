@@ -75,7 +75,9 @@ const DEPART_AFTER=60;
 const ROUTE_MIN=3,ROUTE_MAX=7;
 function plan(){
   // 추천 장소만으로 먼저 짜 보고, 한 곳도 못 넣으면 예비 장소까지 넣어 다른 코스를 짬
-  const main=planWith(PLACES.filter(p=>!p.alt));
+  // 예비 장소(alt)라도 손님이 콕 집어 말한 곳(state.a.want, 예: "조개구이" → 감지해변 조개구이촌)은 처음부터 넣음 (2026-12-03 사용자 요청)
+  const want=(state.a&&state.a.want)||[];
+  const main=planWith(PLACES.filter(p=>!p.alt||want.includes(p.id)));
   if(!main.none)return main;
   const alt=planWith(PLACES);
   return alt.none?main:{...alt,alt:true};

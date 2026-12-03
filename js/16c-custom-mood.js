@@ -396,8 +396,9 @@ const VISIT_ALIAS={
   peak:["피아크","p.ark"],momos:["모모스","momos"],heilleu:["헤일르"],bridge:["영도대교"],
   "아델라베일리 부산":["아델라","adela"],"빨간등대 영도본점":["빨간등대"],"선인장식당 영도본점":["선인장식당"]
 };
-const VISIT_RE=/(갔(었|어|다|던|는데|고|지|음|습)|가 ?봤|가 ?본|다녀 ?왔|다녀 ?옴|다녀 ?온|들렀|들렸|먹어 ?봤|먹었|방문했|been to|went to|visited|already (went|been|ate)|行った|行って(き|来)|訪れ|去过|去了|来过)/;
-const VISIT_NOT=/(안 ?가|안 ?갔|못 ?가|못 ?갔|아직|never|haven't|have not|not been|行ってない|行ったことがない|没去|没有去)/;
+// 2026-12-03 짝팀 요청: "방문한 경험이 있으니"도 다녀온 곳으로 (방문한·방문 경험·경험이 있). "가 본 적 없어요"는 다녀온 게 아님 (적 없·경험이 없 → VISIT_NOT)
+const VISIT_RE=/(갔(었|어|다|던|는데|고|지|음|습)|가 ?봤|가 ?본|다녀 ?왔|다녀 ?옴|다녀 ?온|들렀|들렸|먹어 ?봤|먹었|방문했|방문한|방문 ?경험|경험이 ?있|been to|went to|visited|already (went|been|ate)|行った|行って(き|来)|訪れ|去过|去了|来过)/;
+const VISIT_NOT=/(안 ?가|안 ?갔|못 ?가|못 ?갔|아직|적 ?없|경험이 ?없|never|haven't|have not|not been|行ってない|行ったことがない|没去|没有去)/;
 // "흰여울 빼고", "태종대 말고", "skip Taejongdae"처럼 빼 달라는 말 (2026-12-02 사용자 요청). 이런 마디의 장소도 똑같이 뺌
 const EXCL_RE=/(빼고|빼 ?줘|빼 ?주|빼 ?달|제외|말고|싫어|싫고|가기 ?싫|안 ?갈|안 ?가고 싶|skip|except|without|exclude|not interested|以外|抜き|行きたくない|除外|除了|不要|不想去|不去)/;
 // 장소 이름을 띄어쓰기와 상관없이 찾는 정규식 ("흰여울 문화마을" = "흰여울문화마을")
@@ -409,13 +410,28 @@ function visitNameList(){
   for(const [k,list] of Object.entries(VISIT_ALIAS))list.forEach(n=>add(k,n));
   return out.sort((a,b)=>b[0].replace(/\s/g,"").length-a[0].replace(/\s/g,"").length);
 }
+// 다녀왔다/빼 달라는 말이 가리키는 쪽
+// - 한국어·일본어는 말이 장소 뒤에 옴 ("흰여울 빼고", "太宗台以外") → 마디 처음부터 그 말(마지막 것)까지
+// - 영어·중국어는 말이 장소 앞에 옴 ("skip Taejongdae", "除了太宗台", "去过太宗台") → 그 말(첫 것)부터 마디 끝까지
+function avoidArea(s,RE){
+  const g=new RegExp(RE.source,RE.flags.replace("g","")+"g");let m,first=null,last=null;
+  while((m=g.exec(s))){if(!first)first=m;last=m;if(!m[0].length)g.lastIndex++}
+  if(!first)return "";
+  return /[가-힣぀-ヿ]|以外/.test(first[0])?s.slice(0,last.index+last[0].length):s.slice(first.index);
+}
 // 글을 마디로 나눠, 다녀왔다/빼 달라는 마디에 나온 장소 → {ids: 뺄 장소, names: 글에서 찾은 이름 정규식}
 function avoidScan(raw){
   const ids=new Set(),res=[];
-  for(let part of (raw||"").toLowerCase().split(/[.,!?;\n。！？、，]|는데|지만|그리고|\band\b|\bbut\b|けど|但是/)){
-    const visit=VISIT_RE.test(part)&&!VISIT_NOT.test(part),excl=EXCL_RE.test(part);
+  // "미피카페는 경험이 있으니 카페 385 넣어줘": 있으니·있어서 같은 이음말에서도 끊음 → 뒤쪽 카페 385까지 다녀온 곳으로 빼지 않게 (2026-12-03)
+  for(let part of (raw||"").toLowerCase().split(/[.,!?;\n。！？、，]|는데|지만|그리고|으니까|니까|으니|어서|아서|해서|므로|\band\b|\bbut\b|けど|但是/)){
+    // "갔다가", "갔다 와서", "들렀다가"는 앞으로 할 일(가서 ~하고)이지 다녀온 게 아님 (2026-12-03 사용자 요청:
+    // "미피카페 갔다가 조개구이 먹을거"에서 미피카페·조개구이를 다녀온 곳으로 보고 빼 버렸음)
+    const vpart=part.replace(/(갔|들렀|들렸|다녀왔)다 ?(가|와|오|올)/g," ");
+    const visit=VISIT_RE.test(vpart)&&!VISIT_NOT.test(vpart),excl=EXCL_RE.test(part);
     if(!visit&&!excl)continue;
-    for(const [n,key,re] of visitNameList()){re.lastIndex=0;if(re.test(part)){ids.add(key);res.push(re);part=part.replace(re," ")}}
+    // 마디 전체가 아니라 그 말이 가리키는 쪽에서만 장소를 찾음 (2026-12-03: "흰여울 빼고 태종대 넣어줘"에서 태종대까지 빠졌음)
+    let area=(visit?avoidArea(vpart,VISIT_RE):"")+" | "+(excl?avoidArea(part,EXCL_RE):"");
+    for(const [n,key,re] of visitNameList()){re.lastIndex=0;if(re.test(area)){ids.add(key);res.push(re);area=area.replace(re," ")}}
   }
   return {ids:[...ids],res};
 }
