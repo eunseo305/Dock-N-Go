@@ -126,9 +126,19 @@ async function loadFoods(){
 }
 function wireFood(r){
   const sec=document.getElementById("foodSec");if(!sec)return;
-  sec.querySelectorAll("[data-fc]").forEach(b=>b.onclick=()=>{state.foodCat=b.dataset.fc;state.foodMore=false;sec.innerHTML=foodHTML(r);wireFood(r)});
+  // 분류(돼지국밥·양식·일식 …)를 눌러도 화면이 움직이지 않게 다시 그림 (js/16-custom.js의 myRedrawStill과 같은 방식)
+  // - 분류 줄(옆으로 미는 줄)의 가로 위치를 그대로 둠
+  // - 목록이 짧아져도(예: 일식 1곳) 페이지가 줄어 위로 끌려가지 않게 높이를 유지하고 세로 위치도 되돌림
+  sec.querySelectorAll("[data-fc]").forEach(b=>b.onclick=()=>{
+    const y=window.scrollY,x=sec.querySelector(".fcats")?.scrollLeft||0;
+    sec.style.minHeight=sec.offsetHeight+"px";
+    state.foodCat=b.dataset.fc;state.foodMore=false;sec.innerHTML=foodHTML(r);wireFood(r);
+    const row=sec.querySelector(".fcats");if(row)row.scrollLeft=x;
+    window.scrollTo(0,y);
+    document.getElementById("fcat-"+state.foodCat)?.focus({preventScroll:true});
+  });
   const m=document.getElementById("foodMore");
-  if(m)m.onclick=()=>{state.foodMore=!state.foodMore;sec.innerHTML=foodHTML(r);wireFood(r);if(!state.foodMore)sec.scrollIntoView({block:"start"})};
+  if(m)m.onclick=()=>{state.foodMore=!state.foodMore;sec.style.minHeight="";sec.innerHTML=foodHTML(r);wireFood(r);if(!state.foodMore)sec.scrollIntoView({block:"start"})};
   sec.querySelectorAll("[data-fadd]").forEach(b=>b.onclick=()=>{const f=FOOD.find(x=>x.ll&&foodPid(x)===b.dataset.fadd);if(f)addFoodToRoute(f,r)});
 }
 /* ---------- 맛집을 경로에 넣기 ----------
