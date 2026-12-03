@@ -46,7 +46,7 @@ function fillSplit(r){
       ||tags.some(g=>ints.includes(g));
     (ok?hit:extra).push(p);
   }
-  const what=fillWords([...new Set([...foodM,...cafeM])],ints);
+  const what=fillWords([...new Set([...foodM,...cafeM])],ints,r.chosen);
   const nm=p=>p.name[L]||p.name.en||p.name.ko;
   return {hit:hit.map(nm),extra:extra.map(nm),what};
 }
@@ -56,7 +56,7 @@ function fillSplit(r){
    - 먹고 싶은 것은 16c의 MOOD_KW, 관심사는 07-ai.js의 KW.interests 단어 중 글에 나온 부분을 글에 나온 순서대로
    - 겹치는 말은 긴 것 하나만 ("에그타르트" 안의 "타르트"는 빼고, "국밥"이 국밥·한식 둘 다에 걸려도 한 번)
    - 글에서 못 찾은 것(질문 화면에서 고른 관심사)은 관심사 이름으로. 아무것도 못 찾으면 태그 이름으로 */
-function fillWords(moods,ints){
+function fillWords(moods,ints,rChosen=[]){
   const m=state.aiMood,raw=m&&m.text&&m.text===(state.aiText||"").trim()?m.text:"";
   const low=raw.toLowerCase(),found=[];
   const scan=list=>{for(const w of list||[]){
@@ -70,10 +70,15 @@ function fillWords(moods,ints){
     for(const k of moods)scan(typeof MOOD_KW!=="undefined"?MOOD_KW[k]:null);
     for(const k of ints)scan(typeof KW!=="undefined"?KW.interests[k]:null);
     // 콕 집어 쓴 가게·장소 이름("미피카페")은 통째로 → 그 안의 "카페"만 떼어 보여 주지 않음 (긴 말이 먼저 차지)
-    const names=[];
-    if(typeof FOOD!=="undefined")for(const f of FOOD)names.push(f.n,f.n.replace(/\s*(영도본점|영도점|본점|부산|영도)$/,""));
-    for(const p of PLACES)for(const n of Object.values(p.name||{}))names.push(String(n).split(/[(（]/)[0]);
-    scan(names.filter(n=>n.replace(/\s/g,"").length>1));
+    // 원한 곳만 (빼 달라는 "흰여울"은 안 넣음): 콕 집은 코스 장소(state.a.want, 짧은 이름 VISIT_ALIAS 포함) + 콕 집은 맛집(wantBoost)
+    const names=[],A=typeof VISIT_ALIAS!=="undefined"?VISIT_ALIAS:{};
+    for(const id of (state.a&&state.a.want)||[]){
+      const p=PLACES.find(x=>x.id===id);
+      if(p)for(const n of Object.values(p.name||{})){const k=String(n).split(/[(（]/)[0].trim();names.push(k,k.split(/\s+/)[0])} // 첫 낱말도 ("모모스커피 영도 로스터리" → "모모스커피")
+      names.push(...(A[id]||[]));
+    }
+    for(const p of rChosen)if((p.wantBoost||0)>0&&p.moodKey)names.push(p.moodKey,p.moodKey.replace(/\s*(영도본점|영도점|본점|부산|영도)$/,""),...(A[p.moodKey]||[]));
+    scan(names.filter(n=>n&&n.replace(/\s/g,"").length>1));
   }
   // 긴 말 먼저 차지, 겹치면 버림 → 글 순서로
   found.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0])||a[0]-b[0]);

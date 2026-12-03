@@ -210,7 +210,10 @@ function moodMergeAI(raw,ai,picks){
   m.moods=ms;
   const names=new Set(FOOD.map(f=>f.n));
   m.picks=[...new Set((Array.isArray(picks)?picks:[]).map(x=>String(x||"").trim()).filter(x=>names.has(x)))].slice(0,5);
-  const pf=m.picks.map(n=>FOOD.find(f=>f.n===n));
+  // 손님이 이름을 직접 쓴 가게("미피카페")는 가고 싶은 곳일 뿐 → 그 가게로 관심사(카페·음식)를 더하지 않음 (2026-12-03 사용자 요청)
+  // (가게는 courseFoodCands가 콕 집은 곳으로 코스에 넣음)
+  const low=String(raw||"").toLowerCase();
+  const pf=m.picks.map(n=>FOOD.find(f=>f.n===n)).filter(f=>f&&![f.n,f.n.replace(/\s*(영도본점|영도점|본점|부산|영도)$/,"")].some(n=>n.length>1&&low.includes(n.toLowerCase())));
   const out=[];
   if(ms.some(k=>k!=="view"&&k!=="dessert"&&MOOD_FOOD.includes(k))||pf.some(f=>!myIsCafeFood(f)))out.push("food");
   if(ms.includes("dessert")||pf.some(f=>myIsCafeFood(f)))out.push("cafe");

@@ -28,6 +28,16 @@ function wantIds(txt){
   const ids=new Set();
   for(const [words,list] of WANT)if(has(txt,words))list.forEach(id=>ids.add(id));
   for(const p of PLACES)for(const n of Object.values(p.name)){const k=n.split(/[(（]/)[0].trim().toLowerCase();if(k.length>1&&txt.includes(k))ids.add(p.id)}
+  // 짧게 부르는 이름도 (2026-12-03: "태종대 넣어줘"가 "태종대 다누비열차"와 안 맞아 콕 집은 곳으로 안 잡혔음)
+  // js/16c-custom-mood.js의 VISIT_ALIAS(태종대·흰여울·해녀촌 등). 맛집 이름("태종대짬뽕")은 지우고 찾음 → 짬뽕집을 말했는데 태종대가 잡히지 않게
+  if(typeof VISIT_ALIAS!=="undefined"){
+    let t2=txt;
+    // 긴 이름(맛집, "다이소 영도대교점" 같은 장소 전체 이름)은 먼저 지움 → 그 안의 "태종대"·"영도대교"로 다른 곳이 잡히지 않게 (전체 이름은 위에서 이미 찾음)
+    const full=[...(typeof FOOD!=="undefined"?FOOD.map(f=>f.n):[]),...PLACES.flatMap(p=>Object.values(p.name).map(n=>n.split(/[(（]/)[0].trim()))]
+      .map(n=>n.toLowerCase()).filter(n=>n.length>1).sort((a,b)=>b.length-a.length);
+    for(const n of full)t2=t2.split(n).join(" ");
+    for(const [id,list] of Object.entries(VISIT_ALIAS))if(PLACES.some(p=>p.id===id)&&list.some(w=>t2.includes(w.toLowerCase())))ids.add(id);
+  }
   return [...ids];
 }
 // AI가 아이 동반을 지어내지 않게: 글에 아이를 가리키는 말이 있을 때만 AI 답을 받아들임 (askAI, 김시은 95b4008)
@@ -55,12 +65,33 @@ function compWho(raw){
   for(const k of ["friends","couple","solo","fam"])if(has(txt,KW.comp[k]))return k;
   return null;
 }
+/* 가게 이름 속 말은 관심사로 치지 않음 (2026-12-03 사용자 요청: "좋아한다보다는 희망사항으로 봐줘")
+   "미피카페 갔다가 조개구이 먹을거야" → 미피카페에 가고 싶다는 것(콕 집은 곳)이지 카페를 좋아한다는 게 아님
+   → 맛집·카페 목록(FOOD)의 이름을 지운 글로 관심사를 읽음. 미피카페는 js/16c-custom-mood.js courseFoodCands가 콕 집은 곳으로 코스에 넣음
+   - 코스 장소(PLACES) 이름은 지우지 않음: "다이소"·"올리브영"처럼 이름 자체가 쇼핑 관심사 단어인 곳이 있어서 */
+function stripShopNames(txt){
+  if(typeof FOOD==="undefined")return txt;
+  let out=txt;
+  // 코스 장소 중 카페·식당 등(쇼핑 아닌 곳)도: "모모스커피" → 커피(카페) 관심사로 치지 않음. 첫 낱말("모모스커피 영도 로스터리" → "모모스커피")도
+  const placeNames=typeof PLACES==="undefined"?[]:PLACES.filter(p=>!p.shop&&!p.out&&!(p.tags||[]).includes("beauty"))
+    .flatMap(p=>Object.values(p.name).map(n=>String(n).split(/[(（]/)[0].trim())).flatMap(n=>[n,n.split(/\s+/)[0]]);
+  const names=[...new Set(FOOD.flatMap(f=>[f.n,f.n.replace(/\s*(영도본점|영도점|본점|부산|영도)$/,"")]).concat(placeNames))]
+    .map(n=>n.toLowerCase()).filter(n=>n.replace(/\s/g,"").length>1).sort((a,b)=>b.length-a.length);
+  for(const n of names)out=out.split(n).join(" ");
+  return out;
+}
+// 글에서 가게 이름 속에만 나온 관심사 (예: "미피카페" → cafe)
+function shopNameOnlyInterests(raw){
+  const low=(raw||"").toLowerCase(),rest=stripShopNames(low);
+  return Object.keys(KW.interests).filter(k=>has(low,KW.interests[k])&&!has(rest,KW.interests[k]));
+}
 function parseLocal(raw){
   let txt=raw.toLowerCase();const out=blankA();
   const ship=CRUISES.find(c=>txt.includes(c.name.toLowerCase())||txt.includes((c.name.split(" ")[1]||c.name).toLowerCase()));
   CRUISES.forEach(c=>{txt=txt.split(c.name.toLowerCase()).join(" ")});
   txt=stripNegComp(txt); // "노약자 아이 없음" → 노약자·아이로 잡지 않음
-  for(const [k,arr] of Object.entries(KW.interests))if(has(txt,arr))out.interests.push(k);
+  const itxt=stripShopNames(txt); // 가게 이름 속 "카페" 등은 관심사로 안 침 (위 stripShopNames)
+  for(const [k,arr] of Object.entries(KW.interests))if(has(itxt,arr))out.interests.push(k);
   for(const [k,arr] of Object.entries(KW.comp))if(!out.comp&&has(txt,arr))out.comp=k;
   if(has(txt,KW.comp.care)&&has(txt,KW.comp.family))out.comp="both"; // 노약자와 아이가 함께면 둘 다
   for(const [k,arr] of Object.entries(KW.nat))if(!out.nat&&has(txt,arr))out.nat=k;
@@ -153,6 +184,17 @@ ${aiFoodList().map(f=>`${f.n} | ${f.c} | ${f.d}`).join("\n")}`;
     if(hasKids(res.a.comp)&&!(hasKids(loc.a.comp)||KID_HINT.test(stripNegComp(raw.toLowerCase())))){
       res.a.comp=res.a.comp==="both"?"care":(loc.a.comp&&!hasKids(loc.a.comp)?loc.a.comp:null);
       res.note=""; // 아이를 가정하고 쓴 AI 한마디도 버림
+    }
+    // AI가 쇼핑·뷰티(beauty)를 지어내면 영도 밖 백화점까지 코스에 들어감 ("비건 식당 알려줘" → beauty, 2026-12-03)
+    // → 노약자처럼, 글에 쇼핑 말(KW.interests.beauty)이 있을 때만 받아들임
+    if(res.a.interests.includes("beauty")&&!loc.a.interests.includes("beauty"))res.a.interests=res.a.interests.filter(k=>k!=="beauty");
+    // AI도 "미피카페"를 보고 카페 관심사·디저트를 넣음 → 가게 이름 속에만 있는 관심사는 뺌 (희망사항으로 봄, stripShopNames)
+    const nameOnly=shopNameOnlyInterests(txt);
+    if(nameOnly.length){
+      res.a.interests=res.a.interests.filter(k=>!nameOnly.includes(k));
+      // 카페 이름만 말했으면 AI가 붙인 디저트도 뺌. 글에 디저트 말(케이크·빵 등)이 따로 있으면 그대로 (js/16c-custom-mood.js MOOD_KW)
+      const dessertWord=typeof MOOD_KW!=="undefined"&&MOOD_KW.dessert.some(w=>w instanceof RegExp?w.test(stripShopNames(txt.toLowerCase())):stripShopNames(txt.toLowerCase()).includes(String(w).toLowerCase()));
+      if(nameOnly.includes("cafe")&&!dessertWord)res.moods=res.moods.filter(k=>k!=="dessert");
     }
     if(!res.a.interests.length)res.a.interests=loc.a.interests;
     res.a.want=loc.a.want; // 콕 집은 장소는 AI 답과 상관없이 단어로 찾음
