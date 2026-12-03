@@ -50,6 +50,10 @@ let FOOD=[
 ["태종대암소한마당","kr","태종대공원 앞 한우 소고기구이·육회비빔밥",null,null,null,"태종로833번길 11 1층",[35.06236,129.08209],"08:30~21:00 (라스트오더 20:40)","월요일",""],
 ["또시아","cn","대만식 중식, 홍소우육면·가지튀김·마파두부",4.89,8498,["safe"],"절영로 6 1층",[35.09367,129.04033],"11:30~21:30 (점심 라스트오더 14:30)","화요일","15:00~17:00"]
 ].map(([n,c,d,r,rv,b,a,ll,h,off,bk],i)=>({i,n,c,d,r,rv,b:b||[],a:a||"",ll:ll||null,h:h||"",off:off||"",bk:bk||""}));
+// 맛집 탭에 보일 분류: 돼지국밥(pork)은 따로 칸을 두지 않고 한식으로 (2026-12-03 사용자 요청)
+// 데이터(f.c)는 그대로 둠 → 국밥 태그(16c-custom-mood.js의 MOOD_CAT) 등 계산은 그대로
+const FCAT_MERGE={pork:"kr"};
+const fcatTab=c=>FCAT_MERGE[c]||c;
 const FCAT_ORDER=["cafe","sea","kr","pork","west","jp","cn","bakery","mil","snack","chick","bar"];
 const FT={
 ko:{h:n=>`영도 맛집 ${n}곳`,sub:"부산어디? 인기순 · ★ 네이버 평점",srcAdd:(n,d)=>` 여기에 한국관광공사 TourAPI(공공데이터포털, ${d} 업데이트)에만 있는 ${n}곳을 더했어요. 이 가게들은 평점·영업시간 정보가 없어요.`,all:"전체",near:"동선 근처",more:n=>`${n}곳 더 보기`,less:"접기",rev:"리뷰",add:"＋ 경로에 추가",inRoute:"✓ 경로에 있어요",addAria:n=>`${n} 경로에 추가`,ovP:(n,e,b)=>`${n}을(를) 넣으면 ${e}에 터미널에 돌아와요. 귀선 시간 ${b}보다 늦어요. 다시 뺄까요?`,undo:"네, 다시 뺄게요",
@@ -79,15 +83,15 @@ function foodNear(f,r){
 }
 function foodHTML(r){
   const L=state.lang,F=FT[L],zones=new Set(r.chosen.map(p=>p.zone).filter(z=>z==="E"||z==="W"));
-  const cats=FCAT_ORDER.filter(c=>FOOD.some(f=>f.c===c)).map(c=>[c,FOOD.filter(f=>f.c===c).length]);
-  const list=FOOD.filter(f=>state.foodCat==="all"||f.c===state.foodCat).map(f=>({...f,nr:foodNear(f,r)}))
+  const cats=FCAT_ORDER.filter(c=>FOOD.some(f=>fcatTab(f.c)===c)).map(c=>[c,FOOD.filter(f=>fcatTab(f.c)===c).length]);
+  const list=FOOD.filter(f=>state.foodCat==="all"||fcatTab(f.c)===state.foodCat).map(f=>({...f,nr:foodNear(f,r)}))
     .sort((a,b)=>(!!b.nr-!!a.nr)||((a.nr?.i??0)-(b.nr?.i??0))||((a.nr?.d??0)-(b.nr?.d??0))||(a.i-b.i));
   const LIMIT=8,shown=state.foodMore?list:list.slice(0,LIMIT);
   const nv=L==="ko"?"네이버 지도":"NAVER Map";
   // 이름·소개·영업시간은 화면 언어로 (js/11d-food-names.js). 외국어 화면에서는 한국어 이름을 작게 같이 보여 줌
   const item=f=>{const q=encodeURIComponent("부산 영도 "+f.n),fn=foodNameL(f,L),fd=foodDescL(f,L),fh=foodHoursText(f,L);return `<li class="fd">
     <span class="nm"><strong>${esc(fn)}</strong>${fn!==f.n?` <small class="fko" lang="ko">${esc(f.n)}</small>`:""}${f.nr?`<span class="nearb"><span class="num">${f.nr.i+1}</span>${esc(ADT[L].nearOf(f.nr.p.name[L].split(" (")[0].split("（")[0]))} · ${ADT[L].walkN(f.nr.walk)}</span>`:""}</span>
-    <span class="meta"><span>${F.cat[f.c]}</span>${f.r?`<span><span class="st">★ ${f.r.toFixed(1)}</span> (${F.rev} ${f.rv.toLocaleString()})</span>`:""}${f.b.map(b=>`<span class="fbadge">${F.badge[b]}</span>`).join("")}</span>
+    <span class="meta"><span>${F.cat[fcatTab(f.c)]}</span>${f.r?`<span><span class="st">★ ${f.r.toFixed(1)}</span> (${F.rev} ${f.rv.toLocaleString()})</span>`:""}${f.b.map(b=>`<span class="fbadge">${F.badge[b]}</span>`).join("")}</span>
     ${fd?`<span class="ds">${esc(fd)}</span>`:""}
     ${f.a?`<span class="fad">${esc(f.a)}</span>`:""}
     ${`<span class="fhr">${fh?esc(fh):F.hr.none}</span>`}
