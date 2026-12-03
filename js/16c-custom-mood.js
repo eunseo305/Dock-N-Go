@@ -6,7 +6,7 @@
      · 모르는 건 비워 둠
    - 상황 읽기: AI 버튼을 누를 때 질문 칸 글에서 단어로 찾음 (MOOD_KW). 결과는 state.aiMood
      질문 칸 글이 바뀌거나 "처음부터"를 누르면(글이 지워짐) 쓰지 않음
-   - 순서: 맞는 태그 수 많은 순 → 구글 리뷰 수(16b의 MY_TOP·MY_CAFE_TOP) → 네이버 리뷰 수
+   - 순서: AI가 고른 가게(picks, js/07-ai.js) 먼저, 고른 순서대로 → 맞는 태그 수 많은 순 → 구글 리뷰 수(16b의 MY_TOP·MY_CAFE_TOP) → 네이버 리뷰 수
      맞는 곳이 하나도 없으면 원래 TOP 5 그대로
    - 영업일 규칙(myFoodOk)은 그대로 지킴
    - 다녀왔다고 한 곳·빼 달라는 곳은 코스와 TOP 5에서 뺌 (맨 아래)
@@ -18,6 +18,8 @@
 //     그냥 "술·한잔"이라고 하면 다섯 다
 // sea 회·해산물 · soup 국밥·해장 · spicy 매운 것 · meat 고기 · noodle 면 · vegan 비건 · cheap 가볍고 저렴
 // dessert 디저트·빵 · view 바다·전망
+// stew 매운탕·해물탕·지리 (생선·해물 탕. 김치찌개·된장찌개·전골은 한식 korean) (2026-12-03 사용자 요청: "얼큰한 매운탕"에 짬뽕집이 나옴)
+//   횟집·복국집은 매운탕·지리를 같이 파는 게 보통이라 업종으로 추정해 붙임
 // 메뉴·요리 종류 (2026-12-03 사용자 요청: "파스타, 국밥, 양식, 일식 같은 걸 치면 그런 식당이 나왔으면")
 // western 양식 · italian 파스타·이탈리안 · japanese 일식 · chinese 중식 · korean 한식 · snack 분식 · chicken 치킨·피자
 //   이 태그는 아래 MOOD_TAG에 적지 않아도 맛집 목록의 분류(f.c: west·jp·cn·kr·snack·chick 등)에서 저절로 붙음 (moodTagsOf)
@@ -47,10 +49,10 @@ const MOOD_TAG={
   "리스보아":["view","dessert"],
   "선생조고매":["dessert"],
   "아델라베일리 부산":["view","beer","wine","cocktail"],
-  "영도해녀촌":["sea","view","soju","~beer"],
+  "영도해녀촌":["sea","view","soju","~beer","~snack"],
   "아트센트":[],
-  "제주복국":["sea","soup","~soju"],
-  "청해수산":["sea","soju","~beer"],
+  "제주복국":["sea","soup","stew","~soju"],
+  "청해수산":["sea","stew","soju","~beer"],
   "태종대짬뽕":["noodle","spicy","sea"],
   "목장원":["view","soju","beer"],
   "화목정따로국밥":["soup","cheap","~soju"],
@@ -64,12 +66,12 @@ const MOOD_TAG={
   "금영돼지국밥":["soup","cheap","~soju"],
   "비엘르":["view","dessert"],
   "라운지비":["view"],
-  "작은시장횟집":["sea","soju","~beer"],
+  "작은시장횟집":["sea","stew","soju","~beer"],
   "도요":["dessert"],
-  "영도횟집":["sea","soju","~beer"],
+  "영도횟집":["sea","stew","soju","~beer"],
   "화복반점":["noodle","spicy"]
 };
-const MOOD_FOOD=["drink","soju","beer","wine","cocktail","trad","sea","soup","spicy","meat","noodle","vegan","cheap","view",
+const MOOD_FOOD=["drink","soju","beer","wine","cocktail","trad","sea","soup","stew","spicy","meat","noodle","vegan","cheap","view",
   "western","italian","japanese","chinese","korean","snack","chicken"];
 // 맛집 분류(js/11-food.js FCAT_ORDER) → 저절로 붙는 태그
 const MOOD_CAT={west:["western"],jp:["japanese"],cn:["chinese"],kr:["korean"],pork:["korean","soup"],mil:["korean","noodle"],
@@ -88,6 +90,7 @@ const MOOD_KW={
   cocktail:["칵테일","위스키","하이볼","cocktail","whisky","whiskey","highball","カクテル","ウイスキー","ハイボール","鸡尾酒","威士忌"],
   sea:["해산물","횟집","생선","조개","사시미","물회","모둠회","생선회","회 먹","회먹",/(^|[\s,.])회(\s|$|[,.]|랑|에|나|도 먹)/,"seafood","sashimi","raw fish","clam","海鮮","刺身","海鲜","生鱼片"],
   soup:["국밥","해장","국물","뜨끈","soup","hangover","gukbap","スープ","クッパ","二日酔い","汤饭","解酒","热汤"],
+  stew:["매운탕","해물탕","알탕","대구탕","생선탕","지리탕","복지리","대구지리","fish stew","seafood stew","maeuntang","メウンタン","炖鱼","辣鱼汤","鱼汤"],
   spicy:["매운","맵게","얼큰","칼칼","spicy","辛い","激辛","辣"],
   meat:["고기","삼겹","갈비","스테이크","meat","bbq","barbecue","steak","焼肉","肉","烤肉","牛排"],
   noodle:["국수","짬뽕","짜장","냉면","칼국수","밀면","면 요리","면요리","noodle","ramen","麺","ラーメン","面条","拉面","炸酱面"],
@@ -103,17 +106,68 @@ const MOOD_KW={
   snack:["분식","떡볶이","김밥","순대","어묵","tteokbokki","street food","fish cake","トッポッキ","粉食","屋台","炒年糕","小吃","鱼糕"],
   chicken:["치킨","통닭","피자","chicken","pizza","チキン","ピザ","炸鸡","披萨"]
 };
+// 메뉴 이름 더 (2026-12-03 사용자 요청: 중계 서버를 다시 배포하기 전에도 웬만한 메뉴는 알아듣게)
+// 한 낱말이 여러 태그에 들어갈 수 있음 (예: 아귀찜 → 회·해산물 + 매운 것, 복국 → 회·해산물 + 국밥)
+// 다른 말 속에 들어가기 쉬운 짧은 말(게·굴·전·뷰 등)은 넣지 않거나 정규식으로
+const MOOD_KW_MORE={
+  drink:["술집","포차","호프","bar ","バー","酒吧"],
+  beer:["호프","펍"],
+  wine:["와인바"],
+  sea:["복요리","해물","조개구이","조개","장어","꼼장어","아귀","아구","대게","꽃게","게장","새우","오징어","낙지","문어","전복","멍게","해삼","성게","굴국밥","석화","갈치","고등어","생선구이","복어","복국","해녀","회덮밥","해물파전","해물찜","fish","crab","shrimp","octopus","abalone","eel","oyster","カニ","エビ","タコ","アワビ","ウナギ","牡蠣","螃蟹","虾","章鱼","鲍鱼","鳗鱼","生蚝"],
+  soup:["복국","곰탕","설렁탕","갈비탕","해장국","순대국","순댓국","돼지국밥","따로국밥","수육","따끈","따뜻한 국","시원한 국","warm soup","hot soup","ramyeon soup","温かい","热乎"],
+  stew:["동태탕","꽃게탕","아귀탕","연포탕","해물찜","아귀찜","아구찜"],
+  spicy:["매콤","화끈","얼얼","땡초","불닭","마라","아귀찜","아구찜","해물찜","hot and spicy","ピリ辛","麻辣"],
+  meat:["한우","한돈","소고기","돼지고기","목살","항정","불고기","함박","바베큐","beef","pork","牛肉","猪肉","豚肉","ステーキ"],
+  noodle:["우동","라면","쫄면","비빔면","잔치국수","수제비","소바","메밀","온면","noodles","udon","soba","うどん","そば","乌冬","荞麦"],
+  western:["함박","카레","브런치","버거","햄버거","샐러드","샌드위치","오므라이스","curry","brunch","burger","salad","sandwich","カレー","ハンバーグ","ハンバーガー","咖喱","汉堡","沙拉"],
+  japanese:["텐동","규동","사케동","카츠","돈카츠","오코노미","타코야키","야키토리","이자카야","사시미","izakaya","居酒屋","天丼","牛丼","刺身"],
+  korean:["비빔밥","정식","쌈밥","보쌈","떡국","한상","반찬","찌개","전골","bibimbap","jjigae","stew","hot pot","hotpot","ビビンバ","チゲ","鍋","拌饭","火锅"],
+  snack:["튀김","라볶이","핫도그","호떡","씨앗호떡","비빔당면","꼬치","오뎅","ssiat hotteok","hotteok","ホットク","糖饼"],
+  dessert:["에그타르트","타르트","마카롱","쿠키","아이스크림","빙수","젤라또","와플","크로플","스콘","도넛","휘낭시에","푸딩","달콤","단 거","단것","케잌","고구마","egg tart","ice cream","waffle","donut","bingsu","エッグタルト","かき氷","アイス","蛋挞","冰淇淋","刨冰"],
+  cheap:["싸게","혼밥","빨리","후딱","한 끼","quick","fast","さっと","快餐"],
+  vegan:["베지","veggie","野菜だけ","不吃肉"],
+  view:[/(^|[^리])뷰/,"해변","해안","조망","풍경","야경","노을","석양","창가","루프탑","rooftop","sunset","night view","夜景","夕日","日落"]
+};
+for(const [k,list] of Object.entries(MOOD_KW_MORE))MOOD_KW[k].push(...list);
+
+/* 안 먹는다는 말 (2026-12-03): "안 매운 거", "회 말고", "짬뽕 빼고", "해산물 못 먹어요", "no seafood"
+   - 낱말 바로 앞에 안·덜·no·not·without·不 가 있거나, 바로 뒤 6글자 안에 말고·빼고·싫·못 먹·안 먹·알레르기·지 않 등이 있으면 "안 먹는 것"
+     (뒤쪽은 랑·하고·와·과·and·쉼표를 넘어가지 않음 → "고기랑 회 말고"에서 고기는 그대로 원함)
+   - "순한 거", "안 매운", "맵지 않은", "mild" → 매운 것은 안 먹는 것
+   - 같은 걸 한 번은 원한다고, 한 번은 싫다고 하면 원하는 쪽으로 봄
+   - 안 먹는 것에 해당하는 가게(약한 ~ 태그 말고)는 TOP 5와 코스에서 뺌. 바다 전망·저렴은 빼지 않음 */
+const MOOD_NEG_BEFORE=/(?:(?:^|[\s,])(?:안|덜|no|not|without|non)|不吃|不要|不能吃|不想吃|没有|不)\s*$/;
+const MOOD_NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|&)[^.,!?;\n。！？、，]){0,6}?(?:말고|빼고|빼 ?줘|빼 ?주|제외|싫|별로|못 ?먹|안 ?먹|안 ?좋아|알레르기|알러지|지 ?않|지 ?말|없이|\bfree\b|allerg|は苦手|抜き|ダメ|食べられな|不吃|不能吃|不要|过敏)/;
+const MOOD_MILD=/(순한|안 ?매운|덜 ?매운|맵지 ?않|안 ?맵|mild|not spicy|non-spicy|辛くない|辛くな|不辣|不吃辣|不能吃辣)/;
+// 이건 "안 먹는 것"이라고 해도 가게를 빼지는 않음 (원하는 것으로 읽지만 않음): 바다 전망·저렴, 술 ("술 말고 밥" → 소주도 파는 국밥집까지 빼면 안 되니까)
+const MOOD_NO_NEG=["view","cheap","drink","soju","beer","wine","cocktail","trad"];
+function kwHits(txt,w){
+  const out=[];
+  if(w instanceof RegExp){const re=new RegExp(w.source,w.flags.includes("g")?w.flags:w.flags+"g");let m;while((m=re.exec(txt))){out.push([m.index,m.index+m[0].length]);if(!m[0].length)re.lastIndex++}}
+  else{const k=w.toLowerCase();let i=txt.indexOf(k);while(i>=0){out.push([i,i+k.length]);i=txt.indexOf(k,i+1)}}
+  return out;
+}
+// 글 → {pos: 원하는 것, neg: 안 먹는 것}
+function moodScan(raw){
+  const txt=" "+(raw||"").toLowerCase()+" ",pos=new Set(),neg=new Set();
+  for(const [k,list] of Object.entries(MOOD_KW))for(const w of list)for(const [a,b] of kwHits(txt,w)){
+    const no=MOOD_NEG_BEFORE.test(txt.slice(Math.max(0,a-8),a+(w instanceof RegExp?1:0)))||MOOD_NEG_AFTER.test(txt.slice(b,b+16));
+    if(!no)pos.add(k);else if(!MOOD_NO_NEG.includes(k))neg.add(k); // MOOD_NO_NEG는 원하는 것에서만 뺌
+  }
+  if(MOOD_MILD.test(txt)){neg.add("spicy");if(!/얼큰|칼칼|매콤|맵게|spicy|辛い|辣/.test(txt.replace(MOOD_MILD," ")))pos.delete("spicy")}
+  for(const k of pos)neg.delete(k);
+  return {pos:[...pos],neg:[...neg]};
+}
 const MOODT={
-  ko:{drink:"술 한잔",soju:"소주",beer:"맥주",wine:"와인",cocktail:"칵테일·위스키",trad:"전통주·증류주",sea:"회·해산물",soup:"국밥·해장",spicy:"매운 것",meat:"고기",noodle:"면",vegan:"비건",cheap:"가볍고 저렴",dessert:"디저트·빵",view:"바다 전망",western:"양식",italian:"파스타·이탈리안",japanese:"일식",chinese:"중식",korean:"한식",snack:"분식",chicken:"치킨·피자",fit:l=>`${l}에 맞춘 곳`},
-  en:{drink:"Drinks",soju:"Soju",beer:"Beer",wine:"Wine",cocktail:"Cocktails & whisky",trad:"Korean traditional liquor",sea:"Sashimi & seafood",soup:"Hot soup",spicy:"Spicy",meat:"Meat",noodle:"Noodles",vegan:"Vegan",cheap:"Cheap & quick",dessert:"Desserts",view:"Sea view",western:"Western",italian:"Pasta & Italian",japanese:"Japanese",chinese:"Chinese",korean:"Korean",snack:"Street food",chicken:"Chicken & pizza",fit:l=>`Picks for: ${l}`},
-  ja:{drink:"お酒",soju:"焼酎",beer:"ビール",wine:"ワイン",cocktail:"カクテル・ウイスキー",trad:"韓国の伝統酒",sea:"刺身・海鮮",soup:"スープ・クッパ",spicy:"辛いもの",meat:"肉",noodle:"麺",vegan:"ヴィーガン",cheap:"手軽",dessert:"スイーツ",view:"海の眺め",western:"洋食",italian:"パスタ・イタリアン",japanese:"和食",chinese:"中華",korean:"韓国料理",snack:"粉食",chicken:"チキン・ピザ",fit:l=>`${l}に合うお店`},
-  zh:{drink:"喝一杯",soju:"烧酒",beer:"啤酒",wine:"葡萄酒",cocktail:"鸡尾酒·威士忌",trad:"韩国传统酒",sea:"生鱼片·海鲜",soup:"热汤",spicy:"辣",meat:"肉",noodle:"面食",vegan:"素食",cheap:"实惠",dessert:"甜点",view:"海景",western:"西餐",italian:"意面·意大利菜",japanese:"日料",chinese:"中餐",korean:"韩餐",snack:"小吃",chicken:"炸鸡·披萨",fit:l=>`适合${l}的店`}
+  ko:{drink:"술 한잔",soju:"소주",beer:"맥주",wine:"와인",cocktail:"칵테일·위스키",trad:"전통주·증류주",sea:"회·해산물",soup:"국밥·해장",stew:"매운탕·해물탕",spicy:"매운 것",meat:"고기",noodle:"면",vegan:"비건",cheap:"가볍고 저렴",dessert:"디저트·빵",view:"바다 전망",western:"양식",italian:"파스타·이탈리안",japanese:"일식",chinese:"중식",korean:"한식",snack:"분식",chicken:"치킨·피자",ai:"AI 추천",fit:l=>`${l}에 맞춘 곳`},
+  en:{drink:"Drinks",soju:"Soju",beer:"Beer",wine:"Wine",cocktail:"Cocktails & whisky",trad:"Korean traditional liquor",sea:"Sashimi & seafood",soup:"Hot soup",stew:"Spicy fish stew",spicy:"Spicy",meat:"Meat",noodle:"Noodles",vegan:"Vegan",cheap:"Cheap & quick",dessert:"Desserts",view:"Sea view",western:"Western",italian:"Pasta & Italian",japanese:"Japanese",chinese:"Chinese",korean:"Korean",snack:"Street food",chicken:"Chicken & pizza",ai:"AI pick",fit:l=>`Picks for: ${l}`},
+  ja:{drink:"お酒",soju:"焼酎",beer:"ビール",wine:"ワイン",cocktail:"カクテル・ウイスキー",trad:"韓国の伝統酒",sea:"刺身・海鮮",soup:"スープ・クッパ",stew:"メウンタン",spicy:"辛いもの",meat:"肉",noodle:"麺",vegan:"ヴィーガン",cheap:"手軽",dessert:"スイーツ",view:"海の眺め",western:"洋食",italian:"パスタ・イタリアン",japanese:"和食",chinese:"中華",korean:"韓国料理",snack:"粉食",chicken:"チキン・ピザ",ai:"AIおすすめ",fit:l=>`${l}に合うお店`},
+  zh:{drink:"喝一杯",soju:"烧酒",beer:"啤酒",wine:"葡萄酒",cocktail:"鸡尾酒·威士忌",trad:"韩国传统酒",sea:"生鱼片·海鲜",soup:"热汤",stew:"辣鱼汤",spicy:"辣",meat:"肉",noodle:"面食",vegan:"素食",cheap:"实惠",dessert:"甜点",view:"海景",western:"西餐",italian:"意面·意大利菜",japanese:"日料",chinese:"中餐",korean:"韩餐",snack:"小吃",chicken:"炸鸡·披萨",ai:"AI推荐",fit:l=>`适合${l}的店`}
 };
 const moodT=()=>MOODT[state.lang]||MOODT.en;
 
 function moodsOf(raw){
-  const txt=" "+(raw||"").toLowerCase()+" ";
-  const ms=Object.keys(MOOD_KW).filter(k=>MOOD_KW[k].some(w=>w instanceof RegExp?w.test(txt):txt.includes(w.toLowerCase())));
+  const ms=moodScan(raw).pos;
   // "맥주 한잔"처럼 술 종류를 말했으면 그냥 "술"(drink)은 빼고 그 종류로만
   return MOOD_DRINKS.some(k=>ms.includes(k))?ms.filter(k=>k!=="drink"):ms;
 }
@@ -126,41 +180,85 @@ function moodNow(){
 const askAIBase=askAI;
 askAI=function(){
   const raw=(state.aiText||"").trim();
-  state.aiMood={text:raw,moods:moodsOf(raw),visited:visitedOf(raw)};
+  state.aiMood={text:raw,moods:moodsOf(raw),neg:moodScan(raw).neg,visited:visitedOf(raw)};
   return askAIBase();
 };
 
 // AI(07-ai.js)가 읽은 먹고 싶은 것을 단어 찾기 결과에 더함 (2026-12-03 사용자 요청: "AI가 알아서 해줘야지")
 // → "dumplings", "うどん", "뜨끈한 거" 같은 단어 목록에 없는 말도 AI가 가장 가까운 태그로 바꿔 줌
-// 돌려주는 값: 관심사에 더할 것 (음식 태그가 있으면 food, 디저트면 cafe)
-function moodMergeAI(raw,ai){
+// AI가 맛집 목록에서 직접 고른 가게(picks)도 받아 둠 → 아래 moodRank·score에서 맨 앞에 둠 (2026-12-03 사용자 요청: 메뉴마다 라벨링하지 않게)
+//   태그가 없는 메뉴("매운탕", "아귀찜" 등)도 AI가 가게 종류·소개를 보고 고름
+//   목록에 없는 이름(AI가 지어낸 이름)은 버림. 최대 5곳
+// 돌려주는 값: 관심사에 더할 것 (음식 태그나 AI가 고른 식당이 있으면 food, 디저트·카페면 cafe)
+function moodMergeAI(raw,ai,picks){
   const m=state.aiMood;
   if(!m||m.text!==raw)return [];
-  let ms=[...new Set([...m.moods,...(Array.isArray(ai)?ai:[]).filter(k=>MOOD_KW[k])])];
+  // AI가 안 먹는다고 한 것까지 원하는 것으로 읽었으면 버림 ("짬뽕 말고" → chinese를 넣는 경우)
+  let ms=[...new Set([...m.moods,...(Array.isArray(ai)?ai:[]).filter(k=>MOOD_KW[k]&&!(m.neg||[]).includes(k))])];
   if(MOOD_DRINKS.some(k=>ms.includes(k)))ms=ms.filter(k=>k!=="drink");
   m.moods=ms;
+  const names=new Set(FOOD.map(f=>f.n));
+  m.picks=[...new Set((Array.isArray(picks)?picks:[]).map(x=>String(x||"").trim()).filter(x=>names.has(x)))].slice(0,5);
+  const pf=m.picks.map(n=>FOOD.find(f=>f.n===n));
   const out=[];
-  if(ms.some(k=>k!=="view"&&k!=="dessert"&&MOOD_FOOD.includes(k)))out.push("food");
-  if(ms.includes("dessert"))out.push("cafe");
+  if(ms.some(k=>k!=="view"&&k!=="dessert"&&MOOD_FOOD.includes(k))||pf.some(f=>!myIsCafeFood(f)))out.push("food");
+  if(ms.includes("dessert")||pf.some(f=>myIsCafeFood(f)))out.push("cafe");
   return out;
 }
-// 가게 태그 = 손으로 적은 MOOD_TAG + 분류(MOOD_CAT)에서 저절로 붙는 것 + 소개 글이 이탈리안이면 italian
+// 지금 쓸 "안 먹는 것"
+function negNow(){
+  const m=state.aiMood;
+  if(!(m&&m.text&&m.text===(state.aiText||"").trim()&&Array.isArray(m.neg)))return [];
+  return m.neg;
+}
+// 이 가게가 안 먹는다는 것에 해당하는지 (약한 ~ 태그는 보지 않음)
+function moodNegOf(key){
+  const neg=negNow();
+  return !!neg.length&&moodTagsOf(key).some(t=>t[0]!=="~"&&neg.includes(t.replace(/^\+/,"")));
+}
+// 지금 쓸 AI 추천 가게: AI 버튼을 누른 그 글이 질문 칸에 그대로 있을 때만
+function picksNow(){
+  const m=state.aiMood;
+  return m&&m.text&&m.text===(state.aiText||"").trim()&&Array.isArray(m.picks)?m.picks:[];
+}
+// 가게 태그 = 손으로 적은 MOOD_TAG + 분류(MOOD_CAT)에서 저절로 붙는 것 + 이름·소개 글에서 저절로 붙는 것
+// 이름·소개 글 (2026-12-03 사용자 요청: "각각 식당의 설명으로 라벨링"): 손님 글을 읽는 것과 같은 단어 목록(MOOD_KW)으로 읽음
+//   예: "칼국수·국밥·냉면" → 면·국밥, "바다 보며 커피와 에그타르트" → 바다 전망·디저트, "OO횟집"(관광공사 목록) → 회·해산물
+//   잘못 붙는 건 MOOD_TAG_NOT에 적어 뺌. 그냥 "술"(drink)·저렴(cheap)은 소개 글로는 붙이지 않음
+const MOOD_TAG_NOT={
+  "그라치에":["sea"],                  // "오징어먹물리조또"의 오징어
+  "선인장식당 영도본점":["chicken"],    // "치킨카레"는 치킨집이 아님
+  "도날드즉석떡볶이":["sea"]            // "해물 육수" 떡볶이 → 해산물 집은 아님
+};
+const MOOD_DESC_SKIP=["drink","cheap"];
+const moodDescCache=new Map();
+function moodDescTags(f){
+  const k=`${f.n}|${f.d||""}`;
+  if(!moodDescCache.has(k))moodDescCache.set(k,moodScan(`${f.n} ${f.d||""}`).pos.filter(t=>!MOOD_DESC_SKIP.includes(t)));
+  return moodDescCache.get(k);
+}
 function moodTagsOf(key){
   const tags=(MOOD_TAG[key]||[]).slice(),f=typeof FOOD!=="undefined"?FOOD.find(x=>x.n===key):null;
   if(f){
-    for(const t of MOOD_CAT[f.c]||[])if(!tags.some(x=>x.replace(/^[~+]/,"")===t))tags.push(t);
-    if(MOOD_ITALIAN_RE.test(`${f.n} ${f.d||""}`)&&!tags.includes("italian"))tags.push("italian");
+    const not=MOOD_TAG_NOT[key]||[],add=t=>{if(!not.includes(t)&&!tags.some(x=>x.replace(/^[~+]/,"")===t))tags.push(t)};
+    for(const t of MOOD_CAT[f.c]||[])add(t);
+    if(MOOD_ITALIAN_RE.test(`${f.n} ${f.d||""}`))add("italian");
+    for(const t of moodDescTags(f))add(t);
   }
   return tags;
 }
 // 상황과 맞는 태그와 점수 (상황 하나당 보통 태그 1점, ~ 태그 0.5점, + 태그 1.5점). 그냥 "술"은 소주·맥주·와인·칵테일 중 아무거나
+// 꾸미는 말(매운·저렴·바다 전망)은 메뉴(매운탕·면·회 등)와 같이 말했으면 반만 침
+//   → "얼큰한 매운탕"에서 '매운'만 맞는 짬뽕집이 '매운탕'이 맞는 횟집보다 앞서지 않게 (2026-12-03)
 const MOOD_DRINKS=["soju","beer","wine","cocktail","trad"];
+const MOOD_MOD=["spicy","cheap","view"];
 function moodHit(key,moods){
   const tags=moodTagsOf(key),hit=[];let score=0;
+  const modW=moods.some(m=>!MOOD_MOD.includes(m))?.5:1;
   for(const m of moods){
     const want=m==="drink"?MOOD_DRINKS:[m];let best=0;
     for(const t of tags){const w=t[0]==="~"?.5:t[0]==="+"?1.5:1,k=w===1?t:t.slice(1);if(want.includes(k))best=Math.max(best,w)}
-    if(best){hit.push(m);score+=best}
+    if(best){hit.push(m);score+=best*(MOOD_MOD.includes(m)?modW:1)}
   }
   return {hit,score};
 }
@@ -170,12 +268,15 @@ const myLabelMoods=(p,hit)=>{
   for(const k in p.d)d[k]=[p.d[k],`✓ ${lbl}`].filter(Boolean).join(" · ");
   return {...p,d};
 };
-// 후보들(key: 이름 또는 id, obj: 화면용 장소)을 상황에 맞춰 줄 세움
+// 후보들(key: 이름 또는 id, obj: 화면용 장소)을 상황에 맞춰 줄 세움. AI가 고른 가게가 먼저 (고른 순서대로)
+// AI가 골랐는데 맞는 태그가 없으면 "✓ AI 추천"으로 표시
 function moodRank(cands,moods,topList){
   const rankOf=k=>{const i=topList.findIndex(x=>x[0]===k);return i<0?1e9:i};
-  return cands.filter(c=>!isVisited(c.key)).map(c=>({...c,...moodHit(c.key,moods)}))
+  const picks=picksNow(),pickOf=k=>{const i=picks.indexOf(k);return i<0?1e9:i};
+  return cands.filter(c=>!isVisited(c.key)&&!moodNegOf(c.key)).map(c=>{const h=moodHit(c.key,moods),pick=pickOf(c.key);
+      return {...c,...h,pick,hit:h.hit.length||pick===1e9?h.hit:["ai"]}})
     .filter(c=>c.hit.length)
-    .sort((a,b)=>b.score-a.score||rankOf(a.key)-rankOf(b.key)||(b.rv||0)-(a.rv||0))
+    .sort((a,b)=>a.pick-b.pick||b.score-a.score||rankOf(a.key)-rankOf(b.key)||(b.rv||0)-(a.rv||0))
     .slice(0,MY_TOP_N);
 }
 function moodWithScore(c,topList){
@@ -188,7 +289,7 @@ function myTopPlain(list,L,cafe){
   const out=[];
   for(const [k,star,cnt] of list){
     if(out.length>=MY_TOP_N)break;
-    if(isVisited(k))continue;
+    if(isVisited(k)||moodNegOf(k))continue;
     let p=cafe?PLACES.find(x=>x.id===k&&MY_CAT[x.id]==="cafe"):null;
     if(!p){const f=FOOD.find(x=>x.n===k);if(!f||!myFoodOk(f)||myIsCafeFood(f)!==cafe)continue;p=myFoodObj(f,L)}
     out.push(myWithGoogle(p,star,cnt));
@@ -199,7 +300,7 @@ function myTopPlain(list,L,cafe){
 const myTopItemsBase=myTopItems;
 myTopItems=function(L){
   const moods=moodNow().filter(k=>MOOD_FOOD.includes(k));
-  if(!moods.length)return visitedNow().length?myTopPlain(MY_TOP,L,false):myTopItemsBase(L);
+  if(!moods.length&&!picksNow().length)return visitedNow().length||negNow().length?myTopPlain(MY_TOP,L,false):myTopItemsBase(L);
   const cands=FOOD.filter(f=>myFoodOk(f)&&!myIsCafeFood(f)).map(f=>({key:f.n,obj:myFoodObj(f,L),rv:f.rv}))
     .concat(PLACES.filter(p=>MY_CAT[p.id]==="food").map(p=>({key:p.id,obj:p,rv:0})));
   const top=moodRank(cands,moods,MY_TOP);
@@ -209,7 +310,7 @@ myTopItems=function(L){
 const myCafeTopItemsBase=myCafeTopItems;
 myCafeTopItems=function(L){
   const moods=moodNow().filter(k=>MOOD_CAFE.includes(k));
-  if(!moods.length)return visitedNow().length?myTopPlain(MY_CAFE_TOP,L,true):myCafeTopItemsBase(L);
+  if(!moods.length&&!picksNow().length)return visitedNow().length||negNow().length?myTopPlain(MY_CAFE_TOP,L,true):myCafeTopItemsBase(L);
   const cands=PLACES.filter(p=>MY_CAT[p.id]==="cafe").map(p=>({key:p.id,obj:p,rv:0}))
     .concat(FOOD.filter(f=>myFoodOk(f)&&myIsCafeFood(f)).map(f=>({key:f.n,obj:myFoodObj(f,L),rv:f.rv})));
   const top=moodRank(cands,moods,MY_CAFE_TOP);
@@ -286,13 +387,16 @@ const isVisited=key=>visitedNow().includes(key);
 const scoreBase=score;
 score=function(p){
   if(isVisited(p.id)||(p.moodKey&&isVisited(p.moodKey)))return -1;
+  if(moodNegOf(p.moodKey||p.id))return -1; // 안 먹는다고 한 음식의 가게 ("회 말고" → 횟집)
   const s=scoreBase(p);
   if(s<0)return s;
   // 질문 칸 상황(소주·회·디저트 등)과 맞는 곳은 크게 올림 (맛집 후보·코스 장소 모두)
   // 맛집 목록에서 온 후보는 +4 더: 식사 자리가 코스에 한 번뿐이라, 안 그러면 같은 태그의 코스 장소(해녀촌 등)가 늘 그 자리를 가져감
   const moods=moodNow().filter(k=>MOOD_FOOD.includes(k)||MOOD_CAFE.includes(k));
   const mh=moods.length?moodHit(p.moodKey||p.id,moods).score:0;
-  return s+mh*3+(p.courseFood&&mh?4:0)+(p.wantBoost||0);
+  // AI가 고른 가게는 앞에 고른 가게일수록 더 올림 (1등 +10, 2등 +9 …)
+  const pk=picksNow().indexOf(p.moodKey||p.id),pb=pk<0?0:10-pk;
+  return s+mh*3+pb+(p.courseFood&&(mh||pb)?4:0)+(p.wantBoost||0);
 };
 
 /* ---------- 코스에도 맛집 목록(js/11-food.js)을 넣음 (2026-12-02 사용자 요청: "뭘 검색해도 영도 22곳밖에 안 나와") ----------
@@ -322,12 +426,12 @@ function courseFoodObj(f,boost,hit){
 function courseFoodCands(){
   if(state.route)return [];
   const moods=moodNow(),ints=state.a.interests||[],out=new Map();
-  const ok=f=>f.ll&&myFoodOk(f)&&!isVisited(f.n);
+  const ok=f=>f.ll&&myFoodOk(f)&&!isVisited(f.n)&&!moodNegOf(f.n);
   const add=(f,boost,hit)=>{if(f&&ok(f)&&!out.has(f.n))out.set(f.n,courseFoodObj(f,boost,hit))};
   const pick=(cafe,moodList,top,n)=>{
     const ms=moods.filter(k=>moodList.includes(k));
     const cands=FOOD.filter(f=>ok(f)&&myIsCafeFood(f)===cafe).map(f=>({key:f.n,f,rv:f.rv}));
-    if(ms.length){for(const c of moodRank(cands,ms,top).slice(0,n))add(c.f,0,c.hit);return}
+    if(ms.length||cands.some(c=>picksNow().includes(c.key))){for(const c of moodRank(cands,ms,top).slice(0,n))add(c.f,0,c.hit);return}
     if(!ints.includes(cafe?"cafe":"food"))return;
     let k=0;for(const [name] of top){if(k>=n)break;const f=FOOD.find(x=>x.n===name);if(f&&ok(f)&&myIsCafeFood(f)===cafe){add(f,0,null);k++}}
   };
