@@ -184,7 +184,11 @@ function wireCourse(){
   btns.forEach(b=>b.onclick=()=>{
     const ll=COORD[b.dataset.crid];if(!ll)return;
     btns.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
-    document.querySelector(".mapbox")?.scrollIntoView({block:"center",behavior:"smooth"});
+    // 지도가 이미 화면에 다 보이면(위에 고정됐을 때 등, js/12d-map-sticky.js) 화면은 그대로 두고 지도만 그 장소로 옮김
+    // (2026-12-03 사용자 요청: 목록을 눌러도 스크롤이 움직이지 않게)
+    const mb=document.querySelector(".mapbox"),mr=mb?.getBoundingClientRect();
+    const barTop=document.querySelector(".bar")?.getBoundingClientRect().top??innerHeight;
+    if(mb&&!(mr.top>=0&&mr.bottom<=Math.min(innerHeight,barTop)))mb.scrollIntoView({block:"center",behavior:"smooth"});
     if(nmapObj&&document.getElementById("nmap")?.style.display!=="none"){
       const c=new naver.maps.LatLng(...ll),z=Math.max(nmapObj.getZoom(),16);
       if(typeof nmapObj.morph==="function")nmapObj.morph(c,z);else{nmapObj.setZoom(z);nmapObj.setCenter(c)}
