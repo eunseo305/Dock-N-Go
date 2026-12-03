@@ -78,7 +78,7 @@ function showReviewPopup(auto){
     const b=document.createElement("button");
     b.className="btn ghost";b.type="button";b.id="reviewBtn";b.textContent=P.btn;
     b.onclick=()=>showReviewPopup(false);
-    a.prepend(b);
+    a.append(b); // 순서: 이전 · 처음부터 · 후기
     // 경로를 고칠 때마다 다시 그려지므로, 타이머는 처음 한 번만 걸어 둠
     if(!reviewTimer&&reviewDue())reviewTimer=setTimeout(tryAuto,REVIEW_DELAY);
   };
