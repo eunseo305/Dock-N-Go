@@ -4,6 +4,7 @@
 /* ---------- 영도 맛집 목록 ----------
    출처: 부산어디?(busan-where.com) 영도구 맛집 목록 1~3페이지, 인기순, 2026-11-23 기준.
    58곳 중 주소와 위치가 확인된 36곳만 남김 (2026-11-24 검색). 좌표는 뽈레·한국관광공사 자료의 가게 위치.
+   + 한국관광공사 TourAPI에만 있던 3곳(백설대학·태종대암소한마당·또시아)을 2026-12-03에 더해 39곳.
    영업시간·휴무·브레이크타임은 검색으로 확인한 것만 넣고, 모르면 빈칸("").
    [이름, 분류, 소개, 네이버 평점, 리뷰 수, 인증 배지, 주소, [위도,경도], 영업시간, 휴무, 브레이크타임] */
 let FOOD=[
@@ -42,27 +43,32 @@ let FOOD=[
 ["작은시장횟집","sea","흰여울 근처 로컬 횟집",4.6,370,null,"작은시장1길 16",[35.08415,129.04162],"11:00~21:00","",""],
 ["도요","cafe","아늑한 디저트 카페",null,null,null,"청학동로 16 1층",[35.08899,129.06198],"11:00~21:00","",""],
 ["영도횟집","sea","남항동 해산물 전문점",null,null,null,"남항로19번길 33",[35.09091,129.03949],"11:30~22:00 (토 23:00까지)","월요일","화~금 14:00~16:00"],
-["화복반점","cn","청학동 중식당, 짬뽕·짜장면",null,null,null,"일산봉로39번길 14",[35.08600,129.06473],"11:30~21:30","수요일","평일 15:00~16:30"]
+["화복반점","cn","청학동 중식당, 짬뽕·짜장면",null,null,null,"일산봉로39번길 14",[35.08600,129.06473],"11:30~21:30","수요일","평일 15:00~16:30"],
+// 아래 3곳: 한국관광공사 TourAPI(foods.json)에만 있던 가게. 평점·리뷰 수·영업시간은 네이버 지도 화면(2026-12-03 캡처) 기준
+// 태종대암소한마당은 네이버에 별점이 없어(리뷰 1,589) 평점 칸을 비워 둠. 백설대학의 '착한가격업소'는 배지 종류에 없어 넣지 않음
+["백설대학","snack","동삼동 분식집, 쫄우동·유부김밥·떡볶이 (주말 웨이팅, 재료 소진 시 일찍 마감)",4.06,1457,null,"동삼로28번길 6",[35.07641,129.07220],"11:30~21:00","일요일·월요일","14:20~16:00"],
+["태종대암소한마당","kr","태종대공원 앞 한우 소고기구이·육회비빔밥",null,null,null,"태종로833번길 11 1층",[35.06236,129.08209],"08:30~21:00 (라스트오더 20:40)","월요일",""],
+["또시아","cn","대만식 중식, 홍소우육면·가지튀김·마파두부",4.89,8498,["safe"],"절영로 6 1층",[35.09367,129.04033],"11:30~21:30 (점심 라스트오더 14:30)","화요일","15:00~17:00"]
 ].map(([n,c,d,r,rv,b,a,ll,h,off,bk],i)=>({i,n,c,d,r,rv,b:b||[],a:a||"",ll:ll||null,h:h||"",off:off||"",bk:bk||""}));
 const FCAT_ORDER=["cafe","sea","kr","pork","west","jp","cn","bakery","mil","snack","chick","bar"];
 const FT={
-ko:{h:n=>`영도 맛집 ${n}곳`,sub:"부산어디? 인기순 · ★ 네이버 평점",subApi:"한국관광공사 관광정보 · 동선에서 가까운 순",srcApi:d=>`출처: 한국관광공사 TourAPI(공공데이터포털), ${d} 업데이트. 매일 새벽 자동으로 새로 받아와요. 평점은 제공되지 않아요.`,all:"전체",near:"동선 근처",more:n=>`${n}곳 더 보기`,less:"접기",rev:"리뷰",add:"＋ 경로에 추가",inRoute:"✓ 경로에 있어요",addAria:n=>`${n} 경로에 추가`,ovP:(n,e,b)=>`${n}을(를) 넣으면 ${e}에 터미널에 돌아와요. 귀선 시간 ${b}보다 늦어요. 다시 뺄까요?`,undo:"네, 다시 뺄게요",
- src:"출처: 부산어디?(busan-where.com) 영도 맛집 목록(2026-11-23) 중 주소가 확인된 36곳. 주소·영업시간·휴무는 2026-11-24에 검색한 정보라 바뀌었을 수 있어요. 가기 전에 네이버 지도에서 한 번 더 확인하세요. 번호는 가까운 동선 장소예요.",
+ko:{h:n=>`영도 맛집 ${n}곳`,sub:"부산어디? 인기순 · ★ 네이버 평점",srcAdd:(n,d)=>` 여기에 한국관광공사 TourAPI(공공데이터포털, ${d} 업데이트)에만 있는 ${n}곳을 더했어요. 이 가게들은 평점·영업시간 정보가 없어요.`,all:"전체",near:"동선 근처",more:n=>`${n}곳 더 보기`,less:"접기",rev:"리뷰",add:"＋ 경로에 추가",inRoute:"✓ 경로에 있어요",addAria:n=>`${n} 경로에 추가`,ovP:(n,e,b)=>`${n}을(를) 넣으면 ${e}에 터미널에 돌아와요. 귀선 시간 ${b}보다 늦어요. 다시 뺄까요?`,undo:"네, 다시 뺄게요",
+ src:"출처: 부산어디?(busan-where.com) 영도 맛집 목록(2026-11-23) 중 주소가 확인된 36곳과 한국관광공사 TourAPI의 3곳. 주소·영업시간·휴무는 2026-11-24·12-03에 검색한 정보라 바뀌었을 수 있어요. 가기 전에 네이버 지도에서 한 번 더 확인하세요. 번호는 가까운 동선 장소예요.",
  hr:{open:"영업",off:"휴무",bk:"브레이크",none:"영업시간 정보 없음",today:"이날 휴무"},
  cat:{cafe:"카페·디저트",sea:"해산물·회",kr:"한식",pork:"돼지국밥",west:"양식",jp:"일식·초밥",cn:"중식",bakery:"베이커리",mil:"밀면",snack:"분식",chick:"치킨·피자",bar:"주점"},
  badge:{safe:"안심식당",model:"모범음식점",bib:"빕 구르망"}},
-en:{h:n=>`${n} places to eat in Yeongdo`,sub:"Popularity order from Busan-where · ★ NAVER rating",subApi:"Korea Tourism Organization data · closest to your route first",srcApi:d=>`Source: Korea Tourism Organization TourAPI, updated ${d}. Refreshed automatically every morning. No ratings in this data.`,all:"All",near:"Near your route",more:n=>`Show ${n} more`,less:"Show less",rev:"reviews",add:"＋ Add to route",inRoute:"✓ On your route",addAria:n=>`Add ${n} to route`,ovP:(n,e,b)=>`With ${n} added you get back to the terminal at ${e}, after the all-aboard time of ${b}. Take it out again?`,undo:"Yes, take it out",
- src:"Source: Busan-where (busan-where.com) Yeongdo restaurant list (23 Nov 2026), keeping the 36 places whose address we could confirm. Addresses, hours and closing days were looked up on 24 Nov 2026 and may change, so check NAVER Map before you go. Descriptions and hours are in Korean.",
+en:{h:n=>`${n} places to eat in Yeongdo`,sub:"Popularity order from Busan-where · ★ NAVER rating",srcAdd:(n,d)=>` Plus ${n} more places found only in Korea Tourism Organization TourAPI data (updated ${d}), which has no ratings or opening hours.`,all:"All",near:"Near your route",more:n=>`Show ${n} more`,less:"Show less",rev:"reviews",add:"＋ Add to route",inRoute:"✓ On your route",addAria:n=>`Add ${n} to route`,ovP:(n,e,b)=>`With ${n} added you get back to the terminal at ${e}, after the all-aboard time of ${b}. Take it out again?`,undo:"Yes, take it out",
+ src:"Source: Busan-where (busan-where.com) Yeongdo restaurant list (23 Nov 2026), keeping the 36 places whose address we could confirm, plus 3 from Korea Tourism Organization TourAPI. Addresses, hours and closing days were looked up on 24 Nov and 3 Dec 2026 and may change, so check NAVER Map before you go. Descriptions and hours are in Korean.",
  hr:{open:"Hours",off:"Closed",bk:"Break",none:"No opening-hours info",today:"Closed that day"},
  cat:{cafe:"Café & dessert",sea:"Seafood & sashimi",kr:"Korean",pork:"Pork rice soup",west:"Western",jp:"Japanese",cn:"Chinese",bakery:"Bakery",mil:"Milmyeon noodles",snack:"Street food",chick:"Chicken & pizza",bar:"Bar"},
  badge:{safe:"Safe restaurant",model:"Model restaurant",bib:"Bib Gourmand"}},
-ja:{h:n=>`影島グルメ${n}店`,sub:"釜山オディ？人気順・★NAVER評価",subApi:"韓国観光公社データ・ルートに近い順",srcApi:d=>`出典：韓国観光公社 TourAPI、${d}更新。毎朝自動で更新されます。評価はありません。`,all:"すべて",near:"ルート近く",more:n=>`あと${n}店を見る`,less:"閉じる",rev:"件",add:"＋ ルートに追加",inRoute:"✓ ルートに入っています",addAria:n=>`${n}をルートに追加`,ovP:(n,e,b)=>`${n}を入れるとターミナルに${e}に戻ります。帰船時刻${b}より遅れます。外しますか？`,undo:"はい、外します",
- src:"出典：釜山オディ？(busan-where.com) 影島グルメ一覧(2026年11月23日)のうち住所を確認できた36店。住所・営業時間・定休日は2026年11月24日に調べた情報で、変わることがあります。行く前にNAVER地図で確認してください。紹介文と営業時間は韓国語です。",
+ja:{h:n=>`影島グルメ${n}店`,sub:"釜山オディ？人気順・★NAVER評価",srcAdd:(n,d)=>`さらに韓国観光公社 TourAPI（${d}更新）にのみ載っている${n}店を追加しました。これらの店には評価・営業時間の情報がありません。`,all:"すべて",near:"ルート近く",more:n=>`あと${n}店を見る`,less:"閉じる",rev:"件",add:"＋ ルートに追加",inRoute:"✓ ルートに入っています",addAria:n=>`${n}をルートに追加`,ovP:(n,e,b)=>`${n}を入れるとターミナルに${e}に戻ります。帰船時刻${b}より遅れます。外しますか？`,undo:"はい、外します",
+ src:"出典：釜山オディ？(busan-where.com) 影島グルメ一覧(2026年11月23日)のうち住所を確認できた36店と、韓国観光公社 TourAPIの3店。住所・営業時間・定休日は2026年11月24日・12月3日に調べた情報で、変わることがあります。行く前にNAVER地図で確認してください。紹介文と営業時間は韓国語です。",
  hr:{open:"営業",off:"定休日",bk:"休憩",none:"営業時間の情報なし",today:"この日は定休日"},
  cat:{cafe:"カフェ・デザート",sea:"海鮮・刺身",kr:"韓国料理",pork:"テジクッパ",west:"洋食",jp:"和食・寿司",cn:"中華",bakery:"ベーカリー",mil:"ミルミョン",snack:"粉食",chick:"チキン・ピザ",bar:"居酒屋"},
  badge:{safe:"安心食堂",model:"模範飲食店",bib:"ビブグルマン"}},
-zh:{h:n=>`影岛美食${n}家`,sub:"釜山哪里？人气排序 · ★ NAVER评分",subApi:"韩国观光公社数据 · 按离路线远近排序",srcApi:d=>`来源：韩国观光公社 TourAPI，${d}更新。每天早上自动更新。无评分数据。`,all:"全部",near:"路线附近",more:n=>`再看${n}家`,less:"收起",rev:"条评价",add:"＋ 加入路线",inRoute:"✓ 已在路线中",addAria:n=>`将${n}加入路线`,ovP:(n,e,b)=>`加入${n}后将在${e}回到码头，晚于返船时间${b}。要移除吗？`,undo:"是的，移除",
- src:"来源：釜山哪里？(busan-where.com) 影岛美食列表（2026年11月23日）中能确认地址的36家。地址、营业时间和休息日为2026年11月24日查询的信息，可能有变，出发前请在NAVER地图再确认。介绍和营业时间为韩语。",
+zh:{h:n=>`影岛美食${n}家`,sub:"釜山哪里？人气排序 · ★ NAVER评分",srcAdd:(n,d)=>`另外加入了仅在韩国观光公社 TourAPI（${d}更新）中的${n}家，这些店没有评分和营业时间信息。`,all:"全部",near:"路线附近",more:n=>`再看${n}家`,less:"收起",rev:"条评价",add:"＋ 加入路线",inRoute:"✓ 已在路线中",addAria:n=>`将${n}加入路线`,ovP:(n,e,b)=>`加入${n}后将在${e}回到码头，晚于返船时间${b}。要移除吗？`,undo:"是的，移除",
+ src:"来源：釜山哪里？(busan-where.com) 影岛美食列表（2026年11月23日）中能确认地址的36家，以及韩国观光公社 TourAPI的3家。地址、营业时间和休息日为2026年11月24日、12月3日查询的信息，可能有变，出发前请在NAVER地图再确认。介绍和营业时间为韩语。",
  hr:{open:"营业",off:"休息",bk:"休息时段",none:"无营业时间信息",today:"当天休息"},
  cat:{cafe:"咖啡·甜点",sea:"海鲜·生鱼片",kr:"韩餐",pork:"猪肉汤饭",west:"西餐",jp:"日料·寿司",cn:"中餐",bakery:"面包店",mil:"小麦冷面",snack:"小吃",chick:"炸鸡·披萨",bar:"酒馆"},
  badge:{safe:"安心餐厅",model:"模范餐厅",bib:"必比登推介"}}};
@@ -83,31 +89,39 @@ function foodHTML(r){
     <span class="meta"><span>${F.cat[f.c]}</span>${f.r?`<span><span class="st">★ ${f.r.toFixed(1)}</span> (${F.rev} ${f.rv.toLocaleString()})</span>`:""}${f.b.map(b=>`<span class="fbadge">${F.badge[b]}</span>`).join("")}</span>
     ${f.d?`<span class="ds">${esc(f.d)}</span>`:""}
     ${f.a?`<span class="fad">${esc(f.a)}</span>`:""}
-    ${foodSrc==="api"?"":`<span class="fhr">${f.h||f.off||f.bk?[f.h&&`${F.hr.open} ${esc(f.h)}`,f.off&&`${F.hr.off} ${esc(f.off)}`,f.bk&&`${F.hr.bk} ${esc(f.bk)}`].filter(Boolean).join(" · "):F.hr.none}</span>`}
+    ${`<span class="fhr">${f.h||f.off||f.bk?[f.h&&`${F.hr.open} ${esc(f.h)}`,f.off&&`${F.hr.off} ${esc(f.off)}`,f.bk&&`${F.hr.bk} ${esc(f.bk)}`].filter(Boolean).join(" · "):F.hr.none}</span>`}
     <span class="maps">${f.ll?(foodInRoute(f,r)?`<button type="button" class="fadd" disabled>${F.inRoute}</button>`:foodOffOn(f.off)?`<button type="button" class="fadd" disabled>${F.hr.today}</button>`:`<button type="button" class="fadd" data-fadd="${foodPid(f)}" aria-label="${esc(F.addAria(f.n))}">${F.add}</button>`):""}<a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">${nv}</a></span></li>`};
-  return `<h2 style="font-size:19px">${F.h(FOOD.length)}</h2><p class="muted">${foodSrc==="api"?F.subApi:F.sub}</p>
+  return `<h2 style="font-size:19px">${F.h(FOOD.length)}</h2><p class="muted">${F.sub}</p>
     <div class="fcats" role="group" aria-label="${esc(F.h(FOOD.length))}">${[["all",FOOD.length]].concat(cats).map(([c,n])=>`<button type="button" id="fcat-${c}" data-fc="${c}" aria-pressed="${state.foodCat===c}">${c==="all"?F.all:F.cat[c]} ${n}</button>`).join("")}</div>
     <ol class="flist">${shown.map(item).join("")}</ol>
     ${list.length>LIMIT?`<button type="button" class="fmore" id="foodMore">${state.foodMore?F.less:F.more(list.length-LIMIT)}</button>`:""}
-    <p class="demo" style="text-align:left">${foodSrc==="api"?F.srcApi(foodUpdated):F.src}</p>`;
+    <p class="demo" style="text-align:left">${F.src}${foodAdded?F.srcAdd(foodAdded,foodUpdated):""}</p>`;
 }
 /* ---------- 매일 바뀌는 맛집 목록 불러오기 ----------
    foods.json: GitHub Actions가 매일 새벽 한국관광공사 TourAPI에서 영도 음식점을 받아 만들어 두는 파일
    (scripts/fetch-foods.mjs). 형태: {updated, items:[{id,name,cat,addr,lat,lng,tel}]}
-   불러오지 못하면 위의 기본 목록(FOOD, 부산어디? 중 36곳)을 그대로 씁니다. */
+   위의 기본 목록(FOOD, 부산어디? 36곳 + 관광공사 3곳)은 평점·영업시간·휴무·분류가 있어서 그대로 둡니다.
+   foods.json에서는 기본 목록에 없는 가게만 뒤에 덧붙입니다 (2026-12-03: 23곳 모두 기본 목록에 있어 0곳).
+   새 가게가 붙으면 평점·영업시간 없이 나오니, 확인해서 위 목록에 옮겨 적으면 좋음.
+   예전에는 목록을 통째로 바꿔서 카페 14→3곳, 평점·영업시간이 모두 사라졌음.
+   같은 가게인지: 이름에서 띄어쓰기·괄호·끝의 "점"/"본점"을 빼고 비교, 한쪽 이름이 다른 쪽을 포함해도 같은 가게로 봄 */
 const FOOD_API="foods.json";
-let foodSrc="sample",foodUpdated="",lastR=null;
+let foodUpdated="",foodAdded=0,lastR=null;
+const foodKey=n=>String(n||"").replace(/(.*?)|s/g,"").replace(/(본점|점)$/,"");
 async function loadFoods(){
   try{
     const ctl=new AbortController();setTimeout(()=>ctl.abort(),5000);
     const res=await fetch(FOOD_API+"?v="+Date.now(),{signal:ctl.signal});if(!res.ok)return;
     const j=await res.json();const rows=Array.isArray(j)?j:(j&&j.items);if(!Array.isArray(rows))return;
-    const items=rows.map((x,i)=>{const la=+x.lat,ln=+x.lng;return {i,n:String(x.name||"").trim(),c:FCAT_ORDER.includes(x.cat)?x.cat:"kr",d:"",a:String(x.addr||""),h:"",off:"",bk:"",r:null,rv:null,b:[],
-      ll:(la>35&&la<35.2&&ln>128.9&&ln<129.2)?[la,ln]:null}}).filter(f=>f.n);
-    if(items.length<10)return;
-    FOOD=items;foodSrc="api";foodUpdated=String(j.updated||"").slice(0,10);
-    if(state.foodCat!=="all"&&!FOOD.some(f=>f.c===state.foodCat))state.foodCat="all";
-    if(state.screen==="result"&&lastR){const sec=document.getElementById("foodSec");if(sec){sec.innerHTML=foodHTML(lastR);wireFood(lastR)}}
+    const keys=FOOD.map(f=>foodKey(f.n)).filter(Boolean);
+    const known=k=>keys.some(x=>x===k||(Math.min(x.length,k.length)>=3&&(x.includes(k)||k.includes(x))));
+    const extra=[];
+    rows.forEach(x=>{const n=String(x.name||"").trim(),k=foodKey(n);if(!k||known(k))return;keys.push(k);
+      const la=+x.lat,ln=+x.lng;
+      extra.push({i:FOOD.length+extra.length,n,c:FCAT_ORDER.includes(x.cat)?x.cat:"kr",d:"",a:String(x.addr||""),h:"",off:"",bk:"",r:null,rv:null,b:[],
+        ll:(la>35&&la<35.2&&ln>128.9&&ln<129.2)?[la,ln]:null})});
+    FOOD=FOOD.concat(extra);foodAdded=extra.length;foodUpdated=String(j.updated||"").slice(0,10);
+    if(extra.length&&state.screen==="result"&&lastR){const sec=document.getElementById("foodSec");if(sec){sec.innerHTML=foodHTML(lastR);wireFood(lastR)}}
   }catch(e){}
 }
 function wireFood(r){
