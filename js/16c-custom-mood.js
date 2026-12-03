@@ -82,7 +82,7 @@ const MOOD_CAFE=["dessert","view"];
 
 // 질문 칸 글에서 찾을 말 (소문자로 비교). 다른 낱말 속에 들어가기 쉬운 한 글자(술·회)는 정규식으로 (예술·기술, 기회 등은 빼려고)
 const MOOD_KW={
-  drink:[/(^|[^기미수예마학무외입요])술/,"한잔","한 잔","안주","이자카야","drink","alcohol","izakaya","pub","お酒","飲み","居酒屋","喝酒","喝一杯"],
+  drink:[/(^|[^기미수예마학무외입요])술/,"한잔","한 잔","안주","이자카야","drink","alcohol","izakaya",/\bpubs?\b/,"お酒","飲み","居酒屋","喝酒","喝一杯"],
   soju:["소주","soju","焼酎","烧酒"],
   beer:["맥주","생맥","치맥","수제맥주","beer","ビール","啤酒","精酿"],
   trad:["전통주","증류주",/화요(?!일)/,"복분자","백세주","천년약속","막걸리","traditional liquor","korean liquor","makgeolli","伝統酒","マッコリ","传统酒","米酒"],
@@ -113,7 +113,7 @@ const MOOD_KW_MORE={
   drink:["술집","포차","호프","bar ","バー","酒吧"],
   beer:["호프","펍"],
   wine:["와인바"],
-  sea:["복요리","해물","조개구이","조개","장어","꼼장어","아귀","아구","대게","꽃게","게장","새우","오징어","낙지","문어","전복","멍게","해삼","성게","굴국밥","석화","갈치","고등어","생선구이","복어","복국","해녀","회덮밥","해물파전","해물찜","fish","crab","shrimp","octopus","abalone","eel","oyster","カニ","エビ","タコ","アワビ","ウナギ","牡蠣","螃蟹","虾","章鱼","鲍鱼","鳗鱼","生蚝"],
+  sea:["복요리","해물","조개구이","조개","장어","꼼장어","아귀","아구","대게","꽃게","게장","새우","오징어","낙지","문어","전복","멍게","해삼","성게","굴국밥","석화","갈치","고등어","생선구이","복어","복국","해녀","회덮밥","해물파전","해물찜","fish","crab","shrimp","octopus","abalone",/\beels?\b/,"oyster","カニ","エビ","タコ","アワビ","ウナギ","牡蠣","螃蟹","虾","章鱼","鲍鱼","鳗鱼","生蚝"],
   soup:["복국","곰탕","설렁탕","갈비탕","해장국","순대국","순댓국","돼지국밥","따로국밥","수육","따끈","따뜻한 국","시원한 국","warm soup","hot soup","ramyeon soup","温かい","热乎"],
   stew:["동태탕","꽃게탕","아귀탕","연포탕","해물찜","아귀찜","아구찜"],
   spicy:["매콤","화끈","얼얼","땡초","불닭","마라","아귀찜","아구찜","해물찜","hot and spicy","ピリ辛","麻辣"],
@@ -124,7 +124,7 @@ const MOOD_KW_MORE={
   korean:["비빔밥","정식","쌈밥","보쌈","떡국","한상","반찬","찌개","전골","bibimbap","jjigae","stew","hot pot","hotpot","ビビンバ","チゲ","鍋","拌饭","火锅"],
   snack:["튀김","라볶이","핫도그","호떡","씨앗호떡","비빔당면","꼬치","오뎅","ssiat hotteok","hotteok","ホットク","糖饼"],
   dessert:["에그타르트","타르트","마카롱","쿠키","아이스크림","빙수","젤라또","와플","크로플","스콘","도넛","휘낭시에","푸딩","달콤","단 거","단것","케잌","고구마","egg tart","ice cream","waffle","donut","bingsu","エッグタルト","かき氷","アイス","蛋挞","冰淇淋","刨冰"],
-  cheap:["싸게","혼밥","빨리","후딱","한 끼","quick","fast","さっと","快餐"],
+  cheap:["싸게","혼밥","빨리","후딱","한 끼","quick",/\bfast\b/,"さっと","快餐"],
   vegan:["베지","veggie","野菜だけ","不吃肉"],
   view:[/(^|[^리])뷰/,"해변","해안","조망","풍경","야경","노을","석양","창가","루프탑","rooftop","sunset","night view","夜景","夕日","日落"]
 };
@@ -136,8 +136,13 @@ for(const [k,list] of Object.entries(MOOD_KW_MORE))MOOD_KW[k].push(...list);
    - "순한 거", "안 매운", "맵지 않은", "mild" → 매운 것은 안 먹는 것
    - 같은 걸 한 번은 원한다고, 한 번은 싫다고 하면 원하는 쪽으로 봄
    - 안 먹는 것에 해당하는 가게(약한 ~ 태그 말고)는 TOP 5와 코스에서 뺌. 바다 전망·저렴은 빼지 않음 */
-const MOOD_NEG_BEFORE=/(?:(?:^|[\s,])(?:안|덜|no|not|without|non)|不吃|不要|不能吃|不想吃|没有|不)\s*$/;
-const MOOD_NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|&)[^.,!?;\n。！？、，]){0,6}?(?:말고|빼고|빼 ?줘|빼 ?주|제외|싫|별로|못 ?먹|안 ?먹|안 ?좋아|알레르기|알러지|지 ?않|지 ?말|없이|\bfree\b|allerg|は苦手|抜き|ダメ|食べられな|不吃|不能吃|不要|过敏)/;
+// "I don't eat meat", "can't have seafood"처럼 낱말 앞에 "안 먹는다"가 오는 영어도 (2026-12-03: 전엔 고기를 원한다고 읽었음)
+const MOOD_NEG_BEFORE=/(?:(?:^|[\s,])(?:안|덜|no|not|without|non|(?:don'?t|do not|doesn'?t|does not|can'?t|cannot|never|avoid)(?: eat| have)?)|不吃|不要|不能吃|不想吃|没有|不)\s*$/;
+const MOOD_NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|&)[^.,!?;\n。！？、，]){0,6}?(?:말고|빼고|빼 ?줘|빼 ?주|제외|싫|별로|못 ?먹|안 ?먹|안 ?좋아|알레르기|알러지|지 ?않|지 ?말|없이|\bfree\b|allerg|は苦手|抜き|ダメ|食べられな|食べな|不吃|不能吃|不要|过敏)/;
+/* 채식 (2026-12-03 사용자 요청: "vegetarian"이라고 했는데 어묵·해산물 식당이 코스에 나옴)
+   - 비건·채식(vegan)을 원하면 아래 태그는 "안 먹는 것"으로 봄 → 그런 가게·코스 장소(해녀촌·어묵·횟집·고깃집·국밥집 등)는 코스와 TOP 5에서 빠짐
+   - 같은 글에서 따로 원한다고 한 것은 남김 (예: "채식인데 해산물은 먹어요" → 회·해산물은 그대로) */
+const VEGAN_NEG=["sea","meat","stew","soup","chicken"];
 const MOOD_MILD=/(순한|안 ?매운|덜 ?매운|맵지 ?않|안 ?맵|mild|not spicy|non-spicy|辛くない|辛くな|不辣|不吃辣|不能吃辣)/;
 // 이건 "안 먹는 것"이라고 해도 가게를 빼지는 않음 (원하는 것으로 읽지만 않음): 바다 전망·저렴, 술 ("술 말고 밥" → 소주도 파는 국밥집까지 빼면 안 되니까)
 const MOOD_NO_NEG=["view","cheap","drink","soju","beer","wine","cocktail","trad"];
@@ -151,11 +156,12 @@ function kwHits(txt,w){
 function moodScan(raw){
   const txt=" "+(raw||"").toLowerCase()+" ",pos=new Set(),neg=new Set();
   for(const [k,list] of Object.entries(MOOD_KW))for(const w of list)for(const [a,b] of kwHits(txt,w)){
-    const no=MOOD_NEG_BEFORE.test(txt.slice(Math.max(0,a-8),a+(w instanceof RegExp?1:0)))||MOOD_NEG_AFTER.test(txt.slice(b,b+16));
+    const no=MOOD_NEG_BEFORE.test(txt.slice(Math.max(0,a-16),a+(w instanceof RegExp?1:0)))||MOOD_NEG_AFTER.test(txt.slice(b,b+16));
     if(!no)pos.add(k);else if(!MOOD_NO_NEG.includes(k))neg.add(k); // MOOD_NO_NEG는 원하는 것에서만 뺌
   }
   if(MOOD_MILD.test(txt)){neg.add("spicy");if(!/얼큰|칼칼|매콤|맵게|spicy|辛い|辣/.test(txt.replace(MOOD_MILD," ")))pos.delete("spicy")}
   for(const k of pos)neg.delete(k);
+  if(pos.has("vegan"))for(const k of VEGAN_NEG)if(!pos.has(k))neg.add(k);
   return {pos:[...pos],neg:[...neg]};
 }
 const MOODT={
@@ -193,6 +199,10 @@ askAI=function(){
 function moodMergeAI(raw,ai,picks){
   const m=state.aiMood;
   if(!m||m.text!==raw)return [];
+  // AI만 채식이라고 읽은 경우 ("I only eat plants" 등)도 고기·해산물 가게를 뺌 (단어로 원한다고 한 것은 남김)
+  if(Array.isArray(ai)&&ai.includes("vegan")&&!m.moods.includes("vegan")){
+    m.neg=[...new Set([...(m.neg||[]),...VEGAN_NEG.filter(k=>!m.moods.includes(k))])];
+  }
   // AI가 안 먹는다고 한 것까지 원하는 것으로 읽었으면 버림 ("짬뽕 말고" → chinese를 넣는 경우)
   let ms=[...new Set([...m.moods,...(Array.isArray(ai)?ai:[]).filter(k=>MOOD_KW[k]&&!(m.neg||[]).includes(k))])];
   if(MOOD_DRINKS.some(k=>ms.includes(k)))ms=ms.filter(k=>k!=="drink");
