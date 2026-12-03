@@ -126,7 +126,8 @@ bannerHTML=function(){
    12-result.js 는 배너를 지도 탭 안에 그리므로, 다 그린 뒤 탭 줄 앞으로 옮김. 이제 어느 탭을 봐도 배너가 보임 */
 (function moveBannerAboveTabs(){
   const st=document.createElement("style");
-  st.textContent=`.yj-slider.yj-top-of-tabs{margin:0 0 12px}`;
+  // #screen 은 칸 사이가 16px(flex gap)이라, 배너 위아래를 -8px 씩 당겨서 8px 로 좁힘 (2026-12-03 사용자 요청)
+  st.textContent=`.yj-slider.yj-top-of-tabs{margin:-8px 0}`;
   document.head.appendChild(st);
   const orig=renderResult;
   renderResult=function(s,a){
