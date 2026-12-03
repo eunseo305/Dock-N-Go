@@ -122,6 +122,20 @@ bannerHTML=function(){
   </section>`;
 };
 
+/* 배너 자리: 지도·일정·맛집·맞춤 탭 줄(#rtabs) 바로 위 (2026-12-03 사용자 요청)
+   12-result.js 는 배너를 지도 탭 안에 그리므로, 다 그린 뒤 탭 줄 앞으로 옮김. 이제 어느 탭을 봐도 배너가 보임 */
+(function moveBannerAboveTabs(){
+  const st=document.createElement("style");
+  st.textContent=`.yj-slider.yj-top-of-tabs{margin:0 0 12px}`;
+  document.head.appendChild(st);
+  const orig=renderResult;
+  renderResult=function(s,a){
+    orig(s,a);
+    const sl=s.querySelector(".rpanel .yj-slider"),tabs=s.querySelector("#rtabs");
+    if(sl&&tabs){sl.classList.add("yj-top-of-tabs");tabs.before(sl)}
+  };
+})();
+
 // i번째 배너로 넘김 (화면에 슬라이드가 있을 때만). 앞 번호로 갈 때도 항상 오른쪽에서 들어옴
 function yjGo(i){
   const s=document.querySelector(".yj-slider");if(!s)return;
