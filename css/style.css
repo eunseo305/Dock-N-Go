@@ -430,11 +430,6 @@ html.splash-on,html.splash-on body{overflow:hidden}
 @keyframes spLoad{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 @media (prefers-reduced-motion:reduce){#splash .sp-in,#splash .sp-logo,#splash .sp-bar b{animation:none}#splash{transition:none}}
 
-/* 결과 화면 지도: 아래로 내리면 위쪽 탭 줄 밑에 붙고 살짝 작아짐 (js/12d-map-sticky.js가 top·높이·아래 여백을 정함) */
-.mapbox.sticky-ok{position:sticky;z-index:20;transition:margin-bottom .25s ease,box-shadow .25s ease}
-.mapbox.sticky-ok #nmap,.mapbox.sticky-ok #smap{transition:height .25s ease}
-.mapbox.stuck{box-shadow:0 8px 18px rgba(15,40,80,.18)}
-.mapbox.stuck #smap{overflow:hidden}
-.mapbox.stuck #smap svg{height:100%}
-.map-mark{height:0;margin:0;padding:0}
-@media (prefers-reduced-motion:reduce){.mapbox.sticky-ok,.mapbox.sticky-ok #nmap,.mapbox.sticky-ok #smap{transition:none}}
+/* 결과 화면 지도 탭: 지도와 "코스 순서 | 화장실" 탭을 위에 고정, 목록만 움직임 (js/12d-map-sticky.js가 top을 정함) */
+.map-pin .mapbox{position:sticky;z-index:20}
+.map-pin .subtabs{position:sticky;z-index:19;background:var(--sand);margin:-18px -4px 0;padding:10px 4px 8px}

@@ -359,6 +359,7 @@ function renderResult(s,a){
   <section class="mysel" aria-labelledby="myselT"><p class="mysel-t" id="myselT">${E.mySel}</p><div class="chips">${prof}</div></section>
   <nav class="rtabs" id="rtabs" role="tablist" aria-label="${(TABT[L]||TABT.en).aria}">${TAB_KEYS.map(k=>`<button type="button" role="tab" id="tabbtn-${k}" data-tab="${k}" aria-controls="tab-${k}">${(TABT[L]||TABT.en)[k]}</button>`).join("")}</nav>
   <div class="rpanel" id="tab-map" role="tabpanel" aria-labelledby="tabbtn-map">
+  ${bannerHTML()}
   ${state.picking?`<div class="pickbar" id="pickBar" role="status"><span><b>${esc(state.picking.name)}</b> · ${E.picking}</span><button type="button" class="adtoggle" id="pickCancel" style="color:var(--sea)">${E.cancel}</button></div>`:""}
   <section class="mapbox${state.picking?" picking":""}" aria-label="map">
     <div id="nmap"></div>
@@ -366,7 +367,6 @@ function renderResult(s,a){
     ${myLocBtnHTML()}
     <div class="map-cap"><span id="mapCap">${MAPT[L].sketch}</span><span class="map-btns">${wcBtnHTML()}<button type="button" class="adtoggle" id="photoToggle" aria-pressed="${state.photosOn}" style="color:var(--sea)">${state.photosOn?MAPT[L].photoHide:MAPT[L].photoShow}</button></span></div>
   </section>
-  ${bannerHTML()}
   ${subTabsHTML(r)}
   <div id="coursePanel" role="tabpanel" aria-labelledby="subtab-course"${crTab!=="course"?" hidden":""}>${courseListHTML(r)}</div>
   <div id="wcPanel" role="tabpanel" aria-labelledby="subtab-wc"${crTab!=="wc"?" hidden":""}></div>
