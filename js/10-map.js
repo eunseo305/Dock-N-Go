@@ -221,7 +221,8 @@ const PHOTO={
   arte:"10.png",        // 아르떼뮤지엄
   jonaegi:"11.jpg"      // 조내기 고구마 역사공원
 };
-const photoSrc=p=>"img/places/"+encodeURIComponent(PHOTO[p.id]||p.id+".jpg");
+// 경로에 넣은 맛집(p.food)은 맛집 사진(img/food/, js/11f-food-photo.js). 사진이 없으면 빈 주소 → 이미지가 지워지고 "사진 준비 중" 카드
+const photoSrc=p=>p.food?(typeof foodPhotoByPid==="function"&&foodPhotoByPid(p.id))||"img/food/none.jpg":"img/places/"+encodeURIComponent(PHOTO[p.id]||p.id+".jpg");
 function photoSvg(r,xy,k){
   if(!state.photosOn)return "";
   const W=46,H=34,B=17,BIG=3; // 카드 너비·높이, 번호 동그라미 위로 띄우는 거리, 눌렀을 때 확대 배율

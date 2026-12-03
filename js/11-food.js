@@ -89,7 +89,9 @@ function foodHTML(r){
   const LIMIT=8,shown=state.foodMore?list:list.slice(0,LIMIT);
   const nv=L==="ko"?"네이버 지도":"NAVER Map";
   // 이름·소개·영업시간은 화면 언어로 (js/11d-food-names.js). 외국어 화면에서는 한국어 이름을 작게 같이 보여 줌
-  const item=f=>{const q=encodeURIComponent("부산 영도 "+f.n),fn=foodNameL(f,L),fd=foodDescL(f,L),fh=foodHoursText(f,L);return `<li class="fd">
+  // 사진(js/11f-food-photo.js): 파일이 있으면 오른쪽 위에 작게, 없으면 사진 칸째 지움
+  const item=f=>{const q=encodeURIComponent("부산 영도 "+f.n),fn=foodNameL(f,L),fd=foodDescL(f,L),fh=foodHoursText(f,L),ph=typeof foodPhotoSrc==="function"?foodPhotoSrc(f):null;return `<li class="fd">
+    ${ph?`<span class="fph"><img src="${ph}" alt="" loading="lazy" onerror="this.parentNode.remove()"></span>`:""}
     <span class="nm"><strong>${esc(fn)}</strong>${fn!==f.n?` <small class="fko" lang="ko">${esc(f.n)}</small>`:""}${f.nr?`<span class="nearb"><span class="num">${f.nr.i+1}</span>${esc(ADT[L].nearOf(f.nr.p.name[L].split(" (")[0].split("（")[0]))} · ${ADT[L].walkN(f.nr.walk)}</span>`:""}</span>
     <span class="meta"><span>${F.cat[fcatTab(f.c)]}</span>${f.r?`<span><span class="st">★ ${f.r.toFixed(1)}</span> (${F.rev} ${f.rv.toLocaleString()})</span>`:""}${f.b.map(b=>`<span class="fbadge">${F.badge[b]}</span>`).join("")}</span>
     ${fd?`<span class="ds">${esc(fd)}</span>`:""}

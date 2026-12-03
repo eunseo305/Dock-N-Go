@@ -307,6 +307,11 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--muted)}
 .flist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .fd{border-top:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:2px}
 .fd:first-child{border-top:0}
+/* 맛집 사진 (js/11f-food-photo.js): 오른쪽 위 작은 사진. 있을 때만 글줄을 비켜 줌 */
+.fd{position:relative}
+.fd .fph{position:absolute;top:10px;right:0;width:76px;height:57px;border-radius:8px;overflow:hidden;background:#e3eef0}
+.fd .fph img{width:100%;height:100%;object-fit:cover;display:block}
+.fd:has(.fph) .nm,.fd:has(.fph) .meta,.fd:has(.fph) .ds{padding-right:86px}
 .fd .nm{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .fd strong{font-size:15.5px}
 .fd .fko{font-size:12.5px;color:var(--muted,#6b7684);font-weight:500}
