@@ -112,7 +112,9 @@ function planWith(places){
       if(p.meal&&meal)return;
       if(isOut(p)&&chosen.filter(isOut).length>=OUTMAX)return;
       // 쇼핑(shop)은 짐이 무거워지니 코스 맨 끝에, 나머지는 구역 순서·seq 순서대로
-      const trial=chosen.concat(p).sort((a,b)=>(!!a.shop-!!b.shop)||ord.indexOf(a.zone)-ord.indexOf(b.zone)||a.seq-b.seq);
+      let trial=chosen.concat(p).sort((a,b)=>(!!a.shop-!!b.shop)||ord.indexOf(a.zone)-ord.indexOf(b.zone)||a.seq-b.seq);
+      // "파스타 먹고 카페" 처럼 순서를 말했으면 그 순서로 (js/09c-order-words.js)
+      if(typeof orderFix==="function")trial=orderFix(trial);
       const sm=simulate(trial,start);
       if(sm.end<=courseEnd&&!sm.late){chosen=trial;if(p.meal)meal=true}
     };

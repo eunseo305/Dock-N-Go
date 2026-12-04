@@ -506,15 +506,36 @@ function courseFoodCands(){
   };
   pick(false,MOOD_FOOD,MY_TOP,COURSE_FOOD_N);
   pick(true,MOOD_CAFE,MY_CAFE_TOP,COURSE_CAFE_N);
-  // 콕 집어 말한 맛집 (빼 달라는 이름은 지운 글에서 찾음)
-  const m=state.aiMood,raw=m&&m.text&&m.text===(state.aiText||"").trim()?avoidStrip(m.text).toLowerCase():"";
-  if(raw)for(const f of FOOD){
-    const names=[f.n,f.n.replace(/\s*(영도본점|영도점|본점|부산|영도)$/,""),...(VISIT_ALIAS[f.n]||[])];
-    if(names.some(n=>n.replace(/\s/g,"").length>1&&nameRe(n.toLowerCase()).test(raw))){
-      if(out.has(f.n))out.get(f.n).wantBoost=8;else add(f,8,null);
-    }
-  }
+  // 콕 집어 말한 맛집
+  for(const f of wantFoodsNow()){if(out.has(f.n))out.get(f.n).wantBoost=8;else add(f,8,null)}
   return [...out.values()];
+}
+// 손님이 이름을 콕 집어 말한 맛집·카페 (빼 달라는 이름은 지운 글에서 찾음). 예: "미피카페 가기로 했어" → 미피카페 부산
+function wantFoodsNow(){
+  const m=state.aiMood,raw=m&&m.text&&m.text===(state.aiText||"").trim()?avoidStrip(m.text).toLowerCase():"";
+  if(!raw)return [];
+  return FOOD.filter(f=>[f.n,f.n.replace(/\s*(영도본점|영도점|본점|부산|영도)$/,""),...(VISIT_ALIAS[f.n]||[])]
+    .some(n=>n.replace(/\s/g,"").length>1&&nameRe(n.toLowerCase()).test(raw)));
+}
+/* 결과 화면 안내: 콕 집어 말한 곳이 시간이 모자라 코스에서 빠졌을 때 (2026-12-04 사용자 요청)
+   "아빠랑 조개구이 먹고 미피카페 가기로 했어" + 남은 시간 2시간 → 조개구이촌만 들어가고 미피카페는 말없이 빠졌었음
+   - 그날 갈 수 없는 곳(휴무·날씨·계단 등으로 뺀 곳, 다녀온 곳, 빼 달라고 한 곳)은 여기서 말하지 않음 → 시간 때문에 빠진 곳만
+   - 경로를 직접 고친 경우(state.route)는 손님이 고른 대로라 안내하지 않음 */
+function wantMissNote(r){
+  if(!r||r.custom||state.route)return "";
+  const L=state.lang,ids=new Set(r.chosen.map(p=>p.id)),miss=[];
+  for(const id of state.a.want||[]){
+    const p=PLACES.find(x=>x.id===id);
+    if(p&&!ids.has(id)&&score(p)>0)miss.push(p.name[L].split(" (")[0].split("（")[0]);
+  }
+  for(const f of wantFoodsNow())
+    if(f.ll&&myFoodOk(f)&&!isVisited(f.n)&&!moodNegOf(f.n)&&!ids.has(foodPid(f)))miss.push(foodNameL(f,L));
+  if(!miss.length)return "";
+  const n=[...new Set(miss)].join(", ");
+  return ({ko:`말씀하신 ${n}은(는) 남은 시간 안에 다 넣지 못해 이번 코스에서 빠졌어요.`,
+    en:`We couldn't fit ${n} into the time you have, so it's not in this course.`,
+    ja:`ご希望の${n}は、残りの時間に収まらずコースに入れられませんでした。`,
+    zh:`您提到的${n}在剩余时间内放不下，所以没有放进这条路线。`})[L]||"";
 }
 const planBase=plan;
 plan=function(){

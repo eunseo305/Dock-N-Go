@@ -356,6 +356,7 @@ function renderResult(s,a){
   </div>
   ${state.aiMsg&&!state.aiNote?`<p class="muted">${esc(state.aiMsg)}</p>`:""}
   ${(()=>{const n=typeof moodClosedNote==="function"?moodClosedNote():"";return n?`<p class="muted" role="note">${esc(n)}</p>`:""})()}
+  ${(()=>{const n=typeof wantMissNote==="function"?wantMissNote(r):"";return n?`<p class="muted" role="note">${esc(n)}</p>`:""})()}
   <div class="alert" role="note"><span>${x.leaveBy} <strong>${hmD(r.sim.leave)}</strong> · ${x.returnBy} <strong>${hmD(r.allAboard)}</strong></span><span class="muted">${x.alertP} (${x.dep} ${hmD(r.c.dep)})</span>${(()=>{const sp=typeof spareInfo==="function"?spareInfo(r).sp:r.allAboard-r.sim.end;return !r.none&&sp>=60?`<span class="spare"><b>${x.spare(fmtDur(sp,L))}</b> ${x.spareTip}</span>`:""})()}${r.over?`<span class="over" role="alert">${E.over(hmD(r.sim.end),hmD(r.allAboard))}</span>`:""}${r.none?`<span class="over" role="alert">${x.r.tooShort}</span>`:""}
   </div>
   <section class="mysel" aria-labelledby="myselT"><p class="mysel-t" id="myselT">${E.mySel}</p><div class="chips">${prof}</div></section>
