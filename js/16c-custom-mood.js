@@ -403,7 +403,9 @@ const VISIT_ALIAS={
 const VISIT_RE=/(갔(었|어|다|던|는데|고|지|음|습)|가 ?봤|가 ?본|다녀 ?왔|다녀 ?옴|다녀 ?온|들렀|들렸|먹어 ?봤|먹었|방문했|방문한|방문 ?경험|경험이 ?있|been to|went to|visited|already (went|been|ate)|行った|行って(き|来)|訪れ|去过|去了|来过)/;
 const VISIT_NOT=/(안 ?가|안 ?갔|못 ?가|못 ?갔|아직|적 ?없|경험이 ?없|never|haven't|have not|not been|行ってない|行ったことがない|没去|没有去)/;
 // "흰여울 빼고", "태종대 말고", "skip Taejongdae"처럼 빼 달라는 말 (2026-12-02 사용자 요청). 이런 마디의 장소도 똑같이 뺌
-const EXCL_RE=/(빼고|빼 ?줘|빼 ?주|빼 ?달|제외|말고|싫어|싫고|가기 ?싫|안 ?갈|안 ?가고 싶|skip|except|without|exclude|not interested|以外|抜き|行きたくない|除外|除了|不要|不想去|不去)/;
+// 2026-12-04 데모데이 피드백: "흰여울문화마을은 가고 싶지 않다"가 빼 달라는 말로 안 읽혀 오히려 코스에 들어갔음
+//   → 가고 싶지 않·싫다/싫음·별로·관심 없·안 땡겨·안 가도·don't want 등 추가
+const EXCL_RE=/(빼고|빼 ?줘|빼 ?주|빼 ?달|제외|말고|싫|별로|관심 ?없|흥미 ?없|안 ?땡|안 ?갈|안 ?가고 ?싶|안 ?가도|가고 ?싶지 ?않|가고 ?싶진 ?않|원하지 ?않|skip|except|without|exclude|not interested|no interest|don'?t want|do not want|not into|以外|抜き|行きたくない|除外|除了|不要|不想去|不去)/;
 // 장소 이름을 띄어쓰기와 상관없이 찾는 정규식 ("흰여울 문화마을" = "흰여울문화마을")
 const nameRe=n=>new RegExp([...n.replace(/\s+/g,"")].map(c=>c.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("\\s*"),"g");
 function visitNameList(){
