@@ -9,10 +9,10 @@
 const CONFIG={NAVER_KEY_ID:"yre6gldlbd"};
 const TERM_NAME={ko:"크루즈터미널",en:"Cruise Terminal",ja:"クルーズターミナル",zh:"邮轮码头"};
 const MAPT={
-ko:{full:"전체 보기",zoom:"동선 확대",photoShow:"📷 사진 켜기",photoHide:"📷 사진 끄기",noPhoto:"사진 준비 중",sketch:"영도 약도 · 위치는 대략적이에요",real:"지도 데이터 © NAVER Corp.",legend:"숫자 = 방문 순서"},
-en:{full:"Whole island",zoom:"Zoom to route",photoShow:"📷 Show photos",photoHide:"📷 Hide photos",noPhoto:"Photo coming soon",sketch:"Sketch map of Yeongdo · positions approximate",real:"Map data © NAVER Corp.",legend:"Numbers = visit order"},
-ja:{full:"全体表示",zoom:"ルート拡大",photoShow:"📷 写真を表示",photoHide:"📷 写真を隠す",noPhoto:"写真準備中",sketch:"影島の略図・位置はおおよそです",real:"地図データ © NAVER Corp.",legend:"数字＝訪問順"},
-zh:{full:"查看全岛",zoom:"放大路线",photoShow:"📷 显示照片",photoHide:"📷 隐藏照片",noPhoto:"照片准备中",sketch:"影岛示意图·位置为大致",real:"地图数据 © NAVER Corp.",legend:"数字＝游览顺序"}};
+ko:{full:"전체 보기",zoom:"동선 확대",photoShow:"📷 사진 켜기",photoHide:"📷 사진 끄기",noPhoto:"사진 준비 중",sketch:"영도 약도 · 위치는 대략적이에요",real:"지도 데이터 © NAVER Corp.",legend:"숫자 = 방문 순서",go:"가는 길 (숫자는 방문 순서)",back:"크루즈터미널로 돌아가는 길"},
+en:{full:"Whole island",zoom:"Zoom to route",photoShow:"📷 Show photos",photoHide:"📷 Hide photos",noPhoto:"Photo coming soon",sketch:"Sketch map of Yeongdo · positions approximate",real:"Map data © NAVER Corp.",legend:"Numbers = visit order",go:"Route (numbers show visit order)",back:"Back to the Cruise Terminal"},
+ja:{full:"全体表示",zoom:"ルート拡大",photoShow:"📷 写真を表示",photoHide:"📷 写真を隠す",noPhoto:"写真準備中",sketch:"影島の略図・位置はおおよそです",real:"地図データ © NAVER Corp.",legend:"数字＝訪問順",go:"行く道（数字は訪問順）",back:"クルーズターミナルへ戻る道"},
+zh:{full:"查看全岛",zoom:"放大路线",photoShow:"📷 显示照片",photoHide:"📷 隐藏照片",noPhoto:"照片准备中",sketch:"影岛示意图·位置为大致",real:"地图数据 © NAVER Corp.",legend:"数字＝游览顺序",go:"前往路线（数字为游览顺序）",back:"返回邮轮码头的路线"}};
 /* 결과 화면 카테고리 탭 이름 */
 const TABT={
 ko:{aria:"결과 바로가기",map:"🗺️ 지도",tl:"🕒 일정",food:"🍜 맛집",why:"💡 추천 이유",fb:"⭐ 후기",my:"✋ 맞춤"},
@@ -330,6 +330,23 @@ function sketchMap(r){
    동선·핀·광고·맛집 표시만 지우고 새로 그림.
    (지도를 지웠다 다시 만들면 "처음부터" 뒤에 회색 화면이 되는 문제가 있었음) */
 let naverP=null,nmapObj=null,nmapEl=null,nmapPark=null,nAds=[],nRoute=[],mapToken=0;
+/* 실제 길 경로 (routes.json — scripts/fetch-routes.mjs 가 TMAP에서 받아 둔 것)
+   도보 구간은 보행자 경로, 택시·버스 구간은 자동차 경로로 그림.
+   경로는 좌표("위도,경도" 소수 4자리)로 찾아서 관광지·맛집 모두 같은 방식으로 씀.
+   고른 교통수단 경로가 없으면 다른 쪽 경로, 그것도 없으면(직접 찍은 곳 등) 지금처럼 직선 */
+let ROUTES=null,routesP=null;
+function loadRoutes(){return routesP||(routesP=fetch("routes.json?v=3").then(r=>r.ok?r.json():null).catch(()=>null).then(j=>(ROUTES=j)))}
+// routes.json 좌표 풀기: [위도×10만, 경도×10만, 다음 점과의 차이...] → [[위도,경도],...]
+function unpack(o){const out=[];let y=0,x=0;for(let i=0;i<o.length;i+=2){y+=o[i];x+=o[i+1];out.push([y/1e5,x/1e5])}return out}
+function legPath(a,b,mode){
+  const A=COORD[a],B=COORD[b];if(!ROUTES)return [A,B];
+  const pk=([la,ln])=>la.toFixed(4)+","+ln.toFixed(4),ka=pk(A),kb=pk(B),key=ka<kb?ka+"|"+kb:kb+"|"+ka;
+  const first=mode==="walk"?"walk":"car",r=ROUTES[first][key]||ROUTES[first==="walk"?"car":"walk"][key];
+  // 지도에 없는 산책로처럼 길이 직선보다 5배 넘게 돌아가면 엉뚱한 길이라 직선으로
+  if(!r||r.m>distM(A,B)*5)return [A,B];
+  const p=unpack(r.p);
+  return [A,...(ka<kb?p:p.reverse()),B]; // 앞뒤에 핀 좌표를 붙여 길 끝과 핀을 이음
+}
 /* 지도 상자는 문서에서 절대 빼지 않음. 화면이 바뀌기 직전(render)에 화면 밖
    보관함으로 옮겨 두었다가, 결과 화면이 다시 그려지면 새 #nmap 자리로 옮김.
    (화면을 innerHTML로 바꾸면서 지도 상자가 문서에서 떨어져 나가면, 두 번째
@@ -390,7 +407,7 @@ function loadNaver(){
 }
 function naverMap(r){
   const my=++mapToken;
-  loadNaver()
+  Promise.all([loadNaver(),loadRoutes()])
     .then(()=>new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(res)))) // 새 화면이 자리 잡을 때까지 기다림
     .then(()=>{
       if(my!==mapToken)return; // 그사이 화면이 또 바뀌었으면 그리지 않음
@@ -410,12 +427,16 @@ function naverMap(r){
       map.setSize(new N.Size(slot.clientWidth||nmapEl.offsetWidth||360,slot.clientHeight||320));
       // 이전 결과의 동선·핀·광고·맛집 표시 지우기
       clearOverlays(nRoute);clearOverlays(nAds);clearOverlays(nPhotos);
-      nRoute.push(new N.Polyline({map,path,strokeWeight:5,strokeColor:"#e5533b",strokeOpacity:.9}));
-      nRoute.push(new N.Polyline({map,path:[path[path.length-1],path[0]],strokeWeight:3,strokeColor:"#0d4a5c",strokeOpacity:.7,strokeStyle:"shortdash"}));
+      // 구간마다 실제 길을 따라 그림 (가는 길: 빨간 실선, 터미널로 돌아오는 길: 점선)
+      const ids=["T",...r.sim.stops.map(st=>st.p.id)],LL=ll=>new N.LatLng(...ll);
+      const legs=r.sim.stops.map((st,i)=>legPath(ids[i],st.p.id,st.lg.mode).map(LL));
+      const back=legPath(ids[ids.length-1],"T",r.sim.backLeg?.mode).map(LL);
+      legs.forEach(lp=>nRoute.push(new N.Polyline({map,path:lp,strokeWeight:5,strokeColor:"#e5533b",strokeOpacity:.9,strokeLineJoin:"round",strokeLineCap:"round"})));
+      nRoute.push(new N.Polyline({map,path:back,strokeWeight:3,strokeColor:"#0d4a5c",strokeOpacity:.7,strokeStyle:"shortdash"}));
       // 번호 핀 + 오른쪽 이름표 (이름표는 상자 밖에 띄워서 핀 상자는 26×26 그대로 → anchor 13,13이 좌표에 정확히 맞음)
       const pinName=i=>i?stopShort(r.sim.stops[i-1].p):TERM_NAME[state.lang];
       path.forEach((p,i)=>nRoute.push(new N.Marker({map,position:p,icon:{content:`<div class="npw"><div class="npin${i?"":" t"}">${i||"T"}</div><span class="npl">${esc(pinName(i))}</span></div>`,anchor:new N.Point(13,13)},zIndex:2})));
-      const lats=path.map(p=>p.lat()),lngs=path.map(p=>p.lng());
+      const all=[...path,...legs.flat()],lats=all.map(p=>p.lat()),lngs=all.map(p=>p.lng()); // 길이 핀 밖으로 돌아 나가도 화면에 다 보이게
       const bounds=new N.LatLngBounds(new N.LatLng(Math.min(...lats),Math.min(...lngs)),new N.LatLng(Math.max(...lats),Math.max(...lngs)));
       const fit=()=>{if(my!==mapToken||!nmapEl.isConnected)return;map.setSize(new N.Size(slot.clientWidth||360,slot.clientHeight||320));map.fitBounds(bounds)};
       fit();
