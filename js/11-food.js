@@ -107,9 +107,10 @@ function foodHTML(r){
 }
 /* ---------- 맛집 탭 맨 위: 광고(제휴) 가게 (js/10-map.js ADS, 시연용 가상 가게) ----------
    - 지도의 노란 별과 같은 가게. 고른 분류(fc)에 맞는 것만, 코스에서 가까운 순
-   - 처음엔 가까운 AD_FOOD_LIMIT곳만, "n곳 더 보기"로 나머지 (맛집 목록이 너무 밀려 내려가지 않게)
+   - 처음부터 모두 펼쳐 보여 줌 (2026-12-04 사용자 요청: 가까운 3곳만 보이게 접었던 것을 다시 펼침.
+     다시 접으려면 AD_FOOD_LIMIT를 3 등으로 → "n곳 더 보기" 버튼이 생김)
    - 가상 가게라 네이버 지도 링크·코스 넣기 대신 "지도에서 보기"(지도 탭으로 가서 그 별을 보여 줌) */
-const AD_FOOD_LIMIT=3;
+const AD_FOOD_LIMIT=Infinity;
 function foodAdsHTML(r){
   if(!state.adsOn)return "";
   const L=state.lang,A=ADT[L],F=FT[L],stops=r.sim.stops.map((st,i)=>({p:st.p,i,ll:COORD[st.p.id]})).filter(s=>s.ll);
