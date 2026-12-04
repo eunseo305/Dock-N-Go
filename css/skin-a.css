@@ -15,8 +15,9 @@ html[data-skin] body{background:var(--sand)}
 html[data-skin] body{word-break:keep-all;overflow-wrap:anywhere}
 html[data-skin] .app{background:var(--sand);box-shadow:none}
 html[data-skin] main{gap:16px;padding:18px 16px 120px}
-/* 결과 화면 탭 줄: 화면 여백(16px)에 맞춤. 배경은 원래대로 흰색 (회색이면 버튼 테두리가 안 보임) */
-html[data-skin] .rtabs{margin:0 -16px;padding:8px 16px}
+/* 결과 화면 탭 줄: 배너·지도 등 다른 블록과 같은 폭(양옆 여백 안)으로, 모서리도 지도·카드처럼 둥글게 (2026-12-04 사용자 요청: 혼자 튀어나와 보임)
+   배경은 원래대로 흰색 (회색이면 버튼 테두리가 안 보임) */
+html[data-skin] .rtabs{margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:14px}
 html[data-skin] h1,html[data-skin] h2,html[data-skin] .course-name{font-family:var(--display);color:var(--sea-deep);text-wrap:balance}
 html[data-skin="a"] h1,html[data-skin="a"] h2,html[data-skin="a"] .course-name{font-weight:800;letter-spacing:-.8px}
 html[data-skin] .course-name{font-size:26px}

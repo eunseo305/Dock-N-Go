@@ -366,7 +366,7 @@ function renderResult(s,a){
   <section class="mapbox${state.picking?" picking":""}" aria-label="map">
     <div id="nmap"></div>
     <div id="smap">${sketchMap(r)}</div>
-    ${myLocBtnHTML()}
+    ${myLocBtnHTML(r)}
     <div class="map-legend"><span><i class="lg-go"></i>${MAPT[L].go}</span><span><i class="lg-back"></i>${MAPT[L].back}</span>${state.adsOn?`<span><i class="lg-ad">★</i>${MAPT[L].adLg}</span>`:""}</div>
     <div class="map-cap"><span id="mapCap">${MAPT[L].sketch}</span><span class="map-btns">${wcBtnHTML()}<button type="button" class="adtoggle" id="photoToggle" aria-pressed="${state.photosOn}" style="color:var(--sea)">${state.photosOn?MAPT[L].photoHide:MAPT[L].photoShow}</button></span></div>
   </section>

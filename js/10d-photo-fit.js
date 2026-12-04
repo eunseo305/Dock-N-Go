@@ -34,7 +34,8 @@ if(typeof togglePhoto==="function"){
 /* 코스 순서에서 장소를 누를 때 (js/10-map.js wireCourse)
    2026-12-04 사용자 요청: 사진이 켜져 있으면 핀을 가운데보다 조금 아래에 둬서 확대 사진과 핀이 같이 보이게
    - 사진이 꺼져 있으면 지금처럼 핀이 정가운데
-   - 사진은 자동으로 확대하지 않음 (사용자 결정)
+   - 2026-12-04 사용자 요청으로 바꿈: 사진이 켜져 있으면 누른 장소의 사진을 자동으로 확대 (예전엔 자동 확대 안 함)
+     터미널(T)을 누르면 확대한 사진을 원래 크기로
    - 내리는 거리: 확대 카드(핀 위 169px, .nphoto big 기준점)와 핀(26px)을 합친 덩어리의 가운데가 지도 가운데에 오도록
      = (169-26)/2 ≈ 72px. 지도가 작아도 핀이 지도 밖으로 나가지 않게 지도 높이 절반 - 핀 - 여백까지만 */
 const PHOTO_CARD_UP=169,PHOTO_PIN_H=26;
@@ -57,11 +58,16 @@ if(typeof wireCourse==="function"){
       b.onclick=function(e){
         const m=typeof nmapObj!=="undefined"&&nmapObj;
         if(!m||!state.photosOn||!window.naver?.maps)return click.call(this,e);
+        // 누른 장소의 사진 카드 확대 (지도를 옮기기 전에 다시 그려야 카드 크기가 맞음)
+        if(typeof lastR!=="undefined"&&lastR){
+          const i=lastR.sim.stops.findIndex(st=>st.p.id===b.dataset.crid),want=i>=0?i:null;
+          if(state.photoBig!==want){state.photoBig=want;refreshMap(lastR)}
+        }
         // 원래 동작(지도를 그 장소로 옮김)이 쓰는 morph·setCenter에 넘어가는 가운데 좌표만 바꿔 줌
         const om=m.morph,os=m.setCenter;
         m.morph=function(c,z,...rest){return om.call(m,photoCenterShift(c,z),z,...rest)};
         m.setCenter=function(c,...rest){return os.call(m,photoCenterShift(c,m.getZoom()),...rest)};
-        try{return click.call(this,e)}finally{m.morph=om;m.setCenter=os}
+        try{return click.call(this,e)}finally{m.morph=om;m.setCenter=os;setTimeout(photoFit,700)} // 지도 이동이 끝난 뒤 카드가 잘리면 맞춤
       };
     });
     return out;

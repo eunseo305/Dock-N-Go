@@ -184,6 +184,7 @@ button.chip:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
 .wcempty{font-size:13px;padding:6px 2px}
 /* 지도 아래 코스 순서 목록 (화장실 목록 .wclist와 같은 모양, 색만 동선 색) */
 .crpanel{display:flex;flex-direction:column;gap:6px;margin-bottom:4px}
+.crtip{margin:0 2px 2px;font-size:12px;color:var(--muted);line-height:1.45}
 .crlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .crrow{width:100%;display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .crrow[aria-pressed="true"]{border-color:var(--buoy);box-shadow:0 0 0 1px var(--buoy) inset}

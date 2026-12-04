@@ -144,7 +144,11 @@ function bannerHTML(){
   return `<aside class="banner" aria-label="${esc(lbl+": "+BANNER.name)}"><span class="lbl">${esc(lbl)}</span><b>${esc(BANNER.name)}</b><small>${esc(BANNER.sub[L]||BANNER.sub.en)}</small></aside>`;
 }
 /* ---------- 지도 아래 코스 순서 목록 (화장실 목록과 같은 모양) ---------- */
-const CRT={ko:{h:"코스 순서",wc:"화장실",stay:"머무름"},en:{h:"Route order",wc:"Restrooms",stay:"stay"},ja:{h:"コースの順番",wc:"トイレ",stay:"滞在"},zh:{h:"路线顺序",wc:"厕所",stay:"停留"}};
+// tip: 코스 목록 위 안내 한 줄 (2026-12-04 사용자 요청: 눌러서 확대되는 걸 알려 주기)
+const CRT={ko:{h:"코스 순서",wc:"화장실",stay:"머무름",tip:"📷 사진 켜기를 누르고 하단에 장소를 누르면 지도에서 크게 보여요"},
+ en:{h:"Route order",wc:"Restrooms",stay:"stay",tip:"Tap 📷 Show photos, then tap a place below to see it large on the map"},
+ ja:{h:"コースの順番",wc:"トイレ",stay:"滞在",tip:"「📷 写真を表示」を押してから、下の場所を押すと地図で大きく見られます"},
+ zh:{h:"路线顺序",wc:"厕所",stay:"停留",tip:"点击“📷 显示照片”后，再点击下方地点，即可在地图上放大查看"}};
 /* 지도 밑 탭: "course"(코스 순서) | "wc"(화장실). 결과 화면을 다시 그려도 고른 탭 유지 */
 let crTab="course";
 function subTabsHTML(r){
@@ -165,6 +169,7 @@ function courseListHTML(r){
   const L=state.lang,x=t(),C=CRT[L]||CRT.en;
   const row=(n,cls,name,sub,time,id)=>`<li><button type="button" class="crrow" data-crid="${esc(id)}" aria-pressed="false"><span class="n${cls}">${n}</span><span class="t"><b>${esc(name)}</b>${sub?`<small>${esc(sub)}</small>`:""}</span><span class="d">${time}</span></button></li>`;
   return `<div class="crpanel">
+    <p class="crtip">${C.tip}</p>
     <ol class="crlist">
       ${row("T"," term",TERM_NAME[L],startLabel(r),hm(r.start),"T")}
       ${r.sim.stops.map((st,i)=>row(i+1,"",st.p.name[L],[typeof placeKind==="function"?placeKind(st.p,L):"",placeHoursLine(st.p,L)].filter(Boolean).join(" · "),hm(st.at),st.p.id)).join("")}
