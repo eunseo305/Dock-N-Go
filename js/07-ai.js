@@ -85,6 +85,8 @@ function shopNameOnlyInterests(raw){
   const low=(raw||"").toLowerCase(),rest=stripShopNames(low);
   return Object.keys(KW.interests).filter(k=>has(low,KW.interests[k])&&!has(rest,KW.interests[k]));
 }
+// 풍경 단어(sea·海·view)가 들어 있지만 풍경 뜻이 아닌 말 (해산물·해녀·김·후기 등)
+const VIEW_NOT=["seafood","sea food","sea urchin","海鮮","海鲜","海産","海产","海老","海胆","海苔","海女","review","interview"];
 function parseLocal(raw){
   let txt=raw.toLowerCase();const out=blankA();
   const ship=CRUISES.find(c=>txt.includes(c.name.toLowerCase())||txt.includes((c.name.split(" ")[1]||c.name).toLowerCase()));
@@ -92,6 +94,9 @@ function parseLocal(raw){
   txt=stripNegComp(txt); // "노약자 아이 없음" → 노약자·아이로 잡지 않음
   const itxt=stripShopNames(txt); // 가게 이름 속 "카페" 등은 관심사로 안 침 (위 stripShopNames)
   for(const [k,arr] of Object.entries(KW.interests))if(has(itxt,arr))out.interests.push(k);
+  // 풍경(view) 단어 "sea"·"海"는 해산물(seafood·海鮮·海鲜) 안에도 들어 있어서, 해산물만 말해도 바다 풍경이 같이 골라졌음
+  // (2026-12-04 사용자 요청: "음식이랑 풍경이 선택됐어, 풍경은 왜?") → 아래 단어를 빼고도 풍경 단어가 있을 때만 풍경
+  if(out.interests.includes("view")&&!has(VIEW_NOT.reduce((s,w)=>s.split(w).join(" "),itxt),KW.interests.view))out.interests=out.interests.filter(k=>k!=="view");
   for(const [k,arr] of Object.entries(KW.comp))if(!out.comp&&has(txt,arr))out.comp=k;
   if(has(txt,KW.comp.care)&&has(txt,KW.comp.family))out.comp="both"; // 노약자와 아이가 함께면 둘 다
   for(const [k,arr] of Object.entries(KW.nat))if(!out.nat&&has(txt,arr))out.nat=k;
