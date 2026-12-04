@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도크 앤 고 · Dock &amp; Go 발표</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0B2350; --ink:#191F28; --sub:#4A5870; --mute:#6B7684; --line:#E5E8EB;
+  --blue:#1A63DC; --blue2:#1F6FE0; --sky:#BFE0FF; --tint:#EEF4FF; --tint2:#DCEAFD; --bg:#FBFDFF;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0a1630;overflow:hidden;font-family:"Noto Sans KR",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#viewport{position:fixed;inset:0;display:grid;place-items:center}
+#stage{position:relative;width:1280px;height:720px;transform-origin:center;flex:none}
+.slide{position:absolute;inset:0;background:var(--bg);overflow:hidden;opacity:0;visibility:hidden;transition:opacity .5s var(--ease),transform .6s var(--ease),visibility 0s .6s;transform:translateX(40px);border-radius:4px}
+.slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .5s var(--ease),transform .6s var(--ease),visibility 0s}
+.slide.prev{transform:translateX(-40px)}
+.pad{position:absolute;inset:0;padding:56px 72px 48px}
+
+/* reveal */
+.r{opacity:0;transform:translateY(18px);transition:opacity .6s var(--ease),transform .6s var(--ease);transition-delay:calc(var(--d,0) * 110ms + 150ms)}
+.slide.active .r{opacity:1;transform:none}
+.r.l{transform:translateX(-24px)} .r.rt{transform:translateX(24px)} .r.z{transform:scale(.92)}
+.slide.active .r.l,.slide.active .r.rt,.slide.active .r.z{transform:none}
+
+/* type */
+.kicker{font-size:15px;font-weight:700;color:var(--blue);letter-spacing:.02em;margin-bottom:10px}
+.kicker b{display:inline-grid;place-items:center;background:var(--blue);color:#fff;border-radius:6px;padding:2px 8px;margin-right:8px;font-size:13px}
+h2{font-size:38px;font-weight:900;color:var(--navy);letter-spacing:-.02em;line-height:1.25}
+.src{position:absolute;left:72px;bottom:22px;font-size:11.5px;color:var(--mute)}
+.pg{position:absolute;right:28px;bottom:20px;font-size:12px;color:var(--mute);font-weight:500}
+.dark .pg{color:#8fa5cc}
+.hl{color:var(--blue)}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 24px rgba(11,35,80,.06)}
+.callout{background:var(--navy);color:#fff;border-radius:14px;padding:16px 24px;font-size:19px;font-weight:700}
+.callout .hl{color:var(--sky)}
+
+/* dark */
+.dark{background:radial-gradient(1200px 700px at 80% 110%,#123a86 0%,transparent 60%),linear-gradient(160deg,#0B2350,#0E1A2B)}
+.dark,.dark h2{color:#fff}
+.waves{position:absolute;left:0;right:0;bottom:0;height:200px;pointer-events:none}
+.waves path{animation:drift 9s ease-in-out infinite alternate}
+.waves path:nth-child(2){animation-duration:12s}
+.waves path:nth-child(3){animation-duration:15s}
+@keyframes drift{from{transform:translateX(-40px)}to{transform:translateX(40px)}}
+
+/* title */
+.title-wrap{position:absolute;left:96px;top:150px}
+.title-wrap .eyebrow{font-size:20px;color:var(--sky);font-weight:500}
+.title-wrap h1{font-size:104px;font-weight:900;letter-spacing:-.04em;line-height:1.05;margin-top:18px}
+.title-wrap .en{font-size:30px;font-weight:700;color:#8fb8ff;letter-spacing:.3em;margin-top:6px}
+.title-wrap .meta{margin-top:56px;font-size:17px;color:#b9c7e2}
+.ship{position:absolute;right:110px;top:190px;width:330px;animation:bob 4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-10px) rotate(1deg)}}
+
+/* section divider */
+.sec .num{position:absolute;left:96px;top:120px;font-size:200px;font-weight:900;line-height:1;color:transparent;-webkit-text-stroke:2px rgba(191,224,255,.45)}
+.sec .lab{position:absolute;left:100px;top:350px;font-size:15px;letter-spacing:.25em;color:var(--sky);font-weight:700}
+.sec h2{position:absolute;left:96px;top:380px;font-size:56px}
+.sec .q{position:absolute;left:100px;top:460px;font-size:22px;color:#b9c7e2}
+.agenda{position:absolute;right:96px;top:150px;list-style:none;display:flex;flex-direction:column;gap:10px;min-width:280px}
+.agenda li{font-size:18px;color:#7f93b8;padding:10px 18px;border-radius:10px;display:flex;gap:14px;align-items:center;transition:all .4s}
+.agenda li i{font-style:normal;font-size:13px;font-weight:700;opacity:.7}
+.agenda li.on{background:rgba(26,99,220,.9);color:#fff;font-weight:700;transform:translateX(-12px)}
+
+/* one-liner */
+.big-line{font-size:50px;font-weight:900;line-height:1.35;color:var(--navy);letter-spacing:-.02em}
+.dockgo{display:flex;gap:24px;margin-top:56px}
+.dockgo .card{padding:22px 30px;font-size:22px;display:flex;align-items:center;gap:16px}
+.dockgo b{font-size:34px;color:var(--blue);font-weight:900}
+
+/* bars */
+.chart{display:flex;align-items:flex-end;gap:34px;height:300px;padding:0 10px;border-bottom:2px solid var(--line)}
+.bar{width:96px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar .fill{width:100%;border-radius:10px 10px 0 0;background:linear-gradient(180deg,#4d8cff,var(--blue));height:0;transition:height 1.1s var(--ease)}
+.bar.proj .fill{background:repeating-linear-gradient(135deg,#7aa9ff 0 8px,#5c95ff 8px 16px)}
+.bar .v{font-size:26px;font-weight:900;color:var(--navy);margin-bottom:8px}
+.bar .x{position:absolute;bottom:-30px;font-size:14px;color:var(--sub);white-space:nowrap}
+.bar{position:relative}
+.slide.active .bar .fill{height:var(--h)}
+
+/* timeline */
+.tl{position:relative;height:84px;margin-top:20px}
+.tl .seg{position:absolute;top:18px;height:48px;border-radius:10px;display:grid;place-items:center;font-size:15px;font-weight:700;color:#fff;transform:scaleX(0);transform-origin:left;transition:transform .7s var(--ease);transition-delay:calc(var(--d) * 260ms + 400ms);white-space:nowrap;overflow:hidden}
+.slide.active .tl .seg{transform:none}
+.tl .t{position:absolute;top:76px;font-size:14px;color:var(--sub);transform:translateX(-50%);font-weight:500}
+.tl .tick{position:absolute;top:10px;width:2px;height:64px;background:var(--line)}
+
+/* tables */
+table.cmp{width:100%;border-collapse:separate;border-spacing:0 8px;font-size:17px}
+.cmp th{text-align:left;font-size:14px;color:var(--mute);font-weight:500;padding:0 18px}
+.cmp td{background:#fff;padding:15px 18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cmp td:first-child{border-left:1px solid var(--line);border-radius:12px 0 0 12px;font-weight:700;color:var(--navy);width:150px}
+.cmp td:last-child{border-right:1px solid var(--line);border-radius:0 12px 12px 0;color:var(--sub)}
+.cmp tr.r{transform:translateX(-20px)}
+.slide.active .cmp tr.r{transform:none}
+.cmp td .x{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#fde7e7;color:#d64545;font-size:12px;font-weight:900;margin-right:8px}
+
+/* grid cards */
+.g{display:grid;gap:20px}
+.ic{width:52px;height:52px;border-radius:50%;background:var(--tint);display:grid;place-items:center;font-size:26px;margin-bottom:14px}
+.card h3{font-size:22px;color:var(--navy);font-weight:900;margin-bottom:8px}
+.card p{font-size:16px;line-height:1.6;color:var(--sub)}
+
+/* flow steps */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;position:relative}
+.step{padding:26px 22px;position:relative}
+.step .n{font-size:13px;font-weight:700;color:var(--blue);letter-spacing:.1em}
+.step h3{font-size:26px;margin:6px 0 10px}
+.step:not(:last-child)::after{content:"";position:absolute;right:-16px;top:50%;width:14px;height:14px;border-top:3px solid var(--blue);border-right:3px solid var(--blue);transform:translateY(-50%) rotate(45deg)}
+.step.key{background:var(--navy);border-color:var(--navy)}
+.step.key h3,.step.key p{color:#fff}.step.key .n{color:var(--sky)}
+
+/* flow diagram (slide 22) */
+.fd{position:absolute;left:56px;right:56px;top:178px;height:390px;display:grid;grid-template-columns:170px 34px 1fr 34px 190px;gap:10px;align-items:center;font-size:14px}
+.fcol{display:flex;flex-direction:column;align-items:stretch}
+.fmid{display:flex;flex-direction:column;gap:6px}
+.nd{background:#fff;border:1.5px solid var(--tint2);border-radius:12px;padding:10px 13px;box-shadow:0 4px 14px rgba(11,35,80,.06);flex:1;min-width:0}
+.nd b{display:block;font-size:16px;color:var(--navy)}
+.nd span{color:var(--sub);font-size:12.5px;line-height:1.45;display:block;margin-top:2px}
+.nd.big{padding:18px 16px}.nd.big b{font-size:19px}
+.nd.dk{background:var(--navy);border-color:var(--navy)}.nd.dk b{color:#fff}.nd.dk span{color:#b9c7e2}
+.nd.bl{background:var(--blue);border-color:var(--blue)}.nd.bl b{color:#fff}.nd.bl span{color:#dbe8ff}
+.ar{color:var(--blue);font-weight:900;font-size:18px;text-align:center;flex:none;padding:4px;animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{50%{opacity:.35}}
+.lane{position:relative;display:flex;align-items:center;gap:4px;border:1.5px dashed #b8cff5;border-radius:16px;background:rgba(238,244,255,.6);padding:24px 14px 14px}
+.lane .lt{position:absolute;top:-13px;left:16px;background:var(--blue);color:#fff;font-weight:700;font-size:13px;padding:3px 12px;border-radius:99px}
+.miss{font-size:13px;color:var(--blue);font-weight:700;padding:4px 0 10px 18px}
+.fork,.join{height:250px;position:relative}
+.fork::before,.join::before{content:"";position:absolute;inset:18% 0;border:2px dashed #7aa9ff}
+.fork::before{border-right:0;border-radius:14px 0 0 14px;left:50%}
+.fork::after{content:"";position:absolute;left:0;width:50%;top:50%;border-top:2px dashed #7aa9ff}
+.join::before{border-left:0;border-radius:0 14px 14px 0;right:50%}
+.join::after{content:"";position:absolute;right:0;width:50%;top:50%;border-top:2px dashed #7aa9ff}
+.fork span{position:absolute;right:-4px;font-weight:900;color:var(--blue);font-size:13px}
+.fork span:first-child{top:calc(18% - 20px)}.fork span:last-child{bottom:calc(18% - 20px)}
+.join i{position:absolute;right:-2px;top:50%;width:10px;height:10px;border-top:2px solid #7aa9ff;border-right:2px solid #7aa9ff;transform:translateY(-50%) rotate(45deg)}
+.loop{position:absolute;left:56px;right:56px;bottom:52px;background:var(--tint);border-radius:12px;padding:13px 18px;font-size:14.5px;color:var(--navy)}
+/* arch (slide 23) */
+.arch{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:22px}
+.col{border-radius:18px;padding:16px 16px 14px;background:#fff;border:1px solid var(--line)}
+.col .hd{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.col .hd .ic{margin:0;width:40px;height:40px;font-size:20px}
+.col .hd b{font-size:18px;color:var(--navy);display:block}
+.col .hd span{font-size:12.5px;color:var(--mute)}
+.st{display:flex;gap:10px;padding:9px 10px;border-radius:10px;background:var(--tint);margin-bottom:8px;opacity:.35;transition:opacity .4s,background .4s,transform .4s}
+.st .k{flex:none;width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center}
+.st b{font-size:15px;color:var(--navy);display:block}
+.st span{font-size:12.5px;color:var(--sub)}
+.st.lit{opacity:1;background:#fff;box-shadow:0 0 0 2px var(--blue) inset;transform:translateX(4px)}
+.st.done{opacity:1}
+
+/* video */
+.vids{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:36px}
+.vid{display:block;text-decoration:none;color:inherit;border-radius:18px;overflow:hidden;background:#fff;border:1px solid var(--line);transition:transform .3s,box-shadow .3s}
+.vid:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(11,35,80,.15)}
+.vid .th{position:relative;height:360px;background:#eaf2ff center top/cover no-repeat}
+.vid .play{position:absolute;inset:0;display:grid;place-items:center}
+.vid .play i{width:84px;height:84px;border-radius:50%;background:rgba(11,35,80,.85);display:grid;place-items:center;animation:pulse 2s infinite}
+.vid .play i::after{content:"";border-left:26px solid #fff;border-top:16px solid transparent;border-bottom:16px solid transparent;margin-left:6px}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(26,99,220,.55)}100%{box-shadow:0 0 0 26px rgba(26,99,220,0)}}
+.vid .cap{padding:16px 22px;font-weight:700;font-size:18px;color:var(--navy)}
+
+/* chrome */
+#bar{position:fixed;left:0;top:0;height:3px;background:linear-gradient(90deg,var(--blue),#7ab0ff);transition:width .5s var(--ease);z-index:20}
+#hud{position:fixed;right:18px;bottom:14px;display:flex;gap:8px;z-index:20;opacity:.0;transition:opacity .3s}
+body:hover #hud{opacity:1}
+#hud button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:500 13px "Noto Sans KR";cursor:pointer;backdrop-filter:blur(6px)}
+#hud button:hover{background:rgba(255,255,255,.25)}
+#notes{position:fixed;left:50%;bottom:16px;transform:translate(-50%,140%);width:min(960px,92vw);max-height:32vh;overflow:auto;background:rgba(10,22,48,.94);color:#e6eeff;border-radius:14px;padding:18px 22px;font-size:16px;line-height:1.7;z-index:30;transition:transform .35s var(--ease);box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#notes.on{transform:translate(-50%,0)}
+#notes h4{font-size:12px;color:#8fb8ff;letter-spacing:.15em;margin-bottom:6px}
+#overview{position:fixed;inset:0;background:rgba(8,16,36,.96);z-index:40;display:none;overflow:auto;padding:40px}
+#overview.on{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;align-content:start}
+#overview .tile{cursor:pointer;border-radius:10px;overflow:hidden;background:#13254a;color:#dfe8ff;padding:14px 16px;min-height:100px;border:2px solid transparent;transition:border-color .2s}
+#overview .tile:hover,#overview .tile.cur{border-color:var(--blue)}
+#overview .tile small{color:#7f93b8;font-weight:700}
+#overview .tile div{margin-top:6px;font-weight:700;font-size:15px;line-height:1.4}
+#help{position:fixed;left:18px;bottom:14px;color:#9fb2d6;font-size:12px;z-index:20;opacity:0;transition:opacity .3s;background:rgba(10,22,48,.85);padding:6px 10px;border-radius:8px}
+body:hover #help{opacity:1}
+@media print{#hud,#bar,#notes,#overview,#help{display:none}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="viewport"><div id="stage">
+
+<!-- 1 Title -->
+<section class="slide dark" data-title="표지" data-notes="안녕하세요, 6조입니다. 저희가 만든 서비스는 도크 앤 고예요. Dock은 배가 부두에 닿는다는 뜻이고, Go는 바로 떠난다는 뜻이에요. 크루즈에서 내린 손님이 배 떠나기 전까지 영도를 알차게 돌아보도록 돕는 웹앱입니다.">
+  <div class="title-wrap">
+    <div class="eyebrow r" style="--d:0">크루즈 관광객을 위한 영도 동선 추천 웹앱</div>
+    <h1 class="r" style="--d:1">도크 앤 고</h1>
+    <div class="en r" style="--d:2">DOCK &amp; GO</div>
+    <div class="meta r" style="--d:4">6조(IST_) · 강은서, 김시은, 김정아, 황민수 · 2026년 12월 4일</div>
+  </div>
+  <svg class="ship r z" style="--d:3" viewBox="0 0 330 200" aria-hidden="true">
+    <rect x="30" y="40" width="16" height="90" rx="4" fill="#BFE0FF"/><rect x="26" y="34" width="24" height="10" rx="3" fill="#7ab0ff"/>
+    <path d="M70 120 h230 l-30 46 h-180z" fill="#fff"/>
+    <rect x="100" y="86" width="170" height="34" rx="6" fill="#dbe8ff"/><rect x="130" y="60" width="110" height="28" rx="6" fill="#BFE0FF"/>
+    <g fill="#1A63DC"><circle cx="120" cy="103" r="5"/><circle cx="145" cy="103" r="5"/><circle cx="170" cy="103" r="5"/><circle cx="195" cy="103" r="5"/><circle cx="220" cy="103" r="5"/><circle cx="245" cy="103" r="5"/></g>
+    <path d="M250 30 q8 -8 16 0 q8 -8 16 0" stroke="#BFE0FF" stroke-width="3" fill="none"/>
+  </svg>
+  <svg class="waves" viewBox="0 0 1280 200" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M-60 90 Q 160 40 380 90 T 820 90 T 1340 90 V200 H-60z" fill="rgba(26,99,220,.25)"/>
+    <path d="M-60 120 Q 200 80 440 120 T 900 120 T 1340 120 V200 H-60z" fill="rgba(122,176,255,.18)"/>
+    <path d="M-60 150 Q 240 120 520 150 T 1000 150 T 1340 150 V200 H-60z" fill="rgba(191,224,255,.15)"/>
+  </svg>
+</section>
+
+<!-- 2 Section 01 -->
+<section class="slide dark sec" data-title="01 한 줄 주제" data-agenda="0" data-notes="먼저 저희 서비스를 한 줄로 소개할게요.">
+  <div class="num r" style="--d:0">01</div><div class="lab r" style="--d:1">SECTION 01</div>
+  <h2 class="r" style="--d:2">한 줄 주제</h2><div class="q r" style="--d:3">도크 앤 고는 무엇인가요?</div>
+</section>
+
+<!-- 3 One-liner -->
+<section class="slide" data-title="한 줄 주제" data-notes="한 줄로 말하면, 크루즈에서 내린 손님에게 출항 시간에 맞춰 돌아올 수 있는 영도 하루 코스를 AI가 짜 주는 웹앱이에요. 이름도 여기서 왔어요. 배가 닿고, 바로 떠난다.">
+  <div class="pad" style="padding-top:110px">
+    <div class="kicker r"><b>01</b>한 줄 주제</div>
+    <div class="big-line">
+      <div class="r" style="--d:1">크루즈에서 내린 순간,</div>
+      <div class="r" style="--d:2"><span class="hl">출항 시간에 맞춰 돌아올 수 있는</span></div>
+      <div class="r" style="--d:3">영도 하루 코스를 AI가 짜 줘요</div>
+    </div>
+    <div class="dockgo">
+      <div class="card r" style="--d:5"><b>Dock</b> 배가 부두에 닿고</div>
+      <div class="card r" style="--d:6"><b>Go</b> 바로 떠난다</div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 Section 02 -->
+<section class="slide dark sec" data-title="02 선정 이유" data-agenda="1" data-notes="이 주제를 고른 이유를 말씀드릴게요.">
+  <div class="num r" style="--d:0">02</div><div class="lab r" style="--d:1">SECTION 02</div>
+  <h2 class="r" style="--d:2">선정 이유</h2><div class="q r" style="--d:3">왜 이 문제를 골랐나요?</div>
+</section>
+
+<!-- 5 Growth -->
+<section class="slide" data-title="크루즈·관광객 증가" data-notes="부산항에 들어오는 크루즈가 빠르게 늘고 있어요. 2024년 114항차에서 2025년 203항차, 2026년에는 420항차가 될 것으로 전망돼요. 2년 만에 약 4배예요. 관광객은 더 눈에 띄어요. 2025년 약 25만7000명에서 2026년에는 70만 명이 올 것으로 전망돼서, 1년 만에 약 2.7배예요. 2026년 상반기에만 이미 32만 명이 다녀갔어요. 항차는 배가 한 번 들어온 횟수예요.">
+  <div class="pad">
+    <div class="kicker r"><b>02</b>선정 이유</div>
+    <h2 class="r" style="--d:1">부산의 크루즈도, 관광객도 빠르게 늘어요</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:36px">
+      <div class="card r" style="--d:2;padding:24px 30px 48px">
+        <div style="font-weight:700;color:var(--sub);margin-bottom:18px">입항 횟수 (항차) · <span class="hl">2년 만에 약 4배</span></div>
+        <div class="chart" style="height:280px">
+          <div class="bar" style="--h:27%"><div class="v" data-count="114">0</div><div class="fill"></div><div class="x">2024년</div></div>
+          <div class="bar" style="--h:48%"><div class="v" data-count="203">0</div><div class="fill" style="transition-delay:.15s"></div><div class="x">2025년</div></div>
+          <div class="bar proj" style="--h:100%"><div class="v" data-count="420">0</div><div class="fill" style="transition-delay:.3s"></div><div class="x">2026년 (전망)</div></div>
+        </div>
+      </div>
+      <div class="card r" style="--d:3;padding:24px 30px;display:flex;flex-direction:column">
+        <div style="font-weight:700;color:var(--sub)">크루즈 관광객 수 · <span class="hl">1년 만에 약 2.7배</span></div>
+        <div style="display:flex;align-items:center;gap:26px;flex:1">
+          <div><div style="font-size:52px;font-weight:900;color:#8aa4cf"><span data-count="25.7" data-dec="1">0</span>만</div><div style="color:var(--mute)">2025년</div></div>
+          <div style="font-size:40px;color:var(--blue)">→</div>
+          <div><div style="font-size:84px;font-weight:900;color:var(--blue);line-height:1"><span data-count="70">0</span>만</div><div style="color:var(--mute)">2026년 (전망)</div></div>
+        </div>
+        <div style="background:var(--tint);border-radius:12px;padding:14px 18px;font-size:16px;color:var(--navy)">2026년 상반기에만 이미 <b>32만 명</b>이 다녀갔어요 (219항차)</div>
+      </div>
+    </div>
+  </div>
+  <div class="src">출처: 파이낸셜뉴스 (2026-01-18) · 세계일보 (2026-07-30)</div>
+</section>
+
+<!-- 6 Maps -->
+<section class="slide" data-title="그중 영도" data-notes="북항은 부산역에서 걸어갈 수 있는 거리예요. 반면 영도는 섬 끝자락에 떨어져 있어서, 시내로 나가려면 셔틀이나 택시를 타고 20분에서 30분을 가야 합니다. 영도 터미널은 22만 톤급 세계 최대 크루즈선까지 댈 수 있게 만들어졌어요. 예를 들어 올해 1월 1일 영도에 들어온 아도라 매직 시티호는 13만 5천 톤급으로, 약 2,200명이 타고 있었습니다. 정리하면, 영도는 가장 불편한 곳에 가장 많은 사람이 한꺼번에 내리는 터미널입니다.">
+  <div class="pad">
+    <div class="kicker r"><b>02</b>선정 이유</div>
+    <h2 class="r" style="--d:1">그중 영도를 골랐어요</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:24px">
+      <div class="card r l" style="--d:2;overflow:hidden">
+        <div style="height:280px;background:url(assets/map-bukhang.png) center 40%/cover"></div>
+        <div style="padding:14px 20px"><b style="color:var(--navy);font-size:18px">부산항 북항 크루즈터미널</b>
+          <div style="color:var(--sub);margin-top:4px">🚶 초량역까지 걸어서 약 20분 · 🚕 택시로 약 5분</div></div>
+      </div>
+      <div class="card r rt" style="--d:3;overflow:hidden;box-shadow:0 0 0 3px var(--blue),0 12px 30px rgba(26,99,220,.18)">
+        <div style="height:280px;background:url(assets/map-yeongdo.png) 70% 60%/cover"></div>
+        <div style="padding:14px 20px"><b style="color:var(--blue);font-size:18px">부산항 영도 크루즈터미널</b>
+          <div style="color:var(--sub);margin-top:4px">🚌 남포역까지 버스 약 30분 · 🚕 택시 약 20분 · 🚶 걸어서 약 1시간 32분</div></div>
+      </div>
+    </div>
+    <div class="callout r" style="--d:5;margin-top:22px;text-align:center">영도 = <span class="hl">가장 불편한 곳에 가장 많은 사람이 내리는 곳</span></div>
+  </div>
+</section>
+
+<!-- 7 Timeline -->
+<section class="slide" data-title="머무는 시간" data-notes="문체부도 기항지 체류 시간이 보통 5~8시간이라고 해요. 저희 앱에 넣은 영도 터미널 일정을 보면 182번 입항하는데, 가장 짧게 머무는 배는 6시간이에요. 하선 수속과 승선 마감 시간을 빼면 실제로 쓸 수 있는 건 3시간 정도. 여기서 시내까지 왕복하면 1시간이 또 빠져서 실제로 놀 수 있는 시간은 약 2시간. 그래서 가장 합리적인 선택은 멀리 나가는 게 아니라 영도 안에서 시간을 알차게 쓰는 거예요.">
+  <div class="pad">
+    <div class="kicker r"><b>02</b>선정 이유</div>
+    <h2 class="r" style="--d:1">하지만 승객들이 놀 수 있는 시간은 <span class="hl">몇 시간뿐</span>이에요</h2>
+    <div class="g" style="grid-template-columns:repeat(3,1fr);margin-top:28px">
+      <div class="card r" style="--d:2;padding:20px 24px"><div style="font-size:44px;font-weight:900;color:var(--navy)"><span data-count="182">0</span>번</div><p>영도 크루즈터미널 입항 예정<br>(2026-11 ~ 2027-12)</p></div>
+      <div class="card r" style="--d:3;padding:20px 24px"><div style="font-size:44px;font-weight:900;color:var(--navy)">5~8시간</div><p>기항지에 머물 수 있는 시간<br>(문체부 담당 과장)</p></div>
+      <div class="card r" style="--d:4;padding:20px 24px;background:var(--navy);border-color:var(--navy)"><div style="font-size:44px;font-weight:900;color:#fff"><span data-count="6">0</span>시간</div><p style="color:#b9c7e2">영도에 가장 짧게 머무는 배<br>NORWEGIAN JADE (정원 2,402명)</p></div>
+    </div>
+    <div class="card r" style="--d:5;margin-top:26px;padding:22px 34px 34px">
+      <div style="font-size:15px;color:var(--sub);font-weight:700">14:00 입항 → 20:00 출항</div>
+      <div class="tl">
+        <div class="tick" style="left:0"></div><div class="tick" style="left:16.66%"></div><div class="tick" style="left:25%"></div><div class="tick" style="left:58.33%"></div><div class="tick" style="left:66.66%"></div><div class="tick" style="left:100%"></div>
+        <div class="seg" style="--d:0;left:0;width:16.66%;background:#8aa4cf">하선·수속 1시간</div>
+        <div class="seg" style="--d:1;left:16.66%;width:8.33%;background:#f0a04b">이동 30분</div>
+        <div class="seg" style="--d:2;left:25%;width:33.33%;background:var(--blue);box-shadow:0 0 0 4px #BFE0FF">관광할 수 있는 시간 2시간</div>
+        <div class="seg" style="--d:3;left:58.33%;width:8.33%;background:#f0a04b">이동 30분</div>
+        <div class="seg" style="--d:4;left:66.66%;width:33.33%;background:#0B2350">출항 2시간 전 복귀</div>
+        <div class="t" style="left:0">14:00</div><div class="t" style="left:16.66%">15:00</div><div class="t" style="left:25%">15:30</div><div class="t" style="left:58.33%">17:30</div><div class="t" style="left:66.66%">18:00</div><div class="t" style="left:100%">20:00</div>
+      </div>
+    </div>
+  </div>
+  <div class="src">출처: 디지털데일리 (2026-05-13) · 부산광역시 크루즈 선석스케줄 정보 (공공데이터포털)</div>
+</section>
+
+<!-- 8 Stay in Yeongdo -->
+<section class="slide" data-title="영도에 머무르게" data-notes="그래서 저희는 손님을 영도에 머무르게 하려고 합니다. 시내 왕복에 쓰던 시간을 아끼면 손님은 짧은 시간을 알차게 쓰고, 그동안 지나치던 영도 가게들은 손님을 만나게 됩니다. 이걸 위해 필요한 건, 출항 시간에서 거꾸로 계산한 영도 안의 코스입니다.">
+  <div class="pad">
+    <div class="kicker r"><b>02</b>선정 이유</div>
+    <h2 class="r" style="--d:1">그래서 손님을 <span class="hl">영도에 머무르게</span> 할 거예요</h2>
+    <div class="g" style="grid-template-columns:1fr 1fr;margin-top:44px;gap:30px">
+      <div class="card r l" style="--d:2;padding:34px"><div class="ic">⏱️</div><h3>손님의 시간을 아껴요</h3><p>멀리 나가지 않아도, 영도 안에서 기항 시간을 알차게.<br>출항 시간 안에 돌아올 수 있는 곳만 골라서.</p></div>
+      <div class="card r rt" style="--d:3;padding:34px"><div class="ic">🏪</div><h3>영도 상권은 손님을 얻어요</h3><p>시내 왕복에 쓰던 시간을 관광에.<br>그동안 지나치던 영도 가게가 손님을 만나요.</p></div>
+    </div>
+    <div class="callout r" style="--d:5;margin-top:36px">→ 필요한 건 하나: <span class="hl">출항 시간에서 거꾸로 계산한, 영도 안에서 끝나는 코스</span></div>
+  </div>
+  <div class="src">참고: 문체부도 ‘스쳐 가는 기항’을 문제로 꼽았어요 (디지털데일리 2026-05-13) · 영도 손님 동선은 팀 관찰이에요 (통계 확인 전)</div>
+</section>
+
+<!-- 9 Foreigners -->
+<section class="slide" data-title="찾는 것부터 막혀요" data-notes="외국인 관광객은 한국에서 뭘 찾는 것부터 막힙니다. 한국 여행 불편 중 가장 많은 게 지도와 검색 같은 디지털 문제예요. 구글맵으로는 걸어서 가는 길이 안 나오고, 한국 지도앱은 영어로 검색이 잘 안 됩니다. 여행 준비 때 가장 부족했던 정보도 교통과 맛집 정보였어요. 영도는 더 심합니다. 그래서 저희는 이 정보를 한 화면에, 외국어로 모아서 보여주려고 합니다.">
+  <div class="pad">
+    <div class="kicker r"><b>02</b>선정 이유</div>
+    <h2 class="r" style="--d:1">외국인 관광객은 ‘찾는 것’부터 막혀요</h2>
+    <div class="g" style="grid-template-columns:repeat(3,1fr);margin-top:34px">
+      <div class="card r" style="--d:2;padding:28px"><div style="font-size:56px;font-weight:900;color:var(--blue)"><span data-count="27.8" data-dec="1">0</span>%</div><h3>길 찾기·검색이 안 돼요</h3><p>한국 여행 불편 1위는 디지털 문제예요. 구글맵은 도보 안내가 안 되고, 국내 지도앱은 영어 검색이 어려워요. ①</p></div>
+      <div class="card r" style="--d:3;padding:28px"><div style="font-size:56px;font-weight:900;color:var(--blue)"><span data-count="16.1" data-dec="1">0</span>%</div><h3>교통·맛집 정보가 부족해요</h3><p>여행 준비 때 가장 부족했던 정보는 교통정보(16.1%), 그다음이 맛집 정보(13.3%)예요. ②</p></div>
+      <div class="card r" style="--d:4;padding:28px;background:var(--navy);border-color:var(--navy)"><div style="font-size:56px;font-weight:900;color:var(--sky)">영도</div><h3 style="color:#fff">정보가 더 흩어져 있어요</h3><p style="color:#b9c7e2">어떤 가게가 어디 있는지, 지금 문을 열었는지, 화장실은 어디인지 한곳에 모여 있지 않아요. ③</p></div>
+    </div>
+    <div class="callout r" style="--d:6;margin-top:30px">→ 영도의 상점·위치·영업시간 등 필요한 정보를 <span class="hl">한 화면에, 외국어로</span> 보여줄게요</div>
+  </div>
+  <div class="src">출처: ① 야놀자리서치 (2026) · ② 한국문화관광연구원 2025 외래관광객조사 (4분기 잠정) · ③ 팀 조사</div>
+</section>
+
+<!-- 10 Section 03 -->
+<section class="slide dark sec" data-title="03 경쟁사와 대체재" data-agenda="2" data-notes="지금 크루즈 손님이 쓸 수 있는 서비스와 그 한계를 살펴볼게요.">
+  <div class="num r" style="--d:0">03</div><div class="lab r" style="--d:1">SECTION 03</div>
+  <h2 class="r" style="--d:2">경쟁사와 대체재</h2><div class="q r" style="--d:3">손님은 지금 무엇을 쓰고 있나요?</div>
+</section>
+
+<!-- 11 Competitors -->
+<section class="slide" data-title="경쟁사 비교" data-notes="비슷한 서비스는 많아요. 비짓부산에도 AI 여행 일정이 있지만 부산 전체용이에요. 기항지 투어는 시간 안에 돌려보내 주지만 돈을 내고 정해진 코스로 단체로 움직여요. 지도 앱이나 ChatGPT는 손님이 시간 계산을 직접 해야 하거나, 실제 일정과 영업시간을 몰라요.">
+  <div class="pad">
+    <div class="kicker r"><b>03</b>경쟁사와 대체재</div>
+    <h2 class="r" style="--d:1">출항 시간까지 챙기는 곳은 찾지 못했어요</h2>
+    <table class="cmp" style="margin-top:20px">
+      <tr class="r" style="--d:2"><th>구분</th><th>예시</th><th>한계</th></tr>
+      <tr class="r" style="--d:3"><td>AI 여행 일정</td><td>비짓부산 (부산시·부산관광공사)</td><td><span class="x">✕</span>부산 전체 여행용이라 영도는 일부예요</td></tr>
+      <tr class="r" style="--d:4"><td>기항지 투어</td><td>Klook, KKday, 선사 투어, 택시 투어</td><td><span class="x">✕</span>돈을 내고, 정해진 시내 코스로 단체 이동</td></tr>
+      <tr class="r" style="--d:5"><td>여행 플랫폼</td><td>트리플, 마이리얼트립</td><td><span class="x">✕</span>크루즈 승객과 출항 복귀를 따로 다루지 않아요</td></tr>
+      <tr class="r" style="--d:6"><td>지도 앱</td><td>네이버 지도, 카카오맵, 구글 지도</td><td><span class="x">✕</span>시간 계산은 손님 몫, 외국인이 쓰기 어려워요</td></tr>
+      <tr class="r" style="--d:7"><td>생성형 AI</td><td>ChatGPT 등</td><td><span class="x">✕</span>실제 입항 일정, 영업시간, 날씨를 몰라요</td></tr>
+    </table>
+  </div>
+  <div class="src">출처: 비짓부산 AI 여행 일정 – 트윅24 (2024-09-30) · 기항지 투어 예 – Klook · 나머지는 일반적인 사용 방식</div>
+</section>
+
+<!-- 12 Positioning -->
+<section class="slide" data-title="빈자리" data-notes="정리하면, 크루즈 승객과 영도와 출항 시간을 한꺼번에 다루는 서비스는 아직 찾지 못했어요. 다른 서비스가 부산 어디 갈까를 알려 준다면, 저희는 배 떠나기 전에 영도에서 어디까지 다녀올 수 있는지를 알려 줘요.">
+  <div class="pad" style="padding-top:80px">
+    <div class="kicker r"><b>03</b>경쟁사와 대체재</div>
+    <div style="display:flex;gap:16px;margin-top:20px">
+      <span class="card r z" style="--d:1;padding:12px 24px;font-size:22px;font-weight:700;color:var(--navy)">🚢 크루즈 승객</span>
+      <span class="r z" style="--d:2;font-size:30px;color:var(--blue);align-self:center">+</span>
+      <span class="card r z" style="--d:2;padding:12px 24px;font-size:22px;font-weight:700;color:var(--navy)">🏝️ 영도</span>
+      <span class="r z" style="--d:3;font-size:30px;color:var(--blue);align-self:center">+</span>
+      <span class="card r z" style="--d:3;padding:12px 24px;font-size:22px;font-weight:700;color:var(--navy)">⏰ 출항 시간</span>
+    </div>
+    <h2 class="r" style="--d:4;margin-top:26px;font-size:42px">을 한꺼번에 다루는 서비스는 <span class="hl">아직 찾지 못했어요</span></h2>
+    <div class="g" style="grid-template-columns:1fr 1fr;margin-top:44px;gap:24px">
+      <div class="card r l" style="--d:6;padding:30px;background:#f4f6f9"><div style="color:var(--mute);font-weight:700">다른 서비스</div><div style="font-size:30px;font-weight:900;color:#8a94a6;margin-top:10px">“부산 어디 갈까?”</div></div>
+      <div class="card r rt" style="--d:7;padding:30px;background:var(--navy);border-color:var(--navy)"><div style="color:var(--sky);font-weight:700">도크 앤 고</div><div style="font-size:30px;font-weight:900;color:#fff;margin-top:10px">“배 떠나기 전에 영도에서<br>어디까지 다녀올 수 있나?”</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 Section 04 -->
+<section class="slide dark sec" data-title="04 우리의 강점" data-agenda="3" data-notes="그럼 도크 앤 고는 무엇이 다른지 네 가지로 말씀드릴게요.">
+  <div class="num r" style="--d:0">04</div><div class="lab r" style="--d:1">SECTION 04</div>
+  <h2 class="r" style="--d:2">우리의 강점</h2><div class="q r" style="--d:3">도크 앤 고는 무엇이 다른가요?</div>
+</section>
+
+<!-- 14 Backward calc -->
+<section class="slide" data-title="강점 ① 거꾸로 계산" data-notes="첫 번째 강점은 출항 시간에서 거꾸로 계산한다는 점이에요. 손님이 날짜와 배를 고르면 공공데이터 크루즈 선석 스케줄에서 입출항 시간을 자동으로 가져와요. 입항 1시간 뒤에 출발하고, 이동 시간과 머무는 시간을 더해서 출항 2시간 전까지 터미널에 돌아올 수 있는 코스만 골라요. 남는 여유 시간도 보여 줘요.">
+  <div class="pad">
+    <div class="kicker r"><b>04</b>우리의 강점 ①</div>
+    <h2 class="r" style="--d:1">출항 시간에서 <span class="hl">거꾸로</span> 계산해요</h2>
+    <div class="steps" style="margin-top:46px">
+      <div class="card step r" style="--d:2"><div class="ic">🛳️</div><div class="n">STEP 1</div><h3>배 고르기</h3><p>날짜를 고르면 그날 배와 입출항 시간이 자동으로 들어와요 (공공데이터)</p></div>
+      <div class="card step r" style="--d:3"><div class="ic">🚪</div><div class="n">STEP 2</div><h3>입항 +1시간</h3><p>하선·입국 수속을 마치고 관광을 시작해요</p></div>
+      <div class="card step r" style="--d:4"><div class="ic">🧮</div><div class="n">STEP 3</div><h3>코스 계산</h3><p>장소 사이 이동 시간과 머무는 시간을 하나씩 더해 봐요</p></div>
+      <div class="card step key r" style="--d:5"><div class="ic" style="background:rgba(255,255,255,.12)">⚓</div><div class="n">STEP 4</div><h3>출항 −2시간</h3><p>이때까지 터미널에 못 돌아오는 코스는 고르지 않아요</p></div>
+    </div>
+    <div class="callout r" style="--d:7;margin-top:40px">⏳ 남는 <span class="hl">여유 시간</span>도 알려 줘서, 마음에 드는 곳에 더 머물러도 늦지 않아요</div>
+  </div>
+</section>
+
+<!-- 15 Real courses -->
+<section class="slide" data-title="강점 ② 갈 수 있는 코스" data-notes="두 번째 강점은 실제로 갈 수 있는 코스만 짠다는 거예요. 기상청 예보를 자동으로 받아서 비가 오면 실내 위주로, 바람이 초속 9미터 이상이면 해안 산책로나 짚라인처럼 바닷바람을 맞는 곳을 빼요. 영업시간, 휴무일, 브레이크타임도 반영해요. 노약자와 함께면 계단 많은 곳을 빼고, 아이와 함께면 체험을 올려요. 가까운 공중화장실 5곳도 지도에 보여 줘요.">
+  <div class="pad">
+    <div class="kicker r"><b>04</b>우리의 강점 ②</div>
+    <h2 class="r" style="--d:1">실제로 <span class="hl">갈 수 있는</span> 코스만 짜요</h2>
+    <div class="g" style="grid-template-columns:1fr 1fr;margin-top:30px">
+      <div class="card r" style="--d:2;padding:26px 28px;display:flex;gap:20px"><div class="ic" style="flex:none">🌦️</div><div><h3>날씨</h3><p>기상청 예보를 자동으로 받아요.<br>비 오면 실내 위주, 바람이 세면 해안 산책로를 빼요.</p></div></div>
+      <div class="card r" style="--d:3;padding:26px 28px;display:flex;gap:20px"><div class="ic" style="flex:none">🕘</div><div><h3>가게 사정</h3><p>공공 데이터 및 조사를 통해 총 <b class="hl">39곳</b>의 영업시간을 넣었어요. 휴무일은 빼고, 브레이크타임은 기다려요.</p></div></div>
+      <div class="card r" style="--d:4;padding:26px 28px;display:flex;gap:20px"><div class="ic" style="flex:none">🤝</div><div><h3>동행 배려</h3><p>노약자와 함께면 계단 많은 곳을 빼고,<br>아이와 함께면 체험을 먼저 넣어요.</p></div></div>
+      <div class="card r" style="--d:5;padding:26px 28px;display:flex;gap:20px"><div class="ic" style="flex:none">🚻</div><div><h3>화장실 위치 제공</h3><p>가까운 공중화장실 <b class="hl">5곳</b>을 지도에 보여 줘요.<br>낯선 영도에서도 급할 때 바로 찾을 수 있어요.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 Easy to use -->
+<section class="slide" data-title="강점 ③ 쉽게 써요" data-notes="세 번째 강점은 쉬운 사용이에요. 질문에 답하기 귀찮으면 말로 쓰면 돼요. AI가 동행과 관심사를 알아듣고 빠진 것만 다시 물어봐요. AI가 안 될 때도 단어 찾기로 넘어가서 서비스가 멈추지 않아요. 앱 설치 없이 QR로 열리고, 4개 언어, 네이버 지도, 화장실 찾기, 코스 직접 수정도 돼요.">
+  <div class="pad" style="display:grid;grid-template-columns:1fr 330px;gap:44px">
+    <div>
+      <div class="kicker r"><b>04</b>우리의 강점 ③</div>
+      <h2 class="r" style="--d:1">손님은 <span class="hl">쉽게</span> 써요</h2>
+      <div style="display:flex;flex-direction:column;gap:16px;margin-top:28px">
+        <div class="card r l" style="--d:2;padding:20px 24px;display:flex;gap:18px"><div class="ic" style="flex:none;margin:0">💬</div><div><h3>말로 물어보기</h3><p>“가족이랑 왔고 해산물 좋아해요”라고 쓰면 AI(Llama 3.3)가 알아듣고, 빠진 것만 다시 물어봐요. AI가 멈춰도 단어 찾기로 계속 돼요.</p></div></div>
+        <div class="card r l" style="--d:3;padding:20px 24px;display:flex;gap:18px"><div class="ic" style="flex:none;margin:0">❓</div><div><h3>질문으로 시작하기</h3><p>코스를 정하는 데 필요한 정보를 질문으로 차근차근 얻어요.</p></div></div>
+        <div class="card r l" style="--d:4;padding:20px 24px;display:flex;gap:18px"><div class="ic" style="flex:none;margin:0">📱</div><div><h3>웹사이트, 설치 없이 QR로</h3><p>한국어·영어·일본어·중국어 · 네이버 지도 위 코스 · 공중화장실 5곳 · 내 위치 · 코스 순서와 머무는 시간 직접 고치기 · “맞춤” 탭</p></div></div>
+      </div>
+    </div>
+    <div class="r rt" style="--d:3;align-self:center;border-radius:32px;overflow:hidden;border:8px solid var(--navy);box-shadow:0 24px 50px rgba(11,35,80,.25);height:600px;background:url(assets/app-home.png) top/cover"></div>
+  </div>
+</section>
+
+<!-- 17 Admin -->
+<section class="slide" data-title="강점 ④ 관리자 통계" data-notes="네 번째 강점은 관리자 페이지예요. 위쪽에서 접속 수, 만든 코스, 코스까지 간 비율, AI로 물어본 비율, 경로를 직접 고친 비율, 귀선 시간을 넘긴 비율, 평균 후기 별점을 한눈에 봐요. 아래에서는 일별·시간대별 접속, 장소별 인기와 평균 머문 시간, 크루즈별 코스, 언어, 동행, 관심사를 그래프로 보고, CSV로 내려받을 수 있어요. 지금 숫자는 팀이 테스트하며 쌓은 기록이라 실제 손님 통계는 아니에요. 이름, 연락처, 위치 같은 개인정보는 보내지 않아요.">
+  <div class="pad">
+    <div class="kicker r"><b>04</b>우리의 강점 ④</div>
+    <h2 class="r" style="--d:1">관리자 페이지에서 <span class="hl">통계</span>를 바로 확인해요</h2>
+    <div style="display:grid;grid-template-columns:1.55fr 1fr;gap:28px;margin-top:24px">
+      <div class="r z" style="--d:2">
+        <div class="card" style="overflow:hidden;padding:8px"><img src="assets/admin.png" alt="실제 관리자 화면" style="width:100%;display:block;border-radius:12px"></div>
+        <div style="font-size:13px;color:var(--mute);margin-top:10px">실제 관리자 화면 (2026-12-01 기준) · 최근 코스와 후기 확인, CSV 내려받기도 돼요</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card r rt" style="--d:3;padding:18px 22px"><h3>📈 언제 얼마나 오나</h3><p>일별 접속, 시간대별 접속 (가장 많이 들어오는 시간)</p></div>
+        <div class="card r rt" style="--d:4;padding:18px 22px"><h3>📍 어디에 머무나</h3><p>장소별로 코스에 들어간 횟수, 평균 머문 시간과 기본값의 차이</p></div>
+        <div class="card r rt" style="--d:5;padding:18px 22px"><h3>👥 누가 오나</h3><p>크루즈별 코스, 화면 언어, 누구와 왔나, 관심사</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 18 Section 05 -->
+<section class="slide dark sec" data-title="05 수익 창출" data-agenda="4" data-notes="다음은 수익 모델이에요. 1순위와 2순위로 나눠 말씀드릴게요.">
+  <div class="num r" style="--d:0">05</div><div class="lab r" style="--d:1">SECTION 05</div>
+  <h2 class="r" style="--d:2">수익 창출</h2><div class="q r" style="--d:3">어떻게 돈을 버나요?</div>
+</section>
+
+<!-- 19 Ads + stamp -->
+<section class="slide" data-title="수익 1순위" data-notes="주 수익원은 가게 제휴 광고와 스탬프예요. 광고 화면은 이미 만들어 뒀어요. 지금 들어 있는 가게와 배너는 시연용 가상 데이터예요. 스탬프는 계획이에요. 요금은 월 고정 광고비에 스탬프 사용 건당 수수료를 더하는 방식을 생각하고 있고, 금액은 아직 정하지 않았어요. 스탬프 수로 크루즈 손님이 실제로 왔다는 걸 보여 줄 수 있어서 가게를 설득하기 쉬워요.">
+  <div class="pad">
+    <div class="kicker r"><b>05</b>수익 창출 · 1순위 (주 수익원)</div>
+    <h2 class="r" style="--d:1">광고 + 영도 내 가게 <span class="hl">스탬프</span></h2>
+    <div class="g" style="grid-template-columns:1fr 1fr;margin-top:30px;gap:28px">
+      <div class="card r l" style="--d:2;padding:30px">
+        <span style="background:#e3f6ea;color:#1b8a4a;font-weight:700;font-size:13px;padding:4px 12px;border-radius:99px">✓ 화면 구현</span>
+        <h3 style="margin-top:14px;font-size:28px">📢 광고</h3>
+        <p>코스 추천 화면에 영도 가게 배너를 띄워요.<br>동선을 보는 관광객 눈에 바로 들어가요.<br>누르면 가게 위치·메뉴로 이어져요.</p>
+      </div>
+      <div class="card r rt" style="--d:3;padding:30px">
+        <span style="background:#fff2e0;color:#c26a00;font-weight:700;font-size:13px;padding:4px 12px;border-radius:99px">○ 계획</span>
+        <h3 style="margin-top:14px;font-size:28px">🎟️ 스탬프</h3>
+        <p>코스 장소와 제휴 가게를 들를 때마다 모으고,<br>다 모으면 보상을 줘요.<br>영도에 더 오래 머물게 돼요.</p>
+        <div style="display:flex;gap:10px;margin-top:16px" class="stamps"><i>⚓</i><i>⚓</i><i>⚓</i><i>⚓</i><i>🎁</i></div>
+      </div>
+    </div>
+    <div class="r" style="--d:5;margin-top:24px;display:flex;gap:16px;align-items:center">
+      <div class="card" style="padding:14px 22px;font-weight:700;color:var(--navy)">💳 요금: 월 고정 광고비 / 스탬프 사용 건당 수수료</div>
+      <div class="callout" style="flex:1;font-size:17px">스탬프 수로 <span class="hl">“크루즈 손님이 실제로 왔다”</span>를 증명해서 가게를 설득해요</div>
+    </div>
+  </div>
+</section>
+
+<!-- 20 Public data -->
+<section class="slide" data-title="수익 2순위" data-notes="두 번째 수익원은 공공 협력이에요. 앱에는 언어, 동행, 관심사, 탄 크루즈, 코스, 머문 시간, 후기가 개인정보 없이 쌓여요. 이걸 크루즈 관광객 동선 보고서로 만들어 영도구와 부산시에 제공할 수 있어요. 관광 정책이나 안내판, 화장실 위치, 축제 기획에 쓸 수 있어요. 협력 방식은 공공 관광 앱 위탁 운영, 터미널 QR 안내 공동 운영, 공모사업 지원을 생각하고 있고, 아직 계획 단계예요.">
+  <div class="pad">
+    <div class="kicker r"><b>05</b>수익 창출 · 2순위</div>
+    <h2 class="r" style="--d:1">영도구·부산시와 <span class="hl">데이터로</span> 협력해요</h2>
+    <div class="steps" style="grid-template-columns:repeat(3,1fr);gap:34px;margin-top:44px">
+      <div class="card step r" style="--d:2;padding:30px"><div class="n">01</div><h3>모으는 데이터</h3><p>언어(국적), 동행 유형, 관심사, 탄 크루즈, 만든 코스, 장소별 머문 시간, 후기</p><div style="margin-top:14px;font-size:14px;font-weight:700;color:#1b8a4a">🔒 이름·연락처는 받지 않아요</div></div>
+      <div class="card step r" style="--d:4;padding:30px"><div class="n">02</div><h3>만드는 보고서</h3><p>어느 나라 손님이 어느 장소에 몇 분 머무는지, 어떤 크루즈 손님이 많은지</p><div style="margin-top:14px;font-size:14px;font-weight:700;color:var(--blue)">⬇ 관리자 페이지에서 CSV로</div></div>
+      <div class="card step key r" style="--d:6;padding:30px"><div class="n">03</div><h3>쓰이는 곳</h3><p>영도구 관광 정책, 안내판과 화장실을 어디에 더 둘지 정하는 근거, 축제 기획, 상권 지원</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 21 Section 06 -->
+<section class="slide dark sec" data-title="06 서비스 흐름 및 구조" data-agenda="5" data-notes="마지막으로 서비스가 어떻게 돌아가는지 구조도로 보여 드릴게요.">
+  <div class="num r" style="--d:0">06</div><div class="lab r" style="--d:1">SECTION 06</div>
+  <h2 class="r" style="--d:2">서비스 흐름 및 구조</h2><div class="q r" style="--d:3">어떻게 돌아가나요?</div>
+</section>
+
+<!-- 22 User flow -->
+<section class="slide" data-title="사용자 흐름" data-notes="앱을 열면 3초 동안 로딩 화면으로 앱을 소개하고, 그 사이에 크루즈와 맛집 정보를 불러옵니다. 관광객은 첫 화면에서 두 가지 방법으로 시작합니다. A는 하고 싶은 걸 말로 쓰면 AI가 누구랑, 크루즈, 머무는 시간, 선호도를 알아내고, 빠진 것만 질문으로 다시 묻습니다. AI가 실패하면 단어 찾기로 넘어가서 항상 결과가 나옵니다. B는 누구랑, 크루즈, 머무는 시간, 선호도를 차례로 고르는 방식입니다. 두 길 모두 같은 추천 엔진을 거쳐, 정한 시간 안에 3곳에서 7곳까지 들르는 코스를 결과 화면에 보여 줍니다.">
+  <div class="pad">
+    <div class="kicker r">06 서비스 흐름 · 1 / 2</div>
+    <h2 class="r" style="--d:1;font-size:32px">두 가지 입구로 들어와 <span class="hl">하나의 추천 엔진</span>에서 만납니다</h2>
+  </div>
+  <div class="fd">
+    <div class="fcol r l" style="--d:2">
+      <div class="nd dk"><b>앱 열기</b><span>로딩 3초 · 크루즈·맛집 불러오기</span></div>
+      <div class="ar">↓</div>
+      <div class="nd"><b>첫 화면</b><span>한·영·일·중 · 고른 언어 기억</span></div>
+    </div>
+    <div class="fork r" style="--d:3"><span>A</span><span>B</span></div>
+    <div class="fmid">
+      <div class="lane r" style="--d:4"><div class="lt">A · AI에게 말로 물어보기</div>
+        <div class="nd"><b>글 입력</b><span>“부모님이랑, 시장 가고 싶어요”</span></div><div class="ar">→</div>
+        <div class="nd"><b>AI 분석</b><span>Worker AI → 단어 찾기 순으로 시도</span></div><div class="ar">→</div>
+        <div class="nd bl"><b>정보가 다 있나?</b><span>누구랑·크루즈·시간·선호도</span></div>
+      </div>
+      <div class="miss r" style="--d:6">↓ 아니오 → 빠진 질문만 B에서 이어서 답하기</div>
+      <div class="lane r" style="--d:5"><div class="lt">B · 질문에 답하기</div>
+        <div class="nd"><b>누구랑</b><span>노약자면 배려 안내</span></div><div class="ar">→</div>
+        <div class="nd"><b>크루즈</b><span>입·출항 시각</span></div><div class="ar">→</div>
+        <div class="nd"><b>머무는 시간</b><span>3~8시간</span></div><div class="ar">→</div>
+        <div class="nd"><b>선호도</b><span>여러 개 선택</span></div>
+      </div>
+    </div>
+    <div class="join r" style="--d:7"><i></i><i></i></div>
+    <div class="fcol r rt" style="--d:8">
+      <div class="nd dk big"><b>⚙️ 추천 엔진</b><span>시간 안에 3~7곳 코스와 시간표</span></div>
+      <div class="ar">↓</div>
+      <div class="nd bl big"><b>📍 결과 화면</b><span>지도 · 시간표 · 맛집 · 맞춤</span></div>
+    </div>
+  </div>
+  <div class="loop r" style="--d:10">↺ 결과 화면에서 누구랑·크루즈·선호도를 바꾸거나 시간표를 고치면 엔진이 <b>다시 계산</b>합니다</div>
+</section>
+
+<!-- 23 Architecture -->
+<section class="slide" data-title="시스템 구조도" data-steps="8" data-notes="버튼을 누르면 앱이 쓴 글과 화면 언어, 오늘 들어온 배 목록을 Cloudflare Worker로 보냅니다. ‘흰여울 빼고’처럼 빼 달라고 한 장소 이름은 글에서 지우고 보내요. Worker는 우리 앱 요청인지 확인하고, 글을 500자까지만 남깁니다. 그다음 규칙과 예시, 관광객 글로 AI 질문지를 만듭니다. AI는 정해진 양식으로 답하고, Worker는 보기에 없는 엉뚱한 답을 버립니다. 앱은 한 번 더 확인해서 글에 없는 노약자·아이 답은 버리고, 빈칸은 단어 찾기로 채운 뒤 결과 화면을 보여 주거나 빠진 질문만 다시 묻습니다. AI가 안 되면 단어 찾기만으로 진행해서 항상 결과가 나옵니다. (→ 키를 누를 때마다 단계가 하나씩 켜져요)">
+  <div class="pad">
+    <div class="kicker r">06 시스템 구조도 · 2 / 2 <span style="color:var(--mute);font-weight:500">— → 키로 한 단계씩</span></div>
+    <h2 class="r" style="--d:1;font-size:32px">글 한 줄이 <span class="hl">코스</span>가 되기까지</h2>
+    <div class="arch">
+      <div class="col r" style="--d:2"><div class="hd"><div class="ic">📱</div><div><b>브라우저</b><span>관광객 휴대폰 속 앱</span></div></div>
+        <div class="st" data-s="1"><div class="k">1</div><div><b>관광객이 쓴 글을 보냄</b><span>“흰여울 빼고”의 장소 이름은 지움</span></div></div>
+        <div class="st" data-s="7"><div class="k">7</div><div><b>한 번 더 확인, 빈칸 채우기</b><span>글에 없는 노약자·아이 답은 버림</span></div></div>
+        <div class="st" data-s="8"><div class="k">8</div><div><b>결과 화면 보여 주기</b><span>빠진 정보는 그 질문만 묻기</span></div></div>
+      </div>
+      <div class="col r" style="--d:3"><div class="hd"><div class="ic">☁️</div><div><b>Cloudflare Worker</b><span>중간에서 심부름하는 서버</span></div></div>
+        <div class="st" data-s="2"><div class="k">2</div><div><b>우리 앱 요청인지 확인</b><span>아무나 못 쓰게 막기</span></div></div>
+        <div class="st" data-s="3"><div class="k">3</div><div><b>글을 500자까지 자르기</b><span>너무 긴 글 막기</span></div></div>
+        <div class="st" data-s="4"><div class="k">4</div><div><b>AI에게 줄 질문지 만들기</b><span>규칙 + 예시 + 관광객 글</span></div></div>
+        <div class="st" data-s="6"><div class="k">6</div><div><b>정해진 보기만 남기기</b><span>엉뚱한 답은 버림</span></div></div>
+      </div>
+      <div class="col r" style="--d:4"><div class="hd"><div class="ic">🧠</div><div><b>Workers AI</b><span>글을 읽고 이해하는 AI</span></div></div>
+        <div class="st" data-s="5"><div class="k">5</div><div><b>글을 읽고 양식대로 답하기</b><span>예: 누구랑 가족 · 선호도 음식</span></div></div>
+      </div>
+    </div>
+    <div class="r" style="--d:5;margin-top:16px;background:#fff6e8;border:1px solid #f6d9a8;border-radius:12px;padding:12px 18px;font-size:14.5px;color:#7a4a00">⚠️ AI가 안 될 때(하루 무료 한도 초과, 15초 넘게 응답 없음)는 2~6을 건너뛰고 <b>7의 단어 찾기만으로</b> 진행</div>
+  </div>
+</section>
+
+<!-- 24 Section 07 -->
+<section class="slide dark sec" data-title="07 시연 영상" data-agenda="6" data-notes="이제 시연 영상을 보여 드릴게요.">
+  <div class="num r" style="--d:0">07</div><div class="lab r" style="--d:1">SECTION 07</div>
+  <h2 class="r" style="--d:2">시연 영상</h2><div class="q r" style="--d:3">직접 보여 드릴게요</div>
+</section>
+
+<!-- 25 Videos -->
+<section class="slide" data-title="시연 영상" data-notes="썸네일을 누르면 구글 드라이브의 시연 영상이 새 탭에서 열려요.">
+  <div class="pad">
+    <div class="kicker r"><b>07</b>시연 영상</div>
+    <h2 class="r" style="--d:1">도크 앤 고, 이렇게 써요</h2>
+    <div class="vids">
+      <a class="vid r" style="--d:2" href="https://drive.google.com/file/d/1O2itCMmwCuEQRKnIDEMrxyxLKoIntwhl/view" target="_blank" rel="noopener"><div class="th" style="background-image:url(assets/video1.jpg)"><div class="play"><i></i></div></div><div class="cap">▶ 시연 영상 1</div></a>
+      <a class="vid r" style="--d:3" href="https://drive.google.com/file/d/1tDNj1uR7oIUKgCq1h9TIq33ZINiVkIvx/view" target="_blank" rel="noopener"><div class="th" style="background-image:url(assets/video2.jpg)"><div class="play"><i></i></div></div><div class="cap">▶ 시연 영상 2</div></a>
+    </div>
+  </div>
+</section>
+
+<!-- 26 Closing -->
+<section class="slide dark" data-title="마무리" data-notes="배 떠나기 전에 영도에서 어디까지 다녀올 수 있을까요? 도크 앤 고가 알려 드려요. 감사합니다.">
+  <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-bottom:80px">
+    <div class="r" style="--d:0;color:var(--sky);font-weight:700;letter-spacing:.2em">도크 앤 고 · DOCK &amp; GO</div>
+    <div class="r" style="--d:1;font-size:54px;font-weight:900;line-height:1.35;margin-top:24px">배 떠나기 전에,<br>영도에서 <span style="color:var(--sky)">어디까지</span> 다녀올 수 있을까요?</div>
+    <div class="r" style="--d:3;font-size:24px;color:#b9c7e2;margin-top:30px">도크 앤 고가 알려 드려요. 감사합니다.</div>
+  </div>
+  <svg class="waves" viewBox="0 0 1280 200" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M-60 90 Q 160 40 380 90 T 820 90 T 1340 90 V200 H-60z" fill="rgba(26,99,220,.25)"/>
+    <path d="M-60 120 Q 200 80 440 120 T 900 120 T 1340 120 V200 H-60z" fill="rgba(122,176,255,.18)"/>
+    <path d="M-60 150 Q 240 120 520 150 T 1000 150 T 1340 150 V200 H-60z" fill="rgba(191,224,255,.15)"/>
+  </svg>
+</section>
+
+</div></div>
+
+<div id="notes"><h4>발표자 노트</h4><div id="notesText"></div></div>
+<div id="overview"></div>
+<div id="help">← → 이동 · N 노트 · O 전체 보기 · F 전체 화면</div>
+<div id="hud"><button id="bPrev">◀</button><button id="bOv">전체</button><button id="bNotes">노트</button><button id="bFs">전체 화면</button><button id="bNext">▶</button></div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  const AGENDA = ['주제','선정 이유','경쟁사','강점','수익','서비스 흐름 및 구조','시연 영상'];
+  let cur = 0, sub = 0;
+
+  // agenda on section slides
+  slides.forEach(s => {
+    if (s.dataset.agenda == null) return;
+    const ul = document.createElement('ul'); ul.className = 'agenda';
+    AGENDA.forEach((t, i) => {
+      const li = document.createElement('li');
+      li.innerHTML = `<i>0${i + 1}</i>${t}`;
+      li.className = 'r' + (i == s.dataset.agenda ? ' on' : '');
+      li.style.setProperty('--d', 2 + i * 0.5);
+      ul.appendChild(li);
+    });
+    s.appendChild(ul);
+  });
+  // page numbers
+  slides.forEach((s, i) => { if (i) { const p = document.createElement('div'); p.className = 'pg'; p.textContent = `${i + 1} / ${slides.length}`; s.appendChild(p); } });
+  // stamp styling
+  document.querySelectorAll('.stamps i').forEach((el, i) => {
+    Object.assign(el.style, {fontStyle:'normal',width:'44px',height:'44px',borderRadius:'50%',display:'grid',placeItems:'center',background:'#EEF4FF',border:'2px dashed #7aa9ff',transition:'all .4s',transitionDelay:(0.9 + i * 0.25) + 's'});
+  });
+
+  function fit() {
+    const k = Math.min(innerWidth / 1280, innerHeight / 720);
+    stage.style.transform = `scale(${k})`;
+  }
+  addEventListener('resize', fit); fit();
+
+  function countUp(root) {
+    root.querySelectorAll('[data-count]').forEach(el => {
+      const to = parseFloat(el.dataset.count), dec = +(el.dataset.dec || 0), t0 = performance.now(), dur = 1300;
+      const tick = now => {
+        const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+        el.textContent = (to * e).toFixed(dec);
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      el.textContent = (0).toFixed(dec);
+      setTimeout(() => requestAnimationFrame(tick), 350);
+    });
+  }
+  function stamps(root, on) {
+    root.querySelectorAll('.stamps i').forEach(el => {
+      el.style.background = on ? '#DCEAFD' : '#EEF4FF';
+      el.style.borderStyle = on ? 'solid' : 'dashed';
+      el.style.transform = on ? 'rotate(-8deg) scale(1.05)' : 'none';
+    });
+  }
+  function applySteps(s) {
+    const lits = s.querySelectorAll('.st');
+    lits.forEach(el => {
+      const n = +el.dataset.s;
+      el.classList.toggle('lit', n === sub);
+      el.classList.toggle('done', n < sub);
+    });
+  }
+
+  function go(n, opts = {}) {
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    const fwd = n >= cur;
+    slides.forEach((s, i) => { s.classList.toggle('active', i === n); s.classList.toggle('prev', i < n); });
+    const s = slides[n];
+    sub = s.dataset.steps ? (opts.end ? +s.dataset.steps : 0) : 0;
+    if (s.dataset.steps) applySteps(s);
+    if (n !== cur || opts.force) { countUp(s); stamps(s, false); setTimeout(() => stamps(s, s.classList.contains('active')), 50); }
+    cur = n;
+    document.getElementById('bar').style.width = ((n + 1) / slides.length * 100) + '%';
+    document.getElementById('notesText').textContent = s.dataset.notes || '';
+    history.replaceState(null, '', '#' + (n + 1));
+    document.querySelectorAll('#overview .tile').forEach((t, i) => t.classList.toggle('cur', i === n));
+  }
+  function next() {
+    const s = slides[cur];
+    if (s.dataset.steps && sub < +s.dataset.steps) { sub++; applySteps(s); return; }
+    go(cur + 1);
+  }
+  function prev() {
+    const s = slides[cur];
+    if (s.dataset.steps && sub > 0) { sub--; applySteps(s); return; }
+    if (cur > 0) go(cur - 1, { end: true });
+  }
+
+  // overview
+  const ov = document.getElementById('overview');
+  slides.forEach((s, i) => {
+    const t = document.createElement('div'); t.className = 'tile';
+    t.innerHTML = `<small>${i + 1}</small><div>${s.dataset.title || ''}</div>`;
+    t.onclick = () => { ov.classList.remove('on'); go(i); };
+    ov.appendChild(t);
+  });
+  const toggleOv = () => ov.classList.toggle('on');
+  const toggleNotes = () => document.getElementById('notes').classList.toggle('on');
+  const toggleFs = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+
+  addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key;
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); prev(); }
+    else if (k === 'Home') go(0);
+    else if (k === 'End') go(slides.length - 1);
+    else if (k === 'n' || k === 'N') toggleNotes();
+    else if (k === 'o' || k === 'O' || k === 'Escape' && ov.classList.contains('on')) toggleOv();
+    else if (k === 'f' || k === 'F') toggleFs();
+  });
+  document.getElementById('viewport').addEventListener('click', e => {
+    if (e.target.closest('a')) return;
+    (e.clientX > innerWidth / 3 ? next : prev)();
+  });
+  let tx = null;
+  addEventListener('touchstart', e => tx = e.touches[0].clientX, {passive: true});
+  addEventListener('touchend', e => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) (dx < 0 ? next : prev)(); tx = null; });
+  document.getElementById('bPrev').onclick = e => { e.stopPropagation(); prev(); };
+  document.getElementById('bNext').onclick = e => { e.stopPropagation(); next(); };
+  document.getElementById('bOv').onclick = e => { e.stopPropagation(); toggleOv(); };
+  document.getElementById('bNotes').onclick = e => { e.stopPropagation(); toggleNotes(); };
+  document.getElementById('bFs').onclick = e => { e.stopPropagation(); toggleFs(); };
+
+  const start = parseInt(location.hash.slice(1)) - 1;
+  cur = -1;
+  go(isNaN(start) ? 0 : start, { force: true });
+})();
+</script>
+</body>
+</html>
