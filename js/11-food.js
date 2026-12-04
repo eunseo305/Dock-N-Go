@@ -100,9 +100,44 @@ function foodHTML(r){
     <span class="maps">${f.ll?(foodInRoute(f,r)?`<button type="button" class="fadd" disabled>${F.inRoute}</button>`:foodOffOn(f.off)?`<button type="button" class="fadd" disabled>${F.hr.today}</button>`:`<button type="button" class="fadd" data-fadd="${foodPid(f)}" aria-label="${esc(F.addAria(fn))}">${F.add}</button>`):""}<a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">${nv}</a></span></li>`};
   return `<h2 style="font-size:19px">${F.h(FOOD.length)}</h2><p class="muted">${F.sub}</p>
     <div class="fcats" role="group" aria-label="${esc(F.h(FOOD.length))}">${[["all",FOOD.length]].concat(cats).map(([c,n])=>`<button type="button" id="fcat-${c}" data-fc="${c}" aria-pressed="${state.foodCat===c}">${c==="all"?F.all:F.cat[c]} ${n}</button>`).join("")}</div>
+    ${foodAdsHTML(r)}
     <ol class="flist">${shown.map(item).join("")}</ol>
     ${list.length>LIMIT?`<button type="button" class="fmore" id="foodMore">${state.foodMore?F.less:F.more(list.length-LIMIT)}</button>`:""}
     <p class="demo" style="text-align:left">${F.src}${foodAdded?F.srcAdd(foodAdded,foodUpdated):""}</p>`;
+}
+/* ---------- 맛집 탭 맨 위: 광고(제휴) 가게 (js/10-map.js ADS, 시연용 가상 가게) ----------
+   - 지도의 노란 별과 같은 가게. 고른 분류(fc)에 맞는 것만, 코스에서 가까운 순
+   - 처음엔 가까운 AD_FOOD_LIMIT곳만, "n곳 더 보기"로 나머지 (맛집 목록이 너무 밀려 내려가지 않게)
+   - 가상 가게라 네이버 지도 링크·코스 넣기 대신 "지도에서 보기"(지도 탭으로 가서 그 별을 보여 줌) */
+const AD_FOOD_LIMIT=3;
+function foodAdsHTML(r){
+  if(!state.adsOn)return "";
+  const L=state.lang,A=ADT[L],F=FT[L],stops=r.sim.stops.map((st,i)=>({p:st.p,i,ll:COORD[st.p.id]})).filter(s=>s.ll);
+  const list=ADS.filter(a=>state.foodCat==="all"||a.fc===state.foodCat).map(a=>{
+    let nr=null;stops.forEach(s=>{const d=distM(a.ll,s.ll);if(!nr||d<nr.d)nr={d,...s}});return {a,nr}
+  }).sort((x,y)=>(x.nr?.d??1e9)-(y.nr?.d??1e9));
+  if(!list.length)return "";
+  const card=({a,nr})=>{const walk=nr?Math.max(1,Math.round(nr.d*1.3/70)):0,near=nr&&nr.d<=800;return `<li class="fd fdad">
+    <span class="nm"><span class="adst" aria-hidden="true">★</span><strong>${esc(adName(a,L))}</strong>${L!=="ko"?` <small class="fko" lang="ko">${esc(a.name.ko)}</small>`:""}<span class="adlbl">${A.ad}</span>${near?`<span class="nearb"><span class="num">${nr.i+1}</span>${esc(A.nearOf(nr.p.name[L].split(" (")[0].split("（")[0]))} · ${A.walkN(walk)}</span>`:""}</span>
+    <span class="meta"><span>${F.cat[a.fc]||A.cat[a.cat]}</span><span>${esc(L==="ko"?a.menu.ko:a.menu.en)} ₩${a.price}</span></span>
+    <span class="adpromo">${A.promo[a.promo]}</span>
+    <span class="maps"><button type="button" class="fadd" data-adgo="${a.id}">${A.onMap}</button></span></li>`};
+  return `<section class="fads" aria-label="${esc(A.listH)}"><h3><span class="adst" aria-hidden="true">★</span>${A.listH}</h3>
+    <ol class="flist">${(state.adMore?list:list.slice(0,AD_FOOD_LIMIT)).map(card).join("")}</ol>
+    ${list.length>AD_FOOD_LIMIT?`<button type="button" class="fmore admore" id="adMore" aria-expanded="${!!state.adMore}">${state.adMore?F.less:F.more(list.length-AD_FOOD_LIMIT)}</button>`:""}<p class="demo" style="text-align:left;margin:4px 0 0">${A.sample}</p></section>`;
+}
+// "지도에서 보기": 지도 탭으로 가서 그 가게 별을 골라(이름 표시) 가운데로
+function wireFoodAds(r){
+  const m=document.getElementById("adMore"),sec=document.getElementById("foodSec");
+  if(m&&sec)m.onclick=()=>{state.adMore=!state.adMore;sec.style.minHeight="";sec.innerHTML=foodHTML(r);wireFood(r);
+    const nb=document.getElementById("adMore");nb?.focus({preventScroll:true});if(!state.adMore)sec.querySelector(".fads")?.scrollIntoView({block:"nearest"})};
+  document.querySelectorAll("#foodSec [data-adgo]").forEach(b=>b.onclick=()=>{
+    const a=ADS.find(v=>v.id===b.dataset.adgo);if(!a)return;
+    state.adSel=a.id;showTab("map");refreshMap(r);
+    document.querySelector(".mapbox")?.scrollIntoView({block:"center",behavior:"smooth"});
+    // 지도를 다시 맞추는 동작(js/10-map.js naverMap의 fit, 300ms)이 끝난 뒤 별로 옮김
+    setTimeout(()=>{if(typeof nmapObj!=="undefined"&&nmapObj&&state.adSel===a.id)nmapObj.panTo(new naver.maps.LatLng(...a.ll))},600);
+  });
 }
 /* ---------- 매일 바뀌는 맛집 목록 불러오기 ----------
    foods.json: GitHub Actions가 매일 새벽 한국관광공사 TourAPI에서 영도 음식점을 받아 만들어 두는 파일
@@ -133,13 +168,14 @@ async function loadFoods(){
 }
 function wireFood(r){
   const sec=document.getElementById("foodSec");if(!sec)return;
+  wireFoodAds(r);
   // 분류(돼지국밥·양식·일식 …)를 눌러도 화면이 움직이지 않게 다시 그림 (js/16-custom.js의 myRedrawStill과 같은 방식)
   // - 분류 줄(옆으로 미는 줄)의 가로 위치를 그대로 둠
   // - 목록이 짧아져도(예: 일식 1곳) 페이지가 줄어 위로 끌려가지 않게 높이를 유지하고 세로 위치도 되돌림
   sec.querySelectorAll("[data-fc]").forEach(b=>b.onclick=()=>{
     const y=window.scrollY,x=sec.querySelector(".fcats")?.scrollLeft||0;
     sec.style.minHeight=sec.offsetHeight+"px";
-    state.foodCat=b.dataset.fc;state.foodMore=false;sec.innerHTML=foodHTML(r);wireFood(r);
+    state.foodCat=b.dataset.fc;state.foodMore=false;state.adMore=false;sec.innerHTML=foodHTML(r);wireFood(r);
     const row=sec.querySelector(".fcats");if(row)row.scrollLeft=x;
     window.scrollTo(0,y);
     document.getElementById("fcat-"+state.foodCat)?.focus({preventScroll:true});

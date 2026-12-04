@@ -17,7 +17,7 @@ function splitComp(c,who){
 }
 // 이용 기록(관리자 통계)용 한 칸 값: 관리자 DB가 아직 예전 칸 하나라서 배려가 켜져 있으면 care·both로 보냄
 const compLog=(a=state.a)=>a.care?(hasKids(a.comp)?"both":"care"):a.comp;
-let state={resTab:"map",foodCat:"all",foodMore:false,mapFull:false,photosOn:false,photoBig:null,adsOn:false,adSel:null,lang:detectLang(),screen:"home",q:0,a:blankA(),ship:null,rating:0,aiText:"",aiNote:"",aiBusy:false,aiMsg:"",aiFollow:null,fbSent:false,route:null,customPlaces:[],picking:null,addAt:null,editing:false};
+let state={resTab:"map",foodCat:"all",foodMore:false,mapFull:false,photosOn:false,photoBig:null,adsOn:true,adSel:null,lang:detectLang(),screen:"home",q:0,a:blankA(),ship:null,rating:0,aiText:"",aiNote:"",aiBusy:false,aiMsg:"",aiFollow:null,fbSent:false,route:null,customPlaces:[],picking:null,addAt:null,editing:false};
 // route: 사용자가 고친 경로(장소 id 순서). null이면 자동 추천 경로
 // customPlaces: 사용자가 지도에서 직접 찍어 추가한 장소. picking: 위치 찍는 중인 장소 {name,dwell,at}
 // addAt: 일정에서 '＋ 여기에 추가'를 펼친 자리 (null이면 닫힘)

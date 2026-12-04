@@ -9,10 +9,10 @@
 const CONFIG={NAVER_KEY_ID:"yre6gldlbd"};
 const TERM_NAME={ko:"크루즈터미널",en:"Cruise Terminal",ja:"クルーズターミナル",zh:"邮轮码头"};
 const MAPT={
-ko:{full:"전체 보기",zoom:"동선 확대",photoShow:"📷 사진 켜기",photoHide:"📷 사진 끄기",noPhoto:"사진 준비 중",sketch:"영도 약도 · 위치는 대략적이에요",real:"지도 데이터 © NAVER Corp.",legend:"숫자 = 방문 순서",go:"가는 길 (숫자는 방문 순서)",back:"크루즈터미널로 돌아가는 길"},
-en:{full:"Whole island",zoom:"Zoom to route",photoShow:"📷 Show photos",photoHide:"📷 Hide photos",noPhoto:"Photo coming soon",sketch:"Sketch map of Yeongdo · positions approximate",real:"Map data © NAVER Corp.",legend:"Numbers = visit order",go:"Route (numbers show visit order)",back:"Back to the Cruise Terminal"},
-ja:{full:"全体表示",zoom:"ルート拡大",photoShow:"📷 写真を表示",photoHide:"📷 写真を隠す",noPhoto:"写真準備中",sketch:"影島の略図・位置はおおよそです",real:"地図データ © NAVER Corp.",legend:"数字＝訪問順",go:"行く道（数字は訪問順）",back:"クルーズターミナルへ戻る道"},
-zh:{full:"查看全岛",zoom:"放大路线",photoShow:"📷 显示照片",photoHide:"📷 隐藏照片",noPhoto:"照片准备中",sketch:"影岛示意图·位置为大致",real:"地图数据 © NAVER Corp.",legend:"数字＝游览顺序",go:"前往路线（数字为游览顺序）",back:"返回邮轮码头的路线"}};
+ko:{full:"전체 보기",zoom:"동선 확대",photoShow:"📷 사진 켜기",photoHide:"📷 사진 끄기",noPhoto:"사진 준비 중",sketch:"영도 약도 · 위치는 대략적이에요",real:"지도 데이터 © NAVER Corp.",legend:"숫자 = 방문 순서",go:"가는 길 (숫자는 방문 순서)",back:"크루즈터미널로 돌아가는 길",adLg:"광고(제휴) 가게"},
+en:{full:"Whole island",zoom:"Zoom to route",photoShow:"📷 Show photos",photoHide:"📷 Hide photos",noPhoto:"Photo coming soon",sketch:"Sketch map of Yeongdo · positions approximate",real:"Map data © NAVER Corp.",legend:"Numbers = visit order",go:"Route (numbers show visit order)",back:"Back to the Cruise Terminal",adLg:"Sponsored place"},
+ja:{full:"全体表示",zoom:"ルート拡大",photoShow:"📷 写真を表示",photoHide:"📷 写真を隠す",noPhoto:"写真準備中",sketch:"影島の略図・位置はおおよそです",real:"地図データ © NAVER Corp.",legend:"数字＝訪問順",go:"行く道（数字は訪問順）",back:"クルーズターミナルへ戻る道",adLg:"広告（提携）店舗"},
+zh:{full:"查看全岛",zoom:"放大路线",photoShow:"📷 显示照片",photoHide:"📷 隐藏照片",noPhoto:"照片准备中",sketch:"影岛示意图·位置为大致",real:"地图数据 © NAVER Corp.",legend:"数字＝游览顺序",go:"前往路线（数字为游览顺序）",back:"返回邮轮码头的路线",adLg:"广告（合作）店铺"}};
 /* 결과 화면 카테고리 탭 이름 */
 const TABT={
 ko:{aria:"결과 바로가기",map:"🗺️ 지도",tl:"🕒 일정",food:"🍜 맛집",why:"💡 추천 이유",fb:"⭐ 후기",my:"✋ 맞춤"},
@@ -52,23 +52,26 @@ function wireTabs(){
 }
 /* ---------- 광고(제휴) 식당 ----------
    아래는 시연용 가상 가게입니다. 실제 광고주를 받으면 이 목록만 바꾸면 지도·목록에 반영됩니다.
-   cat: food(식당) / seafood(해산물) / cafe(카페)   promo: drink / pct10 / dessert / menu */
+   cat: food(식당) / seafood(해산물) / cafe(카페)   promo: drink / pct10 / dessert / menu
+   fc: 맛집 탭 분류(js/11-food.js FCAT_ORDER). 맛집 탭 맨 위 광고 묶음에서 분류 버튼으로 거를 때 씀 */
+// 광고 가게 표시: 노란 별 (지도 아래 설명 줄의 ★ 와 같은 모양)
+const AD_STAR="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6-4.9-4.6 6.6-.8z";
 const ADS=[
- {id:"ad1",cat:"seafood",ll:[35.0588,129.0812],name:{ko:"등대 활어회센터",en:"Lighthouse Sashimi"},promo:"drink",menu:{ko:"모둠회",en:"Assorted sashimi"},price:"35,000~"},
- {id:"ad2",cat:"food",ll:[35.0628,129.0788],name:{ko:"태종대 돼지국밥",en:"Taejongdae Pork Soup"},promo:"pct10",menu:{ko:"돼지국밥",en:"Pork rice soup"},price:"10,000"},
- {id:"ad3",cat:"cafe",ll:[35.0793,129.0455],name:{ko:"파도소리 카페",en:"Wave Sound Café"},promo:"dessert",menu:{ko:"바다 라떼",en:"Sea latte"},price:"6,500"},
- {id:"ad4",cat:"seafood",ll:[35.0768,129.0482],name:{ko:"흰여울 해물칼국수",en:"Huinnyeoul Seafood Noodles"},promo:"pct10",menu:{ko:"해물칼국수",en:"Seafood noodles"},price:"11,000"},
- {id:"ad5",cat:"food",ll:[35.0896,129.0418],name:{ko:"봉래 손만두",en:"Bongnae Dumplings"},promo:"menu",menu:{ko:"찐만두",en:"Steamed dumplings"},price:"7,000"},
- {id:"ad6",cat:"cafe",ll:[35.0925,129.0368],name:{ko:"깡깡이 로스터리",en:"Kkangkkangi Roastery"},promo:"pct10",menu:{ko:"핸드드립",en:"Hand drip"},price:"6,000"},
- {id:"ad7",cat:"food",ll:[35.0806,129.0772],name:{ko:"동삼 밀면",en:"Dongsam Milmyeon"},promo:"drink",menu:{ko:"물밀면",en:"Cold wheat noodles"},price:"9,000"},
- {id:"ad8",cat:"cafe",ll:[35.0772,129.0826],name:{ko:"오션뷰 베이커리",en:"Ocean View Bakery"},promo:"dessert",menu:{ko:"소금빵",en:"Salt bread"},price:"3,500"},
- {id:"ad9",cat:"seafood",ll:[35.0618,129.0662],name:{ko:"중리 조개구이",en:"Jungni Clam Grill"},promo:"menu",menu:{ko:"조개구이 세트",en:"Grilled clam set"},price:"40,000~"}
+ {id:"ad1",fc:"sea",cat:"seafood",ll:[35.0588,129.0812],name:{ko:"등대 활어회센터",en:"Lighthouse Sashimi"},promo:"drink",menu:{ko:"모둠회",en:"Assorted sashimi"},price:"35,000~"},
+ {id:"ad2",fc:"kr",cat:"food",ll:[35.0628,129.0788],name:{ko:"태종대 돼지국밥",en:"Taejongdae Pork Soup"},promo:"pct10",menu:{ko:"돼지국밥",en:"Pork rice soup"},price:"10,000"},
+ {id:"ad3",fc:"cafe",cat:"cafe",ll:[35.0793,129.0455],name:{ko:"파도소리 카페",en:"Wave Sound Café"},promo:"dessert",menu:{ko:"바다 라떼",en:"Sea latte"},price:"6,500"},
+ {id:"ad4",fc:"sea",cat:"seafood",ll:[35.0768,129.0482],name:{ko:"흰여울 해물칼국수",en:"Huinnyeoul Seafood Noodles"},promo:"pct10",menu:{ko:"해물칼국수",en:"Seafood noodles"},price:"11,000"},
+ {id:"ad5",fc:"snack",cat:"food",ll:[35.0896,129.0418],name:{ko:"봉래 손만두",en:"Bongnae Dumplings"},promo:"menu",menu:{ko:"찐만두",en:"Steamed dumplings"},price:"7,000"},
+ {id:"ad6",fc:"cafe",cat:"cafe",ll:[35.0925,129.0368],name:{ko:"깡깡이 로스터리",en:"Kkangkkangi Roastery"},promo:"pct10",menu:{ko:"핸드드립",en:"Hand drip"},price:"6,000"},
+ {id:"ad7",fc:"mil",cat:"food",ll:[35.0806,129.0772],name:{ko:"동삼 밀면",en:"Dongsam Milmyeon"},promo:"drink",menu:{ko:"물밀면",en:"Cold wheat noodles"},price:"9,000"},
+ {id:"ad8",fc:"bakery",cat:"cafe",ll:[35.0772,129.0826],name:{ko:"오션뷰 베이커리",en:"Ocean View Bakery"},promo:"dessert",menu:{ko:"소금빵",en:"Salt bread"},price:"3,500"},
+ {id:"ad9",fc:"sea",cat:"seafood",ll:[35.0618,129.0662],name:{ko:"중리 조개구이",en:"Jungni Clam Grill"},promo:"menu",menu:{ko:"조개구이 세트",en:"Grilled clam set"},price:"40,000~"}
 ];
 const ADT={
-ko:{toggle:"광고 식당",ad:"광고",nearOf:s=>`${s} 근처`,walkN:n=>`도보 ${n}분`,nearStop:"근처 광고 식당",near:"동선 근처 광고 식당 (장소별)",from:s=>`${s}에서 도보 약`,walk:"분",cat:{food:"식당",seafood:"해산물",cafe:"카페"},promo:{drink:"크루즈 승객 음료 1잔 무료",pct10:"크루즈 승객 10% 할인",dessert:"주문 시 디저트 서비스",menu:"외국어 메뉴판·해외카드 결제"},tap:"지도에서 아이콘을 눌러 보세요.",show:"크루즈 탑승권을 보여주세요",sample:"가게 정보는 시연용 예시입니다."},
-en:{toggle:"Sponsored",ad:"Ad",nearOf:s=>`Near ${s}`,walkN:n=>`${n} min walk`,nearStop:"Sponsored nearby",near:"Sponsored places near your route",from:s=>`${s} →`,walk:" min walk",cat:{food:"Restaurant",seafood:"Seafood",cafe:"Café"},promo:{drink:"Free drink for cruise guests",pct10:"10% off for cruise guests",dessert:"Free dessert with order",menu:"English menu, foreign cards OK"},tap:"Tap an icon on the map.",show:"Show your cruise card",sample:"Shop details are sample data."},
-ja:{toggle:"広告店舗",ad:"広告",nearOf:s=>`${s}周辺`,walkN:n=>`徒歩${n}分`,nearStop:"近くの広告店舗",near:"ルート近くの広告店舗",from:s=>`${s}から徒歩約`,walk:"分",cat:{food:"食堂",seafood:"海鮮",cafe:"カフェ"},promo:{drink:"クルーズ客はドリンク1杯無料",pct10:"クルーズ客10%割引",dessert:"注文でデザートサービス",menu:"外国語メニュー・海外カード可"},tap:"地図のアイコンをタップしてください。",show:"クルーズカードを提示してください",sample:"店舗情報はデモ用の例です。"},
-zh:{toggle:"广告店铺",ad:"广告",nearOf:s=>`${s}附近`,walkN:n=>`步行${n}分钟`,nearStop:"附近广告店铺",near:"路线附近的广告店铺",from:s=>`距${s}步行约`,walk:"分钟",cat:{food:"餐厅",seafood:"海鲜",cafe:"咖啡馆"},promo:{drink:"邮轮游客免费饮料1杯",pct10:"邮轮游客9折",dessert:"点餐送甜点",menu:"外语菜单·可刷外卡"},tap:"点击地图上的图标查看。",show:"请出示邮轮卡",sample:"店铺信息为演示样例。"}};
+ko:{toggle:"광고 식당",listH:"광고(제휴) 가게",onMap:"지도에서 보기",ad:"광고",nearOf:s=>`${s} 근처`,walkN:n=>`도보 ${n}분`,nearStop:"근처 광고 식당",near:"동선 근처 광고 식당 (장소별)",from:s=>`${s}에서 도보 약`,walk:"분",cat:{food:"식당",seafood:"해산물",cafe:"카페"},promo:{drink:"크루즈 승객 음료 1잔 무료",pct10:"크루즈 승객 10% 할인",dessert:"주문 시 디저트 서비스",menu:"외국어 메뉴판·해외카드 결제"},tap:"지도에서 아이콘을 눌러 보세요.",show:"크루즈 탑승권을 보여주세요",sample:"가게 정보는 시연용 예시입니다."},
+en:{toggle:"Sponsored",listH:"Sponsored places",onMap:"Show on map",ad:"Ad",nearOf:s=>`Near ${s}`,walkN:n=>`${n} min walk`,nearStop:"Sponsored nearby",near:"Sponsored places near your route",from:s=>`${s} →`,walk:" min walk",cat:{food:"Restaurant",seafood:"Seafood",cafe:"Café"},promo:{drink:"Free drink for cruise guests",pct10:"10% off for cruise guests",dessert:"Free dessert with order",menu:"English menu, foreign cards OK"},tap:"Tap an icon on the map.",show:"Show your cruise card",sample:"Shop details are sample data."},
+ja:{toggle:"広告店舗",listH:"広告（提携）店舗",onMap:"地図で見る",ad:"広告",nearOf:s=>`${s}周辺`,walkN:n=>`徒歩${n}分`,nearStop:"近くの広告店舗",near:"ルート近くの広告店舗",from:s=>`${s}から徒歩約`,walk:"分",cat:{food:"食堂",seafood:"海鮮",cafe:"カフェ"},promo:{drink:"クルーズ客はドリンク1杯無料",pct10:"クルーズ客10%割引",dessert:"注文でデザートサービス",menu:"外国語メニュー・海外カード可"},tap:"地図のアイコンをタップしてください。",show:"クルーズカードを提示してください",sample:"店舗情報はデモ用の例です。"},
+zh:{toggle:"广告店铺",listH:"广告（合作）店铺",onMap:"在地图上查看",ad:"广告",nearOf:s=>`${s}附近`,walkN:n=>`步行${n}分钟`,nearStop:"附近广告店铺",near:"路线附近的广告店铺",from:s=>`距${s}步行约`,walk:"分钟",cat:{food:"餐厅",seafood:"海鲜",cafe:"咖啡馆"},promo:{drink:"邮轮游客免费饮料1杯",pct10:"邮轮游客9折",dessert:"点餐送甜点",menu:"外语菜单·可刷外卡"},tap:"点击地图上的图标查看。",show:"请出示邮轮卡",sample:"店铺信息为演示样例。"}};
 const ICON={
  food:'<path d="M8 4v6.5M6 4v4.5a2 2 0 0 0 4 0V4M8 11v9M16.5 4c-1.8 0-2.8 2.6-2.8 5.4 0 2 .9 3.4 2.8 3.6V20" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
  seafood:'<path d="M3.5 12c2.8-3.8 7.6-4.8 11.4-2.6L19.5 6.5v11l-4.6-2.9C11.1 16.8 6.3 15.8 3.5 12z" fill="#fff"/><circle cx="8" cy="11.2" r="1.1" fill="#e0442d"/>',
@@ -97,10 +100,7 @@ function adsSvg(r){
     const [x,y]=proj(...a.ll),sel=state.adSel===a.id,s=(sel?1.1:.82)/ZK;
     const lbl=sel?`<text x="0" y="22" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1b2a30" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(adName(a,L))}</text>`:"";
     return `<g class="ad-pin" data-ad="${a.id}" tabindex="0" role="button" aria-label="${esc(ADT[L].ad+": "+adName(a,L))}" transform="translate(${x} ${y}) scale(${s})">
-      <rect class="bg" x="-12" y="-12" width="24" height="24" rx="6" fill="#e0442d" stroke="${sel?"#0d4a5c":"#fff"}" stroke-width="2"/>
-      <g transform="translate(-9 -9) scale(.75)">${ICON[a.cat]}</g>
-      <rect x="6" y="-17" width="14" height="9" rx="2" fill="#fff" stroke="#e0442d" stroke-width=".8"/>
-      <text x="13" y="-10.4" text-anchor="middle" font-size="6.5" font-weight="700" fill="#e0442d">AD</text>
+      <path class="bg" transform="translate(-14 -14) scale(1.17)" d="${AD_STAR}" fill="#f5b301" stroke="${sel?"#0d4a5c":"#fff"}" stroke-width="1.6" stroke-linejoin="round"/>
       ${lbl}</g>`}).join("");
 }
 function wireAds(r){
@@ -370,9 +370,9 @@ function drawNaverAds(r){
   if(!state.adsOn||!nmapObj)return;
   const N=naver.maps,L=state.lang;
   ADS.forEach(a=>{
-    const html=`<div class="nad" role="button"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">${ICON[a.cat]}</svg><i>AD</i></span><span class="nm">${esc(adName(a,L))}</span></div>`;
-    const mk=new N.Marker({map:nmapObj,position:new N.LatLng(...a.ll),icon:{content:html,anchor:new N.Point(15,15)},zIndex:1});
-    N.Event.addListener(mk,"click",()=>{state.adSel=a.id;refreshMap(r)});
+    const html=`<div class="nad" role="button" aria-label="${esc(ADT[L].ad+": "+adName(a,L))}"><svg class="st" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="${AD_STAR}" fill="#f5b301" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>${state.adSel===a.id?`<span class="nm">${esc(adName(a,L))}</span>`:""}</div>`; // 이름은 별을 눌렀을 때만 (코스 장소 이름과 겹치지 않게)
+    const mk=new N.Marker({map:nmapObj,position:new N.LatLng(...a.ll),icon:{content:html,anchor:new N.Point(14,14)},zIndex:1});
+    N.Event.addListener(mk,"click",()=>{state.adSel=state.adSel===a.id?null:a.id;refreshMap(r)});
     nAds.push(mk);
   });
 }

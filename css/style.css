@@ -163,6 +163,7 @@ button.chip:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
 .map-legend i{display:inline-block;width:22px;flex:none}
 .lg-go{height:4px;border-radius:2px;background:#e5533b}
 .lg-back{border-top:3px dashed #0d4a5c;opacity:.8}
+.map-legend i.lg-ad{width:auto;font-style:normal;font-size:15px;line-height:1;color:#f5b301;-webkit-text-stroke:.6px #c98f00}
 .map-cap{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:var(--paper);border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
 .npin{background:var(--buoy);color:#fff;border:2px solid #fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font:700 13px var(--body);box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .npin.t{background:var(--sea)}
@@ -196,10 +197,12 @@ button.chip:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
 .ad-pin{cursor:pointer}
 .ad-pin:focus{outline:none}
 .ad-pin:focus-visible rect.bg{stroke:var(--sea);stroke-width:3}
-.nad{display:flex;flex-direction:column;align-items:center;cursor:pointer}
+/* 광고 별: 상자는 별 크기(28×28) 그대로 두고 이름은 상자 밖에 띄움 → 눌러서 이름이 나와도 별이 밀리지 않음 (anchor 14,14 = 별 가운데) */
+.nad{position:relative;width:28px;height:28px;cursor:pointer}
+.nad .st{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
 .nad .ic{position:relative;width:30px;height:30px;border-radius:8px;background:#e0442d;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);display:grid;place-items:center}
 .nad .ic i{position:absolute;top:-7px;right:-9px;font:700 8.5px/1 var(--body);font-style:normal;background:#fff;color:#e0442d;border:1px solid #e0442d;border-radius:3px;padding:1px 2px}
-.nad .nm{font:600 11.5px var(--body);color:#1b2a30;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;margin-top:2px;white-space:nowrap}
+.nad .nm{position:absolute;top:100%;left:50%;transform:translateX(-50%);font:600 11.5px var(--body);color:#1b2a30;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;margin-top:1px;white-space:nowrap;pointer-events:none}
 /* 📷 네이버 지도 도착지 사진 카드 (번호 핀 위 12시 방향). 크기를 바꾸면 10-map.js의 anchor도 같이 바꿔 주세요 */
 .nphoto{position:relative;width:68px;height:56px;cursor:pointer}
 .nphoto .box{position:relative;box-sizing:border-box;width:68px;height:50px;border:2px solid #fff;border-radius:7px;overflow:hidden;background:#e3eef0;box-shadow:0 1px 4px rgba(0,0,0,.35)}
@@ -326,6 +329,14 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--muted)}
 .fd .ds{font-size:13.5px;color:var(--ink)}
 .fd .fad{font-size:12.5px;color:var(--muted)}
 .fd .fhr{font-size:12.5px;color:var(--ink);background:#f3f6f7;border-radius:6px;padding:3px 8px;align-self:flex-start}
+/* 맛집 탭 맨 위 광고(제휴) 가게 묶음 (js/11-food.js foodAdsHTML) — 지도 노란 별과 같은 표시 */
+.fads{border:1.5px solid #f3dc9b;background:#fffbea;border-radius:12px;padding:10px 12px 8px;margin:4px 0 10px}
+.fads h3{margin:0 0 2px;font-size:14px;display:flex;align-items:center;gap:6px;color:#7a5600}
+.fads .flist .fd{border-top-color:#f1e4b8}
+.adst{color:#f5b301;-webkit-text-stroke:.6px #c98f00;font-size:15px;line-height:1}
+.adlbl{font:700 10.5px var(--body);color:#a86f00;border:1px solid #d9a21a;border-radius:4px;padding:0 5px}
+.fads .admore{width:100%;margin-top:6px;background:#fff;border-color:#f1e4b8}
+.adpromo{color:#a7341f;font-weight:700;font-size:13.5px}
 .nearb{font-size:11.5px;font-weight:700;background:#dff1e6;color:#21653f;border-radius:4px;padding:1px 6px;display:inline-flex;align-items:center;gap:4px}
 .nearb .num{width:15px;height:15px;border-radius:50%;background:var(--buoy);color:#fff;display:grid;place-items:center;font-size:9.5px}
 .fbadge{font-size:11.5px;border:1px solid #c9d9db;color:var(--sea);border-radius:4px;padding:0 5px}
