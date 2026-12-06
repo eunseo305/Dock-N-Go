@@ -47,7 +47,8 @@ const FOOD_NAME_T={
 "화복반점":[["Hwabok Banjeom","Chinese-Korean restaurant in Cheonghak-dong: jjamppong, jajangmyeon"],["ファボク飯店","青鶴洞の中華料理店、チャンポン・チャジャン麺"],["和福饭店","青鹤洞中餐馆，炒码面、炸酱面"]],
 "백설대학":[["Baekseol Daehak","Snack bar in Dongsam-dong: chewy udon, fried-tofu gimbap, tteokbokki (queues at weekends; closes early when sold out)"],["ペクソルデハク","東三洞の粉食店。チョルうどん・油揚げキンパ・トッポッキ（週末は行列、売り切れ次第閉店）"],["白雪大学","东三洞小吃店，筋道乌冬、油豆腐紫菜包饭、炒年糕（周末需排队，售完提早打烊）"]],
 "태종대암소한마당":[["Taejongdae Amso Hanmadang","Grilled Korean beef and yukhoe bibimbap in front of Taejongdae Park"],["太宗台アムソハンマダン","太宗台公園前の韓牛焼肉・ユッケビビンバ"],["太宗台韩牛烤肉","太宗台公园前的韩牛烤肉、生拌牛肉拌饭"]],
-"또시아":[["Ttosia","Taiwanese-style Chinese: braised beef noodle soup, fried eggplant, mapo tofu"],["トシア","台湾風中華。紅焼牛肉麺・揚げナス・麻婆豆腐"],["Ttosia","台式中餐，红烧牛肉面、炸茄子、麻婆豆腐"]]
+"또시아":[["Ttosia","Taiwanese-style Chinese: braised beef noodle soup, fried eggplant, mapo tofu"],["トシア","台湾風中華。紅焼牛肉麺・揚げナス・麻婆豆腐"],["Ttosia","台式中餐，红烧牛肉面、炸茄子、麻婆豆腐"]],
+"청룡민물장어":[["Cheongryong Freshwater Eel","Eel and hagfish dishes, 3rd floor in the alley across from Daiso Yeongdo Dongsam"],["チョンリョン ウナギ","ウナギ・ヌタウナギ料理。ダイソー影島東三店向かいの路地の建物3階"],["青龙淡水鳗鱼","鳗鱼、盲鳗料理，大创影岛东三店对面小巷的楼3层"]]
 };
 
 // 영업시간·휴무·브레이크 글 번역: "한국어 글": [영어, 일본어, 중국어]

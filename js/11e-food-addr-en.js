@@ -12,7 +12,7 @@
 const FOOD_ROAD={"태종로":"Taejong-ro","해양로":"Haeyang-ro","청학동로":"Cheonghakdong-ro","봉래나루로":"Bongnaenaru-ro",
  "남항서로":"Namhangseo-ro","와치로":"Wachi-ro","절영로":"Jeoryeong-ro","꿈나무길":"Kkumnamu-gil","벚꽃길":"Beotkkot-gil",
  "중리남로":"Jungninam-ro","하나길":"Hana-gil","동삼로":"Dongsam-ro","작은시장1길":"Jageunsijang 1-gil","남항로":"Namhang-ro","일산봉로":"Ilsanbong-ro"};
-const FOOD_ADDR_REST={"":"","1층":"1F","2층":"2F","호텔아델라 24층":"Hotel Adela 24F",
+const FOOD_ADDR_REST={"":"","1층":"1F","2층":"2F","3층":"3F","호텔아델라 24층":"Hotel Adela 24F",
  "(중리 해녀문화전시관 옆)":"(next to Jungni Haenyeo Culture Hall)","절영아파트 상가":"Jeoryeong Apt. shops"};
 function foodAddrEn(a){
   const m=/^(.+?)(?:(\d+)번길)?\s+(\d+(?:-\d+)?)\s*(.*)$/.exec(String(a||"").trim());
