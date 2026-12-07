@@ -13,7 +13,9 @@
    붙이는 법
    - index.html 에서 11g-food-google.js 바로 아래에 <script src="js/11h-food-hours-fix.js"></script> */
 
-foodHours=function(h){
+// js/11-food.js의 foodHours가 이미 "다음 날"·요일별 시간까지 읽으면(인자 2개: 영업시간 글, 날짜) 덮어쓰지 않음
+// (2026-12-07: 은서 커밋 "맛집 영업시간과 일정 비교"와 같이 쓰려고. 덮어쓰면 요일별 영업시간을 못 읽게 됨)
+if(foodHours.length<2)foodHours=function(h){
   const m=/(\d{1,2}):(\d{2})\s*~\s*(?:다음\s*날|익일)?\s*(\d{1,2}):(\d{2})/.exec(h||"");
   if(!m)return {};
   const open=+m[1]*60+ +m[2];let close=+m[3]*60+ +m[4];
