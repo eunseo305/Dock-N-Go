@@ -1,0 +1,46 @@
+# 매일 새벽 4시 30분(한국 시간) 영도 크루즈 입출항 일정 cruises.json을 새로 받아 저장한다.
+# 필요한 것: 저장소 Settings → Secrets and variables → Actions → CRUISE_API_KEY
+#           (공공데이터포털 "부산광역시_크루즈 선석스케줄 정보" 일반 인증키 Encoding)
+# 처음에는 Actions 탭 → "영도 크루즈 일정 갱신" → Run workflow 에서 "시험만"을 켠 채로 한 번 돌려 결과를 확인한다.
+name: 영도 크루즈 일정 갱신
+
+on:
+  schedule:
+    - cron: "30 19 * * *" # UTC 19:30 = 한국 04:30 (맛집 갱신 04:00과 겹치지 않게)
+  workflow_dispatch: # Actions 탭에서 손으로도 실행 가능
+    inputs:
+      dry:
+        description: "시험만 (받아서 결과만 보여 주고 저장하지 않음)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  cruises:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 부산시 크루즈 선석스케줄에서 영도 일정 받기
+        env:
+          CRUISE_API_KEY: ${{ secrets.CRUISE_API_KEY }}
+          DRY: ${{ inputs.dry && '--dry' || '' }}
+        run: |
+          if [ -z "$CRUISE_API_KEY" ]; then
+            echo "CRUISE_API_KEY가 아직 없어 건너뜁니다. 페이지는 기존 cruises.json을 씁니다."
+            exit 0
+          fi
+          node scripts/fetch-cruises.mjs $DRY
+      - name: 바뀌었으면 저장
+        if: ${{ !inputs.dry }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add cruises.json
+          git diff --cached --quiet || git commit -m "크루즈 일정 자동 갱신 $(date -u +%F)"
+          git push
