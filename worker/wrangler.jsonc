@@ -12,6 +12,14 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "yeongdo-stats", "database_id": "04f6f9e0-f0e9-4a23-825d-b9a66df09520" }
   ],
+  // IP별 요청 제한 (2026-12-07). wrangler 4.36.0 이상 필요. period는 10 또는 60(초)만 됨
+  // - 터미널·배 와이파이는 손님 여러 명이 IP 하나를 같이 쓸 수 있어서 넉넉하게 잡음 (손님 한 명은 AI를 보통 1~2번 부름)
+  // - Cloudflare 지역(데이터센터)마다 따로, 대략적으로 셈 → 정확한 한도가 아니라 대량 호출을 막는 용도
+  // - namespace_id는 이 Cloudflare 계정 안에서 겹치지 않는 숫자(문자열로)
+  "ratelimits": [
+    { "name": "AI_LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },  // AI: IP당 1분 60번
+    { "name": "LOG_LIMITER", "namespace_id": "1002", "simple": { "limit": 300, "period": 60 } } // 이용 기록: IP당 1분 300번
+  ],
   // 관리자 페이지는 admin-worker/ 가 따로 맡음 (이 Worker에는 관리자 비밀번호가 필요 없음)
   "vars": {
     // 이 주소에서 온 요청만 받음 (쉼표로 여러 개). 로컬 테스트 주소(localhost·127.0.0.1)는 코드에서 따로 허용

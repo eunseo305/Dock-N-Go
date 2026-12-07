@@ -163,6 +163,16 @@ async function handleLog(req, env, origin) {
   return reply({ ok: true }, 200, origin);
 }
 
+/* IP별 요청 제한 (wrangler.jsonc ratelimits). 넘으면 429 → 페이지는 AI 대신 단어 찾기로, 이용 기록은 그냥 버림
+   Origin 확인만으로는 막지 못함: 브라우저가 아닌 프로그램은 Origin을 마음대로 적어 보낼 수 있어서
+   제한 설정이 없으면(로컬 테스트 등) 그냥 통과 */
+async function overLimit(limiter, req) {
+  if (!limiter) return false;
+  const ip = req.headers.get("CF-Connecting-IP") || "unknown";
+  try { const { success } = await limiter.limit({ key: ip }); return !success; }
+  catch { return false; } // 제한 기능이 잠깐 안 돼도 손님 요청은 막지 않음
+}
+
 // 관리자 통계(/admin/stats)는 관리자 전용 Worker(admin-worker/)로 옮김: 이 Worker에는 관리자 기능이 없음
 
 export default {
@@ -172,11 +182,15 @@ export default {
     if (!origin) return reply({ error: "origin" }, 403, null);
     const path = new URL(req.url).pathname;
     try {
-      if (path === "/log" && req.method === "POST") return await handleLog(req, env, origin);
+      if (path === "/log" && req.method === "POST") {
+        if (await overLimit(env.LOG_LIMITER, req)) return reply({ error: "rate_limited" }, 429, origin);
+        return await handleLog(req, env, origin);
+      }
     } catch (e) {
       return reply({ error: "server", detail: String(e && e.message || e).slice(0, 200) }, 500, origin);
     }
     if (path !== "/" || req.method !== "POST") return reply({ error: "method" }, 405, origin);
+    if (await overLimit(env.AI_LIMITER, req)) return reply({ error: "rate_limited" }, 429, origin);
 
     let body;
     try { body = await req.json(); } catch { return reply({ error: "bad_json" }, 400, origin); }
