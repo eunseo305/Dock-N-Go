@@ -109,9 +109,8 @@ flowchart LR
   D --> E[Workers AI<br/>Llama 3.3]
   B -->|이용 기록·후기<br/>개인정보 없음| F[(D1 데이터베이스)]
   F --> G[관리자 Worker<br/>GitHub 팀원 로그인<br/>통계·CSV]
-  H[GitHub Actions<br/>자동 수집] -->|weather.json 1시간마다<br/>foods.json 매일| B
-  I[공공데이터<br/>기상청·TourAPI] --> H
-  J[공공데이터포털<br/>크루즈 선석스케줄] -->|2026-11~2027-12 일정을 앱에 저장| B
+  H[GitHub Actions<br/>자동 수집] -->|weather.json 1시간마다<br/>foods.json·cruises.json 매일| B
+  I[공공데이터<br/>기상청·TourAPI·크루즈 선석스케줄] --> H
   T[영도구 공중화장실 CSV] -->|toilets.csv| B
   B --> K[네이버 지도<br/>코스·맛집·화장실·내 위치]
   L[제휴 가게] -->|광고·쿠폰| B
@@ -145,7 +144,7 @@ mermaid가 보이지 않는 화면에서 쓸 글자 그림 (JA2 구조도 바탕
  ─────────────────────────────────────────────────────────────────────
                                  ▲
              GitHub Actions 자동 수집 (공공데이터)
-   · 크루즈 선석스케줄 (부산시)       → 앱에 저장 (2026-11 ~ 2027-12, 자동 갱신 없음)
+   · 크루즈 선석스케줄 (부산시)       → cruises.json (매일, 영도 크루즈터미널만)
    · 기상청 단기·중기예보            → weather.json (1시간마다)
    · 한국관광공사 TourAPI 맛집        → foods.json (매일)
    · 영도구 공중화장실 CSV           → toilets.csv
