@@ -296,7 +296,8 @@ function openPrefModal(key,s,a,opener){
   document.addEventListener("keydown",onKey);
   const ok=()=>{const o=m.querySelector('[data-pm="ok"]');if(o)o.disabled=!qFilled(key)};
   // 크루즈: 날짜를 바꾸면 그날 배 목록으로 팝업 안만 다시 그림 (질문 화면과 같은 날짜 버튼·달력)
-  const reShip=d=>{setCruiseDate(d);m.querySelector(".pm-body").innerHTML=qBody("ship").opts;m.querySelector(`[data-cd="${d}"]`)?.focus()};
+  // 날짜 칩 줄이 맨 앞으로 돌아가지 않게 넘겨 둔 자리를 지킴 (js/08-questions.js dchipsKeep)
+  const reShip=d=>{setCruiseDate(d);const b=m.querySelector(".pm-body");dchipsKeep(b,()=>{b.innerHTML=qBody("ship").opts;return b});m.querySelector(`[data-cd="${d}"]`)?.focus({preventScroll:true})};
   m.onchange=e=>{if(key==="ship"&&e.target.id==="cdate"&&e.target.value)reShip(e.target.value)};
   m.onclick=e=>{
     if(e.target===m)return close(false);
