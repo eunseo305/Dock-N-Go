@@ -12,16 +12,16 @@
    - js/12b-spare-popup.js 와 js/16c-custom-mood.js 다음에 불러야 함 */
 
 const FILLT={
-  ko:{h:"시간을 채우려고 다른 곳도 넣었어요",
+  ko:{lateH:"문 여는 시간이 코스와 맞지 않아요",h:"시간을 채우려고 다른 곳도 넣었어요",
     hit:(w,n)=>`고르신 ${w}에 맞는 곳: ${n}`,none:w=>`고르신 ${w}에 맞는 곳을 이 코스에 넣지 못했어요.`,
     extra:n=>`머무는 시간을 채우려고 함께 넣은 곳: ${n}`,tip:"일정 탭의 경로 수정에서 빼거나 바꿀 수 있어요.",ok:"확인"},
-  en:{h:"We added other stops to fill your time",
+  en:{lateH:"Some places aren't open during your course",h:"We added other stops to fill your time",
     hit:(w,n)=>`Matches your ${w}: ${n}`,none:w=>`We couldn't fit a place matching your ${w} into this route.`,
     extra:n=>`Added to fill your time: ${n}`,tip:"You can remove or swap them with Edit route in the Schedule tab.",ok:"OK"},
-  ja:{h:"時間を埋めるため他の場所も入れました",
+  ja:{lateH:"開店時間がコースに合いません",h:"時間を埋めるため他の場所も入れました",
     hit:(w,n)=>`お選びの${w}に合う場所：${n}`,none:w=>`お選びの${w}に合う場所をこのコースに入れられませんでした。`,
     extra:n=>`滞在時間を埋めるために入れた場所：${n}`,tip:"日程タブのルート編集で外したり変えたりできます。",ok:"OK"},
-  zh:{h:"为了填满时间，也加入了其他地点",
+  zh:{lateH:"营业时间与路线不符",h:"为了填满时间，也加入了其他地点",
     hit:(w,n)=>`符合您选择的${w}：${n}`,none:w=>`没能把符合${w}的地点放进这条路线。`,
     extra:n=>`为了填满停留时间而加入的地点：${n}`,tip:"可以在行程标签的修改路线中删除或更换。",ok:"确定"}
 };
@@ -98,21 +98,33 @@ function fillWords(moods,ints,rChosen=[]){
 
 function showFillPopup(r,onDone){
   const f=fillSplit(r);
-  if(!f||!f.extra.length||!f.what){onDone();return}
+  const fill=!!(f&&f.extra.length&&f.what);
+  // 말한 음식의 가게가 코스 시간에 문을 안 열어 못 넣었으면 그 안내도 이 팝업에 (js/16c-custom-mood.js moodLateInfo, 2026-12-07 사용자 요청)
+  // 시간 채움 안내가 없어도 이 안내만으로 팝업을 띄움
+  const late=typeof moodLateInfo==="function"?moodLateInfo(r):null;
+  if(!fill&&!late){onDone();return}
   const P=FILLT[state.lang]||FILLT.en;
   const closedNote=typeof moodClosedNote==="function"?moodClosedNote():"";
   const m=document.createElement("div");m.className="pmodal";
-  m.innerHTML=`<div class="pm-box" role="dialog" aria-modal="true" aria-labelledby="fill-t" aria-describedby="fill-p">
-    <div class="qhead"><h2 id="fill-t">🧭 ${esc(P.h)}</h2>
-    <p id="fill-p"><b>${esc(f.hit.length?P.hit(f.what,f.hit.join(", ")):P.none(f.what))}</b>${!f.hit.length&&closedNote?`<br>${esc(closedNote)}`:""}<br>${esc(P.extra(f.extra.join(", ")))}</p>
-    <p class="muted">${esc(P.tip)}</p></div>
+  m.innerHTML=`<div class="pm-box" role="dialog" aria-modal="true" aria-labelledby="fill-t" aria-describedby="${late?"fill-late ":""}${fill?"fill-p":""}">
+    <div class="qhead"><h2 id="fill-t">${fill?`🧭 ${esc(P.h)}`:`⏰ ${esc(P.lateH)}`}</h2>
+    ${late?`<p id="fill-late">${esc(late.text)}</p>`:""}
+    ${fill?`<p id="fill-p"><b>${esc(f.hit.length?P.hit(f.what,f.hit.join(", ")):P.none(f.what))}</b>${!f.hit.length&&closedNote?`<br>${esc(closedNote)}`:""}<br>${esc(P.extra(f.extra.join(", ")))}</p>`:""}
+    <p class="muted">${esc(P.tip)}</p>
+    ${late&&late.alt?`<button class="btn ghost late-alt" type="button" data-late-alt>${esc(moodLateAltLabel(late.alt))}</button>`:""}</div>
     <div class="pm-act"><button class="btn" type="button" data-fill="ok">${esc(P.ok)}</button></div></div>`;
   document.body.appendChild(m);
   const prevOv=document.body.style.overflow;document.body.style.overflow="hidden";
-  const close=()=>{document.removeEventListener("keydown",onKey);document.body.style.overflow=prevOv;m.remove();onDone()};
-  const onKey=e=>{if(e.key==="Escape"||e.key==="Enter"){e.preventDefault();close()}};
+  const shut=()=>{document.removeEventListener("keydown",onKey);document.body.style.overflow=prevOv;m.remove()};
+  const close=()=>{shut();onDone()};
+  // 다른 코스 보기: 코스 길이 제한을 풀고(출항 2시간 전까지) 다시 짬. 새 코스로 다시 그리면 팝업 순서도 처음부터
+  const alt=()=>{shut();state.a.hours=null;render()};
+  const onKey=e=>{
+    if(e.key==="Enter"&&document.activeElement?.closest?.("[data-late-alt]")){e.preventDefault();alt();return}
+    if(e.key==="Escape"||e.key==="Enter"){e.preventDefault();close()}
+  };
   document.addEventListener("keydown",onKey);
-  m.onclick=e=>{if(e.target===m||e.target.closest("[data-fill]"))close()};
+  m.onclick=e=>{if(e.target.closest("[data-late-alt]"))return alt();if(e.target===m||e.target.closest("[data-fill]"))close()};
   m.querySelector('[data-fill="ok"]').focus();
 }
 

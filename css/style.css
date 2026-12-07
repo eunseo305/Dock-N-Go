@@ -465,3 +465,6 @@ html.splash-on,html.splash-on body{overflow:hidden}
 .mapbox.stuck #smap svg{height:100%}
 .map-mark{height:0;margin:0;padding:0}
 @media (prefers-reduced-motion:reduce){.map-pin .mapbox,.map-pin #nmap,.map-pin #smap{transition:none}}
+
+/* 안내 팝업의 "그 가게까지 가는 코스 보기" 버튼 (js/12e-fill-popup.js, js/16c-custom-mood.js moodLateInfo) */
+.pm-box .late-alt{display:block;width:100%;margin-top:6px;padding:10px 14px;font-size:14px;min-height:44px;text-align:center}
