@@ -340,7 +340,7 @@ function renderResult(s,a){
         <div class="sc-head"><strong>${i+1}. ${esc(nm)}${(k=>k?` <span class="kind">${esc(k)}</span>`:"")(typeof placeKind==="function"?placeKind(st.p,L):"")}${st.p.out?`<span class="tag-out">${x.outside}</span>`:""}</strong>
           <button type="button" class="delbtn" aria-label="${esc(E.delAria(nm))}">✕</button>
           <button type="button" class="draghandle" aria-label="${esc(E.dragAria(nm))}" aria-describedby="tlHint">${grip}</button></div>
-        ${st.p.custom?"":`<span class="rt" aria-label="${x.rtAria} ${placeRating(st.p.id).avg}/5"><span class="st">★</span> ${placeRating(st.p.id).avg} <small>(${placeRating(st.p.id).n})</small></span>`}
+        ${(rt=>st.p.custom||!rt?"":`<span class="rt" aria-label="${x.rtAria} ${rt.avg}/5"><span class="st">★</span> ${rt.avg} <small>(${rt.n})</small></span>`)(placeRating(st.p.id))}
         <span class="d">${st.p.custom?"":`<span class="envb ${ENV[st.p.id]||"out"}">${x.env[ENV[st.p.id]||"out"]}</span> `}${esc(typeof placeDescLine==="function"?placeDescLine(st.p,L):st.p.d[L])}</span>
         <label class="dwedit" data-id="${st.p.id}"><span class="dwlbl">${E.stay}</span><input class="dwin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" value="${st.dw}" data-old="${st.dw}" aria-label="${esc(E.stayAria(nm))}"><span>${x.min}</span></label>
         ${mapLinks(st.p,L)}
