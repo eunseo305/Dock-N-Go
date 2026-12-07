@@ -34,6 +34,22 @@
 3. **공통 파일(`06-app.js`의 `state`, `01-text.js`의 문구 구조)을 바꿀 땐 팀에 먼저 알려주세요.** 여러 사람의 코드가 함께 쓰는 곳이에요.
 4. 각자 **자기 브랜치**에서 작업하고, Pull Request로 `main`에 합쳐요. `main`에 올라가면 Vercel(`yeongdoroot.vercel.app`)과 GitHub Pages가 자동으로 사이트를 업데이트해요.
 5. 확인은 VS Code **Live Server**(`http://127.0.0.1:5500`)로 해요. 파일을 더블클릭해서 열면 `cruises.json`, `foods.json`과 지도가 동작하지 않아요.
+6. **제보를 고쳤으면 `tests/cases.mjs`에 그 문장을 한 줄 넣어요.** PR을 올리면 GitHub Actions가 회귀 테스트를 자동으로 돌려요.
+
+## 회귀 테스트
+
+예전에 제보돼서 고친 것("할머니랑 스시", "카페 갔다가 파스타" 등)이 다시 망가지지 않았는지 확인해요. 설치할 것 없이 Node만 있으면 돼요.
+
+```
+node tests/run.mjs
+```
+
+- 브라우저 없이 `index.html`과 같은 순서로 `js/*.js`를 불러와서, 손님 글 → 단어 찾기 → 추천 코스를 계산해요 (`tests/env.mjs`)
+- AI 서버는 부르지 않아요 (무료 한도를 쓰지 않음). 그래서 AI가 실패했을 때의 길을 확인해요
+- 크루즈는 2027-01-01 ADORA MAGIC CITY(10:00~22:00)로 고정해요
+- 모든 경우에 승선 마감 전 터미널 복귀, 문 열기 전 도착 없음도 같이 확인해요
+- 경우 추가: `tests/cases.mjs`에 `{ name, src(출처), text(손님 글), check }` 한 덩어리. 아직 못 고친 버그는 `known`을 붙이면 ⚠로만 보여요
+- PR마다 자동 실행: `.github/workflows/tests.yml`
 
 ## 관리자 페이지 처음 설정
 

@@ -4,11 +4,14 @@
    - 점 목록: js/05-travel.js 의 COORD(터미널 T 포함) + js/11-food.js 맛집 + foods.json 맛집
    - 경로는 좌표로 찾음. 점 키 = "위도,경도"(소수 4자리, 약 10m), 쌍 키 = 두 점 키를 문자 순서로 정렬해 "|"로 이음.
      경로는 앞 키 → 뒤 키 방향. 반대 방향은 지도(js/10-map.js legPath)에서 뒤집어 씀
-   - 경로 하나 = { m: 경로 길이(m), p: 좌표 묶음(pack 참고) }
+   - 경로 하나 = { m: 경로 길이(m), s: TMAP 예상 시간(초), p: 좌표 묶음(pack 참고) }
    - 실제로 쓰일 만한 구간만 받음: 도보는 직선 1.5km 이내, 자동차는 500m 넘는 구간
      (관광지끼리는 둘 다 받음. 순서: 관광지끼리 → 관광지↔맛집 → 맛집끼리)
    - 이미 받은 쌍은 건너뜀 → 하루 무료 사용량을 넘겨 멈춰도 다음에 이어서 받음
+     (예상 시간 s 가 없는 예전 경로는 다시 받음. 관광지끼리 구간부터)
    - 앱 키는 환경변수 TMAP_APP_KEY 에서만 읽고, 파일·로그에는 쓰지 않습니다.
+
+   - 거리·시간만 뽑은 route-dist.json 도 같이 저장 { walk:{쌍 키:[미터, 초]}, car:{...} } (추천 이동 시간 계산용, 작게)
 
    실행: TMAP_APP_KEY=... node scripts/fetch-routes.mjs */
 
@@ -16,6 +19,8 @@ import { readFile, writeFile } from "node:fs/promises";
 
 const KEY = process.env.TMAP_APP_KEY;
 if (!KEY) { console.error("TMAP_APP_KEY 환경변수가 없습니다."); process.exit(1); }
+// 키는 영문·숫자·기호만 됨. 예시 글자(한글 등)를 그대로 넣으면 요청마다 실패하니 미리 멈춤
+if (!/^[!-~]+$/.test(KEY)) { console.error("TMAP_APP_KEY 에 영문·숫자가 아닌 글자가 있습니다. TMAP 콘솔에서 받은 실제 키를 넣어 주세요."); process.exit(1); }
 const OUT = "routes.json";
 const pk = ([la, ln]) => la.toFixed(4) + "," + ln.toFixed(4);
 
@@ -76,9 +81,10 @@ async function route(mode, a, b) {
   const txt = await res.text();
   if (!res.ok) throw new Error(`${res.status} ${txt.slice(0, 200)}`);
   const j = JSON.parse(txt);
-  let dist = null, pts = [];
+  let dist = null, time = null, pts = [];
   for (const f of j.features || []) {
     if (dist == null && f.properties?.totalDistance != null) dist = f.properties.totalDistance;
+    if (time == null && f.properties?.totalTime != null) time = f.properties.totalTime;
     if (f.geometry?.type !== "LineString") continue;
     for (const [x, y] of f.geometry.coordinates) {
       const p = [+y.toFixed(5), +x.toFixed(5)], q = pts[pts.length - 1];
@@ -86,7 +92,7 @@ async function route(mode, a, b) {
     }
   }
   if (pts.length < 2) throw new Error("경로 없음");
-  return { m: dist, p: pack(simplify(pts)) };
+  return { m: dist, s: time, p: pack(simplify(pts)) };
 }
 
 // 받을 목록 만들기
@@ -99,11 +105,14 @@ const add = (a, b, all) => {
 for (let i = 0; i < base.length; i++) for (let k = i + 1; k < base.length; k++) add(base[i], base[k], true);
 for (const a of base) for (const b of food) add(a, b, false);
 for (let i = 0; i < food.length; i++) for (let k = i + 1; k < food.length; k++) add(food[i], food[k], false);
-const todo = jobs.filter(([m, a, b]) => !out[m][a + "|" + b]);
+const need = ([m, a, b]) => { const r = out[m][a + "|" + b]; return !r || r.s == null; };
+const todo = jobs.filter(need);
 console.log(`관광지 ${base.length}곳, 맛집 ${food.length}곳 → 전체 ${jobs.length}구간 중 남은 ${todo.length}구간`);
 
 let n = 0, fail = 0;
-const save = () => writeFile(OUT, JSON.stringify(out));
+// route-dist.json: 거리(m)만 뽑은 작은 파일. 추천할 때 이동 시간 계산에 씀 (js/05-travel.js realKm)
+const dist = () => { const d = { walk: {}, car: {} }; for (const k of ["walk", "car"]) for (const [key, v] of Object.entries(out[k])) if (v.m) d[k][key] = [v.m, v.s ?? null]; return d; };
+const save = () => Promise.all([writeFile(OUT, JSON.stringify(out)), writeFile("route-dist.json", JSON.stringify(dist()))]);
 for (const [mode, a, b] of todo) {
   try { out[mode][a + "|" + b] = await route(mode, a, b); n++; }
   catch (e) {
@@ -114,5 +123,5 @@ for (const [mode, a, b] of todo) {
   await sleep(250);
 }
 await save();
-const left = jobs.filter(([m, a, b]) => !out[m][a + "|" + b]).length;
+const left = jobs.filter(need).length;
 console.log(`새로 받음 ${n}, 실패 ${fail}, 남은 구간 ${left}`);

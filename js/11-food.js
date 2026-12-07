@@ -198,7 +198,33 @@ function wireFood(r){
 // 이미 경로에 있는지: 이 가게를 넣었거나, 같은 가게인 추천 장소(30m 안의 식당·카페, 예: 피아크·모모스·해녀촌)가 코스에 있으면
 function foodInRoute(f,r){const id=foodPid(f);return r.chosen.some(p=>p.id===id||(!p.custom&&(p.tags.includes("food")||p.tags.includes("cafe"))&&COORD[p.id]&&distM(f.ll,COORD[p.id])<30))}
 function foodPid(f){let h=0;for(const ch of f.n+"|"+(f.a||""))h=(h*31+ch.charCodeAt(0))|0;return "f"+(h>>>0).toString(36)}
-function foodHours(h){const m=/(\d{1,2}):(\d{2})\s*~\s*(\d{1,2}):(\d{2})/.exec(h||"");return m?{open:+m[1]*60+ +m[2],close:+m[3]*60+ +m[4]}:{}}
+/* 영업시간 글 → {open, close}(자정부터 분) 또는 {}(모름)
+   2026-12-06 사용자 요청: "돈까스" → 사카나(일식, "17:00~다음 날 01:00")를 11:14에 가라고 나왔음.
+   예전엔 "HH:MM~HH:MM"만 읽어서 "~다음 날 01:00"을 못 읽고 언제나 여는 곳으로 쳤음
+   - "다음 날"·"익일"을 사이에 둬도 읽고, 자정을 넘기면 닫는 시각에 24시간을 더함 (17:00~다음 날 01:00 → 1020~1500)
+   - 요일마다 다르면("평일 17:00~23:30, 토 13:00~22:30, 일 12:30~22:00") 고른 크루즈 날짜의 요일 것을 씀
+     (평일·주말·매일, "월~수"처럼 범위, "토"·"일요일"처럼 한 요일. 맞는 요일이 없으면 첫 시간)
+   - 괄호 안 글(라스트오더 등)은 읽지 않음 */
+function foodHours(h,date){
+  const TM=/(\d{1,2}):(\d{2})\s*~\s*(?:다음\s*날|익일)?\s*(\d{1,2}):(\d{2})/;
+  const D={"일":0,"월":1,"화":2,"수":3,"목":4,"금":5,"토":6};
+  const segs=(h||"").split("(")[0].split(",").map(s=>s.trim()).filter(s=>TM.test(s));
+  if(!segs.length)return {};
+  const dow=(date||(typeof foodCruiseDate==="function"?foodCruiseDate():new Date())).getDay();
+  const daysOf=s=>{
+    const pre=s.slice(0,s.search(/\d/));
+    if(pre.includes("평일"))return [1,2,3,4,5];
+    if(pre.includes("주말"))return [0,6];
+    const r=/([일월화수목금토])\s*~\s*([일월화수목금토])/.exec(pre);
+    if(r){const out=[];for(let d=D[r[1]];;d=(d+1)%7){out.push(d);if(d===D[r[2]])break}return out}
+    const one=pre.match(/[일월화수목금토]/g);
+    return one?one.map(w=>D[w]):null; // null = 요일 말 없음 → 매일
+  };
+  const seg=segs.find(s=>{const d=daysOf(s);return d&&d.includes(dow)})||segs.find(s=>!daysOf(s))||segs[0];
+  const m=TM.exec(seg),open=+m[1]*60+ +m[2];let close=+m[3]*60+ +m[4];
+  if(close<=open)close+=1440;
+  return {open,close};
+}
 function foodPlace(f){
   const id=foodPid(f);let p=state.customPlaces.find(q=>q.id===id);
   if(!p){
@@ -206,6 +232,9 @@ function foodPlace(f){
     p={id,zone:"C",seq:0,dwell:cafe?40:60,tags:[],stairs:false,meal:!cafe,custom:true,food:true,ll:f.ll.slice(),
       name:Object.fromEntries(LS.map(k=>[k,foodNameL(f,k)])),d:Object.fromEntries(LS.map(k=>[k,FT[k].cat[f.c]||""])),...foodHours(f.h)};
     state.customPlaces.push(p);saveCustom();
+  }else{
+    // 예전에 저장해 둔 곳도 영업시간은 새로 읽음 (크루즈 날짜가 바뀌었거나, 예전 계산으로 시간이 빠져 있던 곳)
+    Object.assign(p,foodHours(f.h));
   }
   COORD[id]=p.ll;return p;
 }
