@@ -1,0 +1,28 @@
+# PR을 올리거나 main에 올라갈 때마다 회귀 테스트(tests/run.mjs)를 돌린다.
+# 예전에 제보돼서 고친 것(tests/cases.mjs)이 다시 망가지면 PR에 빨간 ✗가 뜬다. 설치할 것 없음 (Node만)
+name: 회귀 테스트
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "weather.json" # 1시간마다 올라오는 날씨 커밋에는 돌리지 않음
+      - "cruises.json"
+      - "foods.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 회귀 테스트
+        run: node tests/run.mjs
