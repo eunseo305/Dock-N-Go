@@ -354,6 +354,54 @@ function moodClosedNote(){
     ja:`${what}の${names}はこの日定休日のため、コースに入れられませんでした。`,
     zh:`适合${what}的${names}当天休息，所以没能放进路线。`})[L]||"";
 }
+/* 결과 화면 안내: 말한 음식에 맞는 가게가 코스 시간에 문을 안 열어서 못 넣었을 때 (2026-12-06 사용자 요청)
+   "돈까스" → 맞는 곳은 17시에 여는 사카나뿐인데 4시간 코스면 코스가 끝난 뒤에야 엶 → 말없이 빠지지 않게
+   2026-12-07 사용자 요청: "할머니랑 스시 먹으러 갈거야" → 스시가 일식+회로 읽혀서, 회·해산물집이 코스에 들어가면
+   스시집(사카나, 17시 오픈)이 빠진 이유를 말하지 않았음. 이유와 함께 알려 주고 다른 코스도 고를 수 있게
+   - 말한 음식마다 따로 봄: 그 음식에 맞는 곳이 코스에 하나도 없을 때만 (회는 들어갔어도 일식이 없으면 일식은 안내)
+   - 열고 나서 1시간(식사)도 코스 안에 못 머무는 곳만
+   - alt: 코스 길이를 정해서(state.a.hours) 못 넣은 거면, 출항 2시간 전까지 늘렸을 때 그 가게가 들어가는지 미리 짜 봄
+     → 들어가면 안내 팝업(js/12e-fill-popup.js)에 "그 가게까지 가는 코스 보기" 버튼 */
+function moodLateInfo(r){
+  if(!r||r.custom||state.route||!r.chosen)return null;
+  const moods=moodNow().filter(k=>MOOD_FOOD.includes(k));
+  if(!moods.length)return null;
+  // 코스에 그 음식에 맞는 곳이 이미 있는 음식은 빼고 봄
+  const miss=moods.filter(m=>!r.chosen.some(p=>moodHit(p.moodKey||p.id,[m]).hit.length));
+  if(!miss.length)return null;
+  const cands=FOOD.filter(f=>f.ll&&myFoodOk(f)&&!myIsCafeFood(f)&&!isVisited(f.n)&&!moodNegOf(f.n)).map(f=>({key:f.n,f,rv:f.rv}));
+  const end=Math.min(r.allAboard,state.a.hours?r.start+state.a.hours:r.allAboard);
+  const late=moodRank(cands,miss,MY_TOP).filter(c=>c.hit.some(k=>k!=="ai")&&(()=>{const h=foodHours(c.f.h);return h.open!=null&&h.open+60>end})());
+  if(!late.length)return null;
+  const L=state.lang,T=moodT(),what=[...new Set(late.flatMap(c=>c.hit).filter(k=>k!=="ai"))].map(k=>T[k]).join("·");
+  const op={ko:t=>`${t} 오픈`,en:t=>`opens ${t}`,ja:t=>`${t}開店`,zh:t=>`${t}开门`}[L]||(t=>t);
+  const names=late.slice(0,3).map(c=>`${foodNameL(c.f,L)}(${op(hm(foodHours(c.f.h).open))})`).join(", ");
+  const span=`${hm(r.start)}~${hm(end)}`;
+  const text=({ko:`${what}에 맞는 ${names}은(는) 이번 코스 시간(${span})에는 문을 열지 않아 넣지 못했어요. 대신 이 시간에 열려 있는 곳으로 코스를 짰어요.`,
+    en:`${names}, for ${what}, isn't open during this course (${span}), so we planned the course with places that are open then.`,
+    ja:`${what}の${names}は今回のコースの時間（${span}）に開いていないため入れられませんでした。代わりにこの時間に開いている所でコースを組みました。`,
+    zh:`适合${what}的${names}在这次路线时间（${span}）内不营业，所以没能放进去。我们改用这段时间营业的地方安排了路线。`})[L]||"";
+  // 다른 코스: 코스 길이를 정했을 때만, 늘리면 그 가게가 들어가는지 미리 짜 봄 (저장되는 '내가 추가한 곳'은 원래대로 돌려 둠)
+  let alt=null;
+  if(state.a.hours){
+    const h0=state.a.hours,keep=state.customPlaces.slice();
+    try{
+      state.a.hours=null;const r2=plan();
+      const hit=late.find(c=>r2.chosen.some(p=>p.id===foodPid(c.f)));
+      if(hit){const st=r2.sim.stops.find(s=>s.p.id===foodPid(hit.f));alt={name:foodNameL(hit.f,L),at:st?st.at:null,back:r2.sim.end}}
+    }finally{state.a.hours=h0;if(state.customPlaces.length!==keep.length){state.customPlaces=keep;saveCustom()}}
+  }
+  return {text,alt};
+}
+function moodLateNote(r){const i=moodLateInfo(r);return i?i.text:""}
+// "그 가게까지 가는 코스 보기" 버튼 글
+function moodLateAltLabel(alt){
+  const L=state.lang,at=alt.at!=null?hm(alt.at):"",bk=hm(alt.back);
+  return ({ko:`${alt.name}까지 가는 코스 보기 (${at} 도착 · ${bk} 터미널 복귀)`,
+    en:`Show a course with ${alt.name} (arrive ${at} · back at terminal ${bk})`,
+    ja:`${alt.name}まで行くコースを見る（${at}着・${bk}ターミナル帰着）`,
+    zh:`查看包含${alt.name}的路线（${at}到达 · ${bk}回到码头）`})[L]||"";
+}
 
 const myCafeTopItemsBase=myCafeTopItems;
 myCafeTopItems=function(L){
@@ -484,8 +532,7 @@ function courseFoodObj(f,boost,hit){
   // 가장 가까운 코스 장소의 구역·순서를 따름 (영도 밖 쇼핑은 빼고)
   let near=null;
   for(const p of PLACES){if(p.zone!=="E"&&p.zone!=="W"||!COORD[p.id])continue;const d=km(id,p.id);if(!near||d<near.d)near={d,p}}
-  const h=foodHours(f.h);
-  if(h.close!=null&&h.close<=h.open)h.close+=1440; // "17:00~다음 날 01:00"처럼 자정을 넘기는 곳
+  const h=foodHours(f.h); // "17:00~다음 날 01:00"처럼 자정을 넘기는 곳, 요일마다 다른 곳도 foodHours(js/11-food.js)가 읽음
   const T=moodT(),lbl=hit&&hit.length?`✓ ${hit.map(k=>T[k]).join("·")}`:"";
   return {id,moodKey:f.n,zone:near?near.p.zone:"W",seq:near?near.p.seq+0.05:0,dwell:cafe?40:60,tags:[cafe?"cafe":"food"],
     stairs:false,meal:!cafe,indoor:true,custom:true,food:true,courseFood:true,ll:f.ll.slice(),wantBoost:boost||0,

@@ -51,10 +51,16 @@ function userLeg(a,b){
   const lg=leg(a,b),key=a+">"+b,m=state.route&&state.legMode?.[key];
   return m&&lg[m]!=null?{...lg,key,mode:m,why:"user",min:lg[m]}:{...lg,key};
 }
-function simulate(route,start){
+// 코스에 알아서 넣은 맛집이 문 열 때까지 기다려도 되는 시간(분)
+const FOOD_WAIT_MAX=60;
+function simulate(route,start,okWait){
   let tm=start,prev="T",late=false;const out=[];
   const hot=state.a.weather==="hot";
-  for(const p of route){const lg=userLeg(prev,p.id);tm+=lg.min;if(p.open&&tm<p.open)tm=p.open;
+  for(const p of route){const lg=userLeg(prev,p.id);tm+=lg.min;
+    // 아직 안 열었으면 열 때까지 기다림. 코스에 알아서 넣은 맛집(courseFood)은 1시간 넘게 기다려야 하면 이 순서는 못 씀
+    // (2026-12-06 사용자 요청: 17시에 여는 일식집을 11시 14분에 가라고 나왔음. 이런 곳은 planWith가 코스 맨 끝으로 옮겨 봄)
+    // okWait: 코스 끝으로 옮긴 곳은 기다려도 됨 (그 앞을 다른 장소로 채워 가니까)
+    if(p.open&&tm<p.open){if(p.courseFood&&!state.route&&p.open-tm>FOOD_WAIT_MAX&&!okWait?.has(p))late=true;tm=p.open}
     // 경로를 직접 고친 경우엔 사용자가 바꾼 머무는 시간을 씀
     const dw=(state.route&&state.dwell?.[p.id])||p.dwell;
     // 맛집 브레이크타임에 걸리면 끝날 때까지 기다렸다 들어감 (js/11c-food-break.js)
@@ -107,15 +113,26 @@ function planWith(places){
   for(const ord of orders){
     const pool=scored.filter(x=>ord.includes(x.p.zone)).sort((a,b)=>b.s-a.s);
     let chosen=[],meal=false;
+    const tail=new Set(); // 코스 끝으로 옮긴 곳 (저녁에 여는 맛집 등). 다음 장소를 넣을 때도 끝에 둠
+    const sortT=arr=>arr.sort((a,b)=>(!!a.shop-!!b.shop)||(tail.has(a)-tail.has(b))||ord.indexOf(a.zone)-ord.indexOf(b.zone)||a.seq-b.seq);
     const tryAdd=p=>{
       if(chosen.length>=ROUTE_MAX)return;
       if(p.meal&&meal)return;
       if(isOut(p)&&chosen.filter(isOut).length>=OUTMAX)return;
       // 쇼핑(shop)은 짐이 무거워지니 코스 맨 끝에, 나머지는 구역 순서·seq 순서대로
-      let trial=chosen.concat(p).sort((a,b)=>(!!a.shop-!!b.shop)||ord.indexOf(a.zone)-ord.indexOf(b.zone)||a.seq-b.seq);
+      let trial=sortT(chosen.concat(p));
       // "파스타 먹고 카페" 처럼 순서를 말했으면 그 순서로 (js/09c-order-words.js)
       if(typeof orderFix==="function")trial=orderFix(trial);
-      const sm=simulate(trial,start);
+      let sm=simulate(trial,start,tail);
+      // 저녁에 여는 맛집처럼 순서대로 가면 너무 일찍 닿는 곳은 코스 끝(쇼핑 앞)으로 옮겨 봄
+      if((sm.end>courseEnd||sm.late)&&p.open){
+        // 끝에 둔 곳은 문 열 때까지 기다려도 넣어 둠. 다음 장소들이 그 앞의 빈 시간을 채움 (돌아올 시간 안에 끝날 때만)
+        tail.add(p);
+        let t2=sortT(chosen.concat(p));
+        if(typeof orderFix==="function")t2=orderFix(t2);
+        const s2=simulate(t2,start,tail);
+        if(s2.end<=courseEnd&&!s2.late){trial=t2;sm=s2}else tail.delete(p);
+      }
       if(sm.end<=courseEnd&&!sm.late){chosen=trial;if(p.meal)meal=true}
     };
     for(const x of pool)tryAdd(x.p);
