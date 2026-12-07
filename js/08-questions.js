@@ -91,6 +91,11 @@ const SHIP_THUMB=`<svg class="ship-thumb" viewBox="0 0 90 64" aria-hidden="true"
 
 function shipOptsHTML(){
   const x=t();
+  const C=CSRC[state.lang];
+  // 일정을 아직 못 받았거나(loading) 못 불러왔으면(fail) 배 목록 대신 안내만. 가짜 배는 보여 주지 않음
+  if(!ALLC.length)return cruiseSrc==="fail"
+    ?`<p class="nodate" role="alert">${C.fail}</p><button type="button" class="btn ghost" data-act="cruiseRetry">${C.retry}</button>`
+    :`<p class="srcbox" role="status">${svgI('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',20)}<span>${C.loading}</span></p>`;
   return `${dateBarHTML()}${!CRUISES.length&&ALLC.length?`<p class="nodate">${DT[state.lang].none}</p>`:""}<div class="options one">${CRUISES.map(c=>{const cr=crowdOf(c.pax);return `
     <button type="button" class="ship" id="ship-${c.id}" data-v="${c.id}" aria-pressed="${state.ship===c.id}">
       ${SHIP_THUMB}
@@ -181,6 +186,8 @@ function renderQ(s,a){
   stack.onclick=e=>{
     const cd=e.target.closest("[data-cd]");
     if(cd){setCruiseDate(cd.dataset.cd);qRefreshBlock("ship");qSync(a);return}
+    // 크루즈 일정을 못 불러왔을 때 "다시 불러오기"
+    if(e.target.closest('[data-act="cruiseRetry"]')){cruiseSrc="loading";qRefreshBlock("ship");loadCruises();return}
 
     const b=e.target.closest("[data-v]");if(!b)return;
     const blk=b.closest(".qblock"),key=blk.dataset.key,i=+blk.dataset.i,v=b.dataset.v;
