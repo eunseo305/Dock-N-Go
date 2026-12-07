@@ -21,8 +21,6 @@ let state={resTab:"map",foodCat:"all",foodMore:false,mapFull:false,photosOn:fals
 // route: 사용자가 고친 경로(장소 id 순서). null이면 자동 추천 경로
 // customPlaces: 사용자가 지도에서 직접 찍어 추가한 장소. picking: 위치 찍는 중인 장소 {name,dwell,at}
 // addAt: 일정에서 '＋ 여기에 추가'를 펼친 자리 (null이면 닫힘)
-let sampleFn=null;
-try{window.claude?.use?.("sample")?.then(s=>{sampleFn=s||null}).catch(()=>{})}catch(e){}
 
 // 언어: 주소 끝 ?lang=ko > 이 기기에서 마지막으로 고른 언어 > 브라우저 언어 (js/00-splash.js도 같은 규칙)
 function detectLang(){const q=(location.search.match(/[?&]lang=(ko|en|ja|zh)\b/)||[])[1];if(q)return q;try{const v=localStorage.getItem("yd-lang");if(/^(ko|en|ja|zh)$/.test(v||""))return v}catch(e){}const l=(navigator.language||"ko").toLowerCase();if(l.startsWith("ja"))return"ja";if(l.startsWith("zh"))return"zh";if(l.startsWith("ko"))return"ko";return"en"}
