@@ -225,7 +225,23 @@ function qRevealNext(scroll){
 
 function qRefreshBlock(key){
   const old=document.getElementById("qb-"+key);if(!old)return;
-  old.outerHTML=qBlockHTML(+old.dataset.i,false);
+  dchipsKeep(old,()=>{old.outerHTML=qBlockHTML(+old.dataset.i,false);return document.getElementById("qb-"+key)});
+}
+/* 날짜 칩 줄(.dchips)을 다시 그려도 옆으로 넘겨 둔 자리를 지킴 (2026-12-07 사용자 요청: 날짜를 누르면 맨 앞으로 돌아갔음)
+   box 안을 다시 그리는 redraw()는 새로 그린 칸을 돌려줌. 넘긴 위치를 되돌리고, 고른 날짜가 안 보이면 그 칩만 보이게 옆으로 옮김.
+   화면 전체는 움직이지 않음 (scrollIntoView를 쓰지 않음). 키보드로 고른 경우 고른 칩에 포커스를 되돌림 */
+function dchipsKeep(box,redraw){
+  const row=box.querySelector(".dchips"),x=row?row.scrollLeft:0;
+  const hadFocus=!!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".dchips"));
+  const nb=redraw()||box;
+  const nr=nb.querySelector(".dchips");if(!nr)return;
+  nr.scrollLeft=x;
+  const on=nr.querySelector('[aria-pressed="true"]');
+  if(on){
+    const l=on.getBoundingClientRect().left-nr.getBoundingClientRect().left+nr.scrollLeft,r=l+on.offsetWidth;
+    if(l<nr.scrollLeft)nr.scrollLeft=l-8;else if(r>nr.scrollLeft+nr.clientWidth)nr.scrollLeft=r-nr.clientWidth+8;
+    if(hadFocus)on.focus({preventScroll:true});
+  }
 }
 
 function qSync(a){
