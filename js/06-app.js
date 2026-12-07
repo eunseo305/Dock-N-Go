@@ -48,6 +48,8 @@ function renderLang(){
 const QUESTIONS=["comp","ship","interests"];  // 나라(nat)·연령(age)·날씨(weather) 질문은 뺌. weather가 비어 있으면 맑음으로 계산
 
 function render(){
+  // 결과 화면은 실제 길 거리(route-dist.json)를 다 받은 뒤 그림 (js/05-travel.js loadDist)
+  if(state.screen==="result"&&RDIST===undefined){loadDist().then(render);return}
   parkNaverMap(); // 화면을 바꾸기 전에 지도 상자를 보관함으로 옮김
   renderLang();
   const s=document.getElementById("screen"),a=document.getElementById("actions");
