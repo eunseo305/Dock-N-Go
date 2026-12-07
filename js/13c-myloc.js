@@ -1,12 +1,12 @@
 /* 내 위치 버튼 (네이버 지도 앱의 ⌖ 버튼처럼): 누르면 지도를 내 위치로 옮기고 파란 점 표시
    담당: ③ AI·동선
-   - MYLOC_TEST: 테스트용 가상 위치. 지금은 영도에 있을 수 없어서 가상 위치를 씀.
+   - MYLOC_TEST: 테스트용 가상 위치. 손님에게는 실제 위치가 보여야 하므로 평소엔 null. 테스트할 때만 바꾸고 올리기 전에 되돌릴 것.
        "first"      → 지금 코스의 첫 번째 장소 (코스가 바뀌면 따라 바뀜, 코스가 없으면 크루즈터미널)
                       2026-12-04 사용자 요청: 터미널이 아닌 곳에서도 화장실·내 위치가 잘 보이는지 확인용
        [위도,경도]  → 그 자리로 고정 (예: COORD.T = 크루즈터미널)
-       null         → 실제 GPS.  예) const MYLOC_TEST=null;
-   - 화장실 기능(13b-toilets.js)도 myGeo()로 위치를 받으므로 같은 가상 위치를 기준으로 씀 */
-const MYLOC_TEST="first";
+       null         → 실제 GPS (기본값)
+   - 화장실 기능(13b-toilets.js)도 myGeo()로 위치를 받으므로 같은 위치를 기준으로 씀 */
+const MYLOC_TEST=null;
 const MYT={
 ko:{go:"내 위치로 이동",me:"내 위치",fail:"위치를 확인할 수 없어요",test:n=>`테스트 위치: ${n}`},
 en:{go:"Go to my location",me:"You are here",fail:"Couldn't get your location",test:n=>`Test location: ${n}`},
