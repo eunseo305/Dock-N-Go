@@ -13,22 +13,22 @@
      위 줄 = 광고 + 이름, 아래 줄 = 소개(좁으면 두 줄까지). 380px 이하 폰에서는 오른쪽 장식만 숨김.
      두 배너 중 더 높은 쪽에 높이를 맞춤 (넘어갈 때 아래 내용이 들썩이지 않게)
    - 배너마다 모양:
-       송도 여의주  images/songdo-yeouiju.png  하늘·바다·모래, 여의주·반짝이
-       탕BTI        images/hero-bath.png      그림을 배경으로 꽉 채우고 왼쪽 위에 광고 + 제목 두 줄 (송도와 다른 모양)
+       송도 여의주  img/songdo-yeouiju.png  하늘·바다·모래, 여의주·반짝이
+       탕BTI        img/hero-bath.png      그림을 배경으로 꽉 채우고 왼쪽 위에 광고 + 제목 두 줄 (송도와 다른 모양)
    - 눌러서 갈 곳이 아직 정해지지 않아 링크 없음.
 
    붙이는 법
    - index.html 에서 14-start.js 바로 위에 <script src="js/17-banner-songdo.js"></script> */
 
 const YJ_SLIDES=[
-  {id:"songdo",img:"images/songdo-yeouiju.png",
+  {id:"songdo",img:"img/songdo-yeouiju.png",
    name:{ko:"송도 여의주",en:"Songdo Yeouiju",ja:"ソンド・ヨウィジュ",zh:"松岛如意珠"},
    sub:{ko:"반짝이는 여의주 들고 송도 바다에서 소원 빌기!",en:"Grab a shining pearl and make a wish by the Songdo sea!",
         ja:"光る如意珠を手に、ソンドの海で願いごと！",zh:"手握闪亮如意珠，在松岛海边许个愿！"}},
   // 탕BTI: 송도와 다른 모양. hero 그림을 배너 배경으로 꽉 채우고 왼쪽 위에 두 줄 제목 (2026-12-02 사용자 요청)
   // 제목 두 줄 (윗줄 / 아랫줄). 처음엔 모든 언어에서 한국어 그대로였는데, 외국어 화면에서 읽을 수 없어서 언어별로 바꿈 (2026-12-03)
   // 아랫줄 "탕BTI"는 이름이라 소리대로 옮김 (탕 = 목욕탕의 탕, MBTI 말장난). 일본어는 같은 뜻의 "湯"(ゆ/トウ) 대신 소리대로 タン
-  {id:"tangbti",img:"images/hero-bath.png",photo:true,
+  {id:"tangbti",img:"img/hero-bath.png",photo:true,
    lines:{ko:["부산 목욕탕 유형테스트","탕BTI"],en:["Busan Bath Type Test","TangBTI"],
           ja:["釜山 銭湯タイプ診断","タンBTI"],zh:["釜山澡堂类型测试","TangBTI"]}}
 ];
