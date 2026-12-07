@@ -90,12 +90,9 @@ export const CASES = [
   },
   {
     name: "할머니랑 스시, 4시간 → 17시에 여는 사카나는 넣지 않고 이유를 알려 줌",
-    src: "커밋 b0062c7",
+    src: "커밋 b0062c7, 쫄우동 착각은 2026-12-07 테스트로 발견해 고침",
     text: "할머니랑 스시 먹으러 갈거야",
     hours: 240,
-    // 알려진 버그 (2026-12-07 테스트로 발견): AI 없이 읽으면 일식 단어 "우동"이 분식집 백설대학 소개의 "쫄우동"에 걸려
-    // 백설대학을 일식집으로 보고 코스에 넣음 → 사카나를 못 넣은 이유도 안 알려 줌. AI가 될 때는 AI가 가게를 골라 괜찮음
-    known: "AI 없이 읽으면 '쫄우동'(백설대학)을 일식으로 착각 — js/16c-custom-mood.js MOOD_KW.japanese '우동'",
     check: (r) => {
       if (has(r, /사카나/)) return `사카나가 코스에 있음: ${names(r)}`;
       const note = r.run("(moodLateInfo(plan())||{}).text||''");
@@ -120,6 +117,26 @@ export const CASES = [
       const bad = r.stops.filter((s) => r.run(`WX_BLOCK.rain.includes(${JSON.stringify(s.id)})`));
       if (bad.length) return `비 올 때 빼는 곳이 들어감: ${bad.map((s) => s.name)}`;
     },
+  },
+
+  // ---------- 음식 단어 ----------
+  {
+    name: "분식집 백설대학('쫄우동')은 일식집이 아님, 면 요리로는 잡힘",
+    src: "2026-12-07 테스트로 발견 (js/16c-custom-mood.js MOOD_KW.japanese)",
+    code: `JSON.stringify({jp:moodTagsOf("백설대학").includes("japanese"),noodle:moodTagsOf("백설대학").includes("noodle")})`,
+    expect: `{"jp":false,"noodle":true}`,
+  },
+  {
+    name: "손님이 '우동'이라고 하면 일식",
+    src: "2026-12-07",
+    code: `JSON.stringify(moodScan("우동 먹고 싶어요").pos.includes("japanese"))`,
+    expect: `true`,
+  },
+  {
+    name: "손님이 '쫄우동'이라고 하면 일식이 아니라 면",
+    src: "2026-12-07",
+    code: `JSON.stringify((p=>({jp:p.includes("japanese"),noodle:p.includes("noodle")}))(moodScan("쫄우동 먹고 싶어요").pos))`,
+    expect: `{"jp":false,"noodle":true}`,
   },
 
   // ---------- 영업시간 읽기 ----------
