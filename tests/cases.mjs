@@ -550,6 +550,37 @@ export const CASES = [
     code: `JSON.stringify([parseLocal("I get seasick, nothing on boats").a.interests,parseLocal("sea view please").a.interests])`,
     expect: `[[],["view"]]`,
   },
+  // 2026-12-08 영어 예시 6차 (walker·knee surgery·teenagers·bachelor party·stroller·snacks)
+  {
+    name: "walker·crutches·knee surgery → 배려",
+    src: "2026-12-08 영어 예시 6차 (js/07-ai.js WALK_HARD)",
+    code: `JSON.stringify(["My partner uses a walker","I just had knee surgery","I'm on crutches","my mom had a hip replacement","I sprained my ankle yesterday","Walker Hill hotel"].map(x=>hasCare(parseLocal(x).a.comp)))`,
+    expect: "[true,true,true,true,true,false]",
+  },
+  {
+    name: "teenagers → 아이 동반 (fifteen·canteen은 아님)",
+    src: "2026-12-08 영어 예시 6차 (js/07-ai.js EN_WORD.teen)",
+    code: `JSON.stringify(["Two teenagers who get bored easily","with our teens","back by fifteen hundred"].map(x=>parseLocal(x).a.comp))`,
+    expect: `["family","family",null]`,
+  },
+  {
+    name: "bachelor party·girls trip → 친구",
+    src: "2026-12-08 영어 예시 6차 (js/07-ai.js KW.comp.friends)",
+    code: `JSON.stringify(["Bachelor party, we want to drink","Girls trip, we want cute cafes","hen party","guys' trip"].map(x=>parseLocal(x).a.comp))`,
+    expect: `["friends","friends","friends","friends"]`,
+  },
+  {
+    name: "stroller는 산책(경치)이 아님",
+    src: "2026-12-08 영어 예시 6차 (js/07-ai.js EN_WORD.stroll)",
+    code: `JSON.stringify([parseLocal("We have twins in a double stroller").a.interests,parseLocal("a stroll by the sea").a.interests])`,
+    expect: `[[],["view"]]`,
+  },
+  {
+    name: "local snacks → 음식",
+    src: "2026-12-08 영어 예시 6차 (js/07-ai.js KW.interests.food)",
+    code: `JSON.stringify(parseLocal("Somewhere to shop for local snacks").a.interests)`,
+    expect: `["food"]`,
+  },
   {
     name: "노약자·아이 없다고 하면 배려 안 함",
     src: "js/07-ai.js stripNegComp (2026-12-02)",
