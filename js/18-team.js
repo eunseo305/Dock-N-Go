@@ -67,7 +67,7 @@ function teamRead(raw){
     tired:!R.notTired.test(raw)&&R.tired.test(raw),notTired:R.notTired.test(raw),
     need:moods.some(k=>k!=="dessert")||R.food.test(raw)?"food":moods.includes("dessert")||(noCafe?TEAM_REST:R.cafe).test(raw)?"cafe":null,
     noCafe,sayCafe:!noCafe&&(moods.includes("dessert")||R.cafe.test(raw.replace(new RegExp(TEAM_REST.source,"gi")," "))),
-    moods,neg:moodScan(raw).neg||[],hurry:R.hurry.test(raw),ask:R.ask.test(raw),sos:R.sos.test(raw),
+    moods,neg:moodScan(raw).neg||[],allergy:moodScan(raw).allergy,hurry:R.hurry.test(raw),ask:R.ask.test(raw),sos:R.sos.test(raw),
     remove,add:R.add.test(raw)?names.map(x=>x.id).filter(id=>id!==at?.id):[],
     here:at?.id||null,names:all.map(x=>x.id)};
 }
@@ -158,6 +158,7 @@ function teamEnv(p){return ENV[p.id]||(p.food?"in":p.custom?"":"out")}
 const TEAM_CAFE={ko:"카페",en:"cafés",ja:"カフェ",zh:"咖啡店"};
 const teamIsCafe=p=>{const f=foodById(p.id);return (p.tags||[]).includes("cafe")||!!f&&myIsCafeFood(f)};
 function teamBlock(p,opt){
+  if(opt.allergy?.some(k=>allergyHit(foodById(p.id)?.n||p.id,k)))return "user"; // 팀에게 말한 알레르기 → 남은 일정과 새 후보에서 모두 뺌
   if(opt.remove?.includes(p.id)||(opt.dropCafe&&teamIsCafe(p)))return "user"; // "카페는 싫어요" → 남은 일정의 카페도 뺌
   if(WX_BLOCK[opt.wx]?.includes(p.id)||(opt.wx==="rain"&&teamEnv(p)==="out"))return opt.wx;
   if(opt.tired&&p.stairs)return "stairs";
@@ -176,7 +177,7 @@ function teamCands(kind,req,opt,from,used){
     :kind==="food"?foods.filter(f=>!myIsCafeFood(f)).map(obj)
     :PLACES.filter(p=>p.indoor&&!p.out&&!p.shop&&!p.meal&&!(opt.noCafe&&p.tags.includes("cafe")));
   const moods=kind==="food"?req.moods:[];
-  return list.filter(p=>COORD[p.id]&&!used.has(p.id)&&!isVisited(p.id)&&!teamClosed(p)&&!teamBlock(p,opt)&&!(careOn()&&p.stairs))
+  return list.filter(p=>COORD[p.id]&&!used.has(p.id)&&!isVisited(p.id)&&!moodNegOf(p.key||p.id)&&!teamClosed(p)&&!teamBlock(p,opt)&&!(careOn()&&p.stairs))
     .map(p=>({p,m:moods.length?moodHit(p.key||p.id,moods).score:0,d:km(from,p.id)}))
     .filter(x=>!moods.length||x.m>0).sort((a,b)=>b.m-a.m||a.d-b.d).map(x=>x.p);
 }
@@ -186,7 +187,7 @@ function teamBuild(req,hereId){
   const T=teamT(),r=lastR,tm=teamState(),steps=[],say=(who,txt)=>steps.push({who,txt});
   // 카페가 싫다고 했으면(질문 칸이나 팀 대화) 쉴 곳을 카페 말고 다른 실내로. 나중에 카페를 원한다고 하면 다시 권함 (2026-12-08 사용자 요청)
   const am=state.aiMood,noCafe=tm.noCafe??!!(am&&am.text===(state.aiText||"").trim()&&am.cafe===0);
-  const opt={wx:tm.wx,tired:tm.tired,remove:req.remove,noCafe,dropCafe:req.noCafe};
+  const opt={wx:tm.wx,tired:tm.tired,remove:req.remove,noCafe,dropCafe:req.noCafe,allergy:tm.allergy||[]};
   const k=r.chosen.findIndex(p=>p.id===hereId),done=r.chosen.slice(0,k+1),left=r.chosen.slice(k+1),from=k<0?"T":hereId;
   const trip=teamTrip(r,k),ev=v=>teamEval(done,v,trip,opt),limit=r.allAboard;
   const fine=e=>e.end<=limit&&!e.bad.length;
@@ -322,11 +323,12 @@ function teamAnswer(tm,req,byAI){
   // 날씨·몸 상태는 다음 말에도 기억함 ("비 와요" 다음에 "배고파요" → 비도 계속 반영)
   if(req.wx)tm.wx=req.wx==="sun"?null:req.wx;
   if(req.tired)tm.tired=true;else if(req.notTired)tm.tired=false;
+  if(req.allergy?.length)tm.allergy=[...new Set([...(tm.allergy||[]),...req.allergy])]; // 알레르기도 다음 말까지 기억
   if(req.noCafe)tm.noCafe=true;else if(req.sayCafe)tm.noCafe=false;
   const nm=id=>{const p=findPlace(id),f=foodById(id);return p?teamName(p):f?foodNameL(f,state.lang):""};
   const got=[req.wx&&T.wx[req.wx],req.tired&&T.tired,
     req.need&&T.need[req.need]+(req.moods.length?` (${req.moods.map(k=>moodT()[k]).filter(Boolean).join("·")})`:""),
-    req.hurry&&T.hurry,req.noCafe&&T.rm(TEAM_CAFE[state.lang]||TEAM_CAFE.en),...req.remove.map(id=>T.rm(nm(id))),...req.add.map(id=>T.add(nm(id)))].filter(Boolean);
+    req.hurry&&T.hurry,req.allergy?.length&&T.rm(moodT()[req.allergy[0]]),req.noCafe&&T.rm(TEAM_CAFE[state.lang]||TEAM_CAFE.en),...req.remove.map(id=>T.rm(nm(id))),...req.add.map(id=>T.add(nm(id)))].filter(Boolean);
   if(!got.length){
     tm.log.push({steps:[req.ask?{who:"guard",txt:T.time(hmD(lastR.allAboard-lastR.sim.back),hmD(lastR.allAboard))}:lead(T.huh)]});
     return;

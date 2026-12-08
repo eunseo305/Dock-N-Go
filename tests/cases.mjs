@@ -704,6 +704,28 @@ export const CASES = [
       return JSON.stringify(["기념품은 필요 없어요","소품샵 말고 바다 보고 싶어요","기념품은 이미 샀어요","No souvenirs please","不要纪念品","카페는 싫고 기념품 사고 싶어요","바다 보고 싶어요"].map(q).concat(q("기념품 사고 싶어요")))})()`,
     expect: `["","","","","","","","미피카페 부산"]`,
   },
+  // 알레르기: 안전 문제라 해산물이 조금이라도 들어가는 곳(해물 짬뽕·해물 육수)도 뺌
+  ...[["I have a fish allergy", 180, "rain"], ["I'm allergic to all fish"], ["I am allergic to fish and shellfish", 240], ["I have a severe allergy to fish. We want local food", 180, "rain"], ["魚アレルギーがあります", 180], ["我对鱼过敏", 180, "rain"]].map(([text, hours, weather]) => ({
+    name: `생선 알레르기 → 어묵·해산물 가게를 넣지 않음: "${text}"${hours ? ` ${hours / 60}시간` : ""}${weather ? " 비" : ""}`,
+    src: "2026-12-08 사용자 제보 '영어로 피쉬 알러지 있는데 삼진 어묵 추천' (js/16c-custom-mood.js allergyTags, js/09-engine.js 빈자리 채우기)",
+    text, hours, weather,
+    check: (r) => {
+      const b = r.stops.filter((s) => /삼진|해녀촌|남항시장|동삼어촌|조개구이|횟집|수산|복국|사카나|빨간등대|짬뽕|떡볶이/.test(s.name)).map((s) => s.name);
+      if (b.length) return `들어감: ${b}`;
+    },
+  })),
+  {
+    name: "생선 알레르기를 4개 언어와 여러 표현으로 읽음",
+    src: "2026-12-08 사용자 제보 (js/16c-custom-mood.js allergyTags)",
+    code: `JSON.stringify(["I have a fish allergy","I'm allergic to all fish","I'm allergic to any kind of fish","I have a severe allergy to fish","I am allergic to fish and shellfish","I have allergies to fish, shrimp and crab","I'm allergic to raw fish","I’m allergic to fish","I can’t eat fish","Fish makes me sick","I have a fish allergy. Is fish cake ok?","I love meat and have a fish allergy","생선이랑 새우 알레르기 있어요","魚アレルギーがあります","魚が食べられません","我对鱼过敏","我喜欢肉，对鱼和虾过敏"].filter(x=>{const m=moodScan(x);return !m.neg.includes("sea")||m.pos.includes("sea")}))`,
+    expect: "[]",
+  },
+  {
+    name: "알레르기가 없거나 다른 것 알레르기면 해산물을 빼지 않음",
+    src: "2026-12-08 (js/16c-custom-mood.js allergyTags)",
+    code: `JSON.stringify(["I love fish","I'm allergic to nuts, I love fish","I have a nut allergy but love seafood","I'm not allergic to fish","No allergies. We want seafood","해산물 먹고 싶어요. 알레르기는 없어요","생선 알레르기 없어요. 해산물 좋아해요","땅콩 알레르기 있고 해산물 좋아해요","アレルギーはありません。海鮮が食べたい","我没有过敏，想吃海鲜"].filter(x=>moodScan(x).neg.includes("sea")))`,
+    expect: "[]",
+  },
   {
     name: "'카페 갔다가 파스타' → 카페가 먼저",
     src: "커밋 9da4b79",
@@ -905,6 +927,16 @@ export const CASES = [
       state.route=["huinnyeoul","heilleu","namhang","momos"];lastR=plan();
       const b=say("카페는 싫어요","huinnyeoul");return JSON.stringify([b.prop&&b.prop.ids,teamMerge(teamRead("카페는 싫어요"),{need:"cafe"},"카페는 싫어요").need])})()`,
     expect: `[["huinnyeoul","namhang"],null]`,
+  },
+  {
+    name: "팀: 생선 알레르기가 있으면 쉴 곳·비 피할 곳·식당으로 해산물·어묵을 권하지 않고, 팀에게 말하면 남은 일정에서도 빼고 기억함",
+    src: "2026-12-08 사용자 제보 (js/18-team.js allergy)",
+    code: `(()=>{${TEAM_SET}
+      const q=(first,route,...talk)=>{state.aiText=first;const sc=moodScan(first);state.aiMood={text:first,moods:[],neg:sc.neg,allergy:sc.allergy,cafe:cafeCount(first)};state.team=null;state.route=route;lastR=plan();
+        const tm=teamState();tm.here="huinnyeoul";for(const x of talk)teamAnswer(tm,teamRead(x),false);const p=tm.log.at(-1).prop;return p?p.rest.filter(x=>allergyHit(foodById(x.id)?.n||x.id,"sea")).length:"없음"};
+      const R=["huinnyeoul","isongdo","kkangkkangi"],F="I have a fish allergy";
+      return JSON.stringify([q(F,R,"It's raining"),q(F+". No cafes please",R,"My legs hurt"),q(F,R,"I'm hungry"),q("바다",R,F,"It's raining"),q("바다",["huinnyeoul","isongdo","samjin"],F)])})()`,
+    expect: "[0,0,0,0,0]",
   },
   {
     name: "팀: '일찍 돌아가고 싶어요' → 1시간 이상 당김",

@@ -146,7 +146,8 @@ function planWith(places){
     // 관심사에 맞는 곳만으로 ROUTE_MIN곳이 안 되면, 같은 구역의 다른 장소를 별점 높은 순으로 넣어 채움 (시간이 되는 만큼만)
     if(chosen.length<ROUTE_MIN){
       const rt=p=>(typeof RATING!=="undefined"&&RATING[p.id])||0;
-      const extra=places.filter(p=>ord.includes(p.zone)&&!chosen.includes(p)&&!(W==="rain"&&isOut(p))).sort((a,b)=>rt(b)-rt(a));
+      // 점수 -1은 아예 뺀 곳(알레르기·휴무·계단 등)이라 빈자리를 채울 때도 넣지 않음 (2026-12-08: 생선 알레르기인데 삼진어묵으로 채움)
+      const extra=places.filter(p=>ord.includes(p.zone)&&!chosen.includes(p)&&score(p)!==-1&&!(W==="rain"&&isOut(p))).sort((a,b)=>rt(b)-rt(a));
       for(const p of extra){if(chosen.length>=ROUTE_MIN)break;tryAdd(p)}
     }
     if(!chosen.length)continue;

@@ -161,8 +161,41 @@ function kwHits(txt,w){
   return out;
 }
 // 글 → {pos: 원하는 것, neg: 안 먹는 것}
+/* 알레르기 (2026-12-08 사용자 제보: 영어로 생선 알레르기가 있다고 했는데 삼진어묵을 추천함)
+   - "allergic to all fish", "allergy to fish and shrimp", "생선이랑 새우 알레르기", "魚アレルギー", "对鱼过敏"에서 알레르기가 걸린 말만 떼어 그 안의 음식을 찾음
+   - 안전 문제라 같은 글에서 원한다고 읽힌 것보다 먼저. "알레르기 없어요", "not allergic"은 아님 */
+const ALLERGY_RE=/allergic(?: reactions?)?|allerg(?:y|ies)|intoleran(?:t|ces?)|makes? me (?:sick|ill)|알레르기|알러지|アレルギー|过敏|過敏/g;
+const ALLERGY_NO_BEFORE=/(?:\bno|\bnot|\bwithout|n't have(?: any| an| a)?|没有|沒有|不)\s?(?:(?:any|food|known|fish|seafood|shellfish)\s){0,2}$/;
+const ALLERGY_NO_AFTER=/^\s?(?:같은\s?(?:건|거)|는|은|가|이|도|は|が|も)?\s?(?:전혀\s?)?(?:없|아니|な[いし]|無|ありませ)/;
+const ALLERGY_END=/[.!?;。！？\n]|\bbut\b|\bso\b|,?\s(?:and\s)?(?:i|we|my|he|she|they|want|love|like|would|need|looking|prefer|please)\b/;
+const ALLERGY_START=/[.!?;。！？\n]|\b(?:have|has|had|got|with|i'm|am|is|are|love|like|want|but|my|our)\b|좋아[가-힣]*|싶[가-힣]*|는데|지만|원해[가-힣]*|왔[가-힣]*|好き[ぁ-ん]*|たい[ぁ-ん]*|对|對|，/g;
+const FISH_RE=/fish|생선|魚|鱼/;
+function allergyTags(raw){
+  const txt=String(raw||"").toLowerCase().replace(/[‘’]/g,"'"),out=new Set();
+  for(const m of txt.matchAll(ALLERGY_RE)){
+    const before=txt.slice(0,m.index),after=txt.slice(m.index+m[0].length);
+    if(ALLERGY_NO_BEFORE.test(before)||ALLERGY_NO_AFTER.test(after))continue;
+    const to=/^\s?(?:to\b|of\b|[:：-])/.exec(after);
+    let part;
+    if(to)part=after.slice(to[0].length).split(ALLERGY_END)[0];
+    else{let s=0;for(const x of before.matchAll(ALLERGY_START))s=x.index+x[0].length;part=before.slice(s)}
+    part=" "+part+" ";
+    for(const [k,list] of Object.entries(MOOD_KW))if(!MOOD_NO_NEG.includes(k)&&list.some(w=>kwHits(part,w).length))out.add(k);
+    if(FISH_RE.test(part))out.add("sea");
+  }
+  if(out.has("sea")||out.has("raw")){out.add("sea");out.add("raw");out.add("stew")} // 생선·해산물이면 회와 매운탕·해물탕도
+  return [...out];
+}
+// 이 가게·장소에 알레르기 음식(태그 k)이 들어가는지. 안전 쪽으로: 약한 태그(~해산물: 해물 짬뽕)와 소개 글의 "해물 육수"도 봄
+function allergyHit(key,k){
+  if(moodTagsOf(key).some(x=>x.replace(/^[~+]/,"")===k))return true;
+  const f=FOOD.find(x=>x.n===key);
+  return !!f&&moodScan(f.n+" "+(f.d||"")).pos.includes(k);
+}
+// 일본어·중국어로 생선을 안 먹는다는 말 (MOOD_KW.sea에 魚·鱼 한 글자를 넣으면 钓鱼(낚시)·生鱼片(회)까지 잡혀서 따로)
+const NO_FISH_RE=/魚(?:介)?[はがをも]?(?:食べられ|食べな|食べませ|苦手|嫌い|ダメ|抜き)|(?:不吃|不能吃|不想吃|不喜欢吃?|不爱吃|不要)鱼(?!糕)/;
 function moodScan(raw){
-  const txt=" "+(raw||"").toLowerCase()+" ",pos=new Set(),neg=new Set();let noDrink=false;
+  const txt=" "+(raw||"").toLowerCase().replace(/[‘’]/g,"'").replace(/\bnot allergic to|(?:알레르기|알러지)(?:는|은|가)?\s?없/g,x=>" ".repeat(x.length))+" ",pos=new Set(),neg=new Set();let noDrink=false; // 휴대폰이 넣는 둥근 따옴표(can’t)도 can't로
   const hits=[];
   for(const [k,list] of Object.entries(MOOD_KW))for(const w of list)for(const [a,b] of kwHits(txt,w))hits.push([k,a,b,w]);
   for(const [k,a,b,w] of hits){
@@ -174,10 +207,13 @@ function moodScan(raw){
   }
   if(MOOD_MILD.test(txt)){neg.add("spicy");if(!/얼큰|칼칼|매콤|맵게|spicy|辛い|辣/.test(txt.replace(MOOD_MILD," ")))pos.delete("spicy")}
   for(const k of pos)neg.delete(k);
+  if(NO_FISH_RE.test(txt)&&!pos.has("sea"))neg.add("sea");
+  const allergy=allergyTags(raw);
+  for(const k of allergy){pos.delete(k);neg.add(k)}
   if(pos.has("vegan"))for(const k of VEGAN_NEG)if(!pos.has(k))neg.add(k);
   // 술을 안 마신다는 말 (2026-12-08: "We don't drink alcohol"인데 술집이 코스에). 국밥집의 소주처럼 곁들이는 곳은 빼지 않고, 술이 대표인 곳만 뺌 (barOf)
   if(pos.has("drink")||MOOD_DRINKS.some(k=>pos.has(k)))noDrink=false;
-  return {pos:[...pos],neg:[...neg],noDrink};
+  return {pos:[...pos],neg:[...neg],noDrink,allergy};
 }
 const MOODT={
   ko:{drink:"술 한잔",soju:"소주",beer:"맥주",wine:"와인",cocktail:"칵테일·위스키",trad:"전통주·증류주",sea:"해산물",raw:"회",soup:"국밥·해장",stew:"매운탕·해물탕",spicy:"매운 것",meat:"고기",noodle:"면",vegan:"비건",cheap:"가볍고 저렴",dessert:"디저트·빵",view:"바다 전망",western:"양식",italian:"파스타·이탈리안",japanese:"일식",chinese:"중식",korean:"한식",snack:"분식",chicken:"치킨·피자",ai:"AI 추천",fit:l=>`${l}에 맞춘 곳`},
@@ -211,7 +247,7 @@ askAI=function(){
   // visited: 다녀온 곳 + 빼 달라고 한 장소 말("Skip the market" → 시장, js/07-ai.js negWantIds)
   // noDrink: 술을 안 마신다는 말 (moodScan). wheel: 휠체어 (아래 NO_WHEEL)
   const sc=moodScan(raw);
-  state.aiMood={text:raw,moods:moodsOf(mr).filter(k=>!ate.includes(k)),ate,neg:sc.neg,visited:[...new Set([...visitedOf(raw),...negWantIds(raw)])],noInt:negInterests(raw),
+  state.aiMood={text:raw,moods:moodsOf(mr).filter(k=>!ate.includes(k)),ate,neg:sc.neg,allergy:sc.allergy,visited:[...new Set([...visitedOf(raw),...negWantIds(raw)])],noInt:negInterests(raw),
     noDrink:sc.noDrink,wheel:WHEEL_RE.test(stripNegComp(raw.toLowerCase())),
     cafe:cafeCount(raw)}; // 카페를 몇 곳까지 (js/07-ai.js). 코스 짜는 중에는 "카페 385"가 PLACES에 들어와 "카페"를 가게 이름으로 지우므로 여기서 미리 읽음
   return askAIBase();
@@ -258,6 +294,7 @@ function negNow(){
 // 이 가게가 안 먹는다는 것에 해당하는지 (약한 ~ 태그는 보지 않음)
 function moodNegOf(key){
   const neg=negNow();
+  if(neg.length&&(state.aiMood.allergy||[]).some(k=>allergyHit(key,k)))return true; // 알레르기는 조금이라도 들어가면 뺌
   return !!neg.length&&moodTagsOf(key).some(t=>t[0]!=="~"&&neg.includes(t.replace(/^\+/,"")));
 }
 // 지금 쓸 AI 추천 가게: AI 버튼을 누른 그 글이 질문 칸에 그대로 있을 때만
