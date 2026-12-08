@@ -251,6 +251,7 @@ askAI=function(){
   const sc=moodScan(raw);
   state.aiMood={text:raw,moods:moodsOf(mr).filter(k=>!ate.includes(k)),ate,neg:sc.neg,allergy:sc.allergy,visited:[...new Set([...visitedOf(raw),...negWantIds(raw)])],noInt:negInterests(raw),
     noDrink:sc.noDrink,wheel:WHEEL_RE.test(stripNegComp(raw.toLowerCase())),
+    indoor:INDOOR_RE.test(raw.toLowerCase()),backBy:typeof parseBackBy==="function"?parseBackBy(raw):null, // 실내만·돌아올 시각 (2026-12-08)
     cafe:cafeCount(raw)}; // 카페를 몇 곳까지 (js/07-ai.js). 코스 짜는 중에는 "카페 385"가 PLACES에 들어와 "카페"를 가게 이름으로 지우므로 여기서 미리 읽음
   return askAIBase();
 };
@@ -593,6 +594,14 @@ function barOf(key){
 // 휠체어로 가기 어려운 곳 (2026-12-08: "Wheelchair accessible places only"인데 짚라인). 노약자 배려(계단)와 별도
 const WHEEL_RE=/wheelchair|휠체어|車椅子|车椅|轮椅|輪椅/;
 const NO_WHEEL=["zipline","dongsam"];
+// 실내를 원한다는 말 (2026-12-08: "We prefer indoor activities, it's too cold"인데 짚라인·어촌체험). 야외(ENV out) 장소를 뺌
+// "not indoor", "실내 말고"처럼 아니라는 말이 붙으면 보지 않음
+// (오래된 아이폰 때문에 뒤보기 정규식은 쓰지 않고 앞 글자를 따로 봄)
+const INDOOR_RE={test(t){
+  const re=/\b(?:indoors?|inside)\b|실내(?! ?말고| ?빼고| ?싫| ?별로)|室内(?!不)|屋内(?!は(?:嫌|苦手|いや))/g;let m;
+  while((m=re.exec(t)))if(!/(?:\bnot|\bno|없는)\s*$/.test(t.slice(Math.max(0,m.index-6),m.index)))return true;
+  return false;
+}};
 // 코스: 다녀온 곳·빼 달라는 곳은 점수를 -1로 (09-engine.js의 score는 -1이면 아예 뺌). "콕 집어 말한 곳(want)"이어도 뺌
 const scoreBase=score;
 score=function(p){
@@ -601,6 +610,7 @@ score=function(p){
   if(isNoInt(p)&&!(p.wantBoost>=8)&&!state.a.want?.includes(p.id))return -1; // 관심 없다고 한 종류 ("not into coffee" → 카페). 이름을 말한 곳은 남김
   if(moodFlag("noDrink")&&barOf(p.moodKey||p.id)&&!(p.wantBoost>=8))return -1; // 술 안 마심 → 술집
   if(moodFlag("wheel")&&NO_WHEEL.includes(p.id))return -1; // 휠체어 → 짚라인·어촌체험
+  if(moodFlag("indoor")&&(ENV[p.id]||"out")==="out"&&!p.food&&!(p.wantBoost>=8)&&!state.a.want?.includes(p.id))return -1; // 실내만 → 야외 장소
   const s=scoreBase(p);
   if(s<0)return s;
   // 질문 칸 상황(소주·회·디저트 등)과 맞는 곳은 크게 올림 (맛집 후보·코스 장소 모두)
