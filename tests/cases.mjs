@@ -1061,6 +1061,13 @@ export const CASES = [
     expect: `[true,true,2,true,true,true,true]`,
   },
   {
+    name: "귀항 알림: 알림을 못 띄웠으면(권한 전·실패) '보냄'으로 적지 않아서 나중에 다시 보냄",
+    src: "2026-12-08 사용자 제보 '출발 알림 켰는데 아무것도 안 왔어'",
+    // 테스트 환경에는 Notification이 없음 = 못 띄움. 09:00에 출발 09:20 코스 → soon 단계
+    code: `(async()=>{setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;const c=CRUISES[0];lastR={c,sim:{leave:560},allAboard:1200};raSetOn(true);raTick();for(let i=0;i<5;i++)await null;return String(raFired(lastR,"soon"))})()`,
+    expect: `false`,
+  },
+  {
     name: "캘린더: 날짜를 넘는 UTC 변환 (한국 08:30 → 전날 23:30 UTC)",
     src: "2026-12-08 사용자 요청",
     code: `raUtc("2027-01-01",510)`,
