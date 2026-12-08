@@ -1141,6 +1141,16 @@ export const CASES = [
     code: `raUtc("2027-01-01",510)`,
     expect: `20261231T233000Z`,
   },
+  {
+    name: "캘린더: 아이폰은 data: 링크 대신 Worker의 .ics 주소로 (사파리가 data: 캘린더를 열지 않음)",
+    src: "2026-12-08 사용자 제보 '아이폰으로 테스트 해봤는데 캘린더로 연결이 안 되더라' (js/19-return-alert.js raCalHref)",
+    code: `(()=>{state.lang="ko";const ev={ds:"2027-01-01",id:"x",leave:1000,allAboard:1080,dep:1200,ship:"ADORA MAGIC CITY",title:"t",desc:"d",loc:"l"};
+      navigator.userAgent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15";const ios=raCalHref(ev);
+      navigator.userAgent="Mozilla/5.0 (Linux; Android 14) Chrome/130";const and=raCalHref(ev);
+      return JSON.stringify([ios.href,ios.download,!!ios.gcal,and.href.startsWith("data:text/calendar"),and.download,and.gcal.startsWith("https://calendar.google.com/")])})()`,
+    // 아이폰은 구글 캘린더 링크 없음, 안드로이드는 있음 (2026-12-08 사용자 요청)
+    expect: `["https://yeongdo-ai.yeongdoroot.workers.dev/ics?l=ko&d=2027-01-01&lv=1000&ab=1080&dp=1200&s=ADORA+MAGIC+CITY","",false,true,"dock-and-go-2027-01-01.ics",true]`,
+  },
 
   // ---------- 영업시간 읽기 ----------
   {
