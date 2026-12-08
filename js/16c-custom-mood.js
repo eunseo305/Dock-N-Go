@@ -33,6 +33,7 @@
 const MOOD_TAG={
   // 코스 장소 (음식·카페 칸)
   samjin:["sea","cheap","snack"],haenyeo:["sea","raw","view","soju","~beer"],namhang:["sea","cheap","korean","snack"],gamji:["sea","view","soju","~beer"],bongnae:["cheap","korean","snack"],
+  dongsam:["sea"], // 어촌체험: 조개·해산물 잡기 (2026-12-08: "vegetarian"인데 코스에 들어갔음)
   peak:["view","dessert"],momos:[],heilleu:["view"],
   // 맛집 목록 (js/11-food.js FOOD 이름)
   "카페 385":["view"],
@@ -197,7 +198,7 @@ const askAIBase=askAI;
 askAI=function(){
   const raw=(state.aiText||"").trim();
   const ate=moodsAte(raw);
-  state.aiMood={text:raw,moods:moodsOf(raw).filter(k=>!ate.includes(k)),ate,neg:moodScan(raw).neg,visited:visitedOf(raw),
+  state.aiMood={text:raw,moods:moodsOf(raw).filter(k=>!ate.includes(k)),ate,neg:moodScan(raw).neg,visited:visitedOf(raw),noInt:negInterests(raw),
     cafe:cafeCount(raw)}; // 카페를 몇 곳까지 (js/07-ai.js). 코스 짜는 중에는 "카페 385"가 PLACES에 들어와 "카페"를 가게 이름으로 지우므로 여기서 미리 읽음
   return askAIBase();
 };
@@ -519,11 +520,19 @@ function visitedNow(){
   return m&&m.text&&m.text===(state.aiText||"").trim()&&m.visited?m.visited:[];
 }
 const isVisited=key=>visitedNow().includes(key);
+// 관심 없다고 한 관심사 (js/07-ai.js negInterests). 그 종류가 대표(첫 태그)인 장소는 코스에서 뺌
+// (2026-12-08: "not into coffee"인데 카페 3곳, "Anything but museums"인데 박물관). 해녀촌(음식·문화·풍경)처럼 대표가 다른 곳은 그대로
+function noIntNow(){
+  const m=state.aiMood;
+  return m&&m.text&&m.text===(state.aiText||"").trim()&&m.noInt?m.noInt:[];
+}
+const isNoInt=p=>!!(p.tags&&p.tags[0]&&noIntNow().includes(p.tags[0]));
 // 코스: 다녀온 곳·빼 달라는 곳은 점수를 -1로 (09-engine.js의 score는 -1이면 아예 뺌). "콕 집어 말한 곳(want)"이어도 뺌
 const scoreBase=score;
 score=function(p){
   if(isVisited(p.id)||(p.moodKey&&isVisited(p.moodKey)))return -1;
   if(moodNegOf(p.moodKey||p.id))return -1; // 안 먹는다고 한 음식의 가게 ("회 말고" → 횟집)
+  if(isNoInt(p)&&!(p.wantBoost>=8)&&!state.a.want?.includes(p.id))return -1; // 관심 없다고 한 종류 ("not into coffee" → 카페). 이름을 말한 곳은 남김
   const s=scoreBase(p);
   if(s<0)return s;
   // 질문 칸 상황(소주·회·디저트 등)과 맞는 곳은 크게 올림 (맛집 후보·코스 장소 모두)
@@ -562,7 +571,8 @@ function courseFoodCands(){
   if(state.route)return [];
   const moods=moodNow(),ints=state.a.interests||[],out=new Map();
   const ok=f=>f.ll&&myFoodOk(f)&&!isVisited(f.n)&&!moodNegOf(f.n);
-  const add=(f,boost,hit)=>{if(f&&ok(f)&&!out.has(f.n))out.set(f.n,courseFoodObj(f,boost,hit))};
+  // 관심 없다고 한 종류(카페 등)는 넣지 않음. 단 이름을 콕 집어 말한 가게(boost 8)는 넣음 ("카페투어는 싫고 미피카페만")
+  const add=(f,boost,hit)=>{if(f&&ok(f)&&!out.has(f.n)&&(boost>=8||!noIntNow().includes(myIsCafeFood(f)?"cafe":"food")))out.set(f.n,courseFoodObj(f,boost,hit))};
   const pick=(cafe,moodList,top,n)=>{
     const ms=moods.filter(k=>moodList.includes(k));
     const cands=FOOD.filter(f=>ok(f)&&myIsCafeFood(f)===cafe).map(f=>({key:f.n,f,rv:f.rv}));

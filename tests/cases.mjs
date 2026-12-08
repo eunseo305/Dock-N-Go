@@ -161,6 +161,78 @@ export const CASES = [
       .filter(x=>hasCare(parseLocal(x).a.comp)))`,
     expect: "[]",
   },
+  // 2026-12-08 영어 예시 10개 점검 (지팡이·나이·무릎·임신·유모차·친구·관심 없는 관심사·채식)
+  {
+    name: "영어: 지팡이·70세·무릎·임신·유모차 → 배려",
+    src: "2026-12-08 영어 예시 점검 (js/07-ai.js KW.comp.care·WALK_HARD·OLD_AGE)",
+    code: `JSON.stringify(["My mom uses a cane, we want seafood","Traveling with my 70-year-old father, he gets tired easily","We want to see Taejongdae but my knees are bad",
+      "My wife is pregnant so nothing strenuous","I have a stroller with a toddler","my grandmother is in her 80s","I tire easily","sore knees","70대 아빠랑 왔어요"]
+      .filter(x=>!hasCare(parseLocal(x).a.comp)))`,
+    expect: "[]",
+  },
+  {
+    name: "영어: 배려가 아닌 말 (허리케인·무릎 괜찮음·아빠랑 해산물)",
+    src: "2026-12-08 영어 예시 점검",
+    code: `JSON.stringify(["Is the hurricane season over?","My knees are fine, we walk a lot","My father and I love seafood","I'm 30 years old","We'll be back by 3pm"]
+      .filter(x=>hasCare(parseLocal(x).a.comp)))`,
+    expect: "[]",
+  },
+  {
+    name: "영어: buddies → 친구, toddler → 아이 동반",
+    src: "2026-12-08 영어 예시 점검 (js/07-ai.js KW.comp)",
+    code: `JSON.stringify([parseLocal("Me and my buddies want to drink soju and eat raw fish").a.comp,hasKids(parseLocal("We're with our toddler").a.comp),hasKids(parseLocal("traveling with a baby").a.comp)])`,
+    expect: `["friends",true,true]`,
+  },
+  {
+    name: "유모차+아이 → 아이 동반·배려, 계단 많은 곳 빼기",
+    src: "2026-12-08 영어 예시 점검",
+    text: "I have a stroller with a toddler",
+    check: (r) => {
+      if (r.a.comp !== "family" || !r.a.care) return `동행 ${r.a.comp}, 배려 ${r.a.care}`;
+      const s = r.stops.find((x) => x.stairs);
+      if (s) return `계단 많은 곳이 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "Anything but museums → 박물관 빼고, hiking → 풍경",
+    src: "2026-12-08 영어 예시 점검 (js/07-ai.js INT_NEG_BEFORE, js/16c-custom-mood.js noInt)",
+    text: "Anything but museums please, we love hiking",
+    check: (r) => {
+      if (r.a.interests.includes("culture")) return `문화 관심사가 골라짐: ${r.a.interests}`;
+      if (!r.a.interests.includes("view")) return `풍경이 안 골라짐: ${r.a.interests}`;
+      const s = r.stops.find((x) => x.id === "museum" || x.id === "arte");
+      if (s) return `박물관·미술관이 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "don't care about shopping or art → art도 빼고, lighthouse → 풍경",
+    src: "2026-12-08 영어 예시 점검 (js/07-ai.js stripNegInterest 'or' 이어짐)",
+    text: "I don't care about shopping or art, just the lighthouse",
+    check: (r) => {
+      if (r.a.interests.includes("culture") || r.a.interests.includes("beauty")) return `빼 달라는 관심사가 골라짐: ${r.a.interests}`;
+      if (!r.a.interests.includes("view")) return `풍경이 안 골라짐: ${r.a.interests}`;
+      const s = r.stops.find((x) => x.id === "museum" || x.id === "arte");
+      if (s) return `박물관·미술관이 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "not into coffee → 코스에 카페를 넣지 않음",
+    src: "2026-12-08 영어 예시 점검 (js/16c-custom-mood.js noInt)",
+    text: "We're a couple, not into coffee at all, just want ocean views",
+    check: (r) => {
+      const s = r.stops.filter((x) => x.cafe);
+      if (s.length) return `카페가 들어감: ${s.map((x) => x.name)}`;
+    },
+  },
+  {
+    name: "vegetarian → 어촌체험(해산물)도 빼기",
+    src: "2026-12-08 영어 예시 점검 (js/16c-custom-mood.js MOOD_TAG.dongsam)",
+    text: "I'm vegetarian, show me cafes",
+    check: (r) => {
+      const s = r.stops.find((x) => ["dongsam", "samjin", "haenyeo", "namhang", "gamji"].includes(x.id));
+      if (s) return `해산물 장소가 들어감: ${s.name}`;
+    },
+  },
   {
     name: "노약자·아이 없다고 하면 배려 안 함",
     src: "js/07-ai.js stripNegComp (2026-12-02)",

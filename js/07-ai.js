@@ -8,18 +8,18 @@ const KW={
  interests:{food:["해산물","음식","맛집","시장","먹","횟집","회에","회를","회랑","소주","맥주","막걸리","soju","beer","sashimi","刺身","ビール","焼酎","啤酒","烧酒","seafood","food"," eat","meat","market","海鮮","グルメ","食","海鲜","美食","吃"],
   cafe:["카페","커피","cafe","café","coffee","カフェ","咖啡"],
   photo:["사진","인스타","photo","picture","instagram","写真","映え","拍照","打卡"],
-  view:["바다","풍경","경치","등대","산책","탁 트인","확 트인","탁트인","sea","ocean","view","coast","stroll","海","景色","绝景","海景","散歩","散步"],
+  view:["바다","풍경","경치","등대","산책","탁 트인","확 트인","탁트인","등산","트레킹","sea","ocean","view","coast","stroll","lighthouse","hiking","hike","trekking","海","景色","绝景","海景","散歩","散步","灯台","ハイキング","登山","灯塔","徒步"],
   culture:["박물관","예술","문화","벽화","museum","art","culture","博物館","アート","文化","艺术","博物馆"],
   activity:["액티비티","체험","짚라인","다누비","열차","낚시","어촌","activity","activities","zipline","zip line","train","fishing","アクティビティ","体験","ジップライン","釣り","活动","体验","滑索","钓鱼"],
   beauty:["쇼핑","화장품","뷰티","다이소","올리브영","올영","백화점","롯데","lotte","department store","百貨店","百货","daiso","olive young","shopping","cosmetic","beauty","ショッピング","コスメ","買い物","购物","美妆","化妆品"]},
  // care(노약자): AI가 노약자라고 답해도 글에 이 말 중 하나가 없으면 믿지 않음 (askAI). "엄마·아빠"는 아이와 온 부모도 쓰는 말이라 넣지 않음
- comp:{care:["노약자","부모님","어르신","할머니","할아버지","할머님","할아버님","노인","못 걸","무릎","휠체어","거동","장애","어머니","아버지","노모","노부모","시부모","장모","지팡이","다리가 불편","다리 불편","걷기 힘","걷기 어려","걷는 게 힘","걷는게 힘","parents","elderly","senior","grandparent","grandma","grandpa","can't walk","cannot walk","wheelchair","mobility","disab","walking stick","両親","高齢","歩けな","車椅子","障害","祖母","祖父","おばあ","おじい","杖","足が悪","父母","老人","长辈","走不","轮椅","残疾","行动不便","爷爷","奶奶","外公","外婆","拐杖","腿脚不便"],
-  family:["아이","애기","아들","딸","kid","child","son","daughter","子ども","子供","孩子","小孩"],
+ comp:{care:["노약자","부모님","어르신","할머니","할아버지","할머님","할아버님","노인","못 걸","무릎","휠체어","거동","장애","어머니","아버지","노모","노부모","시부모","장모","지팡이","임신","임산부","유모차","다리가 불편","다리 불편","걷기 힘","걷기 어려","걷는 게 힘","걷는게 힘","parents","elderly","senior","grandparent","grandma","grandpa","can't walk","cannot walk","wheelchair","mobility","disab","walking stick","cane","pregnan","stroller","grandmother","grandfather","両親","高齢","歩けな","車椅子","障害","祖母","祖父","おばあ","おじい","杖","足が悪","父母","老人","长辈","走不","轮椅","残疾","行动不便","爷爷","奶奶","外公","外婆","拐杖","腿脚不便","妊娠","妊婦","ベビーカー","怀孕","孕妇","婴儿车"],
+  family:["아이","애기","아들","딸","유아","kid","child","son","daughter","toddler","baby","infant","子ども","子供","孩子","小孩","赤ちゃん","幼児","宝宝","婴儿"],
   couple:["남편","아내","와이프","여자친구","남자친구","부부","커플","husband","wife","partner","couple","夫","妻","彼氏","彼女","夫妻","老公","老婆","情侣"],
-  friends:["친구","friend","友","朋友"],fam:["가족","family","家族","家人",
+  friends:["친구","friend","buddy","buddies","友","朋友"],fam:["가족","family","家族","家人",
    // 아빠·엄마랑 (2026-12-04 사용자 요청: "아빠랑 …"인데 가족이 안 골라졌음). 노약자(배려)로는 보지 않음 — 아버지·어머니·부모님은 위 care
    // 영어 mom·dad는 moment 등에 섞여 잡혀서 "with/my …"로만
-   "아빠","엄마","아버님","어머님","with dad","with mom","with my dad","with my mom","my father","my mother","お父さん","お母さん","父親","母親","パパ","ママ","爸爸","妈妈","老爸","老妈"],solo:["혼자","alone","solo","myself","ひとり","一人","独自","自己","一个人","一個人"]},
+   "아빠","엄마","아버님","어머님","with dad","with mom","with my dad","with my mom","my father","my mother","father","mother","お父さん","お母さん","父親","母親","パパ","ママ","爸爸","妈妈","老爸","老妈"],solo:["혼자","alone","solo","myself","ひとり","一人","独自","自己","一个人","一個人"]},
  nat:{ja:["일본","japan","日本"],zh:["중국","china","中国"],tw:["대만","taiwan","台湾"],us:["미국","america","usa"],kr:["한국","korea","韓国","韩国"]}
 };
 // 손님이 콕 집어 말한 곳: 이 말이 있으면 그 장소를 코스에 꼭 넣으려고 점수를 크게 올림 (09-engine.js score의 want)
@@ -68,7 +68,12 @@ const EN_WORD={
  son:/(?:^|[^a-z])(?:grand|step)?sons?(?![a-z])/,
  sea:/(?:^|[^a-z])sea(?!son|t|rch|l|m|r|food)/,
  art:/(?:^|[^a-z])art(?:s|e|sy|ist[a-z]*|works?)?(?![a-z])/,
- friend:/friend(?!ly)/};
+ friend:/friend(?!ly)/,
+ // 2026-12-08: cane ≠ hurricane, baby ≠ baby octopus(산낙지), father·mother ≠ grandfather·grandmother
+ cane:/(?:^|[^a-z])canes?(?![a-z])/,
+ baby:/(?:^|[^a-z])bab(?:y|ies)(?![a-z])(?! (?:octopus|squid|shrimp|clams?|crabs?))/,
+ father:/(?:^|[^a-z])father(?![a-z])/,
+ mother:/(?:^|[^a-z])mother(?![a-z])/};
 function has(txt,arr){return arr.some(w=>EN_WORD[w]?EN_WORD[w].test(txt):txt.includes(w.toLowerCase()))}
 // 노약자 말 말고 누구랑 왔는지(친구·커플·혼자·가족·아이) 말만 찾음. 배려와 같이 쓰려고 (splitComp)
 function compWho(raw){
@@ -151,8 +156,12 @@ const STAIR_HARD=[
 const WALK_HARD=[
  /(?:걷|걸어\s?다니|돌아\s?다니)(?:기|는\s?(?:게|것|거|건))?\s?(?:가|이|도|는|를)?\s?(?:너무|좀|많이|오래|잘|조금)?\s?(?:힘들|힘드|힘든|힘듦|어려|어렵|불편|싫|무리)/,
  /(?:다리|발|발목|무릎|허리)\s?(?:가|도|이|는)?\s?(?:너무|좀|많이|조금)?\s?(?:아프|아파|아픈|불편|안\s?좋)/,
- /hard to walk|difficult to walk|trouble walking|(?:can['’]?t|cannot) walk (?:much|far|long|a lot)|walking (?:is|was) (?:so |very |really )?(?:hard|difficult|tough|painful)|bad (?:knees?|legs?)/,
+ /hard to walk|difficult to walk|trouble walking|(?:can['’]?t|cannot) walk (?:much|far|long|a lot)|walking (?:is|was) (?:so |very |really )?(?:hard|difficult|tough|painful)|(?:gets?|getting) tired (?:easily|quickly|fast)|\btires? (?:easily|quickly)|nothing (?:too )?(?:strenuous|tiring|physical)/,
+ // 무릎·다리 (2026-12-08: "my knees are bad"를 못 읽었음). "back"은 "back by 3pm"이 있어서 넣지 않음
+ /\b(?:bad|weak|sore|painful|injured|sprained|aching) (?:knees?|legs?|feet|foot|hips?|ankles?)\b|\b(?:knees?|legs?|feet|hips?|ankles?) (?:are|is) (?:really |very |a bit |quite |kind of )?(?:bad|weak|sore|hurting|aching|painful|not (?:good|great))|\b(?:knees?|legs?|feet|hips?|ankles?) (?:hurt|ache)s?\b/,
  /歩くのが(?:つら|辛|大変|難し|苦手)|足(?:が|も)?(?:痛|悪)|膝が痛|走路(?:很|有点|比较)?(?:困难|吃力|累|辛苦)|不能走(?:太)?(?:多|远|久)|腿(?:很|有点)?(?:疼|痛|不好)/];
+// 나이로 말한 어르신 (2026-12-08: "my 70-year-old father"를 못 읽었음). 70살 이상만
+const OLD_AGE=/(?:^|[^\d])(?:[7-9]\d|1[01]\d)\s?-?\s?(?:years?|yrs?)\s?-?\s?old|\bin (?:his|her|their|my|our) (?:late |mid |early )?[7-9]0s\b|\baged? [7-9]\d\b|(?:^|[^\d])[7-9]0\s?(?:대|代|多岁)|(?:^|[^\d])[7-9]\d\s?(?:세|살|歳|岁)/;
 // 걷기가 괜찮다는 마디는 노약자 말을 찾기 전에 지움 (2026-12-08: "걷기 힘들지 않아요"가 KW.comp.care 의 "걷기 힘"에 걸려 배려가 켜졌음)
 const CARE_NOT=/(?:걷|걸어|다리)[^.,!?\n]{0,10}?(?:(?:지|진)\s?(?:는|도)?\s?않|괜찮|문제\s?없)/g;
 // 이미 먹었다·안 먹어도 된다는 말을 지움 → 음식 관심사를 찾을 때만 씀 (2026-12-08: "점심은 먹었어요"인데 음식이 골라졌음)
@@ -169,20 +178,31 @@ function stripAte(txt){
    - 관심사 단어 바로 앞(20글자 안 끝부분)에 no·not interested in·skip·不用·不要·对…没兴趣 등이 있거나,
      바로 뒤 10글자 안에 관심 없·안 해도·말고·빼고·싫·興味がない·しなくていい·いらない·不感兴趣 등이 있으면 그 단어를 지우고 읽음
    - 뒤쪽은 랑·하고·와·과·and·쉼표를 넘어가지 않음 → "카페랑 바다 말고"에서 카페는 그대로 원함 */
-const INT_NEG_BEFORE=/(?:(?:^|[\s,])(?:no|not|without|skip|avoid|(?:not|n't|never) (?:interested in|into|a fan of)|(?:don'?t|do not|doesn'?t|does not) (?:(?:really|much|particularly) )?(?:need|want|like|care (?:about|for))|no need (?:for|to)|other than|except(?: for)?|instead of)(?: (?:the|any|much|more))?|不用|不要|不想|不需要|不喜欢|除了|没兴趣)\s*$/;
+const INT_NEG_BEFORE=/(?:(?:^|[\s,])(?:no|not|without|skip|avoid|(?:not|n't|never) (?:interested in|into|a fan of)|(?:don'?t|do not|doesn'?t|does not) (?:(?:really|much|particularly) )?(?:need|want|like|care (?:about|for))|no need (?:for|to)|other than|except(?: for)?|instead of|anything but|anywhere but|not (?:really )?(?:big on|fond of))(?: (?:the|any|much|more))?|不用|不要|不想|不需要|不喜欢|除了|没兴趣)\s*$/;
 const INT_NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|&)[^.,!?;\n。！？、，]){0,10}?(?:관심 ?없|흥미 ?없|안 ?해도|안 ?가도|안 ?봐도|안 ?마셔도|필요 ?없|별로|싫|말고|빼고|빼 ?줘|빼 ?주|제외|안 ?좋아|안 ?땡|\bnot (?:needed|necessary|interested)|興味が?(?:な|あり?ませ)|しなくて|しなくても|(?:は|も)?(?:要|い)らな|以外|は苦手|は嫌|抜き|はいいです|は結構|不感兴趣|没兴趣|没有兴趣|不用了?|就不|算了)/;
+const INT_OR_R=/^\s*(?:or|nor)\s+(?:the |any |much )?$/,INT_OR_L=/^(?:이?나|이든|든지?|や|とか|か|或者?|还是|or)\s*$/;
 function stripNegInterest(txt){
-  const cut=[];
+  const cut=[],all=[];
   for(const arr of Object.values(KW.interests))for(const w of arr){
     const re=EN_WORD[w]?new RegExp(EN_WORD[w].source,"g"):null,k=w.toLowerCase();
     const hits=[];
     if(re){let m;while((m=re.exec(txt))){const s=m.index+m[0].search(/[a-z]/);hits.push([s,m.index+m[0].length]);if(!m[0].length)re.lastIndex++}}
     else{let i=txt.indexOf(k);while(i>=0){hits.push([i,i+k.length]);i=txt.indexOf(k,i+1)}}
-    for(const [a,b] of hits)if(INT_NEG_BEFORE.test(txt.slice(Math.max(0,a-20),a))||INT_NEG_AFTER.test(txt.slice(b,b+14)))cut.push([a,b]);
+    for(const [a,b] of hits)(INT_NEG_BEFORE.test(txt.slice(Math.max(0,a-20),a))||INT_NEG_AFTER.test(txt.slice(b,b+14))?cut:all).push([a,b]);
   }
+  // "or"·"이나"로 이어진 관심사도 같이 뺌 (2026-12-08: "I don't care about shopping or art"에서 art는 남았음)
+  // 앞 부정("no X or Y")은 뒤로, 뒤 부정("카페나 박물관은 관심 없어요")은 앞으로 번짐. 쉼표는 넘어가지 않음 ("no shopping, sea views please")
+  for(let more=true;more;){more=false;
+    for(let i=all.length-1;i>=0;i--){const [a,b]=all[i];
+      if(cut.some(([c,d])=>(d<=a&&INT_OR_R.test(txt.slice(d,a)))||(b<=c&&INT_OR_L.test(txt.slice(b,c))))){cut.push(all.splice(i,1)[0]);more=true}}}
   let out=txt;
   for(const [a,b] of cut)out=out.slice(0,a)+" ".repeat(b-a)+out.slice(b);
   return out;
+}
+// 관심 없다고 한 관심사 (2026-12-08: "not into coffee"인데 코스에 카페 3곳). js/16c-custom-mood.js가 그 종류 장소를 코스에서 뺌
+function negInterests(raw){
+  const txt=stripShopNames(String(raw||"").toLowerCase()),rest=stripNegInterest(txt);
+  return Object.keys(KW.interests).filter(k=>has(txt,KW.interests[k])&&!has(rest,KW.interests[k]));
 }
 function parseLocal(raw){
   let txt=raw.toLowerCase();const out=blankA();
@@ -196,7 +216,7 @@ function parseLocal(raw){
   // (2026-12-04 사용자 요청: "음식이랑 풍경이 선택됐어, 풍경은 왜?") → 아래 단어를 빼고도 풍경 단어가 있을 때만 풍경
   if(out.interests.includes("view")&&!has(VIEW_NOT.reduce((s,w)=>s.split(w).join(" "),itxt),KW.interests.view))out.interests=out.interests.filter(k=>k!=="view");
   const ctxt=txt.replace(CARE_NOT," "); // 걷기 괜찮다는 마디를 지운 글 (위 CARE_NOT). 노약자 말을 찾을 때만 씀
-  if(STAIR_HARD.some(re=>re.test(txt))||WALK_HARD.some(re=>re.test(ctxt)))out.comp="care";
+  if(STAIR_HARD.some(re=>re.test(txt))||WALK_HARD.some(re=>re.test(ctxt))||OLD_AGE.test(txt))out.comp="care";
   for(const [k,arr] of Object.entries(KW.comp))if(!out.comp&&has(k==="care"?ctxt:txt,arr))out.comp=k;
   if(out.comp==="care"&&has(txt,KW.comp.family))out.comp="both"; // 노약자와 아이가 함께면 둘 다
   for(const [k,arr] of Object.entries(KW.nat))if(!out.nat&&has(txt,arr))out.nat=k;
@@ -286,6 +306,8 @@ async function askAI(){
       const dessertWord=typeof MOOD_KW!=="undefined"&&MOOD_KW.dessert.some(w=>w instanceof RegExp?w.test(stripShopNames(txt.toLowerCase())):stripShopNames(txt.toLowerCase()).includes(String(w).toLowerCase()));
       if(nameOnly.includes("cafe")&&!dessertWord)res.moods=res.moods.filter(k=>k!=="dessert");
     }
+    // 관심 없다고 한 관심사는 AI가 골라도 뺌 (2026-12-08: "not into coffee", "Anything but museums")
+    {const ni=negInterests(txt);if(ni.length)res.a.interests=res.a.interests.filter(k=>!ni.includes(k))}
     if(!res.a.interests.length)res.a.interests=loc.a.interests;
     res.a.want=loc.a.want; // 콕 집은 장소는 AI 답과 상관없이 단어로 찾음
     if(!res.ship)res.ship=loc.ship;
