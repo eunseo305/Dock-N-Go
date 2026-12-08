@@ -77,8 +77,16 @@ async function teamAI(raw,stops){
     return j&&typeof j==="object"&&!j.error?j:null;
   }catch(e){return null}finally{clearTimeout(tm)}
 }
+/* AI가 읽은 음식 종류(moods)는 손님이 음식을 실제로 말했을 때만 씀
+   (2026-12-08: "배고파요"만 보냈는데 AI가 한식이라고 지어냄 → 식당 후보가 줄었음)
+   dish = AI가 글에서 그대로 옮겨 온 음식 말. 글에 없거나, 배고프다·먹고 싶다 같은 말뿐이면 음식을 말한 게 아님 */
+const TEAM_HUNGRY=/배(가|도|는)?\s*(너무|좀|많이|진짜|정말)?\s*고[가-힣]*|출출[가-힣]*|허기[가-힣]*|밥|식사|식당|맛집|음식|맛있는|먹[가-힣]*|싶[가-힣]*|무언가|뭔가|뭐|점심|저녁|아침|너무|좀|\b(i|i'm|im|am|so|very|really|we|we're|are|hungry|starving|want|to|eat|eating|food|foods|something|some|a|the|meal|restaurant|lunch|dinner|breakfast|place|good|delicious)\b|お腹|おなか|腹|空[いき]*|(が|も)?(すい|すき|減っ|減り|へっ|ぺこ)[ぁ-ん]*|ご飯|ごはん|食べ[ぁ-ん]*|食事|何か|レストラン|我|很|好|太|肚子|饿[了]?|吃饭|想吃|吃|东西|餐厅|饭|点/gi;
+function teamDishOk(raw,dish){
+  const sq=s=>String(s||"").toLowerCase().replace(/\s+/g,""),d=String(dish||"").trim();
+  return !!d&&sq(raw).includes(sq(d))&&/\p{L}/u.test(d.replace(TEAM_HUNGRY," "));
+}
 // AI 답을 단어 찾기에 더함. 단어로 분명히 읽힌 것이 먼저, AI는 빈 곳만 채움
-function teamMerge(loc,ai){
+function teamMerge(loc,ai,raw){
   if(!ai)return loc;
   const o={...loc};
   if(!o.wx&&["rain","cold","hot","sun"].includes(ai.weather))o.wx=ai.weather;
@@ -86,7 +94,7 @@ function teamMerge(loc,ai){
   if(!o.need&&["cafe","food"].includes(ai.need))o.need=ai.need;
   if(ai.hurry===true&&!o.ask)o.hurry=true; // "몇 시까지 돌아가야 해요?"를 일찍 가고 싶다는 말로 읽지 않게
   if(ai.ask_time===true)o.ask=true;
-  if(o.need==="food"&&Array.isArray(ai.moods))o.moods=[...new Set([...o.moods,...ai.moods.filter(k=>MOOD_KW[k]&&!o.neg.includes(k)&&k!=="view"&&k!=="cheap")])];
+  if(o.need==="food"&&Array.isArray(ai.moods)&&teamDishOk(raw,ai.dish))o.moods=[...new Set([...o.moods,...ai.moods.filter(k=>MOOD_KW[k]&&!o.neg.includes(k)&&k!=="view"&&k!=="cheap")])];
   // AI가 빼자고 한 곳은 손님이 그 이름을 말했고, 넣어 달라거나 거기 있다는 뜻이 아닐 때만
   if(Array.isArray(ai.remove))o.remove=[...new Set([...o.remove,...ai.remove.filter(id=>o.names.includes(id)&&!o.add.includes(id)&&id!==o.here)])];
   return o;
@@ -196,13 +204,19 @@ function teamBuild(req,hereId){
     }
     return best&&best.v;
   };
-  // 후보를 차례로 넣어 보고, 다 안 되면 뒤쪽 일정을 하나씩 빼면서 다시. 넣은 곳을 돌려줌
+  // 후보를 넣어 보고, 안 되면 일정을 가장 적게 빼는 방법을 찾음. 넣은 곳을 돌려줌
+  // (2026-12-08: 맨 뒤부터 차례로 빼서, 한 곳만 빼면 되는데 여러 곳이 빠졌음)
+  // 빼는 수가 같으면 앞 순위 후보(가까운 곳) → 손님 관심사에 덜 맞는 곳을 빼는 쪽
   const fit=(cands,front)=>{
-    for(let base=rest,out=[];;){
-      for(const p of cands){const v=insert(base,p,front);if(v){rest=v;cut.push(...out);must.add(p.id);return p}}
-      const g=base.filter(q=>!must.has(q.id)).pop();if(!g)return null;
-      out=[...out,{p:g,why:"time"}];base=base.filter(q=>q!==g);
+    const free=rest.filter(q=>!must.has(q.id)),loss=g=>g.reduce((n,q)=>n+Math.max(0,score(q)),0),sets=[];
+    for(let b=0;b<1<<Math.min(free.length,10);b++)sets.push(free.filter((_,i)=>b>>i&1));
+    sets.sort((a,b)=>a.length-b.length||loss(a)-loss(b));
+    for(let n=0;n<=free.length;n++)for(const p of cands)for(const gone of sets){
+      if(gone.length!==n)continue;
+      const v=insert(rest.filter(q=>!gone.includes(q)),p,front);
+      if(v){rest=v;cut.push(...gone.map(q=>({p:q,why:"time"})));must.add(p.id);return p}
     }
+    return null;
   };
   // max 시각까지 돌아올 때까지 뺌: 영업시간에 걸리는 곳 먼저, 그다음 맨 뒤부터
   const trim=(max,why)=>{

@@ -223,6 +223,30 @@ export const CASES = [
     expect: "true",
   },
   {
+    name: "팀: '배고파요'만 말하면 AI가 지어낸 음식 종류(한식)를 쓰지 않음, 음식을 말했으면 씀",
+    src: "2026-12-08 운영 사이트 확인 중 발견 (js/18-team.js teamDishOk)",
+    code: `(()=>{const m=(t,dish,moods)=>teamMerge(teamRead(t),{need:"food",dish,moods},t).moods.join();
+      return JSON.stringify([m("배고파요",null,["korean"]),m("배고파요","배고파요",["korean"]),m("배고파요","비빔밥",["korean"]),m("I'm hungry","hungry",["korean"]),
+        m("お腹がすきました","お腹がすきました",["korean"]),m("我饿了","饿了",["korean"]),m("뜨끈한 거 먹고 싶어","뜨끈한 거",["soup"]).includes("soup")])})()`,
+    expect: `["","","","","","",true]`,
+  },
+  {
+    name: "팀: 식당을 넣을 때 일정을 가장 적게 뺌 (한 곳만 빼면 되는데 여러 곳을 빼지 않음)",
+    src: "2026-12-08 운영 사이트 확인 중 발견 ('배고파요' → 해녀촌·태종대 등을 뺌)",
+    code: `(()=>{${TEAM_SET}
+      state.route=["isongdo","huinnyeoul","heilleu","samjin","arte","taejongdae"];lastR=plan();
+      const all=lastR.chosen,trip=teamTrip(lastR,-1),opt={},req=teamRead("배고파요"),p=say("배고파요","T").prop;
+      if(!p)return "제안 없음";
+      // 새로 넣을 수 있는 식당마다 한 곳 덜 빼는 방법이 남아 있으면 틀림
+      const n=p.gone.length,c=teamCands("food",req,opt,"T",new Set(all.map(x=>x.id))).slice(0,12);
+      for(let b=0;b<64;b++){
+        const keep=all.filter((_,i)=>!(b>>i&1));if(all.length-keep.length>=n)continue;
+        for(const f of c){const e=teamEval([],[f,...keep],trip,opt);if(e.end<=lastR.allAboard&&!e.bad.length&&e.wait[f.id]<=TEAM_WAIT_MAX)return n+"곳을 뺐지만 "+(all.length-keep.length)+"곳만 빼도 됨"}
+      }
+      return "ok"})()`,
+    expect: "ok",
+  },
+  {
     name: "팀: 말 읽기 (비싸다≠비, 영도 다리≠다리 아픔, 비 그침, 빼기, 넣기, 지금 있는 곳)",
     src: "2026-12-08",
     code: `JSON.stringify([teamRead("여기 너무 비싸요").wx,teamRead("준비 오래 걸려요").wx,teamRead("영도 다리 보여요").tired,teamRead("비 그쳤어요").wx,

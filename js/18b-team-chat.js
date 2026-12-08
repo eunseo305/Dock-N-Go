@@ -104,7 +104,7 @@ async function teamSend(raw){
   const loc=teamRead(raw),ai=loc.sos?null:await teamAI(raw,lastR.chosen);
   tm.busy=false;
   if(state.team!==tm)return; // 기다리는 동안 처음으로 돌아갔거나 배를 바꿈
-  try{teamAnswer(tm,teamMerge(loc,ai),!!ai)}
+  try{teamAnswer(tm,teamMerge(loc,ai,raw),!!ai)}
   catch(e){console.error("[team]",e);tm.log.push({steps:[{who:"lead",txt:teamT().huh}]})}
   teamDraw();
 }
