@@ -10,6 +10,8 @@ on:
       - "weather.json" # 1시간마다 올라오는 날씨 커밋에는 돌리지 않음
       - "cruises.json"
       - "foods.json"
+      - "routes.json" # 매일 올라오는 경로 커밋 (routes.yml)
+      - "route-dist.json"
   workflow_dispatch:
 
 permissions:

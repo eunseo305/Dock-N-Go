@@ -1,0 +1,53 @@
+# 장소 사이 실제 길 경로(routes.json, route-dist.json)를 매일 TMAP에서 이어 받아 커밋합니다.
+# - scripts/fetch-routes.mjs는 이미 받은 구간을 건너뛰고, 하루 무료 한도에 걸리면 멈췄다가 다음 날 이어서 받습니다.
+#   그래서 매일 돌리면 남은 구간이 다 채워지고, foods.json에 새 맛집이 생기면 그 구간도 알아서 받습니다.
+#   다 받은 뒤에는 TMAP을 부르지 않고 바로 끝납니다.
+# 필요한 Secret: TMAP_APP_KEY (TMAP 콘솔에서 받은 앱 키). 키는 파일·로그에 쓰지 않습니다.
+# 처음 한 번은 Actions 탭 → "Update routes" → "Run workflow"로 직접 실행해 볼 수 있습니다.
+
+name: Update routes
+
+on:
+  schedule:
+    # UTC 15:10 = 한국 00:10. TMAP 하루 한도가 자정에 풀린 직후 (맛집 04:00, 크루즈 04:30, 날씨 매시 50분과 겹치지 않게)
+    - cron: "10 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-routes
+  cancel-in-progress: false
+
+jobs:
+  routes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: TMAP에서 남은 경로 받기
+        env:
+          TMAP_APP_KEY: ${{ secrets.TMAP_APP_KEY }}
+        run: node scripts/fetch-routes.mjs
+
+      - name: 바뀌었으면 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add routes.json route-dist.json
+          if git diff --cached --quiet; then
+            echo "변경 없음"
+            exit 0
+          fi
+          git commit -m "chore: update routes.json"
+          for i in 1 2 3; do
+            git pull --rebase --autostash && git push && exit 0
+            sleep 5
+          done
+          exit 1
