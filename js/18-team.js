@@ -63,14 +63,57 @@ function teamRead(raw){
   const all=teamNames(raw),names=all.filter(x=>!remove.includes(x.id));
   // "흰여울마을인데", "태종대에 있어요", "I'm at Taejongdae" → 지금 있는 곳
   const at=names.find(x=>/^(문화)?(마을)?(인데|이에요|예요|이야|입니다|에서|에 ?있|에 ?도착|에 ?왔|にい|です|で、)/.test(x.after)||/(\bat|i'?m in|我在|在) ?$/.test(x.before));
-  return {wx:R.dry.test(raw)?"sun":R.rain.test(raw)?"rain":R.cold.test(raw)?"cold":R.hot.test(raw)?"hot":null,
+  const add=R.add.test(raw)?names.map(x=>x.id).filter(id=>id!==at?.id):[];
+  const play=add.some(id=>findPlace(id)?.tags?.includes("activity"))?null:teamPlay(raw,[...remove,at?.id]); // "짚라인 넣어줘"는 add가 맡음
+  const need=moods.some(k=>k!=="dessert")||R.food.test(raw)?"food":moods.includes("dessert")||(noCafe?TEAM_REST:R.cafe).test(raw)?"cafe":null;
+  return {play,sights:teamSights(raw,{need,add,play}),wx:R.dry.test(raw)?"sun":R.rain.test(raw)?"rain":R.cold.test(raw)?"cold":R.hot.test(raw)?"hot":null,
     tired:!R.notTired.test(raw)&&R.tired.test(raw),notTired:R.notTired.test(raw),
-    need:moods.some(k=>k!=="dessert")||R.food.test(raw)?"food":moods.includes("dessert")||(noCafe?TEAM_REST:R.cafe).test(raw)?"cafe":null,
+    need,
     noCafe,sayCafe:!noCafe&&(moods.includes("dessert")||R.cafe.test(raw.replace(new RegExp(TEAM_REST.source,"gi")," "))),
     moods,neg:moodScan(raw).neg||[],allergy:moodScan(raw).allergy,allergyRaw:allergyParts(raw).length?raw:null,hurry:R.hurry.test(raw),ask:R.ask.test(raw),sos:R.sos.test(raw),
-    remove,add:R.add.test(raw)?names.map(x=>x.id).filter(id=>id!==at?.id):[],
+    remove,add,
     here:at?.id||null,names:all.map(x=>x.id),dep:teamDepart(raw),
     mob:TEAM_MOB.test(raw)||STAIR_HARD.some(re=>re.test(String(raw).toLowerCase())),noKinds:teamNoKinds(raw).filter(k=>k!=="cafe")}; // 카페는 noCafe가 맡음
+}
+/* ---------- 체험·액티비티 (2026-12-08 제보: "액티비티", "체험존"을 모르는 말이라고 함) ----------
+   play = {ids: 콕 집은 체험(짚라인·다누비열차·낚시), indoor: 실내 체험을 원함, kid: 아이·가족과 함께, high: 높은 곳이 무서움}, 체험을 찾는 말이 아니면 null
+   싫다·말고·이미 했다는 말과 장소 이름 속 "체험"(동삼어촌체험마을)은 세지 않음 */
+const TEAM_PLAY=/[액엑]티비티|체험|놀 ?거리|즐길 ?거리|놀 ?(?:만한|곳|데)|재[미밌]있?는 ?(?:거|것|곳|데)|\bactivit(?:y|ies)\b|(?:something|anything) fun|fun (?:things?|stuff)|things to do|アクティビティ|体験|遊べる|遊ぶ(?:所|ところ|場所)|体验|體驗|(?:活动|活動)(?!不|困)|好玩的/g;
+const TEAM_PLAY_ID={zipline:/[짚집]라인|zip ?-?line|ジップライン|滑索/g,taejongdae:/다누비|열차|danubi|ダヌビ|小火车/g,dongsam:/낚시|어촌 ?체험|\bfishing\b|釣り|漁村体験|钓鱼|渔村体验/g};
+const TEAM_PLAY_WANT=/고 ?싶|탈래|할래|타자|하자|타러|하러|[탈할] ?수|추천|있[어나을]|\bwant|\blike to|\btry\b|\bcan (?:i|we)\b|\bride\b|たい|想|可以/;
+const TEAM_PLAY_NO=/^[^.,!?\n。！？、，]{0,8}?(?:싫|말고|빼|별로|필요 ?없|관심 ?없|취소|무서|안 ?[할하해갈타탈]|못 ?[하해타]|했|[해타] ?[봤보았]|탔|끝났|몇 ?시|ました|何時|嫌|以外|过了|過了|几点)/;
+function teamPlay(raw,skip){
+  let s=stripNegInterest(String(raw||"").toLowerCase());
+  const ok=re=>[...s.matchAll(re)].some(m=>!TEAM_PLAY_NO.test(s.slice(m.index+m[0].length))&&!/(?:不想|不要|不玩|别|別)[去玩做]?$/.test(s.slice(0,m.index)));
+  const ids=TEAM_PLAY_WANT.test(s)?Object.keys(TEAM_PLAY_ID).filter(id=>!skip.includes(id)&&ok(TEAM_PLAY_ID[id])):[];
+  for(const [,key,re] of visitNameList())if(teamKeyId(key)){re.lastIndex=0;s=s.replace(re,x=>" ".repeat(x.length))}
+  return ids.length||ok(TEAM_PLAY)?{ids,indoor:!ids.length&&INDOOR_RE.test(s),kid:compWho(raw)==="family",high:HEIGHT_RE.test(s)}:null;
+}
+/* ---------- 쇼핑·박물관·사진·바다 풍경 (2026-12-08 사용자 요청: "쇼핑하고 싶어요" 등을 모르는 말이라고 함) ----------
+   sights = [{k: 종류, ids: 콕 집은 곳(앞이 먼저, 없으면 종류 전체에서 가까운 곳)}]
+   "바다가 예뻐요"처럼 감상일 수 있어서, 찾거나 하고 싶다는 말이 같이 있거나 그 낱말만 보냈을 때만 */
+const TEAM_SIGHT={
+  beauty:/쇼핑|화장품|뷰티|기념품|선물|소품|백화점|\bshop(?:ping|s)?\b|\bcosmetics?\b|\bsouvenirs?\b|\bgifts?\b|department store|ショッピング|買い物|コスメ|お土産|おみやげ|百貨店|购物|購物|美妆|化妆品|纪念品|紀念品|百货/g,
+  culture:/박물관|미술관|전시|예술|벽화|\bmuseums?\b|\bgaller(?:y|ies)\b|\bexhibitions?\b|\bart\b|博物館|美術館|展示|アート|博物馆|美术馆|展览|艺术/g,
+  photo:/사진|포토 ?(?:존|스팟)|인스타|\bphotos?\b|\bpictures?\b|\binstagram|写真|フォト|映え|拍照|打卡/g,
+  view:/바다|풍경|경치|전망|\bsea\b|\bocean\b|\bviews?\b|\bscenery\b|海(?![鲜鮮産产女苔云雲])|景色|眺め|风景|風景/g
+};
+const TEAM_SIGHT_ID=[["beauty",/백화점|department store|百貨店|百货/,["lotte"]],["beauty",/기념품|소품|souvenir|お土産|おみやげ|纪念品|紀念品/,["badashop","daiso"]],
+  ["culture",/박물관|museum|博物館|博物馆/,["museum","arte"]],["culture",/미술관|galler|美術館|美术馆/,["arte"]]];
+const TEAM_SIGHT_WANT=/고 ?싶|[할갈볼살찍] ?(?:래|곳|데|만한|수)|하자|가자|보자|러 ?가|추천|있[어나을]|좋은 ?(?:곳|데)|어디|말고|대신|넣어|\bwant|\blike to|\bany\b|\bwhere\b|\bgood\b|\bbest\b|nearby|recommend|instead|\bcan (?:i|we)\b|たい|ありま|ある|どこ|おすすめ|想|有没有|哪里|哪儿|推荐/;
+const TEAM_SIGHT_NO=/^(?:인데|이에요|예요|이야|입니다|에서|에 ?있|에 ?왔|에 ?도착|です|にい)|^[^.,!?\n。！？、，]{0,8}?(?:찍었|샀|봤|買った|撮った|見た(?!い)|买了|拍了|看了)/;
+// 장소가 그 종류인지 (풍경·사진은 카페나 풍경이 덤인 박물관·짚라인 말고 경치가 주된 곳)
+const teamSightIs=(p,k)=>{const g=p.tags||[];return k==="photo"?g.includes(k)&&!g.includes("cafe"):k==="view"?g.includes(k)&&["view","photo"].includes(g[0]):g.includes(k)&&!g.includes("food")};
+function teamSights(raw,o){
+  let s=stripNegInterest(String(raw||"").toLowerCase());
+  for(const [,key,re] of visitNameList())if(teamKeyId(key)){re.lastIndex=0;s=s.replace(re,x=>" ".repeat(x.length))}
+  const want=TEAM_SIGHT_WANT.test(s);
+  return Object.keys(TEAM_SIGHT).filter(k=>!((k==="view"||k==="photo")&&o.need) // "바다 보이는 카페"는 카페를 찾는 말
+      &&!(k==="culture"&&o.play?.indoor)&&!o.add.some(id=>(findPlace(id)?.tags||[]).includes(k))) // 이름을 말한 곳은 add가 맡음
+    .filter(k=>[...s.matchAll(TEAM_SIGHT[k])].some(m=>{
+      const after=s.slice(m.index+m[0].length);
+      return (want||s.trim().length<=m[0].length+2)&&!TEAM_PLAY_NO.test(after)&&!TEAM_SIGHT_NO.test(after)&&!INT_NEG_BEFORE.test(s.slice(Math.max(0,m.index-20),m.index));
+    })).map(k=>({k,ids:TEAM_SIGHT_ID.find(x=>x[0]===k&&x[1].test(s))?.[2]||[]}));
 }
 /* ---------- 휠체어·계단 (2026-12-08 제보: 「我妈坐轮椅，不能爬楼梯」를 못 읽음) ----------
    휠체어 말이나 계단이 힘들다는 말(js/07-ai.js STAIR_HARD + 번체) → 계단 많은 곳(p.stairs)을 빼고, 걷는 구간은 되도록 택시로
@@ -159,7 +202,7 @@ function teamMerge(loc,ai,raw){
   const o={...loc};
   if(!o.wx&&["rain","cold","hot","sun"].includes(ai.weather))o.wx=ai.weather;
   if(!o.notTired&&ai.tired===true)o.tired=true;
-  if(!o.need&&["cafe","food"].includes(ai.need)&&!(o.noCafe&&ai.need==="cafe"))o.need=ai.need;
+  if(!o.need&&!o.play&&!o.sights?.length&&["cafe","food"].includes(ai.need)&&!(o.noCafe&&ai.need==="cafe"))o.need=ai.need;
   if(ai.hurry===true&&!o.ask)o.hurry=true; // "몇 시까지 돌아가야 해요?"를 일찍 가고 싶다는 말로 읽지 않게
   if(ai.ask_time===true)o.ask=true;
   if(o.need==="food"&&Array.isArray(ai.moods)&&teamDishOk(raw,ai.dish))o.moods=[...new Set([...o.moods,...ai.moods.filter(k=>MOOD_KW[k]&&!o.neg.includes(k)&&k!=="view"&&k!=="cheap")])];
@@ -319,6 +362,25 @@ function teamBuild(req,hereId){
   const way=p=>{const lg=ev(rest).sim.stops.find(x=>x.p.id===p.id).lg;return T.way(t().modes[lg.mode],lg.min)};
   const need=req.need||(req.tired&&!req.hurry?"cafe":null),kind=need==="cafe"&&noCafe?"indoor":need;
   let nAdd=0;
+  // 체험·쇼핑·박물관·사진·풍경: 남은 일정에 있으면 먼저 가고, 없으면 일정을 가장 적게 빼는 자리에
+  // ok = 그 종류인지, rank = 작을수록 먼저 (같으면 가까운 곳)
+  const seek=(ok,rank)=>{
+    const have=rest.find(p=>ok(p)),moved=have&&insert(rest.filter(p=>p!==have),have,true);
+    if(have){if(moved)rest=moved;nAdd++;must.add(have.id);say("food",moved?T.moved(teamName(have)):T.same);return}
+    const u=used(),all=PLACES.filter(p=>ok(p)&&COORD[p.id]&&!u.has(p.id)&&!isVisited(p.id)).sort((a,b)=>rank(a)-rank(b)||km(from,a.id)-km(from,b.id));
+    const no=all.map(p=>({p,why:teamBlock(p,opt)||(teamClosed(p)?"hours":null)})),hit=fit(no.filter(x=>!x.why).map(x=>x.p),false);
+    // 설명(체중 제한·예약 필요·야외)도 같이 보여 줌
+    if(hit){nAdd++;say("food",T.found(teamName(hit),way(hit))+" · "+(hit.d[state.lang]||hit.d.en))}
+    else say("food",all.length?T.no(label(no.map(x=>({p:x.p,why:x.why||"time"})))):T.none);
+  };
+  if(req.play){
+    const {ids,indoor,kid,high}=req.play;
+    seek(p=>(ids.length?ids.includes(p.id):!p.alt&&(p.tags||[]).includes(indoor?"culture":"activity")&&(!indoor||!!p.indoor))
+        &&!(opt.mob&&NO_WHEEL.includes(p.id))&&!(p.id==="zipline"&&!ids.length&&(high||moodFlag("height"))),
+      // 어촌체험은 미리 예약해야 해서 맨 뒤, 짚라인은 체중 제한(30kg부터)이 있어 가족이면 뒤로
+      p=>p.id==="dongsam"?2:p.id==="zipline"&&(kid||state.a.comp==="family")?1:0);
+  }
+  for(const {k,ids} of req.sights||[])seek(p=>ids.length?ids.includes(p.id):!p.alt&&teamSightIs(p,k),p=>ids.indexOf(p.id));
   if(kind){
     // 남은 일정에 이미 맞는 곳이 있으면 새로 찾지 않고 먼저 가게 함
     const isKind=p=>{
@@ -403,7 +465,7 @@ function teamAnswer(tm,req,byAI){
   const nm=id=>{const p=findPlace(id),f=foodById(id);return p?teamName(p):f?foodNameL(f,state.lang):""};
   const got=[req.dep&&DT.got(hmD(tm.dep)),req.wx&&T.wx[req.wx],req.tired&&T.tired,
     req.need&&T.need[req.need]+(req.moods.length?` (${req.moods.map(k=>moodT()[k]).filter(Boolean).join("·")})`:""),
-    req.hurry&&T.hurry,req.mob&&MT.mob,req.allergy?.length&&T.rm(moodT()[req.allergy[0]]),req.noCafe&&T.rm(TEAM_CAFE[state.lang]||TEAM_CAFE.en),...req.noKinds.map(k=>T.rm(MT.kind[k])),...req.neg.filter(k=>!(req.allergy||[]).includes(k)).map(k=>moodT()[k]).filter(Boolean).map(T.rm),...req.remove.map(id=>T.rm(nm(id))),...req.add.map(id=>T.add(nm(id)))].filter(Boolean);
+    ...(req.play?(req.play.ids.length?req.play.ids.map(nm):[MT.kind.activity]).map(T.add):[]),...(req.sights||[]).map(x=>T.add(MT.kind[x.k])),req.hurry&&T.hurry,req.mob&&MT.mob,req.allergy?.length&&T.rm(moodT()[req.allergy[0]]),req.noCafe&&T.rm(TEAM_CAFE[state.lang]||TEAM_CAFE.en),...req.noKinds.map(k=>T.rm(MT.kind[k])),...req.neg.filter(k=>!(req.allergy||[]).includes(k)).map(k=>moodT()[k]).filter(Boolean).map(T.rm),...req.remove.map(id=>T.rm(nm(id))),...req.add.map(id=>T.add(nm(id)))].filter(Boolean);
   const al=req.allergyRaw?allergyNote(req.allergyRaw):null,alStep=al?[{who:"food",txt:al.txt,card:al.card}]:[]; // 알레르기 안내 (js/18b-team-chat.js)
   if(!got.length&&al){tm.log.push({steps:alStep});return}
   if(!got.length){
