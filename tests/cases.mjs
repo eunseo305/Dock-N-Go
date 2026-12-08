@@ -495,6 +495,61 @@ export const CASES = [
     code: `JSON.stringify([negInterests("Let's skip the zipline, too scary"),negInterests("no activities please")])`,
     expect: `[[],["activity"]]`,
   },
+  // 2026-12-08 영어 예시 5차 (finish by·anything but seafood·bar·history·nature·heights·romantic·my mom·pescatarian·seasick)
+  {
+    name: "finish by 3 → 15시 전에 복귀",
+    src: "2026-12-08 영어 예시 5차 (js/07b-ai-hours.js parseBackBy)",
+    code: `JSON.stringify(["We'd like to finish by 3 so we can rest on the ship","done by 2pm","wrap up before 4:30"].map(parseBackBy))`,
+    expect: "[900,840,990]",
+  },
+  {
+    name: "anything but seafood → 해산물만 빼고 다른 음식은 괜찮음",
+    src: "2026-12-08 영어 예시 5차 (js/16c-custom-mood.js MOOD_NEG_BEFORE, js/07-ai.js EN_WORD.food)",
+    code: `JSON.stringify([moodScan("Anything but seafood please").neg.includes("sea"),moodScan("Anything but seafood please").pos.includes("sea"),negInterests("Anything but seafood please"),negInterests("no food please")])`,
+    expect: `[true,false,[],["food"]]`,
+  },
+  {
+    name: "good bar? → 술",
+    src: "2026-12-08 영어 예시 5차 (js/16c-custom-mood.js MOOD_KW.drink)",
+    code: `JSON.stringify([moodScan("Is there a good bar?").pos.includes("drink"),moodScan("a barbecue place").pos.includes("drink")])`,
+    expect: "[true,false]",
+  },
+  {
+    name: "history·old buildings → 문화, nature·trails → 경치",
+    src: "2026-12-08 영어 예시 5차 (js/07-ai.js KW.interests)",
+    code: `JSON.stringify(["We're into history and old buildings","We love nature and quiet trails"].map(x=>parseLocal(x).a.interests))`,
+    expect: `[["culture"],["view"]]`,
+  },
+  {
+    name: "afraid of heights → 짚라인 빼기",
+    src: "2026-12-08 영어 예시 5차 (js/16c-custom-mood.js NO_HEIGHT)",
+    text: "No heights, I'm afraid of heights",
+    check: (r) => { if (r.stops.some((x) => x.id === "zipline")) return "짚라인이 들어감"; },
+  },
+  {
+    name: "romantic·anniversary·honeymoon → 커플",
+    src: "2026-12-08 영어 예시 5차 (js/07-ai.js KW.comp.couple)",
+    code: `JSON.stringify(["Somewhere romantic for an anniversary","We're on our honeymoon"].map(x=>parseLocal(x).a.comp))`,
+    expect: `["couple","couple"]`,
+  },
+  {
+    name: "my mom and me → 가족",
+    src: "2026-12-08 영어 예시 5차 (js/07-ai.js KW.comp.fam)",
+    code: `JSON.stringify(["Just my mom and me","me and my dad","wait a moment"].map(x=>parseLocal(x).a.comp))`,
+    expect: `["fam","fam",null]`,
+  },
+  {
+    name: "pescatarian → 해산물",
+    src: "2026-12-08 영어 예시 5차 (js/16c-custom-mood.js MOOD_KW.sea)",
+    code: `JSON.stringify(moodScan("I'm pescatarian").pos.includes("sea"))`,
+    expect: "true",
+  },
+  {
+    name: "seasick은 바다 경치가 아님",
+    src: "2026-12-08 영어 예시 5차 (js/07-ai.js EN_WORD.sea)",
+    code: `JSON.stringify([parseLocal("I get seasick, nothing on boats").a.interests,parseLocal("sea view please").a.interests])`,
+    expect: `[[],["view"]]`,
+  },
   {
     name: "노약자·아이 없다고 하면 배려 안 함",
     src: "js/07-ai.js stripNegComp (2026-12-02)",

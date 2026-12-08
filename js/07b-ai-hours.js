@@ -50,7 +50,8 @@ function parseHours(raw){
    - js/09-engine.js planWith가 그 시각 전에 터미널에 돌아오게 코스를 끝냄 (출항 2시간 전 규칙이 더 이르면 그쪽) */
 function parseBackBy(raw){
   const t=String(raw||"").toLowerCase();
-  const m=t.match(/\b(?:back|return(?:ed)?|on board|aboard|be on (?:the )?(?:ship|boat))\b[^.,!?;\n]{0,25}?\b(?:by|before|at|until|no later than)\s+(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?!\s*(?:hours?|hrs?|minutes?|mins?|h\b))/);
+  // finish·done·wrap up도 (2026-12-08: "We'd like to finish by 3"을 못 읽었음)
+  const m=t.match(/\b(?:back|return(?:ed)?|on board|aboard|be on (?:the )?(?:ship|boat)|finish(?:ed)?|done|wrap(?:ped)? up|end)\b[^.,!?;\n]{0,25}?\b(?:by|before|at|until|no later than)\s+(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?!\s*(?:hours?|hrs?|minutes?|mins?|h\b))/);
   if(!m)return null;
   let h=+m[1];const mi=+(m[2]||0),ap=(m[3]||"").replace(/\./g,"");
   if(h>23||mi>59)return null;

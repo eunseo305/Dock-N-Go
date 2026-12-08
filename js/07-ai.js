@@ -8,20 +8,23 @@ const KW={
  interests:{food:["해산물","음식","맛집","시장","먹","횟집","회에","회를","회랑","소주","맥주","막걸리","soju","beer","sashimi","刺身","ビール","焼酎","啤酒","烧酒","seafood","food"," eat","meat","market","restaurant","海鮮","グルメ","食","海鲜","美食","吃"],
   cafe:["카페","커피","cafe","café","coffee","カフェ","咖啡"],
   photo:["사진","인스타","photo","picture","instagram","写真","映え","拍照","打卡"],
-  view:["바다","풍경","경치","등대","산책","탁 트인","확 트인","탁트인","등산","트레킹","sea","ocean","view","coast","stroll","lighthouse","sunset","노을","석양","夕日","夕焼け","日落","夕阳","hiking","hike","trekking","海","景色","绝景","海景","散歩","散步","灯台","ハイキング","登山","灯塔","徒步"],
-  culture:["박물관","예술","문화","벽화","museum","art","culture","博物館","アート","文化","艺术","博物馆"],
+  view:["바다","풍경","경치","등대","산책","탁 트인","확 트인","탁트인","등산","트레킹","sea","ocean","view","coast","stroll","lighthouse","sunset","노을","석양","夕日","夕焼け","日落","夕阳","hiking","hike","trekking","海","景色","绝景","海景","散歩","散步","灯台","ハイキング","登山","灯塔","徒步",
+   "nature","trail","scenery","scenic","자연","自然"], // 2026-12-08: "We love nature and quiet trails"를 못 읽었음
+  culture:["박물관","예술","문화","벽화","museum","art","culture",
+   "history","historic","heritage","old building","역사","歴史","历史", // 2026-12-08: "history and old buildings"를 못 읽었음
+   "博物館","アート","文化","艺术","博物馆"],
   activity:["액티비티","체험","짚라인","다누비","열차","낚시","어촌","activity","activities","zipline","zip line","train","fishing","アクティビティ","体験","ジップライン","釣り","活动","体验","滑索","钓鱼"],
   beauty:["쇼핑","화장품","뷰티","다이소","올리브영","올영","백화점","롯데","lotte","department store","百貨店","百货","daiso","olive young","shopping","cosmetic","beauty","ショッピング","コスメ","買い物","购物","美妆","化妆品"]},
  // care(노약자): AI가 노약자라고 답해도 글에 이 말 중 하나가 없으면 믿지 않음 (askAI). "엄마·아빠"는 아이와 온 부모도 쓰는 말이라 넣지 않음
  comp:{care:["노약자","부모님","어르신","할머니","할아버지","할머님","할아버님","노인","못 걸","무릎","휠체어","거동","장애","어머니","아버지","노모","노부모","시부모","장모","지팡이","임신","임산부","유모차","다리가 불편","다리 불편","걷기 힘","걷기 어려","걷는 게 힘","걷는게 힘","parents","elderly","senior","grandparent","grandma","grandpa","can't walk","cannot walk","wheelchair","mobility","disab","walking stick","cane","pregnan","stroller","grandmother","grandfather","両親","高齢","歩けな","車椅子","障害","祖母","祖父","おばあ","おじい","杖","足が悪","父母","老人","长辈","走不","轮椅","残疾","行动不便","爷爷","奶奶","外公","外婆","拐杖","腿脚不便","妊娠","妊婦","ベビーカー","怀孕","孕妇","婴儿车"],
   family:["아이","애기","아기","아들","딸","유아","kid","child","son","daughter","toddler","baby","infant","子ども","子供","孩子","小孩","赤ちゃん","幼児","宝宝","婴儿"],
-  couple:["남편","아내","와이프","여자친구","남자친구","부부","커플","husband","wife","girlfriend","boyfriend","partner","couple","夫","妻","彼氏","彼女","夫妻","老公","老婆","情侣"],
+  couple:["남편","아내","와이프","여자친구","남자친구","부부","커플","husband","wife","girlfriend","boyfriend","partner","couple","romantic","anniversary","honeymoon","신혼","기념일","ハネムーン","記念日","蜜月","纪念日","夫","妻","彼氏","彼女","夫妻","老公","老婆","情侣"],
   friends:["친구","friend","buddy","buddies","coworker","co-worker","colleague","workmate","동료","同僚","同事","友","朋友"],fam:["가족","family","家族","家人",
    // 형제·친척 (2026-12-08: "Me, my sister and her husband"를 커플로 읽었음)
    "sister","brother","sibling","cousin","aunt","uncle","in-law","niece","nephew",
    // 아빠·엄마랑 (2026-12-04 사용자 요청: "아빠랑 …"인데 가족이 안 골라졌음). 노약자(배려)로는 보지 않음 — 아버지·어머니·부모님은 위 care
    // 영어 mom·dad는 moment 등에 섞여 잡혀서 "with/my …"로만
-   "아빠","엄마","아버님","어머님","with dad","with mom","with my dad","with my mom","my father","my mother","father","mother","お父さん","お母さん","父親","母親","パパ","ママ","爸爸","妈妈","老爸","老妈"],solo:["혼자","alone","solo","myself","ひとり","一人","独自","自己","一个人","一個人"]},
+   "아빠","엄마","아버님","어머님","with dad","with mom","with my dad","with my mom","my father","my mother","my mom","father","mother","お父さん","お母さん","父親","母親","パパ","ママ","爸爸","妈妈","老爸","老妈"],solo:["혼자","alone","solo","myself","ひとり","一人","独自","自己","一个人","一個人"]},
  nat:{ja:["일본","japan","日本"],zh:["중국","china","中国"],tw:["대만","taiwan","台湾"],us:["미국","america","usa"],kr:["한국","korea","韓国","韩国"]}
 };
 // 손님이 콕 집어 말한 곳: 이 말이 있으면 그 장소를 코스에 꼭 넣으려고 점수를 크게 올림 (09-engine.js score의 want)
@@ -73,7 +76,12 @@ function stripNegComp(txt){
 // son ≠ person·season, sea ≠ season·seat·search, art ≠ start·party, friend ≠ friendly
 const EN_WORD={
  son:/(?:^|[^a-z])(?:grand|step)?sons?(?![a-z])/,
- sea:/(?:^|[^a-z])sea(?!son|t|rch|l|m|r|food)/,
+ sea:/(?:^|[^a-z])sea(?!son|t|rch|l|m|r|food|sick)/, // seasick ≠ 바다 경치 (2026-12-08)
+ // food ≠ seafood 안의 food (2026-12-08: "Anything but seafood"가 음식 전체를 뺐음). foodie는 괜찮음
+ food:/(?:^|[^a-z])food/,
+ nature:/(?:^|[^a-z])nature/, // signature 안의 nature는 아님
+ // my mom and me (2026-12-08). moment·mommy 등과 섞이지 않게 my·with 뒤에서만
+ "my mom":/\b(?:my|with) (?:mom|mum|mother|dad|father)(?![a-z])/,
  art:/(?:^|[^a-z])art(?:s|e|sy|ist[a-z]*|works?)?(?![a-z])/,
  friend:/(?:^|[^a-z]|(?:girl|boy)(?=friends))friend(?!ly)/, // girlfriend·boyfriend는 커플. 여럿(girlfriends)은 친구들
  girlfriend:/girlfriend(?!s)/,boyfriend:/boyfriend(?!s)/,
