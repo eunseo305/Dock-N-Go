@@ -44,7 +44,7 @@ function orderSegs(){
   const parts=raw?raw.toLowerCase().split(ORDER_SPLIT).map(s=>s.trim()).filter(Boolean):[];
   const segs=parts.length<2?[]:parts.map(s=>{
     const ms=typeof moodsOf==="function"?moodsOf(s):[];
-    const has=(arr)=>arr.some(w=>s.includes(String(w).toLowerCase()));
+    const has=(arr)=>arr.some(w=>(" "+s).includes(String(w).toLowerCase()));
     return {
       text:s,
       ids:typeof wantIds==="function"?[...wantIds(s)]:[],

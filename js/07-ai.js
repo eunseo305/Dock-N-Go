@@ -2,9 +2,10 @@
    담당: ③ AI·동선 */
 
 /* ---------- AI: read free text into the same answers the questions collect ---------- */
+// " eat"은 앞에 빈칸이 있어야 잡힘 → great·weather·theater 속 "eat"은 음식이 아님 (2026-12-08). 찾는 글 앞에는 빈칸을 붙여 줌
 const KW={
  // "한잔"은 뺌: "커피 한잔"도 음식으로 읽었음 (2026-12-08). 술 한잔은 MOOD_KW.drink가 잡아 moodMergeAI가 음식을 더함
- interests:{food:["해산물","음식","맛집","시장","먹","횟집","회에","회를","회랑","소주","맥주","막걸리","soju","beer","sashimi","刺身","ビール","焼酎","啤酒","烧酒","seafood","food","eat","market","海鮮","グルメ","食","海鲜","美食","吃"],
+ interests:{food:["해산물","음식","맛집","시장","먹","횟집","회에","회를","회랑","소주","맥주","막걸리","soju","beer","sashimi","刺身","ビール","焼酎","啤酒","烧酒","seafood","food"," eat","meat","market","海鮮","グルメ","食","海鲜","美食","吃"],
   cafe:["카페","커피","cafe","café","coffee","カフェ","咖啡"],
   photo:["사진","인스타","photo","picture","instagram","写真","映え","拍照","打卡"],
   view:["바다","풍경","경치","등대","산책","탁 트인","확 트인","탁트인","sea","ocean","view","coast","stroll","海","景色","绝景","海景","散歩","散步"],
@@ -61,7 +62,14 @@ function stripNegComp(txt){
   return txt.replace(COMP_WORD_RE,(m,i,s)=>
     NEG_AFTER.test(s.slice(i+m.length,i+m.length+12))||NEG_BEFORE.test(s.slice(Math.max(0,i-20),i))?" ".repeat(m.length):m);
 }
-function has(txt,arr){return arr.some(w=>txt.includes(w.toLowerCase()))}
+// 다른 영어 낱말 속에 들어가기 쉬운 말은 낱말로 찾음 (2026-12-08: "a person alone"이 아이 동반으로, "start"가 문화로 읽혔음)
+// son ≠ person·season, sea ≠ season·seat·search, art ≠ start·party, friend ≠ friendly
+const EN_WORD={
+ son:/(?:^|[^a-z])(?:grand|step)?sons?(?![a-z])/,
+ sea:/(?:^|[^a-z])sea(?!son|t|rch|l|m|r|food)/,
+ art:/(?:^|[^a-z])art(?:s|e|sy|ist[a-z]*|works?)?(?![a-z])/,
+ friend:/friend(?!ly)/};
+function has(txt,arr){return arr.some(w=>EN_WORD[w]?EN_WORD[w].test(txt):txt.includes(w.toLowerCase()))}
 // 노약자 말 말고 누구랑 왔는지(친구·커플·혼자·가족·아이) 말만 찾음. 배려와 같이 쓰려고 (splitComp)
 function compWho(raw){
   const txt=stripNegComp(String(raw||"").toLowerCase());
@@ -91,18 +99,58 @@ function shopNameOnlyInterests(raw){
 }
 // 풍경 단어(sea·海·view)가 들어 있지만 풍경 뜻이 아닌 말 (해산물·해녀·김·후기 등)
 const VIEW_NOT=["seafood","sea food","sea urchin","海鮮","海鲜","海産","海产","海老","海胆","海苔","海女","review","interview"];
+// 계단이 힘들다는 말 → 노약자 말처럼 배려를 켬 (2026-12-08: "계단은 힘들어요"인데 계단 많은 흰여울 등이 코스에 들어갔음)
+// "계단"만으로는 켜지 않음: "계단 사진", "계단 상관없어요", "계단 안 힘들어요", "no problem with stairs"는 아님
+const STAIR_HARD=[
+ /계단(?:(?!사진|상관|문제|괜찮|안\s?힘)[^.,!?\n]){0,12}?(?:힘들(?!지\s?(?:는|도)?\s?않)|힘든|힘듭|힘드|어려(?!움\s?없)|어렵(?!지\s?않)|불편(?!하지\s?않)|못\s?(?:올|오르|내려|가|걷|걸|다녀|다니|타)|싫|무서|없는|없이|없으면|없었으면|적은|말고|빼|피하|피해)/,
+ /\b(?:no|avoid|without|(?:can['’]?t|cannot|can not)\s(?:do|climb|use|manage|handle|take|go up)|(?:trouble|difficulty|struggle)\swith)\s(?:(?!problem|issue|worr)[^.,!?\n]){0,12}?\bstair/,
+ /\bstairs?\b(?:(?!\bnot\b|n['’]t\b|\bno\b)[^.,!?\n]){0,15}?\b(?:hard|difficult|tough|tiring|painful|a problem|too much)\b/,
+ /階段(?:(?!写真|問題|大丈夫)[^。、！？.,!?\n]){0,10}?(?:(?:つら|辛|きつ)(?!くな)|苦手(?!じゃな|ではな)|大変(?!じゃな|ではな)|難し(?!くな)|無理|(?:上|登|のぼ)れ(?:な|ませ)|避け|[のが]ない|なし)/,
+ /(?:楼梯|台阶)(?:(?!不累|不困难|不吃力)[^。，！？.,!?\n]){0,6}?(?:累|困难|吃力|不方便|不了|不动)/,
+ /(?:不想|不能|不要|没有|避开|无法|不喜欢|(?:^|[^不])怕|爬不了|爬不动)[^。，！？.,!?\n]{0,4}?(?:楼梯|台阶)/];
+// 이미 먹었다·안 먹어도 된다는 말을 지움 → 음식 관심사를 찾을 때만 씀 (2026-12-08: "점심은 먹었어요"인데 음식이 골라졌음)
+// - 무엇을 먹었는지도 같이 지움("점심으로 해산물 먹었어요"). 먹고 싶다·좋아한다는 말은 넘어가지 않음
+// - "못 먹었어요", "haven't eaten", "没吃"처럼 아직 안 먹은 건 음식을 찾는 말로 봄. "먹었으면 좋겠어요"도 지우지 않음
+function stripAte(txt){
+  return txt.replace(/(?:안|못)\s?먹었/g,"음식").replace(/(?:haven['’]?t|have not|hasn['’]?t|not)\s(?:yet\s)?eaten/g,"food").replace(/没有?吃/g,"美食")
+    .replace(/(?:(?!싶|좋아|추천|맛집)[^.,!?\n]){0,15}(?:먹었(?!으면)|먹고\s?(?:왔|나왔|내렸)|안\s?먹어도|먹지\s?않아도)/g," ")
+    .replace(/already\s(?:had|ate|eaten)(?:(?!\bbut\b|\band\b|want|like|love)[^.,!?\n]){0,25}|(?:have|['’]ve|had)\s(?:just\s)?eaten/g," ")
+    .replace(/(?:(?!たい|好き)[^。、！？.,!?\n]){0,12}(?:食べました|食べた(?!い|く|こと)|食べてき(?:まし|た(?!い))|食事?[はを]?済ま?|食べなくて)/g," ")
+    .replace(/(?:(?!想|喜欢|推荐)[^。，！？.,!?\n]){0,8}(?:吃过(?!桥)|吃了|吃饱|吃完|不用吃)/g," ");
+}
+/* 관심 없다·안 해도 된다는 관심사는 고르지 않음 (2026-12-08 제보: "카페는 관심 없어요", "No shopping please"가 오히려 카페·쇼핑으로 읽혔음, 4개 언어 모두)
+   - 관심사 단어 바로 앞(20글자 안 끝부분)에 no·not interested in·skip·不用·不要·对…没兴趣 등이 있거나,
+     바로 뒤 10글자 안에 관심 없·안 해도·말고·빼고·싫·興味がない·しなくていい·いらない·不感兴趣 등이 있으면 그 단어를 지우고 읽음
+   - 뒤쪽은 랑·하고·와·과·and·쉼표를 넘어가지 않음 → "카페랑 바다 말고"에서 카페는 그대로 원함 */
+const INT_NEG_BEFORE=/(?:(?:^|[\s,])(?:no|not|without|skip|avoid|(?:not|n't|never) (?:interested in|into|a fan of)|(?:don'?t|do not|doesn'?t|does not) (?:(?:really|much|particularly) )?(?:need|want|like|care (?:about|for))|no need (?:for|to)|other than|except(?: for)?|instead of)(?: (?:the|any|much|more))?|不用|不要|不想|不需要|不喜欢|除了|没兴趣)\s*$/;
+const INT_NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|&)[^.,!?;\n。！？、，]){0,10}?(?:관심 ?없|흥미 ?없|안 ?해도|안 ?가도|안 ?봐도|안 ?마셔도|필요 ?없|별로|싫|말고|빼고|빼 ?줘|빼 ?주|제외|안 ?좋아|안 ?땡|\bnot (?:needed|necessary|interested)|興味が?(?:な|あり?ませ)|しなくて|しなくても|(?:は|も)?(?:要|い)らな|以外|は苦手|は嫌|抜き|はいいです|は結構|不感兴趣|没兴趣|没有兴趣|不用了?|就不|算了)/;
+function stripNegInterest(txt){
+  const cut=[];
+  for(const arr of Object.values(KW.interests))for(const w of arr){
+    const re=EN_WORD[w]?new RegExp(EN_WORD[w].source,"g"):null,k=w.toLowerCase();
+    const hits=[];
+    if(re){let m;while((m=re.exec(txt))){const s=m.index+m[0].search(/[a-z]/);hits.push([s,m.index+m[0].length]);if(!m[0].length)re.lastIndex++}}
+    else{let i=txt.indexOf(k);while(i>=0){hits.push([i,i+k.length]);i=txt.indexOf(k,i+1)}}
+    for(const [a,b] of hits)if(INT_NEG_BEFORE.test(txt.slice(Math.max(0,a-20),a))||INT_NEG_AFTER.test(txt.slice(b,b+14)))cut.push([a,b]);
+  }
+  let out=txt;
+  for(const [a,b] of cut)out=out.slice(0,a)+" ".repeat(b-a)+out.slice(b);
+  return out;
+}
 function parseLocal(raw){
   let txt=raw.toLowerCase();const out=blankA();
   const ship=CRUISES.find(c=>txt.includes(c.name.toLowerCase())||txt.includes((c.name.split(" ")[1]||c.name).toLowerCase()));
   CRUISES.forEach(c=>{txt=txt.split(c.name.toLowerCase()).join(" ")});
   txt=stripNegComp(txt); // "노약자 아이 없음" → 노약자·아이로 잡지 않음
-  const itxt=stripShopNames(txt); // 가게 이름 속 "카페" 등은 관심사로 안 침 (위 stripShopNames)
-  for(const [k,arr] of Object.entries(KW.interests))if(has(itxt,arr))out.interests.push(k);
+  const itxt=stripNegInterest(stripShopNames(txt)); // 가게 이름 속 "카페" 등은 관심사로 안 침 (위 stripShopNames), 관심 없다는 관심사도 (위 stripNegInterest)
+  const ftxt=(" "+stripAte(itxt)).replace(/[^a-z]eat/g," eat"); // "점심은 먹었어요"의 "먹"은 음식 관심사로 안 침
+  for(const [k,arr] of Object.entries(KW.interests))if(has(k==="food"?ftxt:itxt,arr))out.interests.push(k);
   // 풍경(view) 단어 "sea"·"海"는 해산물(seafood·海鮮·海鲜) 안에도 들어 있어서, 해산물만 말해도 바다 풍경이 같이 골라졌음
   // (2026-12-04 사용자 요청: "음식이랑 풍경이 선택됐어, 풍경은 왜?") → 아래 단어를 빼고도 풍경 단어가 있을 때만 풍경
   if(out.interests.includes("view")&&!has(VIEW_NOT.reduce((s,w)=>s.split(w).join(" "),itxt),KW.interests.view))out.interests=out.interests.filter(k=>k!=="view");
+  if(STAIR_HARD.some(re=>re.test(txt)))out.comp="care";
   for(const [k,arr] of Object.entries(KW.comp))if(!out.comp&&has(txt,arr))out.comp=k;
-  if(has(txt,KW.comp.care)&&has(txt,KW.comp.family))out.comp="both"; // 노약자와 아이가 함께면 둘 다
+  if(out.comp==="care"&&has(txt,KW.comp.family))out.comp="both"; // 노약자와 아이가 함께면 둘 다
   for(const [k,arr] of Object.entries(KW.nat))if(!out.nat&&has(txt,arr))out.nat=k;
   out.want=wantIds(txt);
   return {a:out,ship:ship?ship.id:null,note:""};
