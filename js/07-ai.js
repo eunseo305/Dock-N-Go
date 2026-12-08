@@ -98,6 +98,43 @@ function shopNameOnlyInterests(raw){
 }
 // 풍경 단어(sea·海·view)가 들어 있지만 풍경 뜻이 아닌 말 (해산물·해녀·김·후기 등)
 const VIEW_NOT=["seafood","sea food","sea urchin","海鮮","海鲜","海産","海产","海老","海胆","海苔","海女","review","interview"];
+// 카페를 몇 곳까지 넣을지 (2026-12-08 사용자 요청: "두 곳", "카페투어" 같은 말을 알아듣기). 코스 짤 때 js/09-engine.js planWith가 씀
+// - "카페 두 곳", "two cafes", "カフェを2軒", "两家咖啡店" → 말한 수 (최대 5) / "카페투어", "카페 여러 곳", "cafe hopping" → 3 / 말이 없으면 1
+// - "카페랑 맛집 두 곳", "카페에서 두 시간"은 카페 개수로 보지 않음
+// - "카페투어는 싫어요", "카페 말고", "no cafes" → 0 (카페를 넣지 않음, 2026-12-08 사용자 요청). "미피카페는 빼고"는 그 가게만 빼는 말이라 아님
+const CAFE_TOUR=3,CAFE_MAX=5;
+const CAFE_NUM={"한두":2,"두세":3,"서너":4,"한":1,"두":2,"세":3,"네":4,"다섯":5,one:1,two:2,three:3,four:4,five:5,"a couple of":2,"一":1,"二":2,"两":2,"三":3,"四":4,"五":5};
+const CAFE_COUNT_RE=[
+ /(?:카페|커피숍|커피집)(?:를|을|는|은|만|로)?\s?(?:딱|총|최소)?\s?(한두|두세|서너|한|두|세|네|다섯|[1-9])\s?(?:곳|군데|개|집|번)/,
+ /(?:^|[.,!?\n])\s*(한두|두세|서너|한|두|세|네|다섯|[1-9])\s?(?:곳|군데|개|집|번)의?\s?(?:카페|커피숍|커피집)/,
+ /\b(one|two|three|four|five|a couple of|[1-9])\s(?:(?!and\b|or\b|people\b|hours?\b)[a-z]+\s)?(?:caf[eé]s?|coffee (?:shop|house)s?)(?![a-z])/,
+ /カフェ[をにはで]?\s?([一二三四五1-9])\s?(?:軒|つ|か所|カ所|ヶ所|箇所|店)/,
+ /([一二三四五1-9])\s?(?:軒|つ|か所|カ所|ヶ所|箇所|店)の?カフェ/,
+ /([一二两三四五1-9])\s?(?:家|个|间)咖啡/,
+ /咖啡[店馆厅]([一二两三四五1-9])\s?(?:家|个|间)/];
+const CAFE_TOUR_RE=/(?:카페|커피)\s?(?:투어|탐방|순례|여러|위주)|여러\s?(?:곳|군데|개)?의?\s?카페|caf[eé][\s-]?(?:tour|hop|crawl)|coffee (?:tour|crawl)|(?:several|many|multiple)\s(?:[a-z]+\s)?(?:caf[eé]s|coffee shops)|カフェ\s?(?:巡り|めぐり|ツアー|はしご)|咖啡(?:店|馆|厅)?(?:巡礼|之旅|探店)|(?:多|几)家咖啡/;
+const CAFE_TOUR_NO=/^[^.,!?\n。！？]{0,8}?(?:싫|말고|빼|별로|안\s?(?:좋|해|하|가)|관심\s?없|したくな|苦手)/;
+const CAFE_NO=[
+ /(?:카페|커피숍|커피집)\s?(?:투어|탐방|순례)?\s?(?:같은\s?(?:곳|데|건|거))?(?:에는|에|엔|는|은|를|을|가|도)?\s?(?:너무|좀|정말|진짜)?\s?(?:(?:가기|하기)?\s?싫(?!어하지\s?않)|말고|빼(?!놓|먹)|제외|별로|안\s?(?:가|갈|좋아|땡|해|할|넣)|관심\s?없|필요\s?없|(?:가고|하고)\s?싶지\s?않|원하지\s?않)/,
+ /(?:\bno|\bwithout|\bskip|\bavoid|\bhate|\bnot into|\bnot interested in|(?:don['’]?t|do not) (?:want|like|need)(?: to (?:go to|go|visit|do))?)\s(?:any\s|the\s)?(?:caf[eé]s?|coffee shops?)(?![a-z])/,
+ /カフェ(?:巡り|めぐり|ツアー)?[はがをに]?(?:あまり)?(?:嫌|苦手|行きたくな|したくな|なし|抜き|以外|いらな|興味な)/,
+ /(?:不想|不要|不喜欢|不去)(?:去|逛)?咖啡[店馆厅]/];
+// 커피가 싫다·못 마신다는 말도 카페를 넣지 않음. 카페·디저트를 따로 말했으면 아님. "아직 못 마셨어요"·"커피 말고 차"도 아님
+const COFFEE_NO=/커피(?:는|은|를|을|도|가)?\s?(?:너무|잘|전혀|아예|정말|진짜)?\s?(?:싫(?!어하지\s?않)|별로|(?:안|못)\s?(?:마시|마셔|마십|먹|좋아)|끊)|(?:(?:don['’]?t|do not|can['’]?t|cannot|never) (?:like|drink|have|want)|\bhate|\bno|\bnot into)\s(?:any\s)?coffee(?! (?:shop|house))|コーヒー[はがを]?(?:嫌|苦手|飲めな|飲めませ|飲みませ|飲まな)|(?:不喝|不喜欢喝?|不能喝|不想喝|讨厌)咖啡(?![店馆厅])/;
+function cafeCount(raw){
+  // 가게 이름 속 "카페"("미피카페 싫어요")는 지우고, 카페가 싫다는 말인지 먼저 봄
+  const own=(s=>typeof avoidStrip==="function"?avoidStrip(s):s)(stripShopNames(String(raw||"").normalize("NFKC").toLowerCase()));
+  if(CAFE_NO.some(re=>re.test(own)))return 0;
+  if(COFFEE_NO.test(own)){
+    const rest=own.replace(COFFEE_NO," ");
+    if(!has(rest,KW.interests.cafe)&&!(typeof moodsOf==="function"&&moodsOf(rest).includes("dessert")))return 0;
+  }
+  const txt=String(raw||"").normalize("NFKC").toLowerCase();
+  for(const re of CAFE_COUNT_RE){const m=re.exec(txt);if(m)return Math.min(CAFE_MAX,CAFE_NUM[m[1]]||+m[1]||1)}
+  const m=CAFE_TOUR_RE.exec(txt);
+  if(!m||CAFE_TOUR_NO.test(txt.slice(m.index+m[0].length))||/(?:\bno|\bnot|don['’]?t want|without|不想|不要)[^.,!?\n]{0,8}$/.test(txt.slice(0,m.index)))return 1;
+  return CAFE_TOUR;
+}
 // 계단이 힘들다는 말 → 노약자 말처럼 배려를 켬 (2026-12-08: "계단은 힘들어요"인데 계단 많은 흰여울 등이 코스에 들어갔음)
 // "계단"만으로는 켜지 않음: "계단 사진", "계단 상관없어요", "계단 안 힘들어요", "no problem with stairs"는 아님
 const STAIR_HARD=[
@@ -227,6 +264,8 @@ async function askAI(){
   res.a.hours=typeof parseHours==="function"?parseHours(raw):null;
   // AI가 읽은 먹고 싶은 것을 단어 찾기 결과에 더함 (js/16c-custom-mood.js). 음식·디저트를 말했으면 관심사에도 음식·카페를 넣음
   if(typeof moodMergeAI==="function")for(const k of moodMergeAI(raw,res.moods,res.picks))if(!res.a.interests.includes(k))res.a.interests.push(k);
+  // 카페가 싫다고 했으면 카페 관심사도 뺌 (AI가 넣었어도)
+  if(cafeCount(raw)===0)res.a.interests=res.a.interests.filter(k=>k!=="cafe");
   // 누구랑 + 배려로 나눔 (js/06-app.js splitComp). "휠체어 탄 친구랑" → 친구 + 배려, "부모님 모시고" → 가족(어른끼리) + 배려
   {const sp=splitComp(res.a.comp,compWho(txt));res.a.comp=sp.comp;res.a.care=sp.care}
   state.a=fillDefaults(res.a);

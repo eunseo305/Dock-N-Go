@@ -196,7 +196,8 @@ const askAIBase=askAI;
 askAI=function(){
   const raw=(state.aiText||"").trim();
   const ate=moodsAte(raw);
-  state.aiMood={text:raw,moods:moodsOf(raw).filter(k=>!ate.includes(k)),ate,neg:moodScan(raw).neg,visited:visitedOf(raw)};
+  state.aiMood={text:raw,moods:moodsOf(raw).filter(k=>!ate.includes(k)),ate,neg:moodScan(raw).neg,visited:visitedOf(raw),
+    cafe:cafeCount(raw)}; // 카페를 몇 곳까지 (js/07-ai.js). 코스 짜는 중에는 "카페 385"가 PLACES에 들어와 "카페"를 가게 이름으로 지우므로 여기서 미리 읽음
   return askAIBase();
 };
 

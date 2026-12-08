@@ -180,6 +180,89 @@ export const CASES = [
   },
 
   // ---------- 코스 (순서·영업시간·안전) ----------
+  ...["바다 보고 싶어요", "산책하고 싶어요", "카페 가고 싶어요", "케이크 먹고 싶어요"].map((text) => ({
+    name: `카페는 한 코스에 한 곳까지: "${text}"`,
+    src: "2026-12-08 사용자 제보 '카페를 두번 추천해주는 경우도 있어' (js/09-engine.js planWith)",
+    text,
+    check: (r) => {
+      const c = r.stops.filter((s) => s.cafe && r.run(`(findPlace("${s.id}").tags||[]).includes("cafe")`));
+      if (c.length > 1) return `카페 ${c.length}곳: ${c.map((s) => s.name)}`;
+      if (/카페|케이크/.test(text) && !c.length) return "카페를 원했는데 한 곳도 없음";
+    },
+  })),
+  {
+    name: "손님이 이름을 말한 카페는 두 곳이어도 모두 넣고, 다른 카페는 더하지 않음",
+    src: "2026-12-08 (js/09-engine.js planWith)",
+    text: "미피카페랑 모모스커피 가고 싶어요",
+    check: (r) => {
+      const c = r.stops.filter((s) => r.run(`(findPlace("${s.id}").tags||[]).includes("cafe")`)).map((s) => s.name);
+      if (c.length !== 2 || !c.some((n) => /미피/.test(n)) || !c.some((n) => /모모스/.test(n))) return `카페: ${c}`;
+    },
+  },
+  ...[["카페 두 곳 가고 싶어요", 2], ["카페투어 하고 싶어요", 3], ["I want to go cafe hopping", 3], ["미피카페 포함해서 카페 두 곳 가고 싶어요", 2], ["카페 한 곳만 가고 싶어요", 1]].map(([text, n]) => ({
+    name: `말한 만큼 카페를 넣음: "${text}" → ${n}곳`,
+    src: "2026-12-08 사용자 요청 '두곳 카페투어 같은 말을 알아들어줘' (js/07-ai.js cafeCount)",
+    text,
+    check: (r) => {
+      const c = r.stops.filter((s) => r.run(`(findPlace("${s.id}").tags||[]).includes("cafe")`)).map((s) => s.name);
+      if (c.length !== n) return `카페 ${c.length}곳: ${c}`;
+      if (/미피/.test(text) && !c.some((x) => /미피/.test(x))) return `미피카페가 없음: ${c}`;
+    },
+  })),
+  {
+    name: "카페 개수를 4개 언어로 읽고, 다른 숫자(맛집 두 곳·두 시간·두 명)는 카페 개수로 읽지 않음",
+    src: "2026-12-08 사용자 요청 (js/07-ai.js cafeCount)",
+    code: `JSON.stringify([["두곳 카페투어",2],["카페를 2군데 가고 싶어요",2],["카페 두세 곳",3],["커피숍 세 군데",3],["카페 여러 곳 가고 싶어요",3],["맛집 두 곳 카페 한 곳",1],
+      ["two cafes please",2],["a couple of cute cafés",2],["3 coffee shops",3],["several cafes",3],["カフェを2軒",2],["カフェ巡りがしたい",3],["想去两家咖啡店",2],["咖啡店巡礼",3],
+      ["카페 가고 싶어요",1],["카페랑 맛집 두 곳",1],["카페에서 두 시간 쉬고 싶어요",1],["두 명이서 카페 가요",1],["카페투어는 싫어요",0],["no cafe hopping please",0],["two people, one cafe",1],["",1]]
+      .filter(([x,n])=>cafeCount(x)!==n).map(([x])=>[x,cafeCount(x)]))`,
+    expect: "[]",
+  },
+  ...["카페투어는 싫어요", "카페투어는 싫어요. 바다 보고 싶어요", "카페 말고 바다 보고 싶어요", "No cafes please, we love the sea"].map((text) => ({
+    name: `카페가 싫다고 하면 카페를 넣지 않음: "${text}"`,
+    src: "2026-12-08 사용자 요청 '카페투어는 싫어요는 카페를 추천하지 말아줘' (js/07-ai.js CAFE_NO)",
+    text,
+    check: (r) => {
+      const c = r.stops.filter((s) => r.run(`(findPlace("${s.id}").tags||[]).includes("cafe")`)).map((s) => s.name);
+      if (c.length) return `카페가 들어감: ${c}`;
+      if (r.a.interests.includes("cafe")) return `관심사: ${r.a.interests}`;
+      if (r.stops.length < 3) return `코스가 ${r.stops.length}곳뿐`;
+    },
+  })),
+  {
+    name: "카페투어는 싫어도 이름을 말한 카페는 넣음",
+    src: "2026-12-08 (js/09-engine.js planWith)",
+    text: "카페투어는 싫고 미피카페만 가고 싶어요",
+    check: (r) => {
+      const c = r.stops.filter((s) => r.run(`(findPlace("${s.id}").tags||[]).includes("cafe")`)).map((s) => s.name);
+      if (c.length !== 1 || !/미피/.test(c[0])) return `카페: ${c}`;
+    },
+  },
+  {
+    name: "카페가 싫다는 말을 4개 언어로 읽고, 다른 것이 싫다는 말과 가게 하나만 빼는 말은 구분함",
+    src: "2026-12-08 사용자 요청 (js/07-ai.js CAFE_NO)",
+    code: `JSON.stringify([["카페는 싫어요",0],["카페는 빼고",0],["카페 가기 싫어요",0],["카페는 안 가도 돼요",0],["카페는 별로예요",0],["I don't want to go to cafes",0],["カフェは苦手です",0],["カフェ巡りはしたくない",0],["不想去咖啡店",0],
+      ["카페 갔다가 회는 싫어요",1],["미피카페는 빼고 카페 가고 싶어요",1],["미피카페는 싫어요",1],["카페 빼놓지 말고 넣어줘",1],["카페 싫어하지 않아요",1],["카페 좋아요. 시장은 싫어요",1],["카페 여러 곳은 싫어요",1],["no stairs, one cafe",1]]
+      .filter(([x,n])=>cafeCount(x)!==n).map(([x])=>[x,cafeCount(x)]))`,
+    expect: "[]",
+  },
+  {
+    name: "'커피는 안 마셔요' → 카페 관심사도 카페 추천도 없음",
+    src: "2026-12-08 fix-report 스킬로 발견, 사용자 요청 (js/07-ai.js COFFEE_NO)",
+    text: "커피는 안 마셔요. 바다 보고 싶어요",
+    check: (r) => {
+      const c = r.stops.filter((s) => r.run(`(findPlace("${s.id}").tags||[]).includes("cafe")`)).map((s) => s.name);
+      if (c.length || r.a.interests.join() !== "view") return `관심사 ${r.a.interests}, 카페 ${c}`;
+    },
+  },
+  {
+    name: "커피가 싫다는 말을 4개 언어로 읽고, 카페·디저트를 원하거나 커피를 아직 못 마신 것은 구분함",
+    src: "2026-12-08 사용자 요청 (js/07-ai.js COFFEE_NO)",
+    code: `JSON.stringify([["커피 싫어요",0],["커피를 못 마셔요",0],["I don't drink coffee",0],["I hate coffee",0],["コーヒーは苦手です",0],["我不喝咖啡",0],
+      ["커피는 싫지만 카페는 좋아요",1],["커피는 못 마시고 케이크 먹고 싶어요",1],["커피 말고 차 마시고 싶어요",1],["아직 커피 못 마셨어요",1],["커피 좋아해요",1],["모모스커피 싫어요",1],["커피 싫어하지 않아요",1],["I don't like coffee shops that are loud",0]]
+      .filter(([x,n])=>cafeCount(x)!==n).map(([x])=>[x,cafeCount(x)]))`,
+    expect: "[]",
+  },
   {
     name: "'카페 갔다가 파스타' → 카페가 먼저",
     src: "커밋 9da4b79",
@@ -312,6 +395,25 @@ export const CASES = [
       nowMinOfCruiseDay=()=>lastR.allAboard+10;
       const b=say("배고파요","huinnyeoul");return JSON.stringify([!!b.urgent,b.prop.ids.join()])})()`,
     expect: `[true,"huinnyeoul"]`,
+  },
+  {
+    name: "팀: 카페가 싫다고 한 손님에게는 쉴 곳·비 피할 곳으로 카페를 권하지 않음, 지금 카페를 원하면 권함",
+    src: "2026-12-08 fix-report 스킬로 발견, 사용자 요청 (js/18-team.js noCafe)",
+    code: `(()=>{${TEAM_SET}
+      const cafe=b=>b.prop?b.prop.rest.filter(p=>p.tags.includes("cafe")||(foodById(p.id)&&myIsCafeFood(foodById(p.id)))).length:0;
+      const q=(first,...talk)=>{state.aiText=first;state.aiMood={text:first,moods:[],neg:[],cafe:cafeCount(first)};state.team=null;let b;
+        const tm=teamState();tm.log=[];tm.wx=null;tm.tired=false;tm.noCafe=undefined;tm.here="huinnyeoul";for(const x of talk)teamAnswer(tm,teamRead(x),false);b=tm.log.at(-1);return cafe(b)};
+      const no="카페투어는 싫어요";
+      return JSON.stringify([q(no,"다리 아파요"),q(no,"쉬고 싶어요"),q(no,"비 와요"),q("바다","카페는 싫어요","다리 아파요"),q("바다","카페는 싫어요"),q(no,"카페 가고 싶어요"),q("바다","다리 아파요")])})()`,
+    expect: "[0,0,0,0,0,1,1]",
+  },
+  {
+    name: "팀: '카페는 싫어요' → 남은 일정의 카페를 빼고, AI가 카페를 찾는다고 해도 믿지 않음",
+    src: "2026-12-08 사용자 요청 (js/18-team.js dropCafe)",
+    code: `(()=>{${TEAM_SET}
+      state.route=["huinnyeoul","heilleu","namhang","momos"];lastR=plan();
+      const b=say("카페는 싫어요","huinnyeoul");return JSON.stringify([b.prop&&b.prop.ids,teamMerge(teamRead("카페는 싫어요"),{need:"cafe"},"카페는 싫어요").need])})()`,
+    expect: `[["huinnyeoul","namhang"],null]`,
   },
   {
     name: "팀: '일찍 돌아가고 싶어요' → 1시간 이상 당김",
