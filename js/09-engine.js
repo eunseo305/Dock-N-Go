@@ -97,6 +97,8 @@ function planWith(places){
   // 직접 고친 경로(state.route)에는 적용하지 않고 출항 2시간 전만 지킴
   // "back by 4pm"처럼 돌아올 시각을 말했으면 그 시각 전에 터미널 복귀 (js/07b-ai-hours.js parseBackBy, 2026-12-08)
   const backBy=typeof backByNow==="function"?backByNow():null;
+  // "Max 3 stops"처럼 들를 곳 수를 말했으면 그만큼만 (js/07b-ai-hours.js parseStopMax, 2026-12-08)
+  const routeMax=Math.min(ROUTE_MAX,(typeof stopMaxNow==="function"&&stopMaxNow())||ROUTE_MAX);
   const wantMin=state.a.hours, courseEnd=Math.min(wantMin?Math.min(limit,start+wantMin):limit,backBy&&backBy>start?backBy:Infinity);
   // 사용자가 경로를 직접 고쳤으면 그 순서 그대로 시간표만 계산
   if(state.route){
@@ -124,7 +126,7 @@ function planWith(places){
     const tail=new Set(); // 코스 끝으로 옮긴 곳 (저녁에 여는 맛집 등). 다음 장소를 넣을 때도 끝에 둠
     const sortT=arr=>arr.sort((a,b)=>(!!a.shop-!!b.shop)||(tail.has(a)-tail.has(b))||ord.indexOf(a.zone)-ord.indexOf(b.zone)||a.seq-b.seq);
     const tryAdd=p=>{
-      if(chosen.length>=ROUTE_MAX)return;
+      if(chosen.length>=routeMax)return;
       if(p.meal&&meal)return;
       if(isCafe(p)&&!named(p)&&chosen.filter(q=>isCafe(q)&&!named(q)).length>=cafeFree)return;
       if(isOut(p)&&chosen.filter(isOut).length>=OUTMAX)return;

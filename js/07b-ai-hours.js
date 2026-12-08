@@ -44,6 +44,22 @@ function parseHours(raw){
   if(/반나절|half[\s-]?(?:a\s)?day|半日|半天/.test(t))return 240;
   return null;
 }
+/* 들를 곳 수 (2026-12-08: "We only have time for 2 places", "Max 3 stops"인데 6곳)
+   - only·just·max·at most·no more than·up to·time for 뒤의 숫자 + places·stops·spots, 또는 "3 places max·tops"
+   - "top 5 places"·"3 people"은 아님. js/09-engine.js planWith가 코스를 이 수까지만 채움 */
+const STOP_NUM={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,a:1,an:1,"a couple of":2,couple:2};
+function parseStopMax(raw){
+  const t=String(raw||"").toLowerCase(),n="(\\d|one|two|three|four|five|six|seven|a couple of)",u="(?:places?|stops?|spots?|sights?|attractions?|locations?)\\b";
+  const m=t.match(new RegExp("\\b(?:only|just|max(?:imum)?|at most|no more than|up to|time for|limit(?:ed)? to)\\b[^.,!?;\\n]{0,15}?\\b"+n+"\\s+(?:[a-z]+\\s)?"+u))
+    ||t.match(new RegExp("\\b"+n+"\\s+"+u+"\\s*(?:max(?:imum)?|tops|at most|only)\\b"));
+  if(!m)return null;
+  const v=STOP_NUM[m[1]]??+m[1];
+  return v>=1&&v<=7?v:null;
+}
+function stopMaxNow(){
+  const m=state.aiMood;
+  return m&&m.text&&m.text===(state.aiText||"").trim()&&m.stops?m.stops:null;
+}
 /* 몇 시까지 배로 돌아와야 하는지 (2026-12-08: "We must be back on the ship by 4pm"을 못 읽어 17:51에 복귀)
    - back·return·on board·aboard 뒤 25글자 안의 by·before·at·until + 시각 → 자정부터 분 (4pm → 960)
    - am·pm이 없고 8시 전이면 오후로 봄 ("on board by 5" → 17:00). "by 4 hours"처럼 시간 길이는 아님

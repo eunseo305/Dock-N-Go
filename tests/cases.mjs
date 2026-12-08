@@ -581,6 +581,43 @@ export const CASES = [
     code: `JSON.stringify(parseLocal("Somewhere to shop for local snacks").a.interests)`,
     expect: `["food"]`,
   },
+  // 2026-12-08 영어 예시 7차 (장소 수·끼니·물가·모험·but I do)
+  {
+    name: "장소 수 읽기 (only 2 places·max 3 stops)",
+    src: "2026-12-08 영어 예시 7차 (js/07b-ai-hours.js parseStopMax)",
+    code: `JSON.stringify(["We only have time for 2 places","Max 3 stops please","just two spots","no more than 4 places","2 hours","3 people","top 5 places in Yeongdo"].map(parseStopMax))`,
+    expect: "[2,3,2,4,null,null,null]",
+  },
+  {
+    name: "Max 3 stops → 코스 3곳 이하",
+    src: "2026-12-08 영어 예시 7차 (js/09-engine.js)",
+    text: "Max 3 stops please",
+    check: (r) => { if (!r.stops.length || r.stops.length > 3) return `${r.stops.length}곳`; },
+  },
+  {
+    name: "breakfast·starving → 음식, 배에서 먹을 거면 음식 아님",
+    src: "2026-12-08 영어 예시 7차 (js/07-ai.js KW.interests.food, stripAte)",
+    code: `JSON.stringify(["Breakfast first please, we're starving","We don't need lunch, we'll eat on the ship","We're not hungry","lunch somewhere nice"].map(x=>parseLocal(x).a.interests.includes("food")))`,
+    expect: "[true,false,false,true]",
+  },
+  {
+    name: "by the water·beach → 경치",
+    src: "2026-12-08 영어 예시 7차 (js/07-ai.js KW.interests.view)",
+    code: `JSON.stringify(["We just want to relax by the water","a nice beach","waterfront walk"].map(x=>parseLocal(x).a.interests))`,
+    expect: `[["view"],["view"],["view"]]`,
+  },
+  {
+    name: "adventurous·exciting → 체험",
+    src: "2026-12-08 영어 예시 7차 (js/07-ai.js KW.interests.activity)",
+    code: `JSON.stringify(["Something adventurous and exciting","we love a thrill"].map(x=>parseLocal(x).a.interests))`,
+    expect: `[["activity"],["activity"]]`,
+  },
+  {
+    name: "남편은 싫어해도 but I do → 관심사 남김",
+    src: "2026-12-08 영어 예시 7차 (js/07-ai.js stripNegInterest)",
+    code: `JSON.stringify([parseLocal("My husband doesn't like museums but I do").a.interests,negInterests("My husband doesn't like museums but I do"),negInterests("I don't like museums")])`,
+    expect: `[["culture"],[],["culture"]]`,
+  },
   {
     name: "노약자·아이 없다고 하면 배려 안 함",
     src: "js/07-ai.js stripNegComp (2026-12-02)",

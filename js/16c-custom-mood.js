@@ -259,7 +259,7 @@ askAI=function(){
   const sc=moodScan(raw);
   state.aiMood={text:raw,moods:moodsOf(mr).filter(k=>!ate.includes(k)),ate,neg:sc.neg,allergy:sc.allergy,visited:[...new Set([...visitedOf(raw),...negWantIds(raw)])],noInt:negInterests(raw),
     noDrink:sc.noDrink,wheel:WHEEL_RE.test(stripNegComp(raw.toLowerCase())),
-    indoor:INDOOR_RE.test(raw.toLowerCase()),height:HEIGHT_RE.test(raw.toLowerCase()),backBy:typeof parseBackBy==="function"?parseBackBy(raw):null, // 실내만·돌아올 시각 (2026-12-08)
+    indoor:INDOOR_RE.test(raw.toLowerCase()),height:HEIGHT_RE.test(raw.toLowerCase()),stops:typeof parseStopMax==="function"?parseStopMax(raw):null,backBy:typeof parseBackBy==="function"?parseBackBy(raw):null, // 실내만·돌아올 시각 (2026-12-08)
     cafe:cafeCount(raw)}; // 카페를 몇 곳까지 (js/07-ai.js). 코스 짜는 중에는 "카페 385"가 PLACES에 들어와 "카페"를 가게 이름으로 지우므로 여기서 미리 읽음
   return askAIBase();
 };

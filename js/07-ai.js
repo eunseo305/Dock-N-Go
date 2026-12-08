@@ -5,15 +5,15 @@
 // " eat"은 앞에 빈칸이 있어야 잡힘 → great·weather·theater 속 "eat"은 음식이 아님 (2026-12-08). 찾는 글 앞에는 빈칸을 붙여 줌
 const KW={
  // "한잔"은 뺌: "커피 한잔"도 음식으로 읽었음 (2026-12-08). 술 한잔은 MOOD_KW.drink가 잡아 moodMergeAI가 음식을 더함
- interests:{food:["해산물","음식","맛집","시장","먹","횟집","회에","회를","회랑","소주","맥주","막걸리","soju","beer","sashimi","刺身","ビール","焼酎","啤酒","烧酒","seafood","food"," eat","snack","meat","market","restaurant","海鮮","グルメ","食","海鲜","美食","吃"],
+ interests:{food:["해산물","음식","맛집","시장","먹","횟집","회에","회를","회랑","소주","맥주","막걸리","soju","beer","sashimi","刺身","ビール","焼酎","啤酒","烧酒","seafood","food"," eat","snack","breakfast","brunch","lunch","dinner","hungry","starving","starved","meat","market","restaurant","海鮮","グルメ","食","海鲜","美食","吃"],
   cafe:["카페","커피","cafe","café","coffee","カフェ","咖啡"],
   photo:["사진","인스타","photo","picture","instagram","写真","映え","拍照","打卡"],
   view:["바다","풍경","경치","등대","산책","탁 트인","확 트인","탁트인","등산","트레킹","sea","ocean","view","coast","stroll","lighthouse","sunset","노을","석양","夕日","夕焼け","日落","夕阳","hiking","hike","trekking","海","景色","绝景","海景","散歩","散步","灯台","ハイキング","登山","灯塔","徒步",
-   "nature","trail","scenery","scenic","자연","自然"], // 2026-12-08: "We love nature and quiet trails"를 못 읽었음
+   "nature","trail","scenery","scenic","by the water","waterfront","seaside","beach","harbor","harbour","자연","自然"], // 2026-12-08: "We love nature and quiet trails"를 못 읽었음
   culture:["박물관","예술","문화","벽화","museum","art","culture",
    "history","historic","heritage","old building","역사","歴史","历史", // 2026-12-08: "history and old buildings"를 못 읽었음
    "博物館","アート","文化","艺术","博物馆"],
-  activity:["액티비티","체험","짚라인","다누비","열차","낚시","어촌","activity","activities","zipline","zip line","train","fishing","アクティビティ","体験","ジップライン","釣り","活动","体验","滑索","钓鱼"],
+  activity:["액티비티","체험","짚라인","다누비","열차","낚시","어촌","activity","activities","zipline","zip line","train","fishing","adventur","exciting","thrill","adrenaline","アクティビティ","体験","ジップライン","釣り","活动","体验","滑索","钓鱼"],
   beauty:["쇼핑","화장품","뷰티","다이소","올리브영","올영","백화점","롯데","lotte","department store","百貨店","百货","daiso","olive young","shopping","cosmetic","beauty","ショッピング","コスメ","買い物","购物","美妆","化妆品"]},
  // care(노약자): AI가 노약자라고 답해도 글에 이 말 중 하나가 없으면 믿지 않음 (askAI). "엄마·아빠"는 아이와 온 부모도 쓰는 말이라 넣지 않음
  comp:{care:["노약자","부모님","어르신","할머니","할아버지","할머님","할아버님","노인","못 걸","무릎","휠체어","거동","장애","어머니","아버지","노모","노부모","시부모","장모","지팡이","임신","임산부","유모차","다리가 불편","다리 불편","걷기 힘","걷기 어려","걷는 게 힘","걷는게 힘","parents","elderly","senior","grandparent","grandma","grandpa","can't walk","cannot walk","wheelchair","mobility","disab","walking stick","cane","pregnan","stroller","grandmother","grandfather","両親","高齢","歩けな","車椅子","障害","祖母","祖父","おばあ","おじい","杖","足が悪","父母","老人","长辈","走不","轮椅","残疾","行动不便","爷爷","奶奶","外公","外婆","拐杖","腿脚不便","妊娠","妊婦","ベビーカー","怀孕","孕妇","婴儿车"],
@@ -200,6 +200,7 @@ const CARE_NOT=/(?:걷|걸어|다리)[^.,!?\n]{0,10}?(?:(?:지|진)\s?(?:는|도
 function stripAte(txt){
   return txt.replace(/(?:안|못)\s?먹었/g,"음식").replace(/(?:haven['’]?t|have not|hasn['’]?t|not)\s(?:yet\s)?eaten/g,"food").replace(/没有?吃/g,"美食")
     .replace(/(?:(?!싶|좋아|추천|맛집)[^.,!?\n]){0,15}(?:먹었(?!으면)|먹고\s?(?:왔|나왔|내렸)|안\s?먹어도|먹지\s?않아도)/g," ")
+    .replace(/\b(?:(?:we|i)['’]?ll\s|(?:we|i) will\s|going to\s|gonna\s)?(?:eat|have|having|eating)\s(?:(?:our\s|a\s)?(?:lunch|dinner|breakfast|brunch|food)\s)?(?:on|aboard|back on)\s(?:the\s)?(?:ship|boat)\b|\beat(?:ing)? on board\b/g," ") // "we'll eat on the ship" (2026-12-08)
     .replace(/already\s(?:had|ate|eaten)(?:(?!\bbut\b|\band\b|want|like|love)[^.,!?\n]){0,25}|(?:have|['’]ve|had)\s(?:just\s)?eaten/g," ")
     .replace(/(?:(?!たい|好き)[^。、！？.,!?\n]){0,12}(?:食べました|食べた(?!い|く|こと)|食べてき(?:まし|た(?!い))|食事?[はを]?済ま?|食べなくて)/g," ")
     .replace(/(?:(?!想|喜欢|推荐)[^。，！？.,!?\n]){0,8}(?:吃过(?!桥)|吃了|吃饱|吃完|不用吃)/g," ");
@@ -212,6 +213,8 @@ const INT_NEG_BEFORE=/(?:(?:^|[\s,])(?:no|not|without|skip|avoid|(?:not|n't|neve
 const INT_NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|&)[^.,!?;\n。！？、，]){0,10}?(?:관심 ?없|흥미 ?없|안 ?해도|안 ?가도|안 ?봐도|안 ?마셔도|필요 ?없|별로|싫|말고|빼고|빼 ?줘|빼 ?주|제외|안 ?좋아|안 ?땡|\bnot (?:needed|necessary|interested)|興味が?(?:な|あり?ませ)|しなくて|しなくても|(?:は|も)?(?:要|い)らな|以外|[はが]?苦手|[はが]嫌|抜き|はいいです|は結構|不感兴趣|没兴趣|没有兴趣|不用了?|就不|算了)/;
 // and 도 (2026-12-08: "Skip the cafes and the market"). 앞 낱말의 복수형 s·es 는 넘어감
 const INT_OR_R=/^(?:e?s)?\s*(?:or|nor|and)\s+(?:the |any |much )?$/,INT_OR_L=/^(?:이?나|이든|든지?|や|とか|か|或者?|还是|or)\s*$/;
+// "My husband doesn't like museums but I do" → 다른 사람이 싫어해도 나는 좋아하면 관심사 (2026-12-08)
+const INT_BUT_YES=/^(?:e?s)?\s*,?\s*but (?:i|we|she|he|my [a-z]+|the kids?) (?:do|does|really do|love|like|want|am|are)\b/;
 function stripNegInterest(txt){
   const cut=[],all=[];
   for(const arr of Object.values(KW.interests))for(const w of arr){
@@ -219,7 +222,7 @@ function stripNegInterest(txt){
     const hits=[];
     if(re){let m;while((m=re.exec(txt))){const s=m.index+m[0].search(/[a-z]/);hits.push([s,m.index+m[0].length]);if(!m[0].length)re.lastIndex++}}
     else{let i=txt.indexOf(k);while(i>=0){hits.push([i,i+k.length]);i=txt.indexOf(k,i+1)}}
-    for(const [a,b] of hits)(INT_NEG_BEFORE.test(txt.slice(Math.max(0,a-20),a))||INT_NEG_AFTER.test(txt.slice(b,b+14))?cut:all).push([a,b]);
+    for(const [a,b] of hits)((INT_NEG_BEFORE.test(txt.slice(Math.max(0,a-20),a))&&!INT_BUT_YES.test(txt.slice(b,b+30)))||INT_NEG_AFTER.test(txt.slice(b,b+14))?cut:all).push([a,b]);
   }
   // "or"·"이나"로 이어진 관심사도 같이 뺌 (2026-12-08: "I don't care about shopping or art"에서 art는 남았음)
   // 앞 부정("no X or Y")은 뒤로, 뒤 부정("카페나 박물관은 관심 없어요")은 앞으로 번짐. 쉼표는 넘어가지 않음 ("no shopping, sea views please")
@@ -232,7 +235,7 @@ function stripNegInterest(txt){
 }
 // 관심 없다고 한 관심사 (2026-12-08: "not into coffee"인데 코스에 카페 3곳). js/16c-custom-mood.js가 그 종류 장소를 코스에서 뺌
 // 음식은 "음식·맛집·먹다·food"처럼 음식 전체를 말할 때만 (2026-12-08: "Skip the market"으로 식당까지 다 빠지면 안 됨)
-const NEG_FOOD_WORDS=["음식","맛집","먹","식사","food"," eat","meal","restaurant","グルメ","食事","美食","吃"];
+const NEG_FOOD_WORDS=["음식","맛집","먹","식사","food"," eat","meal","restaurant","breakfast","brunch","lunch","dinner","hungry","グルメ","食事","美食","吃"];
 // 체험도 "액티비티·체험" 전체를 말할 때만 (2026-12-08: "skip the zipline"으로 어촌체험까지 빠지면 안 됨. 짚라인은 다녀온 곳처럼 따로 빠짐)
 const NEG_GENERIC={food:NEG_FOOD_WORDS,activity:["액티비티","체험","activity","activities","アクティビティ","体験","活动","体验"]};
 function negInterests(raw){
