@@ -109,15 +109,22 @@ function planWith(places){
   const beauty=state.a.interests.includes("beauty");
   let orders=[["E"],["W"],["E","W"],["W","E"]];
   if(beauty)orders=orders.concat([["E","O"],["W","O"],["E","W","O"]]);
+  // 카페도 식사처럼 한 코스에 한 곳까지 (2026-12-08 사용자 제보: 카페를 두 번 추천함)
+  // 손님이 "카페 두 곳", "카페투어"라고 했으면 그만큼, "카페는 싫어요"면 0곳 (js/07-ai.js cafeCount. AI 버튼을 누른 그 글이 질문 칸에 그대로 있을 때만)
+  // 손님이 이름을 말한 카페(want·wantBoost)는 여러 곳이어도 넣고, 남은 수만큼만 다른 카페를 더함
+  const am=state.aiMood,cafeMax=am&&am.text&&am.text===(state.aiText||"").trim()?am.cafe??1:1;
+  const isCafe=p=>(p.tags||[]).includes("cafe"),named=p=>!!state.a.want?.includes(p.id)||(p.wantBoost||0)>0;
   let best=null;
   for(const ord of orders){
     const pool=scored.filter(x=>ord.includes(x.p.zone)).sort((a,b)=>b.s-a.s);
     let chosen=[],meal=false;
+    const cafeFree=cafeMax-pool.filter(x=>isCafe(x.p)&&named(x.p)).length;
     const tail=new Set(); // 코스 끝으로 옮긴 곳 (저녁에 여는 맛집 등). 다음 장소를 넣을 때도 끝에 둠
     const sortT=arr=>arr.sort((a,b)=>(!!a.shop-!!b.shop)||(tail.has(a)-tail.has(b))||ord.indexOf(a.zone)-ord.indexOf(b.zone)||a.seq-b.seq);
     const tryAdd=p=>{
       if(chosen.length>=ROUTE_MAX)return;
       if(p.meal&&meal)return;
+      if(isCafe(p)&&!named(p)&&chosen.filter(q=>isCafe(q)&&!named(q)).length>=cafeFree)return;
       if(isOut(p)&&chosen.filter(isOut).length>=OUTMAX)return;
       // 쇼핑(shop)은 짐이 무거워지니 코스 맨 끝에, 나머지는 구역 순서·seq 순서대로
       let trial=sortT(chosen.concat(p));

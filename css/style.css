@@ -469,3 +469,14 @@ html.splash-on,html.splash-on body{overflow:hidden}
 
 /* 안내 팝업의 "그 가게까지 가는 코스 보기" 버튼 (js/12e-fill-popup.js, js/16c-custom-mood.js moodLateInfo) */
 .pm-box .late-alt{display:block;width:100%;margin-top:6px;padding:10px 14px;font-size:14px;min-height:44px;text-align:center}
+
+/* 크루즈로 돌아갈 시간 알림 (js/19-return-alert.js) */
+.ra-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;border-radius:12px;padding:10px 14px;background:#fdece8;border-left:4px solid var(--buoy);font-size:14.5px}
+.ra-times{flex-basis:100%}
+.ra-times strong{color:#a7341f;font-variant-numeric:tabular-nums}
+.ra-btn{padding:6px 12px;font-size:14px}
+.ra-on{font-weight:700;color:var(--good)}
+.ra-note{flex-basis:100%;font-size:12.5px}
+.ra-bar{position:fixed;top:0;left:0;right:0;z-index:2000;padding:10px 14px;text-align:center;font-weight:700;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.ra-bar.soon{background:#fbefd9;color:#6d4510}
+.ra-bar.go{background:#b23a24;color:#fff}
