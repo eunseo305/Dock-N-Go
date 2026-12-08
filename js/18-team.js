@@ -56,20 +56,29 @@ function teamNames(raw){
 }
 // 쉬고 싶다는 말 (카페라고 하지 않아도 쉴 곳을 찾음. TEAM_RE.cafe에서 카페·커피 말을 뺀 것)
 const TEAM_REST=/쉬고|쉴 ?(곳|데)|쉬었다|앉을|\brest\b|sit down|休み|休憩|休め|休息|坐一?下/i;
+// 빼 달라는 카페의 이름을 지운 글. 이름 속·바로 옆의 "커피·카페"를 카페 전체 이야기로 읽지 않게
+// (2026-12-08 사용자 요청: "모모스커피 빼줘"에 카페가 모두 빠졌음)
+function teamCafeText(raw,remove){
+  let s=String(raw||"").toLowerCase();
+  const ids=remove.filter(id=>teamIsCafe(findPlace(id)||{id}));if(!ids.length)return s;
+  const w="(?:카페|커피|caf[eé]|coffee|カフェ|コーヒー|咖啡[店馆厅]?)";
+  for(const [,key,re] of visitNameList())if(ids.includes(teamKeyId(key))){re.lastIndex=0;s=s.replace(re,"\u0001")}
+  return s.replace(new RegExp("(?:"+w+"\\s*)?\u0001(?:\\s*"+w+")?","g")," ");
+}
 function teamRead(raw){
-  const noCafe=cafeCount(raw)===0||teamNoKinds(raw).includes("cafe"); // "카페는 싫어요" (js/07-ai.js), 「不要咖啡」「不喝咖啡」 (teamNoKinds)
-  const R=TEAM_RE,moods=moodsOf(raw).filter(k=>k!=="view"&&k!=="cheap");
-  const remove=[...new Set([...avoidScan(raw).ids.map(teamKeyId).filter(Boolean),...teamNoPlay(raw)])];
+  const remove=[...new Set([...avoidScan(raw).ids.map(teamKeyId).filter(Boolean),...teamNoPlay(raw)])],cafeRaw=teamCafeText(raw,remove);
+  const noCafe=cafeCount(cafeRaw)===0||teamNoKinds(cafeRaw).includes("cafe"); // "카페는 싫어요" (js/07-ai.js), 「不要咖啡」「不喝咖啡」 (teamNoKinds)
+  const R=TEAM_RE,moods=moodsOf(raw).filter(k=>k!=="view"&&k!=="cheap"&&(k!=="dessert"||moodsOf(cafeRaw).includes(k)));
   const all=teamNames(raw),names=all.filter(x=>!remove.includes(x.id));
   // "흰여울마을인데", "태종대에 있어요", "I'm at Taejongdae" → 지금 있는 곳
   const at=names.find(x=>/^(문화)?(마을)?(인데|이에요|예요|이야|입니다|에서|에 ?있|에 ?도착|에 ?왔|にい|です|で、)/.test(x.after)||/(\bat|i'?m in|我在|在) ?$/.test(x.before));
   const add=R.add.test(raw)?names.map(x=>x.id).filter(id=>id!==at?.id):[];
   const play=add.some(id=>findPlace(id)?.tags?.includes("activity"))?null:teamPlay(raw,[...remove,at?.id]); // "짚라인 넣어줘"는 add가 맡음
-  const need=moods.some(k=>k!=="dessert")||R.food.test(raw)?"food":moods.includes("dessert")||(noCafe?TEAM_REST:R.cafe).test(raw)?"cafe":null;
+  const need=moods.some(k=>k!=="dessert")||R.food.test(raw)?"food":moods.includes("dessert")||(noCafe?TEAM_REST:R.cafe).test(cafeRaw)?"cafe":null;
   return {play,sights:teamSights(raw,{need,add,play}),wx:R.dry.test(raw)?"sun":R.rain.test(raw)?"rain":R.cold.test(raw)?"cold":R.hot.test(raw)?"hot":null,
     tired:!R.notTired.test(raw)&&R.tired.test(raw),notTired:R.notTired.test(raw),
     need,
-    noCafe,sayCafe:!noCafe&&(moods.includes("dessert")||R.cafe.test(raw.replace(new RegExp(TEAM_REST.source,"gi")," "))),
+    noCafe,sayCafe:!noCafe&&(moods.includes("dessert")||R.cafe.test(cafeRaw.replace(new RegExp(TEAM_REST.source,"gi")," "))),
     moods,neg:moodScan(raw).neg||[],allergy:moodScan(raw).allergy,allergyRaw:allergyParts(raw).length?raw:null,hurry:R.hurry.test(raw),ask:R.ask.test(raw),sos:R.sos.test(raw),
     remove,add,
     here:at?.id||null,names:all.map(x=>x.id),dep:teamDepart(raw),
@@ -132,8 +141,8 @@ function teamNoKinds(raw){
   return TEAM_NO_KINDS.filter(k=>{const w=NEG_GENERIC[k]||KW.interests[k];return k==="cafe"?has(low,w)&&!has(rest,w):has(gen,w)&&!has(genRest,w)});
 }
 // 거절한 체험·가게·박물관 하나하나 ("낚시는 빼줘" → 어촌체험마을, "백화점은 빼줘" → 롯데백화점)
-const TEAM_ONE_ID={...TEAM_PLAY_ID,daiso:/다이소|daiso|ダイソー|大创|大創/g,oliveyoung:/올리브 ?영|올영|olive ?young|オリーブ ?ヤング/g,
-  lotte:/롯데(?: ?백화점)?|백화점|lotte|department store|ロッテ|百貨店|乐天(?:百货)?|百货/g,museum:/(?:국립 ?)?해양 ?박물관|maritime museum|(?:国立)?海洋博物[館馆]/g};
+const TEAM_ONE_ID={...TEAM_PLAY_ID,daiso:/다이소|\bdaiso\b|ダイソー|大创|大創/g,oliveyoung:/올리브 ?영|올영|olive ?young|オリーブ ?ヤング/g,
+  lotte:/롯데(?: ?백화점)?|백화점|\blotte\b|department store|ロッテ|百貨店|乐天(?:百货)?|百货/g,museum:/(?:국립 ?)?해양 ?박물관|maritime museum|(?:国立)?海洋博物[館馆]/g};
 function teamNoPlay(raw){
   const low=String(raw||"").toLowerCase(),rest=stripNegInterest(low); // rest: "no zipline or fishing"처럼 이어진 거절
   // 낱말마다 앞뒤에 거절하는 말이 붙었는지 봄 (js/07-ai.js stripNegInterest와 같은 규칙)
@@ -215,7 +224,7 @@ function teamMerge(loc,ai,raw){
   const o={...loc};
   if(!o.wx&&["rain","cold","hot","sun"].includes(ai.weather))o.wx=ai.weather;
   if(!o.notTired&&ai.tired===true)o.tired=true;
-  if(!o.need&&!o.play&&!o.sights?.length&&["cafe","food"].includes(ai.need)&&!(o.noCafe&&ai.need==="cafe"))o.need=ai.need;
+  if(!o.need&&!o.play&&!o.sights?.length&&["cafe","food"].includes(ai.need)&&!(ai.need==="cafe"&&(o.noCafe||o.remove.some(id=>teamIsCafe(findPlace(id)||{id})))))o.need=ai.need;
   if(ai.hurry===true&&!o.ask)o.hurry=true; // "몇 시까지 돌아가야 해요?"를 일찍 가고 싶다는 말로 읽지 않게
   if(ai.ask_time===true)o.ask=true;
   if(o.need==="food"&&Array.isArray(ai.moods)&&teamDishOk(raw,ai.dish))o.moods=[...new Set([...o.moods,...ai.moods.filter(k=>MOOD_KW[k]&&!o.neg.includes(k)&&k!=="view"&&k!=="cheap")])];

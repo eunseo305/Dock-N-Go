@@ -1450,6 +1450,15 @@ export const CASES = [
     expect: `["daiso","oliveyoung","oliveyoung","lotte","daiso","daiso","oliveyoung","museum","museum","museum","arte","kkangkkangi","","daiso","daiso,oliveyoung,lotte","museum,arte,kkangkkangi","daiso,oliveyoung,lotte"]`,
   },
   {
+    name: "팀: '모모스커피 빼줘' → 그 카페만 빼고 다른 카페는 남김 (카페를 찾는 말로도 읽지 않음), '카페 빼줘'는 모두 뺌",
+    src: "2026-12-08 사용자 요청 (js/18-team.js teamCafeText)",
+    code: `(()=>{const ids=["momos","peak","heilleu"];
+      const f=t=>{const r=teamRead(t);return ids.filter(id=>teamBlock(findPlace(id),{remove:r.remove,dropCafe:r.noCafe,noKinds:r.noKinds,neg:r.neg})).join()+(r.need?"+"+r.need:"")};
+      return JSON.stringify(["모모스커피 빼줘","모모스 커피는 싫어요","피아크 카페 빼줘","피아크 빼줘","헤일르 카페 빼줘","카페 헤일르 빼줘","skip Momos Coffee","모모스커피 말고 다른 카페 가고 싶어","모모스커피 빼고 쉬고 싶어","카페 빼줘","커피는 싫어요","No cafes please","不要咖啡","카페 가고 싶어요"].map(f)
+        .concat(teamMerge(teamRead("모모스커피 빼줘"),{need:"cafe"},"모모스커피 빼줘").need,/[\\u0008]/.test(Object.values(TEAM_ONE_ID).map(r=>r.source).join())))})()`,
+    expect: `["momos","momos","peak","peak","heilleu","heilleu","momos","momos+cafe","momos+cafe","momos,peak,heilleu","momos,peak,heilleu","momos,peak,heilleu","momos,peak,heilleu","+cafe",null,false]`,
+  },
+  {
     name: "팀: 다음 말에도 기억하는 조건(비·휠체어·출항 시각)을 '지금 적용 중인 조건'으로 보여 줌",
     src: "2026-12-08 제보: 앞 말의 '비'가 계속 적용되는데 안 보였음 (js/18b-team-chat.js teamConds)",
     code: `(()=>{${TEAM_SET} say("下雨了","T");const a=teamConds().map(x=>x[0]);say("船下午三点半开，我妈坐轮椅","T");const b=teamConds().map(x=>x[0]);
