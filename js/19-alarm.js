@@ -155,6 +155,7 @@ if(typeof renderResult==="function"){
 /* ---------- 휴대폰 시험용 배 (주소 뒤에 ?alarmtest 를 붙였을 때만) ----------
    (2026-12-08 사용자 요청: 오늘 휴대폰으로 알림을 시험하고 싶음. 오늘은 실제 입항 배가 없음)
    오늘 "1시간 전 입항 · 8시간 뒤 출항"인 배를 하나 넣고 오늘 날짜를 고름 → 코스가 지금 시각부터 짜여서 알림을 바로 시험할 수 있음
+   + 임시 시간표: 2026-12-21까지 매일 09:00~18:00 머무는 "DUMMY CRUISE (임시)"
    ?alarmtest 가 없으면 아무것도 하지 않음 (손님 화면에는 안 보임) */
 if(/[?&]alarmtest\b/.test(location.search)&&typeof loadCruises==="function"){
   const loadCruisesAlarm=loadCruises;
@@ -162,6 +163,9 @@ if(/[?&]alarmtest\b/.test(location.search)&&typeof loadCruises==="function"){
     await loadCruisesAlarm();
     const now=new Date();now.setSeconds(0,0);
     ALLC.push({name:"ALARM TEST (시험용)",a:new Date(+now-60*6e4),d:new Date(+now+8*60*6e4),pax:1000});
+    // 임시 시간표: 2026-12-21까지 매일 09:00 입항 · 18:00 출항 (2026-12-08 사용자 요청)
+    for(let d=new Date(now.getFullYear(),now.getMonth(),now.getDate());d<=new Date(2026,11,21);d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))
+      ALLC.push({name:"DUMMY CRUISE (임시)",a:new Date(d.getFullYear(),d.getMonth(),d.getDate(),9,0),d:new Date(d.getFullYear(),d.getMonth(),d.getDate(),18,0),pax:2000});
     ALLC.sort((x,y)=>x.a-y.a);
     setCruiseDate(ymdOf(now));
     if(state.screen==="q")render();
