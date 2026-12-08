@@ -15,7 +15,7 @@ for (const c of CASES) {
   try {
     if (app.errors.length) throw new Error(`앱 파일을 불러오다 오류: ${app.errors.join(" / ")}`);
     if (c.code) {
-      const got = app.run(`state.lang="zh";` + c.code);
+      const got = await app.run(`state.lang="zh";` + c.code); // async 코드(Promise)도 기다림 (tests/run.mjs와 같게)
       if (got !== c.expect) why = `기대 ${c.expect}, 실제 ${got}`;
     } else {
       const res = JSON.parse(await app.run(`(async()=>{
