@@ -172,6 +172,16 @@ export const CASES = [
     expect: `[180]`,
   },
 
+  {
+    name: "AI 팀 배: 넓은 화면에서는 앱을 가리지 않고, 휴대폰에서는 화면 밖으로 나가지 않음",
+    src: "2026-12-08 사용자 제보 'AI 팀 버튼이 지도와 내용을 가림' (js/18b-team-chat.js shipPos)",
+    code: `JSON.stringify([320,390,560,600,768,1536].flatMap(vw=>["l","r"].map(side=>{
+      const w=Math.min(440,vw),appL=(vw-w)/2,appR=appL+w,p=shipPos({side,y:1},{vw,appL,appR,y0:72,y1:500});
+      const clear=p.left>=appR||p.left+SHIP_SIZE<=appL;
+      return p.left>=0&&p.left+SHIP_SIZE<=vw&&p.top===500&&(!p.out||clear)&&(vw<600||clear)})).every(Boolean))`,
+    expect: "true",
+  },
+
   // ---------- AI 기항지 팀 (js/18-team.js) ----------
   {
     name: "팀: '비 오고 다리 아파요' → 야외·계단은 빼고 쉴 곳을 넣고 기한 안에 복귀, 다녀온 곳은 그대로",
