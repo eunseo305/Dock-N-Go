@@ -54,7 +54,10 @@ function teamNames(raw){
   }
   return out;
 }
+// 쉬고 싶다는 말 (카페라고 하지 않아도 쉴 곳을 찾음. TEAM_RE.cafe에서 카페·커피 말을 뺀 것)
+const TEAM_REST=/쉬고|쉴 ?(곳|데)|쉬었다|앉을|\brest\b|sit down|休み|休憩|休め|休息|坐一?下/i;
 function teamRead(raw){
+  const noCafe=cafeCount(raw)===0||teamNoKinds(raw).includes("cafe"); // "카페는 싫어요" (js/07-ai.js), 「不要咖啡」「不喝咖啡」 (teamNoKinds)
   const R=TEAM_RE,moods=moodsOf(raw).filter(k=>k!=="view"&&k!=="cheap");
   const remove=avoidScan(raw).ids.map(teamKeyId).filter(Boolean);
   const all=teamNames(raw),names=all.filter(x=>!remove.includes(x.id));
@@ -62,12 +65,12 @@ function teamRead(raw){
   const at=names.find(x=>/^(문화)?(마을)?(인데|이에요|예요|이야|입니다|에서|에 ?있|에 ?도착|에 ?왔|にい|です|で、)/.test(x.after)||/(\bat|i'?m in|我在|在) ?$/.test(x.before));
   return {wx:R.dry.test(raw)?"sun":R.rain.test(raw)?"rain":R.cold.test(raw)?"cold":R.hot.test(raw)?"hot":null,
     tired:!R.notTired.test(raw)&&R.tired.test(raw),notTired:R.notTired.test(raw),
-    // 카페를 거절했으면("不要咖啡") 카페 말이 있어도 쉴 곳(카페)을 찾지 않음
-    need:moods.some(k=>k!=="dessert")||R.food.test(raw)?"food":(moods.includes("dessert")||R.cafe.test(raw))&&!teamNoKinds(raw).includes("cafe")?"cafe":null,
+    need:moods.some(k=>k!=="dessert")||R.food.test(raw)?"food":moods.includes("dessert")||(noCafe?TEAM_REST:R.cafe).test(raw)?"cafe":null,
+    noCafe,sayCafe:!noCafe&&(moods.includes("dessert")||R.cafe.test(raw.replace(new RegExp(TEAM_REST.source,"gi")," "))),
     moods,neg:moodScan(raw).neg||[],hurry:R.hurry.test(raw),ask:R.ask.test(raw),sos:R.sos.test(raw),
     remove,add:R.add.test(raw)?names.map(x=>x.id).filter(id=>id!==at?.id):[],
     here:at?.id||null,names:all.map(x=>x.id),dep:teamDepart(raw),
-    mob:TEAM_MOB.test(raw)||STAIR_HARD.some(re=>re.test(String(raw).toLowerCase())),noKinds:teamNoKinds(raw)};
+    mob:TEAM_MOB.test(raw)||STAIR_HARD.some(re=>re.test(String(raw).toLowerCase())),noKinds:teamNoKinds(raw).filter(k=>k!=="cafe")}; // 카페는 noCafe가 맡음
 }
 /* ---------- 휠체어·계단 (2026-12-08 제보: 「我妈坐轮椅，不能爬楼梯」를 못 읽음) ----------
    휠체어 말이나 계단이 힘들다는 말(js/07-ai.js STAIR_HARD + 번체) → 계단 많은 곳(p.stairs)을 빼고, 걷는 구간은 되도록 택시로
@@ -84,7 +87,7 @@ function teamNoKinds(raw){
 // 장소가 거절한 종류·안 먹는 음식에 해당하는지
 function teamRefused(p,opt){
   const f=foodById(p.id);
-  if((opt.noKinds||[]).some(k=>k==="cafe"?p.tags?.includes("cafe")||!!f&&myIsCafeFood(f):p.tags?.includes(k)))return true;
+  if((opt.noKinds||[]).some(k=>p.tags?.includes(k)))return true;
   const neg=opt.neg||[];
   return !!neg.length&&moodTagsOf(f?f.n:p.id).some(t=>t[0]!=="~"&&neg.includes(t.replace(/^\+/,"")));
 }
@@ -156,7 +159,7 @@ function teamMerge(loc,ai,raw){
   const o={...loc};
   if(!o.wx&&["rain","cold","hot","sun"].includes(ai.weather))o.wx=ai.weather;
   if(!o.notTired&&ai.tired===true)o.tired=true;
-  if(!o.need&&["cafe","food"].includes(ai.need))o.need=ai.need;
+  if(!o.need&&["cafe","food"].includes(ai.need)&&!(o.noCafe&&ai.need==="cafe"))o.need=ai.need;
   if(ai.hurry===true&&!o.ask)o.hurry=true; // "몇 시까지 돌아가야 해요?"를 일찍 가고 싶다는 말로 읽지 않게
   if(ai.ask_time===true)o.ask=true;
   if(o.need==="food"&&Array.isArray(ai.moods)&&teamDishOk(raw,ai.dish))o.moods=[...new Set([...o.moods,...ai.moods.filter(k=>MOOD_KW[k]&&!o.neg.includes(k)&&k!=="view"&&k!=="cheap")])];
@@ -216,8 +219,10 @@ function teamEval(done,rest,trip,opt){
 
 /* ---------- 🌦 현장 상황: 이 장소가 지금 괜찮은지 (괜찮으면 null, 아니면 이유) ---------- */
 function teamEnv(p){return ENV[p.id]||(p.food?"in":p.custom?"":"out")}
+const TEAM_CAFE={ko:"카페",en:"cafés",ja:"カフェ",zh:"咖啡店"};
+const teamIsCafe=p=>{const f=foodById(p.id);return (p.tags||[]).includes("cafe")||!!f&&myIsCafeFood(f)};
 function teamBlock(p,opt){
-  if(opt.remove?.includes(p.id)||teamRefused(p,opt))return "user";
+  if(opt.remove?.includes(p.id)||(opt.dropCafe&&teamIsCafe(p))||teamRefused(p,opt))return "user"; // "카페는 싫어요" → 남은 일정의 카페도 뺌, 박물관 등 거절한 종류·안 먹는 음식도 뺌
   if(WX_BLOCK[opt.wx]?.includes(p.id)||(opt.wx==="rain"&&teamEnv(p)==="out"))return opt.wx;
   if((opt.tired||opt.mob)&&p.stairs)return "stairs";
   return null;
@@ -233,7 +238,7 @@ function teamCands(kind,req,opt,from,used){
   const obj=f=>({...myFoodObj(f,state.lang),key:f.n});
   const list=kind==="cafe"?PLACES.filter(p=>p.tags.includes("cafe")).concat(foods.filter(myIsCafeFood).map(obj))
     :kind==="food"?foods.filter(f=>!myIsCafeFood(f)).map(obj)
-    :PLACES.filter(p=>p.indoor&&!p.out&&!p.shop&&!p.meal);
+    :PLACES.filter(p=>p.indoor&&!p.out&&!p.shop&&!p.meal&&!(opt.noCafe&&p.tags.includes("cafe")));
   const moods=kind==="food"?req.moods:[];
   return list.filter(p=>COORD[p.id]&&!used.has(p.id)&&!isVisited(p.id)&&!teamClosed(p)&&!teamBlock(p,opt)&&!(careOn()&&p.stairs))
     .map(p=>({p,m:moods.length?moodHit(p.key||p.id,moods).score:0,d:km(from,p.id)}))
@@ -243,7 +248,9 @@ function teamCands(kind,req,opt,from,used){
 /* ---------- 팀 회의: 읽은 말(req) → 단계별 의견(steps)과 제안(prop, 바꿀 게 없으면 null) ---------- */
 function teamBuild(req,hereId){
   const T=teamT(),r=lastR,tm=teamState(),steps=[],say=(who,txt)=>steps.push({who,txt});
-  const opt={wx:tm.wx,tired:tm.tired,mob:tm.mob,remove:req.remove,noKinds:req.noKinds,neg:req.neg};
+  // 카페가 싫다고 했으면(질문 칸이나 팀 대화) 쉴 곳을 카페 말고 다른 실내로. 나중에 카페를 원한다고 하면 다시 권함 (2026-12-08 사용자 요청)
+  const am=state.aiMood,noCafe=tm.noCafe??!!(am&&am.text===(state.aiText||"").trim()&&am.cafe===0);
+  const opt={wx:tm.wx,tired:tm.tired,mob:tm.mob,remove:req.remove,noCafe,dropCafe:req.noCafe,noKinds:req.noKinds,neg:req.neg};
   const k=r.chosen.findIndex(p=>p.id===hereId),done=r.chosen.slice(0,k+1),left=r.chosen.slice(k+1),from=k<0?"T":hereId;
   const trip=teamTrip(r,k),ev=v=>teamEval(done,v,trip,opt),limit=teamLimit(); // 손님이 출항 시각을 말했으면 그 기준 (teamLimit)
   const fine=e=>e.end<=limit&&!e.bad.length;
@@ -309,13 +316,14 @@ function teamBuild(req,hereId){
   // 🍜 쉴 곳·먹을 곳
   const used=()=>new Set([...r.chosen,...rest].map(p=>p.id));
   const way=p=>{const lg=ev(rest).sim.stops.find(x=>x.p.id===p.id).lg;return T.way(t().modes[lg.mode],lg.min)};
-  const kind=req.need||(req.tired&&!req.hurry?"cafe":null);
+  const need=req.need||(req.tired&&!req.hurry?"cafe":null),kind=need==="cafe"&&noCafe?"indoor":need;
   let nAdd=0;
   if(kind){
     // 남은 일정에 이미 맞는 곳이 있으면 새로 찾지 않고 먼저 가게 함
     const isKind=p=>{
       const f=foodById(p.id);
       if(kind==="cafe")return p.tags.includes("cafe")||!!f&&myIsCafeFood(f);
+      if(kind==="indoor")return !!p.indoor&&!p.shop&&!p.meal&&!p.food&&!p.tags.includes("cafe");
       return (p.meal||!!f&&!myIsCafeFood(f))&&(!req.moods.length||moodHit(f?f.n:p.id,req.moods).score>0);
     };
     const have=rest.find(isKind),moved=have&&insert(rest.filter(p=>p!==have),have,true);
@@ -380,6 +388,7 @@ function teamAnswer(tm,req,byAI){
   // 날씨·몸 상태는 다음 말에도 기억함 ("비 와요" 다음에 "배고파요" → 비도 계속 반영)
   if(req.wx)tm.wx=req.wx==="sun"?null:req.wx;
   if(req.tired)tm.tired=true;else if(req.notTired)tm.tired=false;
+  if(req.noCafe)tm.noCafe=true;else if(req.sayCafe)tm.noCafe=false;
   if(req.mob)tm.mob=true; // 휠체어·계단은 다음 말에도 기억함
   const MT=TEAM_MOB_T[state.lang]||TEAM_MOB_T.en;
   // 출항 시각: 읽었으면 기억해서 귀항 기한을 그 기준으로 (teamLimit). 배 말·시각 말은 있는데 못 읽었으면 다시 물어봄
@@ -392,7 +401,7 @@ function teamAnswer(tm,req,byAI){
   const nm=id=>{const p=findPlace(id),f=foodById(id);return p?teamName(p):f?foodNameL(f,state.lang):""};
   const got=[req.dep&&DT.got(hmD(tm.dep)),req.wx&&T.wx[req.wx],req.tired&&T.tired,
     req.need&&T.need[req.need]+(req.moods.length?` (${req.moods.map(k=>moodT()[k]).filter(Boolean).join("·")})`:""),
-    req.hurry&&T.hurry,req.mob&&MT.mob,...req.noKinds.map(k=>T.rm(MT.kind[k])),...req.neg.map(k=>moodT()[k]).filter(Boolean).map(T.rm),...req.remove.map(id=>T.rm(nm(id))),...req.add.map(id=>T.add(nm(id)))].filter(Boolean);
+    req.hurry&&T.hurry,req.mob&&MT.mob,req.noCafe&&T.rm(TEAM_CAFE[state.lang]||TEAM_CAFE.en),...req.noKinds.map(k=>T.rm(MT.kind[k])),...req.neg.map(k=>moodT()[k]).filter(Boolean).map(T.rm),...req.remove.map(id=>T.rm(nm(id))),...req.add.map(id=>T.add(nm(id)))].filter(Boolean);
   if(!got.length){
     const lim=teamLimit();
     tm.log.push({steps:[req.ask?{who:"guard",txt:T.time(hmD(lim-lastR.sim.back),hmD(lim))}:lead(T.huh)]});

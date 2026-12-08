@@ -27,7 +27,8 @@ function stub(name = "stub") {
   return proxy;
 }
 
-export function loadApp({ date = "2027-01-01T09:00:00+09:00" } = {}) {
+// fetch: 진짜 네트워크를 쓰고 싶을 때만 넘김 (tests/ai-eval.mjs가 AI 서버를 부를 때). 안 넘기면 막힘
+export function loadApp({ date = "2027-01-01T09:00:00+09:00", fetch: realFetch = null } = {}) {
   const store = new Map();
   const errors = [];
   const RealDate = Date;
@@ -49,7 +50,7 @@ export function loadApp({ date = "2027-01-01T09:00:00+09:00" } = {}) {
     localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }),
-    fetch: () => Promise.reject(new Error("테스트에서는 네트워크를 쓰지 않음")),
+    fetch: realFetch || (() => Promise.reject(new Error("테스트에서는 네트워크를 쓰지 않음"))),
     addEventListener() {}, removeEventListener() {},
     innerWidth: 400, innerHeight: 800, scrollY: 0, scrollTo() {},
     AbortController, URL, URLSearchParams, TextEncoder, Intl, Math, JSON, Promise,

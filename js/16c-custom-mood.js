@@ -16,7 +16,7 @@
 // 상황 태그
 // 술: soju 소주 · beer 맥주(수제맥주 포함) · wine 와인 · cocktail 칵테일·위스키 · trad 전통주·증류주(화요·복분자·백세주 등)
 //     그냥 "술·한잔"이라고 하면 다섯 다
-// sea 회·해산물 · soup 국밥·해장 · spicy 매운 것 · meat 고기 · noodle 면 · vegan 비건 · cheap 가볍고 저렴
+// sea 해산물 · raw 회(사시미) — 2026-12-08: "회"를 해산물로만 읽어서 복국·짬뽕집이 횟집 대신 나왔음. 횟집·수산·해녀촌·사시미 이자카야에 붙임 · soup 국밥·해장 · spicy 매운 것 · meat 고기 · noodle 면 · vegan 비건 · cheap 가볍고 저렴
 // dessert 디저트·빵 · view 바다·전망
 // stew 매운탕·해물탕·지리 (생선·해물 탕. 김치찌개·된장찌개·전골은 한식 korean) (2026-12-03 사용자 요청: "얼큰한 매운탕"에 짬뽕집이 나옴)
 //   횟집·복국집은 매운탕·지리를 같이 파는 게 보통이라 업종으로 추정해 붙임
@@ -32,7 +32,8 @@
 // 횟집·고깃집·국밥집·이자카야의 소주·맥주는 업종으로 추정
 const MOOD_TAG={
   // 코스 장소 (음식·카페 칸)
-  samjin:["sea","cheap","snack"],haenyeo:["sea","view","soju","~beer"],namhang:["sea","cheap","korean","snack"],gamji:["sea","view","soju","~beer"],bongnae:["cheap","korean","snack"],
+  samjin:["sea","cheap","snack"],haenyeo:["sea","raw","view","soju","~beer"],namhang:["sea","cheap","korean","snack"],gamji:["sea","view","soju","~beer"],bongnae:["cheap","korean","snack"],
+  dongsam:["sea"], // 어촌체험: 조개·해산물 잡기 (2026-12-08: "vegetarian"인데 코스에 들어갔음)
   peak:["view","dessert"],momos:[],heilleu:["view"],
   // 맛집 목록 (js/11-food.js FOOD 이름)
   "카페 385":["view"],
@@ -50,15 +51,15 @@ const MOOD_TAG={
   "리스보아":["view","dessert"],
   "선생조고매":["dessert"],
   "아델라베일리 부산":["view","beer","wine","cocktail"],
-  "영도해녀촌":["sea","view","soju","~beer","~snack"],
+  "영도해녀촌":["sea","raw","view","soju","~beer","~snack"],
   "아트센트":[],
   "제주복국":["sea","soup","stew","~soju"],
-  "청해수산":["sea","stew","soju","~beer"],
-  "태종대짬뽕":["noodle","spicy","sea"],
+  "청해수산":["sea","raw","stew","soju","~beer"],
+  "태종대짬뽕":["noodle","spicy","~sea"], // 해물 짬뽕이라 해산물은 약하게 (2026-12-08: "회 먹고 싶어요"에 횟집 대신 나왔음)
   "목장원":["view","soju","beer"],
   "화목정따로국밥":["soup","cheap","~soju"],
   "선인장식당 영도본점":["meat"],
-  "사카나":["sea","beer","~soju"],
+  "사카나":["sea","raw","beer","~soju"],
   "빨간등대 영도본점":["sea","view","soju","~beer"],
   "무명일기":[],
   "토로":["meat","wine","beer","italian"],
@@ -67,12 +68,12 @@ const MOOD_TAG={
   "금영돼지국밥":["soup","cheap","~soju"],
   "비엘르":["view","dessert"],
   "라운지비":["view"],
-  "작은시장횟집":["sea","stew","soju","~beer"],
+  "작은시장횟집":["sea","raw","stew","soju","~beer"],
   "도요":["dessert"],
-  "영도횟집":["sea","stew","soju","~beer"],
+  "영도횟집":["sea","raw","stew","soju","~beer"],
   "화복반점":["noodle","spicy"]
 };
-const MOOD_FOOD=["drink","soju","beer","wine","cocktail","trad","sea","soup","stew","spicy","meat","noodle","vegan","cheap","view",
+const MOOD_FOOD=["drink","soju","beer","wine","cocktail","trad","sea","raw","soup","stew","spicy","meat","noodle","vegan","cheap","view",
   "western","italian","japanese","chinese","korean","snack","chicken"];
 // 맛집 분류(js/11-food.js FCAT_ORDER) → 저절로 붙는 태그
 const MOOD_CAT={west:["western"],jp:["japanese"],cn:["chinese"],kr:["korean"],mil:["korean","noodle"],
@@ -89,7 +90,8 @@ const MOOD_KW={
   trad:["전통주","증류주",/화요(?!일)/,"복분자","백세주","천년약속","막걸리","traditional liquor","korean liquor","makgeolli","伝統酒","マッコリ","传统酒","米酒"],
   wine:["와인","wine","ワイン","葡萄酒","红酒"],
   cocktail:["칵테일","위스키","하이볼","cocktail","whisky","whiskey","highball","カクテル","ウイスキー","ハイボール","鸡尾酒","威士忌"],
-  sea:["해산물","횟집","생선","조개","사시미","물회","모둠회","생선회","회 먹","회먹",/(^|[\s,.])회(\s|$|[,.]|랑|에|나|도 먹)/,"seafood","sashimi","raw fish","clam","海鮮","刺身","海鲜","生鱼片"],
+  sea:["해산물","횟집","생선","조개","seafood","clam","海鮮","海鲜"],
+  raw:["횟집","사시미","물회","모둠회","생선회","회 먹","회먹",/(^|[\s,.])회(\s|$|[,.]|랑|를|에|나|도 먹)/,"sashimi","raw fish","刺身","生鱼片","生魚片"],
   soup:["국밥","해장","국물","뜨끈","soup","hangover","gukbap","スープ","クッパ","二日酔い","汤饭","解酒","热汤"],
   stew:["매운탕","해물탕","알탕","대구탕","생선탕","지리탕","복지리","대구지리","fish stew","seafood stew","maeuntang","メウンタン","炖鱼","辣鱼汤","鱼汤"],
   spicy:["매운","맵게","얼큰","칼칼","spicy","辛い","激辛","辣"],
@@ -101,7 +103,7 @@ const MOOD_KW={
   view:["바다","전망","오션뷰","바다뷰","경치","ocean","sea view","views","海が見え","景色","海景","景观"],
   western:["양식","서양","경양식","western","洋食","西餐","西式"],
   italian:["파스타","스파게티","이탈리안","이태리","리조또","뇨끼","피자","pasta","spaghetti","italian","risotto","pizza","パスタ","イタリアン","ピザ","意面","意大利","披萨"],
-  japanese:["일식","일본 음식","일본음식","초밥","스시","오마카세","돈카츠","돈까스",/(?<!쫄)우동/,"라멘","japanese","sushi","omakase","tonkatsu","udon","ramen","和食","寿司","日本料理","日料","日餐"],
+  japanese:["일식","일본 음식","일본음식","초밥","스시","오마카세","돈카츠","돈까스",/(^|[^쫄])우동/,"라멘","japanese","sushi","omakase","tonkatsu","udon","ramen","和食","寿司","日本料理","日料","日餐"],
   chinese:["중식","중국집","중국 음식","중국음식","중화","짜장","짬뽕","탕수육","마라","chinese","jjajang","jjamppong","中華","中国料理","中餐","中国菜","炸酱面"],
   korean:["한식","한정식","돼지국밥","국밥","백반","밥집","집밥","korean food","korean cuisine","korean meal","韓国料理","韓食","韩餐","韩国菜","韩食"],
   snack:["분식","떡볶이","김밥","순대","어묵","tteokbokki","street food","fish cake","トッポッキ","粉食","屋台","炒年糕","小吃","鱼糕"],
@@ -118,7 +120,7 @@ const MOOD_KW_MORE={
   wine:["와인바"],
   sea:["복요리","해물","조개구이","조개","장어","꼼장어","아귀","아구","대게","꽃게","게장","새우","오징어","낙지","문어","전복","멍게","해삼","성게","굴국밥","석화","갈치","고등어","생선구이","복어","복국","해녀","회덮밥","해물파전","해물찜","fish","crab","shrimp","octopus","abalone",/\beels?\b/,"oyster","カニ","エビ","タコ","アワビ","ウナギ","牡蠣","螃蟹","虾","章鱼","鲍鱼","鳗鱼","生蚝",
     // 2026-12-08 제보: 「想吃海鲜」 해산물 말 점검 → 번체·일본어 표기 추가
-    "海產","海产","海産","生魚片","魚介","蝦","章魚","鮑魚","鰻魚","生蠔"],
+    "海產","海产","海産","魚介","蝦","章魚","鮑魚","鰻魚","生蠔"],
   soup:["복국","곰탕","설렁탕","갈비탕","해장국","순대국","순댓국","돼지국밥","따로국밥","수육","따끈","따뜻한 국","시원한 국","warm soup","hot soup","ramyeon soup","温かい","热乎"],
   stew:["동태탕","꽃게탕","아귀탕","연포탕","해물찜","아귀찜","아구찜"],
   spicy:["매콤","화끈","얼얼","땡초","불닭","마라","아귀찜","아구찜","해물찜","hot and spicy","ピリ辛","麻辣"],
@@ -147,14 +149,17 @@ const MOOD_NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|&)[^.,!?;\n。！？
 /* 채식 (2026-12-03 사용자 요청: "vegetarian"이라고 했는데 어묵·해산물 식당이 코스에 나옴)
    - 비건·채식(vegan)을 원하면 아래 태그는 "안 먹는 것"으로 봄 → 그런 가게·코스 장소(해녀촌·어묵·횟집·고깃집·국밥집 등)는 코스와 TOP 5에서 빠짐
    - 같은 글에서 따로 원한다고 한 것은 남김 (예: "채식인데 해산물은 먹어요" → 회·해산물은 그대로) */
-const VEGAN_NEG=["sea","meat","stew","soup","chicken"];
+const VEGAN_NEG=["sea","raw","meat","stew","soup","chicken"];
 const MOOD_MILD=/(순한|안 ?매운|덜 ?매운|맵지 ?않|안 ?맵|mild|not spicy|non-spicy|辛くない|辛くな|不辣|不吃辣|不能吃辣)/;
 // 이건 "안 먹는 것"이라고 해도 가게를 빼지는 않음 (원하는 것으로 읽지만 않음): 바다 전망·저렴, 술 ("술 말고 밥" → 소주도 파는 국밥집까지 빼면 안 되니까)
 const MOOD_NO_NEG=["view","cheap","drink","soju","beer","wine","cocktail","trad"];
+// 바로 앞에 이 말이 있으면 그 낱말로 치지 않음: "커피 한잔"은 술이 아님, "fish cake"는 케이크가 아님
+// 정규식의 뒤보기 문법은 오래된 아이폰(iOS 16.3 이하)이 못 읽어 이 파일 전체가 멈추므로 쓰지 않음 (2026-12-08, tests/cases.mjs가 확인)
+const KW_NOT_BEFORE={"한잔":/(?:커피|차|라떼|티|음료|coffee|tea)\s?$/,"한 잔":/(?:커피|차|라떼|티|음료|coffee|tea)\s?$/,cake:/fish ?$/};
 function kwHits(txt,w){
   const out=[];
   if(w instanceof RegExp){const re=new RegExp(w.source,w.flags.includes("g")?w.flags:w.flags+"g");let m;while((m=re.exec(txt))){out.push([m.index,m.index+m[0].length]);if(!m[0].length)re.lastIndex++}}
-  else{const k=w.toLowerCase();let i=txt.indexOf(k);while(i>=0){out.push([i,i+k.length]);i=txt.indexOf(k,i+1)}}
+  else{const k=w.toLowerCase();let i=txt.indexOf(k);while(i>=0){if(!KW_NOT_BEFORE[k]?.test(txt.slice(Math.max(0,i-10),i)))out.push([i,i+k.length]);i=txt.indexOf(k,i+1)}}
   return out;
 }
 // 글 → {pos: 원하는 것, neg: 안 먹는 것}
@@ -170,10 +175,10 @@ function moodScan(raw){
   return {pos:[...pos],neg:[...neg]};
 }
 const MOODT={
-  ko:{drink:"술 한잔",soju:"소주",beer:"맥주",wine:"와인",cocktail:"칵테일·위스키",trad:"전통주·증류주",sea:"회·해산물",soup:"국밥·해장",stew:"매운탕·해물탕",spicy:"매운 것",meat:"고기",noodle:"면",vegan:"비건",cheap:"가볍고 저렴",dessert:"디저트·빵",view:"바다 전망",western:"양식",italian:"파스타·이탈리안",japanese:"일식",chinese:"중식",korean:"한식",snack:"분식",chicken:"치킨·피자",ai:"AI 추천",fit:l=>`${l}에 맞춘 곳`},
-  en:{drink:"Drinks",soju:"Soju",beer:"Beer",wine:"Wine",cocktail:"Cocktails & whisky",trad:"Korean traditional liquor",sea:"Sashimi & seafood",soup:"Hot soup",stew:"Spicy fish stew",spicy:"Spicy",meat:"Meat",noodle:"Noodles",vegan:"Vegan",cheap:"Cheap & quick",dessert:"Desserts",view:"Sea view",western:"Western",italian:"Pasta & Italian",japanese:"Japanese",chinese:"Chinese",korean:"Korean",snack:"Street food",chicken:"Chicken & pizza",ai:"AI pick",fit:l=>`Picks for: ${l}`},
-  ja:{drink:"お酒",soju:"焼酎",beer:"ビール",wine:"ワイン",cocktail:"カクテル・ウイスキー",trad:"韓国の伝統酒",sea:"刺身・海鮮",soup:"スープ・クッパ",stew:"メウンタン",spicy:"辛いもの",meat:"肉",noodle:"麺",vegan:"ヴィーガン",cheap:"手軽",dessert:"スイーツ",view:"海の眺め",western:"洋食",italian:"パスタ・イタリアン",japanese:"和食",chinese:"中華",korean:"韓国料理",snack:"粉食",chicken:"チキン・ピザ",ai:"AIおすすめ",fit:l=>`${l}に合うお店`},
-  zh:{drink:"喝一杯",soju:"烧酒",beer:"啤酒",wine:"葡萄酒",cocktail:"鸡尾酒·威士忌",trad:"韩国传统酒",sea:"生鱼片·海鲜",soup:"热汤",stew:"辣鱼汤",spicy:"辣",meat:"肉",noodle:"面食",vegan:"素食",cheap:"实惠",dessert:"甜点",view:"海景",western:"西餐",italian:"意面·意大利菜",japanese:"日料",chinese:"中餐",korean:"韩餐",snack:"小吃",chicken:"炸鸡·披萨",ai:"AI推荐",fit:l=>`适合${l}的店`}
+  ko:{drink:"술 한잔",soju:"소주",beer:"맥주",wine:"와인",cocktail:"칵테일·위스키",trad:"전통주·증류주",sea:"해산물",raw:"회",soup:"국밥·해장",stew:"매운탕·해물탕",spicy:"매운 것",meat:"고기",noodle:"면",vegan:"비건",cheap:"가볍고 저렴",dessert:"디저트·빵",view:"바다 전망",western:"양식",italian:"파스타·이탈리안",japanese:"일식",chinese:"중식",korean:"한식",snack:"분식",chicken:"치킨·피자",ai:"AI 추천",fit:l=>`${l}에 맞춘 곳`},
+  en:{drink:"Drinks",soju:"Soju",beer:"Beer",wine:"Wine",cocktail:"Cocktails & whisky",trad:"Korean traditional liquor",sea:"Seafood",raw:"Sashimi",soup:"Hot soup",stew:"Spicy fish stew",spicy:"Spicy",meat:"Meat",noodle:"Noodles",vegan:"Vegan",cheap:"Cheap & quick",dessert:"Desserts",view:"Sea view",western:"Western",italian:"Pasta & Italian",japanese:"Japanese",chinese:"Chinese",korean:"Korean",snack:"Street food",chicken:"Chicken & pizza",ai:"AI pick",fit:l=>`Picks for: ${l}`},
+  ja:{drink:"お酒",soju:"焼酎",beer:"ビール",wine:"ワイン",cocktail:"カクテル・ウイスキー",trad:"韓国の伝統酒",sea:"海鮮",raw:"刺身",soup:"スープ・クッパ",stew:"メウンタン",spicy:"辛いもの",meat:"肉",noodle:"麺",vegan:"ヴィーガン",cheap:"手軽",dessert:"スイーツ",view:"海の眺め",western:"洋食",italian:"パスタ・イタリアン",japanese:"和食",chinese:"中華",korean:"韓国料理",snack:"粉食",chicken:"チキン・ピザ",ai:"AIおすすめ",fit:l=>`${l}に合うお店`},
+  zh:{drink:"喝一杯",soju:"烧酒",beer:"啤酒",wine:"葡萄酒",cocktail:"鸡尾酒·威士忌",trad:"韩国传统酒",sea:"海鲜",raw:"生鱼片",soup:"热汤",stew:"辣鱼汤",spicy:"辣",meat:"肉",noodle:"面食",vegan:"素食",cheap:"实惠",dessert:"甜点",view:"海景",western:"西餐",italian:"意面·意大利菜",japanese:"日料",chinese:"中餐",korean:"韩餐",snack:"小吃",chicken:"炸鸡·披萨",ai:"AI推荐",fit:l=>`适合${l}的店`}
 };
 const moodT=()=>MOODT[state.lang]||MOODT.en;
 
@@ -198,7 +203,8 @@ const askAIBase=askAI;
 askAI=function(){
   const raw=(state.aiText||"").trim();
   const ate=moodsAte(raw);
-  state.aiMood={text:raw,moods:moodsOf(raw).filter(k=>!ate.includes(k)),ate,neg:moodScan(raw).neg,visited:visitedOf(raw)};
+  state.aiMood={text:raw,moods:moodsOf(raw).filter(k=>!ate.includes(k)),ate,neg:moodScan(raw).neg,visited:visitedOf(raw),noInt:negInterests(raw),
+    cafe:cafeCount(raw)}; // 카페를 몇 곳까지 (js/07-ai.js). 코스 짜는 중에는 "카페 385"가 PLACES에 들어와 "카페"를 가게 이름으로 지우므로 여기서 미리 읽음
   return askAIBase();
 };
 
@@ -216,7 +222,11 @@ function moodMergeAI(raw,ai,picks){
     m.neg=[...new Set([...(m.neg||[]),...VEGAN_NEG.filter(k=>!m.moods.includes(k))])];
   }
   // AI가 안 먹는다고 한 것까지 원하는 것으로 읽었으면 버림 ("짬뽕 말고" → chinese를 넣는 경우)
-  let ms=[...new Set([...m.moods,...(Array.isArray(ai)?ai:[]).filter(k=>MOOD_KW[k]&&!(m.neg||[]).includes(k)&&!(m.ate||[]).includes(k))])];
+  let aiMoods=(Array.isArray(ai)?ai:[]).filter(k=>MOOD_KW[k]&&!(m.neg||[]).includes(k)&&!(m.ate||[]).includes(k));
+  // AI가 "커피 한잔"을 술(drink)로 읽는 일이 있음 (2026-12-08 AI 채점) → 커피·차 말만 있고 술 말이 없으면 AI의 술은 버림
+  if(/커피|coffee|カフェ|コーヒー|咖啡|라떼|latte|차 ?한|tea|お茶|茶/i.test(raw)&&!m.moods.some(k=>k==="drink"||MOOD_DRINKS.includes(k)))
+    aiMoods=aiMoods.filter(k=>k!=="drink"&&!MOOD_DRINKS.includes(k));
+  let ms=[...new Set([...m.moods,...aiMoods])];
   if(MOOD_DRINKS.some(k=>ms.includes(k)))ms=ms.filter(k=>k!=="drink");
   m.moods=ms;
   const names=new Set(FOOD.map(f=>f.n));
@@ -515,11 +525,19 @@ function visitedNow(){
   return m&&m.text&&m.text===(state.aiText||"").trim()&&m.visited?m.visited:[];
 }
 const isVisited=key=>visitedNow().includes(key);
+// 관심 없다고 한 관심사 (js/07-ai.js negInterests). 그 종류가 대표(첫 태그)인 장소는 코스에서 뺌
+// (2026-12-08: "not into coffee"인데 카페 3곳, "Anything but museums"인데 박물관). 해녀촌(음식·문화·풍경)처럼 대표가 다른 곳은 그대로
+function noIntNow(){
+  const m=state.aiMood;
+  return m&&m.text&&m.text===(state.aiText||"").trim()&&m.noInt?m.noInt:[];
+}
+const isNoInt=p=>!!(p.tags&&p.tags[0]&&noIntNow().includes(p.tags[0]));
 // 코스: 다녀온 곳·빼 달라는 곳은 점수를 -1로 (09-engine.js의 score는 -1이면 아예 뺌). "콕 집어 말한 곳(want)"이어도 뺌
 const scoreBase=score;
 score=function(p){
   if(isVisited(p.id)||(p.moodKey&&isVisited(p.moodKey)))return -1;
   if(moodNegOf(p.moodKey||p.id))return -1; // 안 먹는다고 한 음식의 가게 ("회 말고" → 횟집)
+  if(isNoInt(p)&&!(p.wantBoost>=8)&&!state.a.want?.includes(p.id))return -1; // 관심 없다고 한 종류 ("not into coffee" → 카페). 이름을 말한 곳은 남김
   const s=scoreBase(p);
   if(s<0)return s;
   // 질문 칸 상황(소주·회·디저트 등)과 맞는 곳은 크게 올림 (맛집 후보·코스 장소 모두)
@@ -554,11 +572,22 @@ function courseFoodObj(f,boost,hit){
     name:Object.fromEntries(LS.map(k=>[k,foodNameL(f,k)])),
     d:Object.fromEntries(LS.map(k=>[k,[FT[k].cat[f.c]||"",foodDescL(f,k),lbl].filter(Boolean).join(" · ")])),...h};
 }
+// 소품샵·기념품을 말하면 코스에 넣을 가게 (2026-12-08 사용자 요청). 맛집 목록(js/11-food.js)의 이름으로 적음
+const SOUV_SHOPS=["미피카페 부산"];
+const SOUV_RE=/소품|기념품|굿즈|선물\s?(?:가게|샵|사고|살|사러)|souvenir|gift shop|お土産|おみやげ|雑貨|グッズ|纪念品|紀念品|伴手礼|文创/;
+const SOUV_NO_AFTER=/^[^.,!?\n。！？、，]{0,8}?(?:싫|말고|빼고|빼 ?줘|필요 ?없|관심 ?없|안 ?사|안 ?가|별로|샀|いらな|いりませ|買いました|不要|买了|买过)/;
+const SOUV_NO_BEFORE=/(?:\bno|\bnot|without|(?:don['’]?t|do not) (?:want|need)|already bought|不要|不想买?|不买)\s?(?:any |to buy )?$/;
+function souvFoods(){
+  const m=state.aiMood,raw=m&&m.text&&m.text===(state.aiText||"").trim()?m.text.toLowerCase():"",x=SOUV_RE.exec(raw);
+  if(!x||m.cafe===0||SOUV_NO_AFTER.test(raw.slice(x.index+x[0].length))||SOUV_NO_BEFORE.test(raw.slice(0,x.index)))return []; // 카페가 싫다고 했으면 미피카페도 안 넣음
+  return FOOD.filter(f=>SOUV_SHOPS.includes(f.n));
+}
 function courseFoodCands(){
   if(state.route)return [];
   const moods=moodNow(),ints=state.a.interests||[],out=new Map();
   const ok=f=>f.ll&&myFoodOk(f)&&!isVisited(f.n)&&!moodNegOf(f.n);
-  const add=(f,boost,hit)=>{if(f&&ok(f)&&!out.has(f.n))out.set(f.n,courseFoodObj(f,boost,hit))};
+  // 관심 없다고 한 종류(카페 등)는 넣지 않음. 단 이름을 콕 집어 말한 가게(boost 8)는 넣음 ("카페투어는 싫고 미피카페만")
+  const add=(f,boost,hit)=>{if(f&&ok(f)&&!out.has(f.n)&&(boost>=8||!noIntNow().includes(myIsCafeFood(f)?"cafe":"food")))out.set(f.n,courseFoodObj(f,boost,hit))};
   const pick=(cafe,moodList,top,n)=>{
     const ms=moods.filter(k=>moodList.includes(k));
     const cands=FOOD.filter(f=>ok(f)&&myIsCafeFood(f)===cafe).map(f=>({key:f.n,f,rv:f.rv}));
@@ -569,7 +598,7 @@ function courseFoodCands(){
   pick(false,MOOD_FOOD,MY_TOP,COURSE_FOOD_N);
   pick(true,MOOD_CAFE,MY_CAFE_TOP,COURSE_CAFE_N);
   // 콕 집어 말한 맛집
-  for(const f of wantFoodsNow()){if(out.has(f.n))out.get(f.n).wantBoost=8;else add(f,8,null)}
+  for(const f of [...wantFoodsNow(),...souvFoods()]){if(out.has(f.n))out.get(f.n).wantBoost=8;else add(f,8,null)}
   return [...out.values()];
 }
 // 손님이 이름을 콕 집어 말한 맛집·카페 (빼 달라는 이름은 지운 글에서 찾음). 예: "미피카페 가기로 했어" → 미피카페 부산

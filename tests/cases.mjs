@@ -6,6 +6,8 @@
 //
 // 모든 경우에 자동으로 확인하는 것 (run.mjs): 승선 마감 전에 터미널로 돌아오는지, 문 열기 전에 도착하는 곳이 없는지
 
+import { readFileSync, readdirSync } from "node:fs";
+
 const names = (r) => r.stops.map((s) => s.name);
 const has = (r, re) => r.stops.some((s) => re.test(s.name));
 const idx = (r, re) => r.stops.findIndex((s) => re.test(s.name));
@@ -15,7 +17,29 @@ const TEAM_SET = `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.a={
   const IDS=["huinnyeoul","isongdo","namhang","kkangkkangi"];state.route=IDS.slice();lastR=plan();
   const say=(txt,here)=>{const tm=teamState();tm.here=here;teamAnswer(tm,teamRead(txt),false);return tm.log.at(-1)};`;
 
+// 오래된 아이폰(iOS 16.3 이하)은 정규식의 뒤보기 문법을 못 읽어 파일 전체가 멈춤 → js 파일에 쓰인 곳 찾기 (// 설명 줄은 뺌)
+const LOOKBEHIND = readdirSync(new URL("../js/", import.meta.url)).filter((f) => f.endsWith(".js")).flatMap((f) =>
+  readFileSync(new URL("../js/" + f, import.meta.url), "utf8").split(/\r?\n/).flatMap((l, n) => (!/^\s*\/\//.test(l) && /\(\?<[!=]/.test(l) ? [f + ":" + (n + 1)] : [])));
+
 export const CASES = [
+  {
+    name: "오래된 아이폰이 못 읽는 정규식 문법(뒤보기)을 쓰지 않음",
+    src: "2026-12-08 fix-report 스킬로 발견, 사용자 요청 (js/16c-custom-mood.js KW_NOT_BEFORE)",
+    code: JSON.stringify(LOOKBEHIND.join(", ")),
+    expect: "",
+  },
+  {
+    name: "커피 한잔은 술이 아님, fish cake는 디저트가 아님, 쫄우동은 일식이 아님 (뒤보기 문법 없이)",
+    src: "2026-12-08 (js/16c-custom-mood.js KW_NOT_BEFORE)",
+    code: `JSON.stringify([["커피 한잔","drink"],["차 한 잔","drink"],["술 한잔","drink"],["바다 보며 한잔","drink"],["fish cake","dessert"],["I want cake","dessert"],["쫄우동","japanese"],["우동","japanese"]].map(([x,k])=>+moodScan(x).pos.includes(k)))`,
+    expect: "[0,0,1,1,0,1,0,1]",
+  },
+  {
+    name: "영어 girlfriend·boyfriend → 커플, friend·girlfriends(여자 친구들) → 친구",
+    src: "2026-12-08 fix-report 스킬로 발견, 사용자 요청 (js/07-ai.js EN_WORD)",
+    code: `JSON.stringify(["with my girlfriend","With my boyfriend, we love seafood","my girlfriend's birthday","with a friend","with my friends","with my girlfriends","friendly people"].map(x=>parseLocal(x).a.comp).concat(compWho("my girlfriend uses a wheelchair")))`,
+    expect: `["couple","couple","couple","friends","friends","friends",null,"couple"]`,
+  },
   // ---------- 글 읽기 (누구랑·관심사·콕 집은 곳) ----------
   {
     name: "해산물만 말하면 풍경은 고르지 않음",
@@ -136,6 +160,104 @@ export const CASES = [
     expect: "[]",
   },
   {
+    name: "'걷기힘들어요'(붙여 씀) → 배려를 켜고 흰여울·헤일르 등 계단 많은 곳을 뺌",
+    src: "2026-12-08 제보: 걷기 힘들다고 했는데 흰여울·헤일르 추천 (js/07-ai.js WALK_HARD)",
+    text: "친구랑 왔어요 걷기힘들어요 사진 찍고 카페 가고 싶어요",
+    check: (r) => {
+      if (!r.a.care) return `배려가 꺼져 있음 (동행 ${r.a.comp})`;
+      const s = r.stops.find((x) => x.stairs);
+      if (s) return `계단 많은 곳이 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "걷기·다리가 힘들다는 말을 띄어쓰기·조사와 상관없이 4개 언어로 읽음",
+    src: "2026-12-08 제보 (js/07-ai.js WALK_HARD)",
+    code: `JSON.stringify(["걷기힘들어요","걷기가 힘들어요","걸어다니기 힘들어요","많이 걷는 게 어려워요","오래 걷기 싫어요","다리가 아파요","무릎 아파요","발이 너무 아파요",
+      "It's hard to walk","I can't walk far","walking is difficult for me","歩くのがつらいです","足が痛いです","走路很累","不能走太远"]
+      .filter(x=>!hasCare(parseLocal(x).a.comp)))`,
+    expect: "[]",
+  },
+  {
+    name: "걷기가 괜찮다는 말이나 영도 다리 이야기는 배려를 켜지 않음",
+    src: "2026-12-08 제보 (js/07-ai.js CARE_NOT)",
+    code: `JSON.stringify(["걷기 힘들지 않아요","걷는 건 괜찮아요","걷기 안 힘들어요","많이 걸어도 괜찮아요","잘 걸어요","영도 다리가 예뻐요","다리 건너서 가고 싶어요",
+      "Walking is not a problem","歩くのは大丈夫です","走路没问题"]
+      .filter(x=>hasCare(parseLocal(x).a.comp)))`,
+    expect: "[]",
+  },
+  // 2026-12-08 영어 예시 10개 점검 (지팡이·나이·무릎·임신·유모차·친구·관심 없는 관심사·채식)
+  {
+    name: "영어: 지팡이·70세·무릎·임신·유모차 → 배려",
+    src: "2026-12-08 영어 예시 점검 (js/07-ai.js KW.comp.care·WALK_HARD·OLD_AGE)",
+    code: `JSON.stringify(["My mom uses a cane, we want seafood","Traveling with my 70-year-old father, he gets tired easily","We want to see Taejongdae but my knees are bad",
+      "My wife is pregnant so nothing strenuous","I have a stroller with a toddler","my grandmother is in her 80s","I tire easily","sore knees","70대 아빠랑 왔어요"]
+      .filter(x=>!hasCare(parseLocal(x).a.comp)))`,
+    expect: "[]",
+  },
+  {
+    name: "영어: 배려가 아닌 말 (허리케인·무릎 괜찮음·아빠랑 해산물)",
+    src: "2026-12-08 영어 예시 점검",
+    code: `JSON.stringify(["Is the hurricane season over?","My knees are fine, we walk a lot","My father and I love seafood","I'm 30 years old","We'll be back by 3pm"]
+      .filter(x=>hasCare(parseLocal(x).a.comp)))`,
+    expect: "[]",
+  },
+  {
+    name: "영어: buddies → 친구, toddler → 아이 동반",
+    src: "2026-12-08 영어 예시 점검 (js/07-ai.js KW.comp)",
+    code: `JSON.stringify([parseLocal("Me and my buddies want to drink soju and eat raw fish").a.comp,hasKids(parseLocal("We're with our toddler").a.comp),hasKids(parseLocal("traveling with a baby").a.comp)])`,
+    expect: `["friends",true,true]`,
+  },
+  {
+    name: "유모차+아이 → 아이 동반·배려, 계단 많은 곳 빼기",
+    src: "2026-12-08 영어 예시 점검",
+    text: "I have a stroller with a toddler",
+    check: (r) => {
+      if (r.a.comp !== "family" || !r.a.care) return `동행 ${r.a.comp}, 배려 ${r.a.care}`;
+      const s = r.stops.find((x) => x.stairs);
+      if (s) return `계단 많은 곳이 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "Anything but museums → 박물관 빼고, hiking → 풍경",
+    src: "2026-12-08 영어 예시 점검 (js/07-ai.js INT_NEG_BEFORE, js/16c-custom-mood.js noInt)",
+    text: "Anything but museums please, we love hiking",
+    check: (r) => {
+      if (r.a.interests.includes("culture")) return `문화 관심사가 골라짐: ${r.a.interests}`;
+      if (!r.a.interests.includes("view")) return `풍경이 안 골라짐: ${r.a.interests}`;
+      const s = r.stops.find((x) => x.id === "museum" || x.id === "arte");
+      if (s) return `박물관·미술관이 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "don't care about shopping or art → art도 빼고, lighthouse → 풍경",
+    src: "2026-12-08 영어 예시 점검 (js/07-ai.js stripNegInterest 'or' 이어짐)",
+    text: "I don't care about shopping or art, just the lighthouse",
+    check: (r) => {
+      if (r.a.interests.includes("culture") || r.a.interests.includes("beauty")) return `빼 달라는 관심사가 골라짐: ${r.a.interests}`;
+      if (!r.a.interests.includes("view")) return `풍경이 안 골라짐: ${r.a.interests}`;
+      const s = r.stops.find((x) => x.id === "museum" || x.id === "arte");
+      if (s) return `박물관·미술관이 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "not into coffee → 코스에 카페를 넣지 않음",
+    src: "2026-12-08 영어 예시 점검 (js/16c-custom-mood.js noInt)",
+    text: "We're a couple, not into coffee at all, just want ocean views",
+    check: (r) => {
+      const s = r.stops.filter((x) => x.cafe);
+      if (s.length) return `카페가 들어감: ${s.map((x) => x.name)}`;
+    },
+  },
+  {
+    name: "vegetarian → 어촌체험(해산물)도 빼기",
+    src: "2026-12-08 영어 예시 점검 (js/16c-custom-mood.js MOOD_TAG.dongsam)",
+    text: "I'm vegetarian, show me cafes",
+    check: (r) => {
+      const s = r.stops.find((x) => ["dongsam", "samjin", "haenyeo", "namhang", "gamji"].includes(x.id));
+      if (s) return `해산물 장소가 들어감: ${s.name}`;
+    },
+  },
+  {
     name: "노약자·아이 없다고 하면 배려 안 함",
     src: "js/07-ai.js stripNegComp (2026-12-02)",
     text: "노약자 아이 없음 친구랑 왔어요",
@@ -201,7 +323,260 @@ export const CASES = [
     expect: `["view","cafe","cafe","beauty"]`,
   },
 
+  // ---------- 4개 언어 (2026-12-08: 같은 뜻을 한·영·일·중으로 써도 똑같이 읽는지) ----------
+  ...[
+    ["영어", "I came with my parents. We love seafood but can't walk much."],
+    ["일본어", "両親と来ました。海鮮が好きで、あまり歩けません"],
+    ["중국어", "和父母一起来的，喜欢海鲜，走不了太远"],
+  ].map(([lang, text]) => ({
+    name: `${lang}: 부모님 + 해산물 + 못 걸어요 → 노약자 배려, 음식`,
+    src: "2026-12-08 4개 언어 점검 (한국어는 위 '부모님 + 못 걸어요')",
+    text,
+    check: (r) => {
+      if (!r.a.care) return `배려가 꺼져 있음 (동행 ${r.a.comp})`;
+      if (!r.a.interests.includes("food")) return `관심사에 음식이 없음: ${r.a.interests}`;
+      if (r.a.interests.includes("view")) return `해산물(海鮮·海鲜·seafood)인데 풍경이 골라짐: ${r.a.interests}`;
+    },
+  })),
+  {
+    name: "영어: 아내랑 커피·바다 → 커플, 카페+풍경",
+    src: "2026-12-08 4개 언어 점검",
+    text: "Traveling with my wife, we want coffee and ocean views",
+    check: (r) => {
+      if (r.a.comp !== "couple") return `동행이 ${r.a.comp}`;
+      for (const k of ["cafe", "view"]) if (!r.a.interests.includes(k)) return `관심사에 ${k}가 없음: ${r.a.interests}`;
+    },
+  },
+  {
+    name: "일본어: 친구랑 카페·사진 → 친구, 카페+사진",
+    src: "2026-12-08 4개 언어 점검",
+    text: "友達と来ました。カフェと写真が好きです",
+    check: (r) => {
+      if (r.a.comp !== "friends") return `동행이 ${r.a.comp}`;
+      for (const k of ["cafe", "photo"]) if (!r.a.interests.includes(k)) return `관심사에 ${k}가 없음: ${r.a.interests}`;
+    },
+  },
+  {
+    name: "중국어: 친구랑 拍照打卡 → 친구, 사진",
+    src: "2026-12-08 4개 언어 점검",
+    text: "和朋友一起，想拍照打卡",
+    check: (r) => {
+      if (r.a.comp !== "friends") return `동행이 ${r.a.comp}`;
+      if (!r.a.interests.includes("photo")) return `관심사에 사진이 없음: ${r.a.interests}`;
+    },
+  },
+  ...[
+    ["영어", "no kids, just my husband and me", "couple"],
+    ["일본어", "子供なし、夫婦で来ました", "couple"],
+    ["중국어", "没有孩子，和朋友来的", "friends"],
+  ].map(([lang, text, comp]) => ({
+    name: `${lang}: 아이 없다고 하면 아이 동반 아님 → ${comp}`,
+    src: "js/07-ai.js stripNegComp, 2026-12-08 4개 언어 점검",
+    text,
+    check: (r) => {
+      if (r.a.comp !== comp) return `동행이 ${r.a.comp}`;
+      if (r.a.care) return "배려가 켜짐";
+    },
+  })),
+  ...[
+    ["영어", "I'm alone, want sushi"],
+    ["일본어", "一人旅です。お寿司が食べたい"],
+  ].map(([lang, text]) => ({
+    name: `${lang}: 혼자 + 스시 → 혼자, 일식집이 코스에`,
+    src: "2026-12-08 4개 언어 점검",
+    text,
+    check: (r) => {
+      if (r.a.comp !== "solo") return `동행이 ${r.a.comp}`;
+      if (!has(r, /사카나/)) return `일식집(사카나)이 코스에 없음: ${names(r)}`;
+    },
+  })),
+  {
+    name: "영어: 시장 + fish cake → 시장·삼진어묵을 콕 집음",
+    src: "js/07-ai.js WANT, 2026-12-08 4개 언어 점검",
+    text: "Want to visit the market and eat fish cake",
+    check: (r) => {
+      if (!r.a.want.includes("samjin")) return `콕 집은 곳에 삼진어묵이 없음: ${r.a.want}`;
+      if (!has(r, /시장/) || !has(r, /삼진어묵/)) return `코스에 시장이나 삼진어묵이 없음: ${names(r)}`;
+    },
+  },
+  {
+    name: "중국어: '我一个人'(혼자) → 혼자",
+    src: "2026-12-08 4개 언어 점검",
+    text: "我一个人，想喝咖啡",
+    check: (r) => {
+      if (r.a.comp !== "solo") return `동행이 ${r.a.comp}`;
+      if (!r.a.interests.includes("cafe")) return `관심사에 카페가 없음: ${r.a.interests}`;
+    },
+  },
+  {
+    name: "영어: 'fish cake'(어묵)는 디저트·카페가 아님",
+    src: "2026-12-08 4개 언어 점검",
+    code: `JSON.stringify(moodScan("eat fish cake").pos.includes("dessert"))`,
+    expect: `false`,
+  },
+
+  // ---------- 장소 이름 없는 문장 ----------
+  {
+    name: "'바다 보면서 조용히 걷고 싶어요' → 풍경, 음식은 아님",
+    src: "docs/ai-roadmap.md ⑥-1 끝났다는 기준 문장",
+    text: "바다 보면서 조용히 걷고 싶어요",
+    check: (r) => {
+      if (!r.a.interests.includes("view")) return `관심사에 풍경이 없음: ${r.a.interests}`;
+      if (r.a.interests.includes("food")) return `음식이 같이 골라짐: ${r.a.interests}`;
+    },
+  },
+  {
+    name: "'아이랑 체험할 거' → 아이 동반, 체험",
+    src: "2026-12-08",
+    text: "아이랑 왔는데 체험할 거 있어요?",
+    check: (r) => {
+      if (r.a.comp !== "family") return `동행이 ${r.a.comp}`;
+      if (!r.a.interests.includes("activity")) return `관심사에 체험이 없음: ${r.a.interests}`;
+    },
+  },
+  {
+    name: "'남편이랑 국밥' → 커플, 국밥집이 코스에",
+    src: "2026-12-08",
+    text: "남편이랑 왔어요 국밥 먹고 싶어요",
+    check: (r) => {
+      if (r.a.comp !== "couple") return `동행이 ${r.a.comp}`;
+      if (!has(r, /국밥/)) return `국밥집이 코스에 없음: ${names(r)}`;
+    },
+  },
+  {
+    name: "'해녀촌 가고 싶어요' → 해녀촌을 콕 집음",
+    src: "js/07-ai.js WANT, 2026-12-08",
+    text: "해녀촌 가고 싶어요",
+    check: (r) => {
+      if (!r.a.want.includes("haenyeo")) return `콕 집은 곳: ${r.a.want}`;
+      if (!has(r, /해녀/)) return `코스에 해녀촌이 없음: ${names(r)}`;
+    },
+  },
+  {
+    name: "'회 먹고 싶어요' → 횟집이 코스에",
+    src: "2026-12-08",
+    text: "친구랑 왔어요 회 먹고 싶어요",
+    check: (r) => { if (!has(r, /횟집|수산|해녀촌/)) return `횟집이 코스에 없음: ${names(r)}`; },
+  },
+  {
+    name: "'커피 한잔' → 술(drink)·음식으로 읽지 않음",
+    src: "2026-12-08",
+    text: "혼자 왔어요 커피 한잔하고 싶어요",
+    check: (r) => {
+      if (!r.a.interests.includes("cafe")) return `관심사에 카페가 없음: ${r.a.interests}`;
+      if (r.a.interests.includes("food")) return `음식이 같이 골라짐: ${r.a.interests}`;
+    },
+  },
+  {
+    name: "'술 한잔'은 그대로 술, '커피 한 잔'은 술이 아님",
+    src: "2026-12-08 ('한잔'을 커피에도 잡던 것 고친 뒤 확인)",
+    code: `JSON.stringify([moodScan("술 한잔하고 싶어요").pos.includes("drink"),moodScan("한 잔 하고 싶어요").pos.includes("drink"),moodScan("커피 한 잔").pos.includes("drink")])`,
+    expect: `[true,true,false]`,
+  },
+  {
+    name: "'탁 트인 곳에서 산책' → 풍경 (AI 없이도)",
+    src: "2026-12-08",
+    text: "탁 트인 곳에서 산책하고 싶어",
+    check: (r) => { if (!r.a.interests.includes("view")) return `관심사에 풍경이 없음: ${r.a.interests}`; },
+  },
+
   // ---------- 코스 (순서·영업시간·안전) ----------
+  ...["바다 보고 싶어요", "산책하고 싶어요", "카페 가고 싶어요", "케이크 먹고 싶어요"].map((text) => ({
+    name: `카페는 한 코스에 한 곳까지: "${text}"`,
+    src: "2026-12-08 사용자 제보 '카페를 두번 추천해주는 경우도 있어' (js/09-engine.js planWith)",
+    text,
+    check: (r) => {
+      const c = r.stops.filter((s) => s.cafe && r.run(`(findPlace("${s.id}").tags||[]).includes("cafe")`));
+      if (c.length > 1) return `카페 ${c.length}곳: ${c.map((s) => s.name)}`;
+      if (/카페|케이크/.test(text) && !c.length) return "카페를 원했는데 한 곳도 없음";
+    },
+  })),
+  {
+    name: "손님이 이름을 말한 카페는 두 곳이어도 모두 넣고, 다른 카페는 더하지 않음",
+    src: "2026-12-08 (js/09-engine.js planWith)",
+    text: "미피카페랑 모모스커피 가고 싶어요",
+    check: (r) => {
+      const c = r.stops.filter((s) => r.run(`(findPlace("${s.id}").tags||[]).includes("cafe")`)).map((s) => s.name);
+      if (c.length !== 2 || !c.some((n) => /미피/.test(n)) || !c.some((n) => /모모스/.test(n))) return `카페: ${c}`;
+    },
+  },
+  ...[["카페 두 곳 가고 싶어요", 2], ["카페투어 하고 싶어요", 3], ["I want to go cafe hopping", 3], ["미피카페 포함해서 카페 두 곳 가고 싶어요", 2], ["카페 한 곳만 가고 싶어요", 1]].map(([text, n]) => ({
+    name: `말한 만큼 카페를 넣음: "${text}" → ${n}곳`,
+    src: "2026-12-08 사용자 요청 '두곳 카페투어 같은 말을 알아들어줘' (js/07-ai.js cafeCount)",
+    text,
+    check: (r) => {
+      const c = r.stops.filter((s) => r.run(`(findPlace("${s.id}").tags||[]).includes("cafe")`)).map((s) => s.name);
+      if (c.length !== n) return `카페 ${c.length}곳: ${c}`;
+      if (/미피/.test(text) && !c.some((x) => /미피/.test(x))) return `미피카페가 없음: ${c}`;
+    },
+  })),
+  {
+    name: "카페 개수를 4개 언어로 읽고, 다른 숫자(맛집 두 곳·두 시간·두 명)는 카페 개수로 읽지 않음",
+    src: "2026-12-08 사용자 요청 (js/07-ai.js cafeCount)",
+    code: `JSON.stringify([["두곳 카페투어",2],["카페를 2군데 가고 싶어요",2],["카페 두세 곳",3],["커피숍 세 군데",3],["카페 여러 곳 가고 싶어요",3],["맛집 두 곳 카페 한 곳",1],
+      ["two cafes please",2],["a couple of cute cafés",2],["3 coffee shops",3],["several cafes",3],["カフェを2軒",2],["カフェ巡りがしたい",3],["想去两家咖啡店",2],["咖啡店巡礼",3],
+      ["카페 가고 싶어요",1],["카페랑 맛집 두 곳",1],["카페에서 두 시간 쉬고 싶어요",1],["두 명이서 카페 가요",1],["카페투어는 싫어요",0],["no cafe hopping please",0],["two people, one cafe",1],["",1]]
+      .filter(([x,n])=>cafeCount(x)!==n).map(([x])=>[x,cafeCount(x)]))`,
+    expect: "[]",
+  },
+  ...["카페투어는 싫어요", "카페투어는 싫어요. 바다 보고 싶어요", "카페 말고 바다 보고 싶어요", "No cafes please, we love the sea"].map((text) => ({
+    name: `카페가 싫다고 하면 카페를 넣지 않음: "${text}"`,
+    src: "2026-12-08 사용자 요청 '카페투어는 싫어요는 카페를 추천하지 말아줘' (js/07-ai.js CAFE_NO)",
+    text,
+    check: (r) => {
+      const c = r.stops.filter((s) => r.run(`(findPlace("${s.id}").tags||[]).includes("cafe")`)).map((s) => s.name);
+      if (c.length) return `카페가 들어감: ${c}`;
+      if (r.a.interests.includes("cafe")) return `관심사: ${r.a.interests}`;
+      if (r.stops.length < 3) return `코스가 ${r.stops.length}곳뿐`;
+    },
+  })),
+  {
+    name: "카페투어는 싫어도 이름을 말한 카페는 넣음",
+    src: "2026-12-08 (js/09-engine.js planWith)",
+    text: "카페투어는 싫고 미피카페만 가고 싶어요",
+    check: (r) => {
+      const c = r.stops.filter((s) => r.run(`(findPlace("${s.id}").tags||[]).includes("cafe")`)).map((s) => s.name);
+      if (c.length !== 1 || !/미피/.test(c[0])) return `카페: ${c}`;
+    },
+  },
+  {
+    name: "카페가 싫다는 말을 4개 언어로 읽고, 다른 것이 싫다는 말과 가게 하나만 빼는 말은 구분함",
+    src: "2026-12-08 사용자 요청 (js/07-ai.js CAFE_NO)",
+    code: `JSON.stringify([["카페는 싫어요",0],["카페는 빼고",0],["카페 가기 싫어요",0],["카페는 안 가도 돼요",0],["카페는 별로예요",0],["I don't want to go to cafes",0],["カフェは苦手です",0],["カフェ巡りはしたくない",0],["不想去咖啡店",0],
+      ["카페 갔다가 회는 싫어요",1],["미피카페는 빼고 카페 가고 싶어요",1],["미피카페는 싫어요",1],["카페 빼놓지 말고 넣어줘",1],["카페 싫어하지 않아요",1],["카페 좋아요. 시장은 싫어요",1],["카페 여러 곳은 싫어요",1],["no stairs, one cafe",1]]
+      .filter(([x,n])=>cafeCount(x)!==n).map(([x])=>[x,cafeCount(x)]))`,
+    expect: "[]",
+  },
+  {
+    name: "'커피는 안 마셔요' → 카페 관심사도 카페 추천도 없음",
+    src: "2026-12-08 fix-report 스킬로 발견, 사용자 요청 (js/07-ai.js COFFEE_NO)",
+    text: "커피는 안 마셔요. 바다 보고 싶어요",
+    check: (r) => {
+      const c = r.stops.filter((s) => r.run(`(findPlace("${s.id}").tags||[]).includes("cafe")`)).map((s) => s.name);
+      if (c.length || r.a.interests.join() !== "view") return `관심사 ${r.a.interests}, 카페 ${c}`;
+    },
+  },
+  {
+    name: "커피가 싫다는 말을 4개 언어로 읽고, 카페·디저트를 원하거나 커피를 아직 못 마신 것은 구분함",
+    src: "2026-12-08 사용자 요청 (js/07-ai.js COFFEE_NO)",
+    code: `JSON.stringify([["커피 싫어요",0],["커피를 못 마셔요",0],["I don't drink coffee",0],["I hate coffee",0],["コーヒーは苦手です",0],["我不喝咖啡",0],
+      ["커피는 싫지만 카페는 좋아요",1],["커피는 못 마시고 케이크 먹고 싶어요",1],["커피 말고 차 마시고 싶어요",1],["아직 커피 못 마셨어요",1],["커피 좋아해요",1],["모모스커피 싫어요",1],["커피 싫어하지 않아요",1],["I don't like coffee shops that are loud",0]]
+      .filter(([x,n])=>cafeCount(x)!==n).map(([x])=>[x,cafeCount(x)]))`,
+    expect: "[]",
+  },
+  ...["소품샵 가고 싶어요", "기념품 사고 싶어요", "I want to buy souvenirs", "お土産を買いたいです", "想买纪念品"].map((text) => ({
+    name: `소품샵·기념품을 말하면 미피카페를 넣음: "${text}"`,
+    src: "2026-12-08 사용자 요청 '소품샵 기념품 추천시 미피카페,바다상점 추천' (js/16c-custom-mood.js SOUV_SHOPS)",
+    text,
+    check: (r) => { if (!has(r, /미피/)) return `코스: ${names(r)}`; },
+  })),
+  {
+    name: "기념품이 필요 없거나 이미 샀거나 카페가 싫다고 하면 기념품 가게를 더하지 않음",
+    src: "2026-12-08 (js/16c-custom-mood.js souvFoods)",
+    code: `(()=>{const q=x=>{state.aiText=x;state.aiMood={text:x,moods:[],neg:[],visited:visitedOf(x),cafe:cafeCount(x)};return souvFoods().map(f=>f.n).join()};
+      return JSON.stringify(["기념품은 필요 없어요","소품샵 말고 바다 보고 싶어요","기념품은 이미 샀어요","No souvenirs please","不要纪念品","카페는 싫고 기념품 사고 싶어요","바다 보고 싶어요"].map(q).concat(q("기념품 사고 싶어요")))})()`,
+    expect: `["","","","","","","","미피카페 부산"]`,
+  },
   {
     name: "'카페 갔다가 파스타' → 카페가 먼저",
     src: "커밋 9da4b79",
@@ -279,6 +654,40 @@ export const CASES = [
     expect: `{"jp":false,"noodle":true}`,
   },
 
+  // ---------- 크루즈로 돌아갈 시간 알림 (js/19-return-alert.js returnStage) ----------
+  // 코스: 16:40(1000분)에 터미널로 출발, 승선 마감 18:00(1080분)
+  {
+    name: "귀항 알림: 위치 모를 때 → 30분 전 예고·출발·10분 넘게 늦으면 서두르기·마감 지남",
+    src: "2026-12-08 귀항 알림",
+    code: `JSON.stringify([960,970,999,1000,1009,1010,1080].map(n=>returnStage(n,{leave:1000,allAboard:1080},null).stage))`,
+    expect: `["wait","soon","soon","go","go","late","past"]`,
+  },
+  {
+    name: "귀항 알림: 코스보다 앞서 있어도 코스 출발 시각보다 늦게 알리지 않음",
+    src: "2026-12-08 귀항 알림",
+    code: `JSON.stringify((s=>[s.leave,s.byGps,s.stage])(returnStage(975,{leave:1000,allAboard:1080},{min:15,taxi:8})))`,
+    expect: `[1000,false,"soon"]`,
+  },
+  {
+    name: "귀항 알림: 지금 위치에서 터미널이 멀면(도보 90분) 더 일찍 알림",
+    src: "2026-12-08 귀항 알림",
+    // 1080 − 90 − 여유 10 = 980분(16:20)에 출발해야 함 → 950부터 예고
+    code: `JSON.stringify([949,950,980].map(n=>(s=>[s.leave,s.byGps,s.stage])(returnStage(n,{leave:1000,allAboard:1080},{min:90,taxi:40}))))`,
+    expect: `[[980,true,"wait"],[980,true,"soon"],[980,true,"go"]]`,
+  },
+  {
+    name: "귀항 알림: 택시로 가도 승선 마감에 빠듯하면 바로 '서두르기'",
+    src: "2026-12-08 귀항 알림",
+    code: `returnStage(1040,{leave:1000,allAboard:1080},{min:90,taxi:40}).stage`,
+    expect: `late`,
+  },
+  {
+    name: "귀항 알림: 지금 위치→터미널 시간 (터미널 바로 옆은 몇 분, 영도 밖이면 위치 무시)",
+    src: "2026-12-08 귀항 알림",
+    code: `JSON.stringify([(raLegFrom(COORD.T)||{}).min<=5,raLegFrom(COORD.taejongdae)!=null,raLegFrom([37.5665,126.978])])`,
+    expect: `[true,true,null]`,
+  },
+
   // ---------- 영업시간 읽기 ----------
   {
     name: "영업시간 '17:00~다음 날 01:00' → 17:00~25:00",
@@ -350,6 +759,25 @@ export const CASES = [
       nowMinOfCruiseDay=()=>lastR.allAboard+10;
       const b=say("배고파요","huinnyeoul");return JSON.stringify([!!b.urgent,b.prop.ids.join()])})()`,
     expect: `[true,"huinnyeoul"]`,
+  },
+  {
+    name: "팀: 카페가 싫다고 한 손님에게는 쉴 곳·비 피할 곳으로 카페를 권하지 않음, 지금 카페를 원하면 권함",
+    src: "2026-12-08 fix-report 스킬로 발견, 사용자 요청 (js/18-team.js noCafe)",
+    code: `(()=>{${TEAM_SET}
+      const cafe=b=>b.prop?b.prop.rest.filter(p=>p.tags.includes("cafe")||(foodById(p.id)&&myIsCafeFood(foodById(p.id)))).length:0;
+      const q=(first,...talk)=>{state.aiText=first;state.aiMood={text:first,moods:[],neg:[],cafe:cafeCount(first)};state.team=null;let b;
+        const tm=teamState();tm.log=[];tm.wx=null;tm.tired=false;tm.noCafe=undefined;tm.here="huinnyeoul";for(const x of talk)teamAnswer(tm,teamRead(x),false);b=tm.log.at(-1);return cafe(b)};
+      const no="카페투어는 싫어요";
+      return JSON.stringify([q(no,"다리 아파요"),q(no,"쉬고 싶어요"),q(no,"비 와요"),q("바다","카페는 싫어요","다리 아파요"),q("바다","카페는 싫어요"),q(no,"카페 가고 싶어요"),q("바다","다리 아파요")])})()`,
+    expect: "[0,0,0,0,0,1,1]",
+  },
+  {
+    name: "팀: '카페는 싫어요' → 남은 일정의 카페를 빼고, AI가 카페를 찾는다고 해도 믿지 않음",
+    src: "2026-12-08 사용자 요청 (js/18-team.js dropCafe)",
+    code: `(()=>{${TEAM_SET}
+      state.route=["huinnyeoul","heilleu","namhang","momos"];lastR=plan();
+      const b=say("카페는 싫어요","huinnyeoul");return JSON.stringify([b.prop&&b.prop.ids,teamMerge(teamRead("카페는 싫어요"),{need:"cafe"},"카페는 싫어요").need])})()`,
+    expect: `[["huinnyeoul","namhang"],null]`,
   },
   {
     name: "팀: '일찍 돌아가고 싶어요' → 1시간 이상 당김",
@@ -429,8 +857,8 @@ export const CASES = [
   {
     name: "팀: 거절한 종류(카페·박물관 등)를 4개 언어로 읽음, '안 온다'는 날씨는 그대로",
     src: "2026-12-08 제보: 「不要咖啡」를 무시함 (js/18-team.js teamNoKinds), 不下雨·没下雨 회귀 확인",
-    code: `JSON.stringify({no:["不要咖啡","不喝咖啡","我不想去博物馆","I don't want coffee","카페는 싫어요","カフェはいいです"].map(t=>teamRead(t).noKinds.join()),
-      yes:["咖啡厅很好","카페 가고 싶어요"].map(t=>teamRead(t).noKinds.join()),wx:["不下雨了","没下雨","下雨了"].map(t=>teamRead(t).wx)})`,
+    code: `JSON.stringify({no:["不要咖啡","不喝咖啡","我不想去博物馆","I don't want coffee","카페는 싫어요","カフェはいいです"].map(t=>(r=>r.noCafe?"cafe":r.noKinds.join())(teamRead(t))),
+      yes:["咖啡厅很好","카페 가고 싶어요"].map(t=>(r=>r.noCafe?"cafe":r.noKinds.join())(teamRead(t))),wx:["不下雨了","没下雨","下雨了"].map(t=>teamRead(t).wx)})`,
     expect: `{"no":["cafe","cafe","culture","cafe","cafe","cafe"],"yes":["",""],"wx":["sun","sun","rain"]}`,
   },
   {
@@ -453,7 +881,7 @@ export const CASES = [
   {
     name: "팀: 해산물 말(간체·번체·일본어)을 읽고, 해산물집을 찾아 넣음",
     src: "2026-12-08 제보: 「想吃海鲜」→ 못 찾음 (js/16c-custom-mood.js MOOD_KW.sea, js/18-team.js fit)",
-    code: `(()=>{const miss=["想吃海鲜","想吃海產","想吃海产","生魚片","海産物が食べたい","魚介が食べたい","刺身","회 먹고 싶어요","seafood please"].filter(t=>!moodsOf(t).includes("sea"));
+    code: `(()=>{const miss=["想吃海鲜","想吃海產","想吃海产","生魚片","海産物が食べたい","魚介が食べたい","刺身","회 먹고 싶어요","seafood please"].filter(t=>!moodsOf(t).some(k=>k==="sea"||k==="raw")); // 회는 raw로 따로 읽음(팀원 변경)
       ${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"huinnyeoul","isongdo","kkangkkangi"`)}
       const b=say("想吃海鲜","T"),add=b.prop?b.prop.ids.filter(id=>!IDS.includes(id)):[];
       return JSON.stringify({miss,sea:add.some(id=>{const f=foodById(id);return f&&moodTagsOf(f.n).some(t=>t[0]!=="~"&&t.replace("+","")==="sea")})})})()`,
