@@ -150,10 +150,10 @@ const TEAM_DEP_T={
 };
 // 휠체어·계단(mob)과 거절한 종류(kind) 이름 (js/18-team.js TEAM_MOB·teamNoKinds)
 const TEAM_MOB_T={
- ko:{mob:"휠체어·계단이 어려워요",kind:{cafe:"카페",culture:"박물관·문화",beauty:"쇼핑",activity:"체험"}},
- en:{mob:"wheelchair / stairs are hard",kind:{cafe:"cafés",culture:"museums & culture",beauty:"shopping",activity:"activities"}},
- ja:{mob:"車椅子・階段が難しい",kind:{cafe:"カフェ",culture:"博物館・文化",beauty:"買い物",activity:"体験"}},
- zh:{mob:"轮椅·不能爬楼梯",kind:{cafe:"咖啡厅",culture:"博物馆·文化",beauty:"购物",activity:"体验"}}
+ ko:{mob:"휠체어·계단이 어려워요",kind:{cafe:"카페",culture:"박물관·문화",beauty:"쇼핑",activity:"체험",photo:"사진 찍을 곳",view:"바다 풍경"}},
+ en:{mob:"wheelchair / stairs are hard",kind:{cafe:"cafés",culture:"museums & culture",beauty:"shopping",activity:"activities",photo:"photo spots",view:"sea views"}},
+ ja:{mob:"車椅子・階段が難しい",kind:{cafe:"カフェ",culture:"博物館・文化",beauty:"買い物",activity:"体験",photo:"写真スポット",view:"海の景色"}},
+ zh:{mob:"轮椅·不能爬楼梯",kind:{cafe:"咖啡厅",culture:"博物馆·文化",beauty:"购物",activity:"体验",photo:"拍照的地方",view:"海景"}}
 };
 // 지금 적용 중인 조건 줄 (2026-12-08 제보: 앞 말의 "비"가 다음 말에도 계속 적용되는데 화면에 안 보였음)
 // 날씨·걷기 힘듦·휠체어·출항 시각은 일부러 다음 말에도 기억함 → 대화창 위에 보여 주고 하나씩 끌 수 있게

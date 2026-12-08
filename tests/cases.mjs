@@ -581,6 +581,43 @@ export const CASES = [
     code: `JSON.stringify(parseLocal("Somewhere to shop for local snacks").a.interests)`,
     expect: `["food"]`,
   },
+  // 2026-12-08 영어 예시 7차 (장소 수·끼니·물가·모험·but I do)
+  {
+    name: "장소 수 읽기 (only 2 places·max 3 stops)",
+    src: "2026-12-08 영어 예시 7차 (js/07b-ai-hours.js parseStopMax)",
+    code: `JSON.stringify(["We only have time for 2 places","Max 3 stops please","just two spots","no more than 4 places","2 hours","3 people","top 5 places in Yeongdo"].map(parseStopMax))`,
+    expect: "[2,3,2,4,null,null,null]",
+  },
+  {
+    name: "Max 3 stops → 코스 3곳 이하",
+    src: "2026-12-08 영어 예시 7차 (js/09-engine.js)",
+    text: "Max 3 stops please",
+    check: (r) => { if (!r.stops.length || r.stops.length > 3) return `${r.stops.length}곳`; },
+  },
+  {
+    name: "breakfast·starving → 음식, 배에서 먹을 거면 음식 아님",
+    src: "2026-12-08 영어 예시 7차 (js/07-ai.js KW.interests.food, stripAte)",
+    code: `JSON.stringify(["Breakfast first please, we're starving","We don't need lunch, we'll eat on the ship","We're not hungry","lunch somewhere nice"].map(x=>parseLocal(x).a.interests.includes("food")))`,
+    expect: "[true,false,false,true]",
+  },
+  {
+    name: "by the water·beach → 경치",
+    src: "2026-12-08 영어 예시 7차 (js/07-ai.js KW.interests.view)",
+    code: `JSON.stringify(["We just want to relax by the water","a nice beach","waterfront walk"].map(x=>parseLocal(x).a.interests))`,
+    expect: `[["view"],["view"],["view"]]`,
+  },
+  {
+    name: "adventurous·exciting → 체험",
+    src: "2026-12-08 영어 예시 7차 (js/07-ai.js KW.interests.activity)",
+    code: `JSON.stringify(["Something adventurous and exciting","we love a thrill"].map(x=>parseLocal(x).a.interests))`,
+    expect: `[["activity"],["activity"]]`,
+  },
+  {
+    name: "남편은 싫어해도 but I do → 관심사 남김",
+    src: "2026-12-08 영어 예시 7차 (js/07-ai.js stripNegInterest)",
+    code: `JSON.stringify([parseLocal("My husband doesn't like museums but I do").a.interests,negInterests("My husband doesn't like museums but I do"),negInterests("I don't like museums")])`,
+    expect: `[["culture"],[],["culture"]]`,
+  },
   {
     name: "노약자·아이 없다고 하면 배려 안 함",
     src: "js/07-ai.js stripNegComp (2026-12-02)",
@@ -1342,6 +1379,49 @@ export const CASES = [
       const b=say("想吃海鲜","T"),add=b.prop?b.prop.ids.filter(id=>!IDS.includes(id)):[];
       return JSON.stringify({miss,sea:add.some(id=>{const f=foodById(id);return f&&moodTagsOf(f.n).some(t=>t[0]!=="~"&&t.replace("+","")==="sea")})})})()`,
     expect: `{"miss":[],"sea":true}`,
+  },
+  {
+    name: "팀: 액티비티·체험존·놀거리 말을 4개 언어로 읽음, 싫다·이미 했다·장소 이름 속 체험은 아님",
+    src: "2026-12-08 제보: 챗봇이 액티비티, 체험존 등을 못 알아들음 (js/18-team.js teamPlay)",
+    code: `(()=>{const on=t=>{const p=teamRead(t).play;return p?p.ids.join()||(p.indoor?"indoor":"any"):"-"};
+      return JSON.stringify([["액티비티 하고 싶어요","엑티비티 추천","체험존 있어?","놀거리 추천해줘","즐길 거리 없어?","I want to do some activities","anything fun to do?","体験したい","アクティビティがしたい","想玩体验活动","有什么好玩的"].filter(t=>on(t)!=="any"),
+        ["짚라인 타고 싶어","다누비열차 타고 싶어","낚시 하고 싶어","想玩滑索","실내 체험존 있어?"].map(on),
+        ["액티비티는 싫어요","엑티비티 싫어요","체험 말고 밥 먹고 싶어","no activities please","不想玩体验","我妈妈活动不方便","체험은 다 했고 배고파요","어제 짚라인 탔어요","짚라인 빼줘","동삼어촌체험마을인데 배고파요","배고파요"].filter(t=>on(t)!=="-")])})()`,
+    expect: `[[],["zipline","taejongdae","dongsam","zipline","indoor"],[]]`,
+  },
+  {
+    name: "팀: 체험을 원하면 체험 장소를 기한 안에 넣고, 비가 오면 야외 체험은 권하지 않음, AI가 카페라고 해도 카페를 더하지 않음",
+    src: "2026-12-08 제보: 챗봇이 액티비티, 체험존 등을 못 알아들음 (js/18-team.js teamBuild)",
+    code: `(()=>{${TEAM_SET}
+      const go=t=>{state.team=null;const b=say(t,"T");return b.prop?b.prop.rest.filter(p=>!IDS.includes(p.id)):[]};
+      const a=go("체험존 있어?"),end=teamState().prop?.end,b=go("비 오는데 액티비티 할 거 있어?"),c=go("비 오는데 짚라인 타고 싶어"),d=go("휠체어인데 체험할 거 있어?"),e=go("실내 체험존 있어?"),f=go("아이랑 체험할 거 있어?"),g=go("고소공포증 있는데 액티비티 추천해줘");
+      return JSON.stringify([a.length===1&&a[0].tags.includes("activity")&&end<=lastR.allAboard,b.some(p=>teamEnv(p)==="out"),c.some(p=>p.id==="zipline"),
+        d.some(p=>["zipline","dongsam"].includes(p.id)),e.length===1&&teamEnv(e[0])==="in",[...f,...g].map(p=>p.id),teamMerge(teamRead("체험존 있어?"),{need:"cafe"},"체험존 있어?").need])})()`,
+    expect: `[true,false,false,false,true,["taejongdae","taejongdae"],null]`,
+  },
+  {
+    name: "팀: 쇼핑·박물관·사진·바다 풍경을 찾는 말을 4개 언어로 읽음, 싫다·이미 했다·감상·지금 있는 곳은 아님",
+    src: "2026-12-08 사용자 요청 (js/18-team.js teamSights)",
+    code: `(()=>{const on=t=>(teamRead(t).sights||[]).map(x=>x.k).join();
+      const want={beauty:["쇼핑하고 싶어요","화장품 사고 싶어","기념품 살 데 있어?","백화점 가고 싶어","박물관 말고 쇼핑","쇼핑","쇼핑하고 밥 먹고 싶어","I want to go shopping","買い物したい","想购物"],
+        culture:["박물관 가고 싶어요","전시 보고 싶어","미술관 있어?","any museums nearby?","博物館に行きたい","想去博物馆"],
+        photo:["사진 찍기 좋은 곳 있어?","포토존 추천해줘","good photo spots?","写真を撮りたい","想拍照"],
+        view:["바다 보고 싶어","전망 좋은 곳 추천","I want to see the sea","海が見たい","想看海"],
+        "":["쇼핑은 싫어요","기념품은 필요 없어요","no souvenirs please","쇼핑 다 했어요","박물관인데 밥 먹고 싶어","국립해양박물관에 있어요","여기 사진 찍어도 돼요?","사진 다 찍었어요","바다가 예뻐요","바다 보이는 카페 가고 싶어","想吃海鲜","해산물 먹고 싶어","不想购物","올리브영 가고 싶어","배고파요"]};
+      return JSON.stringify(Object.entries(want).flatMap(([k,l])=>l.filter(t=>on(t)!==k).map(t=>t+"→"+on(t))))})()`,
+    expect: `[]`,
+  },
+  {
+    name: "팀: 쇼핑·박물관·사진·풍경을 원하면 그 종류의 장소를 기한 안에 넣고, 비·휠체어에 안 맞는 곳은 권하지 않음",
+    src: "2026-12-08 사용자 요청 (js/18-team.js teamBuild seek)",
+    code: `(()=>{${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"namhang","samjin"`)}
+      const go=t=>{state.team=null;const b=say(t,"T");return b.prop&&b.prop.end<=lastR.allAboard?b.prop.rest.filter(p=>!IDS.includes(p.id)):[]};
+      const has1=(t,k)=>{const l=go(t);return l.length===1&&l[0].tags.includes(k)};
+      const wet=go("비 오는데 사진 찍을 곳 있어?").concat(go("비 오는데 쇼핑하고 싶어")),wheel=go("휠체어인데 바다 보고 싶어");
+      return JSON.stringify([has1("쇼핑하고 싶어요","beauty"),has1("사진 찍기 좋은 곳 있어?","photo"),has1("바다 보고 싶어","view"),go("박물관 가고 싶어요").map(p=>p.id),go("백화점 가고 싶어").map(p=>p.id),
+        go("기념품 살 데 있어?").map(p=>p.id),go("미술관 있어?").map(p=>p.id),wet.length>1&&!wet.some(p=>teamEnv(p)==="out"),wheel.length===1&&!wheel[0].stairs,
+        teamMerge(teamRead("바다 보고 싶어"),{need:"cafe"},"바다 보고 싶어").need])})()`,
+    expect: `[true,true,true,["museum"],["lotte"],["badashop"],["arte"],true,true,null]`,
   },
   {
     name: "팀: 다음 말에도 기억하는 조건(비·휠체어·출항 시각)을 '지금 적용 중인 조건'으로 보여 줌",
