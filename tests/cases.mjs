@@ -357,6 +357,62 @@ export const CASES = [
       if (s) return `휠체어로 어려운 곳이 들어감: ${s.name}`;
     },
   },
+  // 2026-12-08 4개 언어 예시 3차 (아기·회는·苦手·不想去·三个半小时·White Yeoul·건강한 부모님·fishing)
+  {
+    name: "유모차+아기 → 아이 동반·배려",
+    src: "2026-12-08 예시 3차 (js/07-ai.js KW.comp.family 아기)",
+    code: `JSON.stringify(["유모차 끌고 아기랑 왔어요","아기랑 왔어요"].map(x=>parseLocal(x).a.comp).concat(parseLocal("아기자기한 카페 좋아요").a.comp))`,
+    expect: `["both","family",null]`,
+  },
+  {
+    name: "회는 못 먹어요 → 회를 안 먹는 것으로",
+    src: "2026-12-08 예시 3차 (js/16c-custom-mood.js MOOD_KW.raw)",
+    code: `JSON.stringify([moodScan("회는 못 먹어요, 고기 좋아해요").neg.includes("raw"),moodScan("기회는 많아요").pos.includes("raw")])`,
+    expect: "[true,false]",
+  },
+  {
+    name: "海鮮が苦手 → 해산물을 안 먹는 것으로",
+    src: "2026-12-08 예시 3차 (js/16c-custom-mood.js MOOD_NEG_AFTER)",
+    text: "海鮮が苦手です。カフェでゆっくりしたい",
+    check: (r) => {
+      const s = r.stops.find((x) => ["dongsam", "samjin", "haenyeo", "gamji"].includes(x.id) || /복국|횟집|수산|해녀촌/.test(x.name));
+      if (s) return `해산물 장소가 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "不想去博物馆 → 박물관 빼기",
+    src: "2026-12-08 예시 3차 (js/07-ai.js INT_NEG_BEFORE)",
+    text: "我和老婆一起，想吃海鲜，不想去博物馆",
+    check: (r) => {
+      if (r.a.interests.includes("culture")) return `문화 관심사가 골라짐: ${r.a.interests}`;
+      const s = r.stops.find((x) => x.id === "museum" || x.id === "arte");
+      if (s) return `박물관이 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "三个半小时·两个半小时 → 210·150분",
+    src: "2026-12-08 예시 3차 (js/07b-ai-hours.js)",
+    code: `JSON.stringify(["我们只有三个半小时","两个半小时","3個半小時"].map(parseHours))`,
+    expect: "[210,150,210]",
+  },
+  {
+    name: "White Yeoul·Huinyeoul → 흰여울",
+    src: "2026-12-08 예시 3차 (js/16c-custom-mood.js VISIT_ALIAS)",
+    code: `JSON.stringify(["White Yeoul village is a must","Huinyeoul culture village please"].map(x=>parseLocal(x).a.want.includes("huinnyeoul")))`,
+    expect: "[true,true]",
+  },
+  {
+    name: "부모님이 건강하시면 배려 없이 가족",
+    src: "2026-12-08 예시 3차 (js/07-ai.js CARE_ACTIVE)",
+    code: `JSON.stringify(["부모님 모시고 왔는데 두 분 다 건강하세요","My parents are very active"].map(x=>parseLocal(x).a.comp))`,
+    expect: `["fam","fam"]`,
+  },
+  {
+    name: "fishing은 해산물이 아님",
+    src: "2026-12-08 예시 3차 (js/16c-custom-mood.js MOOD_KW_MORE.sea)",
+    code: `JSON.stringify([moodScan("I want to go fishing").pos.includes("sea"),moodScan("fresh fish please").pos.includes("sea")])`,
+    expect: "[false,true]",
+  },
   {
     name: "노약자·아이 없다고 하면 배려 안 함",
     src: "js/07-ai.js stripNegComp (2026-12-02)",
