@@ -1424,6 +1424,22 @@ export const CASES = [
     expect: `[true,true,true,["museum"],["lotte"],["badashop"],["arte"],true,true,null]`,
   },
   {
+    name: "팀: '짚라인 빼줘' → 짚라인만 빼고 다른 체험은 남김, '체험 빼줘'는 모두 뺌",
+    src: "2026-12-08 사용자 요청 (js/18-team.js teamNoKinds·teamNoPlay)",
+    code: `(()=>{${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"dongsam","zipline","taejongdae"`)}
+      const gone=t=>{state.team=null;const b=say(t,"T"),ids=b.prop?b.prop.ids:b.steps.length>1&&teamRead(t).noKinds.includes("activity")?[]:IDS;return IDS.filter(x=>!ids.includes(x)).join()};
+      return JSON.stringify(["짚라인 빼줘","짚라인은 싫어요","skip the zipline","ジップラインはいらない","不要滑索","낚시는 빼줘","어촌체험 빼줘","동삼어촌체험마을 빼줘","다누비열차 빼줘","no zipline or fishing","짚라인 말고 다른 체험 하고 싶어","체험은 빼줘","no activities please"].map(gone))})()`,
+    expect: `["zipline","zipline","zipline","zipline","zipline","dongsam","dongsam","dongsam","taejongdae","dongsam,zipline","zipline","dongsam,zipline,taejongdae","dongsam,zipline,taejongdae"]`,
+  },
+  {
+    name: "팀: '다이소 빼줘'·'국립해양박물관 빼줘' → 그곳만 빼고 다른 쇼핑·전시는 남김, '쇼핑·박물관 빼줘'는 모두 뺌",
+    src: "2026-12-08 사용자 요청 (js/18-team.js teamNoKinds·teamNoPlay)",
+    code: `(()=>{const ids=["daiso","oliveyoung","lotte","museum","arte","kkangkkangi"];
+      const gone=t=>{const r=teamRead(t);return ids.filter(id=>teamBlock(findPlace(id),{remove:r.remove,noKinds:r.noKinds,neg:r.neg})).join()};
+      return JSON.stringify(["다이소 빼줘","올리브영은 싫어요","올영 빼줘","백화점은 빼줘","skip Daiso","不要大创","オリーブヤングはいらない","국립해양박물관 빼줘","해양박물관은 싫어요","skip the maritime museum","아르떼뮤지엄 빼줘","깡깡이예술마을 빼줘","흰여울문화마을 빼줘","다이소 말고 쇼핑하고 싶어","쇼핑은 빼줘","박물관 빼줘","no shopping please"].map(gone))})()`,
+    expect: `["daiso","oliveyoung","oliveyoung","lotte","daiso","daiso","oliveyoung","museum","museum","museum","arte","kkangkkangi","","daiso","daiso,oliveyoung,lotte","museum,arte,kkangkkangi","daiso,oliveyoung,lotte"]`,
+  },
+  {
     name: "팀: 다음 말에도 기억하는 조건(비·휠체어·출항 시각)을 '지금 적용 중인 조건'으로 보여 줌",
     src: "2026-12-08 제보: 앞 말의 '비'가 계속 적용되는데 안 보였음 (js/18b-team-chat.js teamConds)",
     code: `(()=>{${TEAM_SET} say("下雨了","T");const a=teamConds().map(x=>x[0]);say("船下午三点半开，我妈坐轮椅","T");const b=teamConds().map(x=>x[0]);

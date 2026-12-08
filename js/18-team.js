@@ -59,7 +59,7 @@ const TEAM_REST=/쉬고|쉴 ?(곳|데)|쉬었다|앉을|\brest\b|sit down|休み
 function teamRead(raw){
   const noCafe=cafeCount(raw)===0||teamNoKinds(raw).includes("cafe"); // "카페는 싫어요" (js/07-ai.js), 「不要咖啡」「不喝咖啡」 (teamNoKinds)
   const R=TEAM_RE,moods=moodsOf(raw).filter(k=>k!=="view"&&k!=="cheap");
-  const remove=avoidScan(raw).ids.map(teamKeyId).filter(Boolean);
+  const remove=[...new Set([...avoidScan(raw).ids.map(teamKeyId).filter(Boolean),...teamNoPlay(raw)])];
   const all=teamNames(raw),names=all.filter(x=>!remove.includes(x.id));
   // "흰여울마을인데", "태종대에 있어요", "I'm at Taejongdae" → 지금 있는 곳
   const at=names.find(x=>/^(문화)?(마을)?(인데|이에요|예요|이야|입니다|에서|에 ?있|에 ?도착|에 ?왔|にい|です|で、)/.test(x.after)||/(\bat|i'?m in|我在|在) ?$/.test(x.before));
@@ -125,7 +125,20 @@ const TEAM_MOB=/轮椅|輪椅|휠체어|wheel ?chair|車椅子|(?:不能|不想|
 const TEAM_NO_KINDS=["cafe","culture","beauty","activity"];
 function teamNoKinds(raw){
   const low=String(raw||"").toLowerCase(),rest=stripNegInterest(low);
-  return TEAM_NO_KINDS.filter(k=>has(low,KW.interests[k])&&!has(rest,KW.interests[k]));
+  // 장소 하나를 거절한 말은 종류 전체로 보지 않음: "짚라인 빼줘"·"다이소 빼줘"·"국립해양박물관 빼줘"는 그곳만 뺌 (teamNoPlay, 2026-12-08 사용자 요청)
+  let gen=low;
+  for(const re of [...visitNameList().filter(x=>teamKeyId(x[1])).map(x=>x[2]),...Object.values(TEAM_ONE_ID)]){re.lastIndex=0;gen=gen.replace(re,x=>" ".repeat(x.length))}
+  const genRest=stripNegInterest(gen);
+  return TEAM_NO_KINDS.filter(k=>{const w=NEG_GENERIC[k]||KW.interests[k];return k==="cafe"?has(low,w)&&!has(rest,w):has(gen,w)&&!has(genRest,w)});
+}
+// 거절한 체험·가게·박물관 하나하나 ("낚시는 빼줘" → 어촌체험마을, "백화점은 빼줘" → 롯데백화점)
+const TEAM_ONE_ID={...TEAM_PLAY_ID,daiso:/다이소|daiso|ダイソー|大创|大創/g,oliveyoung:/올리브 ?영|올영|olive ?young|オリーブ ?ヤング/g,
+  lotte:/롯데(?: ?백화점)?|백화점|lotte|department store|ロッテ|百貨店|乐天(?:百货)?|百货/g,museum:/(?:국립 ?)?해양 ?박물관|maritime museum|(?:国立)?海洋博物[館馆]/g};
+function teamNoPlay(raw){
+  const low=String(raw||"").toLowerCase(),rest=stripNegInterest(low); // rest: "no zipline or fishing"처럼 이어진 거절
+  // 낱말마다 앞뒤에 거절하는 말이 붙었는지 봄 (js/07-ai.js stripNegInterest와 같은 규칙)
+  return Object.keys(TEAM_ONE_ID).filter(id=>{const l=[...low.matchAll(TEAM_ONE_ID[id])];
+    return l.length&&(rest.search(TEAM_ONE_ID[id])<0||l.every(m=>INT_NEG_BEFORE.test(low.slice(Math.max(0,m.index-20),m.index))||INT_NEG_AFTER.test(low.slice(m.index+m[0].length,m.index+m[0].length+14))))});
 }
 // 장소가 거절한 종류·안 먹는 음식에 해당하는지
 function teamRefused(p,opt){
