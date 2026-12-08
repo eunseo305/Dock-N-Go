@@ -654,6 +654,40 @@ export const CASES = [
     expect: `{"jp":false,"noodle":true}`,
   },
 
+  // ---------- 크루즈로 돌아갈 시간 알림 (js/19-return-alert.js returnStage) ----------
+  // 코스: 16:40(1000분)에 터미널로 출발, 승선 마감 18:00(1080분)
+  {
+    name: "귀항 알림: 위치 모를 때 → 30분 전 예고·출발·10분 넘게 늦으면 서두르기·마감 지남",
+    src: "2026-12-08 귀항 알림",
+    code: `JSON.stringify([960,970,999,1000,1009,1010,1080].map(n=>returnStage(n,{leave:1000,allAboard:1080},null).stage))`,
+    expect: `["wait","soon","soon","go","go","late","past"]`,
+  },
+  {
+    name: "귀항 알림: 코스보다 앞서 있어도 코스 출발 시각보다 늦게 알리지 않음",
+    src: "2026-12-08 귀항 알림",
+    code: `JSON.stringify((s=>[s.leave,s.byGps,s.stage])(returnStage(975,{leave:1000,allAboard:1080},{min:15,taxi:8})))`,
+    expect: `[1000,false,"soon"]`,
+  },
+  {
+    name: "귀항 알림: 지금 위치에서 터미널이 멀면(도보 90분) 더 일찍 알림",
+    src: "2026-12-08 귀항 알림",
+    // 1080 − 90 − 여유 10 = 980분(16:20)에 출발해야 함 → 950부터 예고
+    code: `JSON.stringify([949,950,980].map(n=>(s=>[s.leave,s.byGps,s.stage])(returnStage(n,{leave:1000,allAboard:1080},{min:90,taxi:40}))))`,
+    expect: `[[980,true,"wait"],[980,true,"soon"],[980,true,"go"]]`,
+  },
+  {
+    name: "귀항 알림: 택시로 가도 승선 마감에 빠듯하면 바로 '서두르기'",
+    src: "2026-12-08 귀항 알림",
+    code: `returnStage(1040,{leave:1000,allAboard:1080},{min:90,taxi:40}).stage`,
+    expect: `late`,
+  },
+  {
+    name: "귀항 알림: 지금 위치→터미널 시간 (터미널 바로 옆은 몇 분, 영도 밖이면 위치 무시)",
+    src: "2026-12-08 귀항 알림",
+    code: `JSON.stringify([(raLegFrom(COORD.T)||{}).min<=5,raLegFrom(COORD.taejongdae)!=null,raLegFrom([37.5665,126.978])])`,
+    expect: `[true,true,null]`,
+  },
+
   // ---------- 영업시간 읽기 ----------
   {
     name: "영업시간 '17:00~다음 날 01:00' → 17:00~25:00",
