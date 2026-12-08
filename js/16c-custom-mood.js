@@ -140,8 +140,8 @@ for(const [k,list] of Object.entries(MOOD_KW_MORE))MOOD_KW[k].push(...list);
    - 같은 걸 한 번은 원한다고, 한 번은 싫다고 하면 원하는 쪽으로 봄
    - 안 먹는 것에 해당하는 가게(약한 ~ 태그 말고)는 TOP 5와 코스에서 뺌. 바다 전망·저렴은 빼지 않음 */
 // "I don't eat meat", "can't have seafood"처럼 낱말 앞에 "안 먹는다"가 오는 영어도 (2026-12-03: 전엔 고기를 원한다고 읽었음)
-const MOOD_NEG_BEFORE=/(?:(?:^|[\s,])(?:안|덜|no|not|without|non|(?:don'?t|do not|doesn'?t|does not|can'?t|cannot|never|avoid)(?: eat| have)?)|不吃|不要|不能吃|不想吃|没有|不)\s*$/;
-const MOOD_NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|&)[^.,!?;\n。！？、，]){0,6}?(?:말고|빼고|빼 ?줘|빼 ?주|제외|싫|별로|못 ?먹|안 ?먹|안 ?좋아|알레르기|알러지|지 ?않|지 ?말|없이|\bfree\b|allerg|は苦手|抜き|ダメ|食べられな|食べな|不吃|不能吃|不要|过敏)/;
+const MOOD_NEG_BEFORE=/(?:(?:^|[\s,])(?:안|덜|no|not|without|non|(?:don'?t|do not|doesn'?t|does not|can'?t|cannot|never|avoid)(?: (?:really|much|usually|particularly))?(?: eat| have| like| want)?|hate|dislike|other than|except(?: for)?|instead of|allergic to|not a fan of)|不吃|不要|不能吃|不想吃|没有|不喜欢|不爱吃|不爱|讨厌|除了|不)\s*$/;
+const MOOD_NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|&)[^.,!?;\n。！？、，]){0,6}?(?:말고|빼고|빼 ?줘|빼 ?주|제외|싫|별로|못 ?먹|안 ?먹|안 ?좋아|알레르기|알러지|지 ?않|지 ?말|없이|\bfree\b|allerg|は苦手|抜き|ダメ|食べられ(?:な|ま)|食べな|食べませ|嫌い|は嫌|が嫌|以外|じゃなく|不吃|不能吃|不要|不喜欢|讨厌|过敏)/;
 /* 채식 (2026-12-03 사용자 요청: "vegetarian"이라고 했는데 어묵·해산물 식당이 코스에 나옴)
    - 비건·채식(vegan)을 원하면 아래 태그는 "안 먹는 것"으로 봄 → 그런 가게·코스 장소(해녀촌·어묵·횟집·고깃집·국밥집 등)는 코스와 TOP 5에서 빠짐
    - 같은 글에서 따로 원한다고 한 것은 남김 (예: "채식인데 해산물은 먹어요" → 회·해산물은 그대로) */
@@ -159,7 +159,7 @@ function kwHits(txt,w){
 function moodScan(raw){
   const txt=" "+(raw||"").toLowerCase()+" ",pos=new Set(),neg=new Set();
   for(const [k,list] of Object.entries(MOOD_KW))for(const w of list)for(const [a,b] of kwHits(txt,w)){
-    const no=MOOD_NEG_BEFORE.test(txt.slice(Math.max(0,a-16),a+(w instanceof RegExp?1:0)))||MOOD_NEG_AFTER.test(txt.slice(b,b+16));
+    const no=MOOD_NEG_BEFORE.test(txt.slice(Math.max(0,a-24),a+(w instanceof RegExp?1:0)))||MOOD_NEG_AFTER.test(txt.slice(b,b+16));
     if(!no)pos.add(k);else if(!MOOD_NO_NEG.includes(k))neg.add(k); // MOOD_NO_NEG는 원하는 것에서만 뺌
   }
   if(MOOD_MILD.test(txt)){neg.add("spicy");if(!/얼큰|칼칼|매콤|맵게|spicy|辛い|辣/.test(txt.replace(MOOD_MILD," ")))pos.delete("spicy")}
@@ -457,12 +457,12 @@ const VISIT_ALIAS={
   "아델라베일리 부산":["아델라","adela"],"빨간등대 영도본점":["빨간등대"],"선인장식당 영도본점":["선인장식당"]
 };
 // 2026-12-03 짝팀 요청: "방문한 경험이 있으니"도 다녀온 곳으로 (방문한·방문 경험·경험이 있). "가 본 적 없어요"는 다녀온 게 아님 (적 없·경험이 없 → VISIT_NOT)
-const VISIT_RE=/(갔(었|어|다|던|는데|고|지|음|습)|가 ?봤|가 ?본|다녀 ?왔|다녀 ?옴|다녀 ?온|들렀|들렸|먹어 ?봤|먹었|방문했|방문한|방문 ?경험|경험이 ?있|been to|went to|visited|already (went|been|ate)|行った|行って(き|来)|訪れ|去过|去了|来过)/;
-const VISIT_NOT=/(안 ?가|안 ?갔|못 ?가|못 ?갔|아직|적 ?없|경험이 ?없|never|haven't|have not|not been|行ってない|行ったことがない|没去|没有去)/;
+const VISIT_RE=/(갔(었|어|다|던|는데|고|지|음|습)|가 ?봤|가 ?본|다녀 ?왔|다녀 ?옴|다녀 ?온|들렀|들렸|먹어 ?봤|먹었|방문했|방문한|방문 ?경험|경험이 ?있|been to|went to|visited|already (went|been|ate)|行った|行って(き|来)|行きました|訪れ|訪問し|去过|去了|来过)/;
+const VISIT_NOT=/(안 ?가|안 ?갔|못 ?가|못 ?갔|아직|적 ?없|경험이 ?없|never|haven't|have not|not been|行ってない|行っていな|行ってませ|行っていませ|行ったことがない|行ったことがありませ|没去|没有去|还没)/;
 // "흰여울 빼고", "태종대 말고", "skip Taejongdae"처럼 빼 달라는 말 (2026-12-02 사용자 요청). 이런 마디의 장소도 똑같이 뺌
 // 2026-12-04 데모데이 피드백: "흰여울문화마을은 가고 싶지 않다"가 빼 달라는 말로 안 읽혀 오히려 코스에 들어갔음
 //   → 가고 싶지 않·싫다/싫음·별로·관심 없·안 땡겨·안 가도·don't want 등 추가
-const EXCL_RE=/(빼고|빼 ?줘|빼 ?주|빼 ?달|제외|말고|싫|별로|관심 ?없|흥미 ?없|안 ?땡|안 ?갈|안 ?가고 ?싶|안 ?가도|가고 ?싶지 ?않|가고 ?싶진 ?않|원하지 ?않|skip|except|without|exclude|not interested|no interest|don'?t want|do not want|not into|以外|抜き|行きたくない|除外|除了|不要|不想去|不去)/;
+const EXCL_RE=/(빼고|빼 ?줘|빼 ?주|빼 ?달|제외|말고|싫|별로|관심 ?없|흥미 ?없|안 ?땡|안 ?갈|안 ?가고 ?싶|안 ?가도|가고 ?싶지 ?않|가고 ?싶진 ?않|원하지 ?않|skip|except|without|exclude|not interested|no interest|don'?t want|do not want|not into|以外|抜き|行きたくない|行かなくて|行かない|は(?:いい|要ら|いら)な|はいいです|は結構|除外|除了|不要|不想去|不去|不用去|不必去|别去|不用了)/;
 // 장소 이름을 띄어쓰기와 상관없이 찾는 정규식 ("흰여울 문화마을" = "흰여울문화마을")
 const nameRe=n=>new RegExp([...n.replace(/\s+/g,"")].map(c=>c.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("\\s*"),"g");
 function visitNameList(){
@@ -474,12 +474,16 @@ function visitNameList(){
 }
 // 다녀왔다/빼 달라는 말이 가리키는 쪽
 // - 한국어·일본어는 말이 장소 뒤에 옴 ("흰여울 빼고", "太宗台以外") → 마디 처음부터 그 말(마지막 것)까지
-// - 영어·중국어는 말이 장소 앞에 옴 ("skip Taejongdae", "除了太宗台", "去过太宗台") → 그 말(첫 것)부터 마디 끝까지
+// - 영어는 말이 장소 앞에 옴 ("skip Taejongdae") → 그 말(첫 것)부터 마디 끝까지
+// - 중국어는 앞에도 뒤에도 옴 ("除了太宗台", "去过太宗台", "太宗台去过了", "白滩不用去") → 마디 전체
 function avoidArea(s,RE){
   const g=new RegExp(RE.source,RE.flags.replace("g","")+"g");let m,first=null,last=null;
   while((m=g.exec(s))){if(!first)first=m;last=m;if(!m[0].length)g.lastIndex++}
   if(!first)return "";
-  return /[가-힣぀-ヿ]|以外/.test(first[0])?s.slice(0,last.index+last[0].length):s.slice(first.index);
+  if(/[가-힣぀-ヿ]|以外/.test(first[0]))return s.slice(0,last.index+last[0].length);
+  // 중국어는 "去过太宗台"도 "太宗台去过了"도 써서 (2026-12-08 제보: 장소가 앞에 오면 못 찾았음) 마디 전체에서 찾음
+  if(/[一-鿿]/.test(first[0]))return s;
+  return s.slice(first.index);
 }
 // 글을 마디로 나눠, 다녀왔다/빼 달라는 마디에 나온 장소 → {ids: 뺄 장소, names: 글에서 찾은 이름 정규식}
 function avoidScan(raw){

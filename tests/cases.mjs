@@ -178,6 +178,28 @@ export const CASES = [
     // 흰여울문화마을만 봄. 이름에 "(흰여울)"이 붙은 카페 헤일르는 마을이 아니라서 남을 수 있음
     check: (r) => { if (r.stops.some((s) => s.id === "huinnyeoul")) return `흰여울문화마을이 들어감: ${names(r)}`; },
   },
+  {
+    name: "다녀왔다·빼 달라는 장소는 4개 언어 모두 뺄 곳으로 읽음 (중국어는 장소가 앞에 와도)",
+    src: "2026-12-08 제보: 한국어만 되고 영어·일본어·중국어는 안 됨 (js/16c-custom-mood.js VISIT_RE·EXCL_RE·avoidArea)",
+    code: `JSON.stringify([["흰여울 빼고 짜 주세요","huinnyeoul"],["Please skip Huinnyeoul","huinnyeoul"],["白瀬は行かなくていいです","huinnyeoul"],["白滩不用去","huinnyeoul"],
+      ["태종대는 어제 다녀왔어요","taejongdae"],["We already visited Taejongdae yesterday","taejongdae"],["太宗台は昨日行きました","taejongdae"],["太宗台昨天去过了","taejongdae"],["去过太宗台","taejongdae"]]
+      .filter(([t,id])=>!visitedOf(t).includes(id)||parseLocal(avoidStrip(t)).a.want.includes(id)).map(x=>x[0]))`,
+    expect: "[]",
+  },
+  {
+    name: "가 보고 싶다는 말은 4개 언어 모두 뺄 곳이 아님",
+    src: "2026-12-08 (위 제보를 고치며 함께 확인)",
+    code: `JSON.stringify(["태종대 가고 싶어요","I want to go to Taejongdae","太宗台に行きたいです","我想去太宗台","太宗台还没去过","太宗台には行ったことがない"].filter(t=>visitedOf(t).length))`,
+    expect: "[]",
+  },
+  {
+    name: "관심 없다·안 해도 된다는 관심사는 4개 언어 모두 고르지 않음, 다른 관심사는 그대로",
+    src: "2026-12-08 제보를 확인하다 발견 (js/07-ai.js 관심사 읽기에 '싫다' 거르기가 없었음)",
+    code: `JSON.stringify(["카페는 관심 없어요","I'm not interested in cafes","カフェには興味がありません","我对咖啡厅不感兴趣","카페 말고 바다 보고 싶어요","No cafe, just the sea please",
+      "쇼핑은 안 해도 돼요","No shopping please","買い物はしなくていいです","不用购物"].map(t=>parseLocal(t).a.interests.filter(k=>k==="cafe"||k==="beauty")).flat()
+      .concat(parseLocal("카페 말고 바다 보고 싶어요").a.interests,parseLocal("카페 가고 싶어요").a.interests,parseLocal("I want shopping and coffee").a.interests))`,
+    expect: `["view","cafe","cafe","beauty"]`,
+  },
 
   // ---------- 코스 (순서·영업시간·안전) ----------
   {
@@ -222,6 +244,22 @@ export const CASES = [
   },
 
   // ---------- 음식 단어 ----------
+  {
+    name: "안 먹는다·싫다는 음식은 4개 언어 모두 '안 먹는 것'으로 읽음",
+    src: "2026-12-08 제보: 한국어만 되고 영어·일본어·중국어는 안 됨 (js/16c-custom-mood.js MOOD_NEG_BEFORE·MOOD_NEG_AFTER)",
+    code: `JSON.stringify([["해산물 말고 다른 거 먹고 싶어요","sea"],["I want to eat something other than seafood","sea"],["海鮮以外のものが食べたいです","sea"],["我想吃海鲜以外的东西","sea"],["除了海鲜都可以","sea"],
+      ["I can't eat seafood","sea"],["海鮮は食べられません","sea"],["我不能吃海鲜","sea"],
+      ["매운 건 싫어요","spicy"],["I don't like spicy food","spicy"],["辛いものは苦手です","spicy"],["我不喜欢辣的","spicy"],["I hate spicy food","spicy"],["I don't really like spicy food","spicy"],["辛いのは嫌いです","spicy"]]
+      .filter(([t,k])=>{const m=moodScan(t);return m.pos.includes(k)||!m.neg.includes(k)}).map(x=>x[0]))`,
+    expect: "[]",
+  },
+  {
+    name: "먹고 싶다·좋아한다는 음식은 4개 언어 모두 원하는 것으로 읽음",
+    src: "2026-12-08 (위 제보를 고치며 함께 확인)",
+    code: `JSON.stringify([["해산물 먹고 싶어요","sea"],["I like seafood","sea"],["I'd like seafood","sea"],["海鮮が好きです","sea"],["我喜欢海鲜","sea"],["我想吃辣的","spicy"],["I love spicy food","spicy"]]
+      .filter(([t,k])=>!moodScan(t).pos.includes(k)).map(x=>x[0]))`,
+    expect: "[]",
+  },
   {
     name: "분식집 백설대학('쫄우동')은 일식집이 아님, 면 요리로는 잡힘",
     src: "2026-12-07 테스트로 발견 (js/16c-custom-mood.js MOOD_KW.japanese)",
