@@ -20,6 +20,8 @@ function parseHours(raw){
   // "2 and a half hours", "two and a half hours" → "2.5 hours" (2026-12-08: 못 읽었음)
   t=t.replace(/\b(\d+|one|two|three|four|five|six) and a half (hours?|hrs?)\b/g,(m,n,u)=>`${HR_EN[n]??n}.5 ${u}`);
   for(const [w,n] of HR_WORDS)t=t.replace(new RegExp(w+HR_UNIT,"g"),n);
+  // 중국어는 "반"이 단위 앞에 옴: "三个半小时" → "3.5小时" (2026-12-08: 못 읽었음)
+  t=t.replace(/(\d+)\s*(?:个|個)?半(?=\s*(?:小时|小時|钟头|鐘頭))/g,"$1.5");
   t=t.replace(/\b(one|an|a|two|three|four|five|six)(?=\s+(?:or\s+\w+\s+)?hours?\b)/g,w=>HR_EN[w]);
   t=t.replace(/\b(one|two|three|four|five|six)(?=\s*(?:-|to|or)\s*\d)/g,w=>HR_EN[w]);
   const notBefore="(?!\\s*(?:전|이전|before|前))";

@@ -4,7 +4,7 @@
 /* ---------- recommendation engine (rule-based stand-in for the AI model) ---------- */
 // 장소별 실내(in)/지붕 있음(semi)/야외(out) 구분
 const ENV={
- samjin:"in",momos:"in",peak:"in",heilleu:"in",museum:"in",arte:"in",daiso:"in",oliveyoung:"in",lotte:"in",bongnae:"in",
+ samjin:"in",momos:"in",peak:"in",heilleu:"in",museum:"in",arte:"in",daiso:"in",oliveyoung:"in",lotte:"in",bongnae:"in",badashop:"in",
  haenyeo:"semi",namhang:"semi",taejongdae:"semi",gamji:"semi",
  huinnyeoul:"out",isongdo:"out",jonaegi:"out",zipline:"out",dongsam:"out",kkangkkangi:"out",trail:"out",bridge:"out"};
 // 날씨별로 아예 빼는 곳: 비 = 미끄럽거나 운영을 멈추는 곳, 추움·바람 = 바닷바람을 바로 맞는 곳
@@ -146,7 +146,8 @@ function planWith(places){
     // 관심사에 맞는 곳만으로 ROUTE_MIN곳이 안 되면, 같은 구역의 다른 장소를 별점 높은 순으로 넣어 채움 (시간이 되는 만큼만)
     if(chosen.length<ROUTE_MIN){
       const rt=p=>(typeof RATING!=="undefined"&&RATING[p.id])||0;
-      const extra=places.filter(p=>ord.includes(p.zone)&&!chosen.includes(p)&&!(W==="rain"&&isOut(p))).sort((a,b)=>rt(b)-rt(a));
+      // 점수 -1은 아예 뺀 곳(알레르기·휴무·계단 등)이라 빈자리를 채울 때도 넣지 않음 (2026-12-08: 생선 알레르기인데 삼진어묵으로 채움)
+      const extra=places.filter(p=>ord.includes(p.zone)&&!chosen.includes(p)&&score(p)!==-1&&!(W==="rain"&&isOut(p))).sort((a,b)=>rt(b)-rt(a));
       for(const p of extra){if(chosen.length>=ROUTE_MIN)break;tryAdd(p)}
     }
     if(!chosen.length)continue;

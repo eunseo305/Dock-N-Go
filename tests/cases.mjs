@@ -357,6 +357,62 @@ export const CASES = [
       if (s) return `휠체어로 어려운 곳이 들어감: ${s.name}`;
     },
   },
+  // 2026-12-08 4개 언어 예시 3차 (아기·회는·苦手·不想去·三个半小时·White Yeoul·건강한 부모님·fishing)
+  {
+    name: "유모차+아기 → 아이 동반·배려",
+    src: "2026-12-08 예시 3차 (js/07-ai.js KW.comp.family 아기)",
+    code: `JSON.stringify(["유모차 끌고 아기랑 왔어요","아기랑 왔어요"].map(x=>parseLocal(x).a.comp).concat(parseLocal("아기자기한 카페 좋아요").a.comp))`,
+    expect: `["both","family",null]`,
+  },
+  {
+    name: "회는 못 먹어요 → 회를 안 먹는 것으로",
+    src: "2026-12-08 예시 3차 (js/16c-custom-mood.js MOOD_KW.raw)",
+    code: `JSON.stringify([moodScan("회는 못 먹어요, 고기 좋아해요").neg.includes("raw"),moodScan("기회는 많아요").pos.includes("raw")])`,
+    expect: "[true,false]",
+  },
+  {
+    name: "海鮮が苦手 → 해산물을 안 먹는 것으로",
+    src: "2026-12-08 예시 3차 (js/16c-custom-mood.js MOOD_NEG_AFTER)",
+    text: "海鮮が苦手です。カフェでゆっくりしたい",
+    check: (r) => {
+      const s = r.stops.find((x) => ["dongsam", "samjin", "haenyeo", "gamji"].includes(x.id) || /복국|횟집|수산|해녀촌/.test(x.name));
+      if (s) return `해산물 장소가 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "不想去博物馆 → 박물관 빼기",
+    src: "2026-12-08 예시 3차 (js/07-ai.js INT_NEG_BEFORE)",
+    text: "我和老婆一起，想吃海鲜，不想去博物馆",
+    check: (r) => {
+      if (r.a.interests.includes("culture")) return `문화 관심사가 골라짐: ${r.a.interests}`;
+      const s = r.stops.find((x) => x.id === "museum" || x.id === "arte");
+      if (s) return `박물관이 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "三个半小时·两个半小时 → 210·150분",
+    src: "2026-12-08 예시 3차 (js/07b-ai-hours.js)",
+    code: `JSON.stringify(["我们只有三个半小时","两个半小时","3個半小時"].map(parseHours))`,
+    expect: "[210,150,210]",
+  },
+  {
+    name: "White Yeoul·Huinyeoul → 흰여울",
+    src: "2026-12-08 예시 3차 (js/16c-custom-mood.js VISIT_ALIAS)",
+    code: `JSON.stringify(["White Yeoul village is a must","Huinyeoul culture village please"].map(x=>parseLocal(x).a.want.includes("huinnyeoul")))`,
+    expect: "[true,true]",
+  },
+  {
+    name: "부모님이 건강하시면 배려 없이 가족",
+    src: "2026-12-08 예시 3차 (js/07-ai.js CARE_ACTIVE)",
+    code: `JSON.stringify(["부모님 모시고 왔는데 두 분 다 건강하세요","My parents are very active"].map(x=>parseLocal(x).a.comp))`,
+    expect: `["fam","fam"]`,
+  },
+  {
+    name: "fishing은 해산물이 아님",
+    src: "2026-12-08 예시 3차 (js/16c-custom-mood.js MOOD_KW_MORE.sea)",
+    code: `JSON.stringify([moodScan("I want to go fishing").pos.includes("sea"),moodScan("fresh fish please").pos.includes("sea")])`,
+    expect: "[false,true]",
+  },
   {
     name: "노약자·아이 없다고 하면 배려 안 함",
     src: "js/07-ai.js stripNegComp (2026-12-02)",
@@ -665,10 +721,37 @@ export const CASES = [
     expect: "[]",
   },
   ...["소품샵 가고 싶어요", "기념품 사고 싶어요", "I want to buy souvenirs", "お土産を買いたいです", "想买纪念品"].map((text) => ({
-    name: `소품샵·기념품을 말하면 미피카페를 넣음: "${text}"`,
+    name: `소품샵·기념품을 말하면 미피카페와 바다상점을 넣음: "${text}"`,
     src: "2026-12-08 사용자 요청 '소품샵 기념품 추천시 미피카페,바다상점 추천' (js/16c-custom-mood.js SOUV_SHOPS)",
     text,
-    check: (r) => { if (!has(r, /미피/)) return `코스: ${names(r)}`; },
+    check: (r) => { if (!has(r, /미피/) || !has(r, /바다상점/)) return `코스: ${names(r)}`; },
+  })),
+  {
+    name: "부모님과 기념품 → 계단 없는 바다상점은 넣음",
+    src: "2026-12-08 사용자 확인 '계단x' (js/02-places.js badashop)",
+    text: "부모님이랑 왔어요. 기념품 사고 싶어요",
+    check: (r) => { if (!has(r, /바다상점/)) return `코스: ${names(r)}`; },
+  },
+  {
+    name: "카페는 싫고 기념품 → 바다상점만 (미피카페는 카페라서 뺌)",
+    src: "2026-12-08 사용자 요청 (js/16c-custom-mood.js souvAsk)",
+    text: "카페는 싫고 기념품 사고 싶어요",
+    check: (r) => { if (!has(r, /바다상점/) || has(r, /미피/)) return `코스: ${names(r)}`; },
+  },
+  ...["바다상점 가고 싶어요", "바다 상점 가고 싶어요"].map((text) => ({
+    name: `"${text}" → 바다상점을 넣고, 이름 속 '바다'를 풍경으로 읽지 않음`,
+    src: "2026-12-08 (js/16c-custom-mood.js askAI)",
+    text,
+    check: (r) => {
+      const m = r.run("state.aiMood.moods.join()");
+      if (!has(r, /바다상점/) || r.a.interests.length || m) return `코스 ${names(r)}, 관심사 ${r.a.interests}, ${m}`;
+    },
+  })),
+  ...["바다 보고 싶어요", "기념품은 필요 없어요", "바다상점 빼고 기념품 사고 싶어요"].map((text) => ({
+    name: `바다상점을 넣지 않음: "${text}"`,
+    src: "2026-12-08 (js/16c-custom-mood.js souvAsk)",
+    text,
+    check: (r) => { if (has(r, /바다상점/)) return `코스: ${names(r)}`; },
   })),
   {
     name: "기념품이 필요 없거나 이미 샀거나 카페가 싫다고 하면 기념품 가게를 더하지 않음",
@@ -676,6 +759,34 @@ export const CASES = [
     code: `(()=>{const q=x=>{state.aiText=x;state.aiMood={text:x,moods:[],neg:[],visited:visitedOf(x),cafe:cafeCount(x)};return souvFoods().map(f=>f.n).join()};
       return JSON.stringify(["기념품은 필요 없어요","소품샵 말고 바다 보고 싶어요","기념품은 이미 샀어요","No souvenirs please","不要纪念品","카페는 싫고 기념품 사고 싶어요","바다 보고 싶어요"].map(q).concat(q("기념품 사고 싶어요")))})()`,
     expect: `["","","","","","","","미피카페 부산"]`,
+  },
+  // 알레르기: 안전 문제라 해산물이 조금이라도 들어가는 곳(해물 짬뽕·해물 육수)도 뺌
+  ...[["I have a fish allergy", 180, "rain"], ["I'm allergic to all fish"], ["I am allergic to fish and shellfish", 240], ["I have a severe allergy to fish. We want local food", 180, "rain"], ["魚アレルギーがあります", 180], ["我对鱼过敏", 180, "rain"]].map(([text, hours, weather]) => ({
+    name: `생선 알레르기 → 어묵·해산물 가게를 넣지 않음: "${text}"${hours ? ` ${hours / 60}시간` : ""}${weather ? " 비" : ""}`,
+    src: "2026-12-08 사용자 제보 '영어로 피쉬 알러지 있는데 삼진 어묵 추천' (js/16c-custom-mood.js allergyTags, js/09-engine.js 빈자리 채우기)",
+    text, hours, weather,
+    check: (r) => {
+      const b = r.stops.filter((s) => /삼진|해녀촌|남항시장|동삼어촌|조개구이|횟집|수산|복국|사카나|빨간등대|짬뽕|떡볶이/.test(s.name)).map((s) => s.name);
+      if (b.length) return `들어감: ${b}`;
+    },
+  })),
+  {
+    name: "생선 알레르기를 4개 언어와 여러 표현으로 읽음",
+    src: "2026-12-08 사용자 제보 (js/16c-custom-mood.js allergyTags)",
+    code: `JSON.stringify(["I have a fish allergy","I'm allergic to all fish","I'm allergic to any kind of fish","I have a severe allergy to fish","I am allergic to fish and shellfish","I have allergies to fish, shrimp and crab","I'm allergic to raw fish","I’m allergic to fish","I can’t eat fish","Fish makes me sick","I have a fish allergy. Is fish cake ok?","I love meat and have a fish allergy","생선이랑 새우 알레르기 있어요","魚アレルギーがあります","魚が食べられません","我对鱼过敏","我喜欢肉，对鱼和虾过敏"].filter(x=>{const m=moodScan(x);return !m.neg.includes("sea")||m.pos.includes("sea")}))`,
+    expect: "[]",
+  },
+  {
+    name: "fish 바로 앞의 '안 먹는다'는 말을 읽음 (can't eat·no·don't like fish), fishing은 해산물이 아님",
+    src: "2026-12-08 합칠 때 발견 (js/16c-custom-mood.js kwHits: 정규식 낱말의 첫 글자가 끼어 부정하는 말을 놓쳤음)",
+    code: `JSON.stringify(["I can't eat fish","no fish please","I don't like fish","I don't eat eel","fish and chips","fishing"].map(x=>{const m=moodScan(x);return m.neg.includes("sea")?"-":m.pos.includes("sea")?"+":"0"}).join(""))`,
+    expect: `"----+0"`,
+  },
+  {
+    name: "알레르기가 없거나 다른 것 알레르기면 해산물을 빼지 않음",
+    src: "2026-12-08 (js/16c-custom-mood.js allergyTags)",
+    code: `JSON.stringify(["I love fish","I'm allergic to nuts, I love fish","I have a nut allergy but love seafood","I'm not allergic to fish","No allergies. We want seafood","해산물 먹고 싶어요. 알레르기는 없어요","생선 알레르기 없어요. 해산물 좋아해요","땅콩 알레르기 있고 해산물 좋아해요","アレルギーはありません。海鮮が食べたい","我没有过敏，想吃海鲜"].filter(x=>moodScan(x).neg.includes("sea")))`,
+    expect: "[]",
   },
   {
     name: "'카페 갔다가 파스타' → 카페가 먼저",
@@ -787,6 +898,25 @@ export const CASES = [
     code: `JSON.stringify([(raLegFrom(COORD.T)||{}).min<=5,raLegFrom(COORD.taejongdae)!=null,raLegFrom([37.5665,126.978])])`,
     expect: `[true,true,null]`,
   },
+  {
+    name: "귀항 알림: 코스를 못 짠 날(승선 마감 직전)에도 알림 상자를 쓸 수 있고, 배가 떠나면 숨김",
+    src: "2026-12-08 사용자 제보 'DEMO CRUISE에서 2시간 전에는 못 돌아온다고만 떠 있어'",
+    // 출항 22:00 → 승선 마감 20:00. 19:55에 앱을 열면 코스는 비지만 상자는 나옴, 출발 시각은 승선 마감을 넘지 않음
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;JSON.stringify([19*60+55,22*60].map(n=>{const c=CRUISES[0];lastR={c,sim:{leave:n},allAboard:c.dep-120,none:true};const r=(nowMinOfCruiseDay=()=>n,raPlan());return r?[raLeave(r),returnStage(n,{leave:raLeave(r),allAboard:r.allAboard},null).stage]:null}))`,
+    expect: `[[1195,"go"],null]`,
+  },
+  {
+    name: "캘린더(.ics): 한국 시간 16:40 출발 → UTC 07:40, 30분 전과 출발 시각 두 번 알림, 쉼표는 이스케이프",
+    src: "2026-12-08 사용자 요청 '탭 닫아도 알림 (캘린더)'",
+    code: `(x=>JSON.stringify([/DTSTART:20270101T074000Z/.test(x),/DTEND:20270101T090000Z/.test(x),(x.match(/BEGIN:VALARM/g)||[]).length,/TRIGGER:-PT30M/.test(x),/TRIGGER:PT0M/.test(x),/SUMMARY:a\\\\, b\\\\; c/.test(x),x.split(/\\r\\n/).every(l=>unescape(encodeURIComponent(l)).length<=75)]))(raIcs({ds:"2027-01-01",id:"x",leave:1000,allAboard:1080,title:"a, b; c",desc:"승선 마감 18:00 · 출항 20:00. 늦을 것 같으면 바로 택시를 타세요. 늦을 것 같으면 바로 택시를 타세요.",loc:"부산항국제크루즈터미널 (영도)"}))`,
+    expect: `[true,true,2,true,true,true,true]`,
+  },
+  {
+    name: "캘린더: 날짜를 넘는 UTC 변환 (한국 08:30 → 전날 23:30 UTC)",
+    src: "2026-12-08 사용자 요청",
+    code: `raUtc("2027-01-01",510)`,
+    expect: `20261231T233000Z`,
+  },
 
   // ---------- 영업시간 읽기 ----------
   {
@@ -878,6 +1008,16 @@ export const CASES = [
       state.route=["huinnyeoul","heilleu","namhang","momos"];lastR=plan();
       const b=say("카페는 싫어요","huinnyeoul");return JSON.stringify([b.prop&&b.prop.ids,teamMerge(teamRead("카페는 싫어요"),{need:"cafe"},"카페는 싫어요").need])})()`,
     expect: `[["huinnyeoul","namhang"],null]`,
+  },
+  {
+    name: "팀: 생선 알레르기가 있으면 쉴 곳·비 피할 곳·식당으로 해산물·어묵을 권하지 않고, 팀에게 말하면 남은 일정에서도 빼고 기억함",
+    src: "2026-12-08 사용자 제보 (js/18-team.js allergy)",
+    code: `(()=>{${TEAM_SET}
+      const q=(first,route,...talk)=>{state.aiText=first;const sc=moodScan(first);state.aiMood={text:first,moods:[],neg:sc.neg,allergy:sc.allergy,cafe:cafeCount(first)};state.team=null;state.route=route;lastR=plan();
+        const tm=teamState();tm.here="huinnyeoul";for(const x of talk)teamAnswer(tm,teamRead(x),false);const p=tm.log.at(-1).prop;return p?p.rest.filter(x=>allergyHit(foodById(x.id)?.n||x.id,"sea")).length:"없음"};
+      const R=["huinnyeoul","isongdo","kkangkkangi"],F="I have a fish allergy";
+      return JSON.stringify([q(F,R,"It's raining"),q(F+". No cafes please",R,"My legs hurt"),q(F,R,"I'm hungry"),q("바다",R,F,"It's raining"),q("바다",["huinnyeoul","isongdo","samjin"],F)])})()`,
+    expect: "[0,0,0,0,0]",
   },
   {
     name: "팀: '일찍 돌아가고 싶어요' → 1시간 이상 당김",

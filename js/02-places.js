@@ -19,6 +19,7 @@
 //   조내기 고구마   역사기념관 10:00~18:00, 월요일 휴관  영도구 안내
 //   다이소 영도대교점 매일 09:00~22:00  팀 확인 2026-11-27
 //   올리브영 영도점 10:30~22:00                한국관광공사 정보 (2026-09 기준)
+//   바다상점        매일 09:00~18:00, 흰여울길 273 1층, 계단 없음  팀 확인 2026-12-08 (머무는 시간 20분은 어림)
 //   롯데 광복점     10:30~20:00 (식당가 21:00), 휴점일은 공식 사이트 확인  롯데백화점 공식
 //   짚라인          매일 09:00~18:00 (요금 2만 원)  팀 확인 2026-11-27
 //   다누비열차      09:20~17:30, 월요일 휴무    부산시 보도자료(2017)·관광 안내
@@ -76,6 +77,11 @@ const PLACES=[
 {id:"lotte",zone:"O",seq:1,dwell:80,tags:["beauty"],stairs:false,indoor:true,meal:false,out:true,shop:true,open:630,close:1200,
  name:{ko:"롯데백화점 광복점",en:"Lotte Department Store Gwangbok",ja:"ロッテ百貨店 光復店",zh:"乐天百货 光复店"},
  d:{ko:"영도대교 건너 바로 · 명품·K-뷰티·식당가 · 10:30 개점",en:"Just across Yeongdo Bridge · luxury, K-beauty, food hall · opens 10:30",ja:"影島大橋を渡ってすぐ・ブランド・K-ビューティー・レストラン街・10:30開店",zh:"过影岛大桥即到 · 名品·韩妆·美食街 · 10:30开门"}},
+// 바다상점: alt라서 평소 코스에는 안 나오고, 손님이 소품샵·기념품이나 가게 이름을 말하면 넣음 (js/16c-custom-mood.js souvAsk)
+// indoor를 안 쓴 건 AI 기항지 팀이 쉴 곳으로 권하지 않게 하려고 (비 올 때 실내인지는 js/09-engine.js ENV)
+{id:"badashop",zone:"W",seq:1.55,dwell:20,tags:[],stairs:false,meal:false,alt:true,open:540,close:1080,
+ name:{ko:"바다상점",en:"Bada Sangjeom (gift shop)",ja:"パダサンジョム（雑貨店）",zh:"Bada Sangjeom（杂货店）"},
+ d:{ko:"흰여울마을의 소품 가게 · 흰여울길 273, 1층 · 09:00~18:00",en:"Small gift shop in Huinnyeoul Village · 273 Huinnyeoul-gil, 1F · 09:00–18:00",ja:"白瀬文化村の雑貨店・フィンヨウルギル273、1階・09:00～18:00",zh:"白滩文化村的杂货小店 · Huinnyeoul-gil 273号1楼 · 09:00–18:00"}},
 
 /* ---------- 액티비티 ---------- */
 {id:"zipline",zone:"E",seq:5,dwell:40,tags:["activity","view"],stairs:false,meal:false,open:540,close:1080,
