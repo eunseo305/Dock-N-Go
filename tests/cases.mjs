@@ -898,6 +898,25 @@ export const CASES = [
     code: `JSON.stringify([(raLegFrom(COORD.T)||{}).min<=5,raLegFrom(COORD.taejongdae)!=null,raLegFrom([37.5665,126.978])])`,
     expect: `[true,true,null]`,
   },
+  {
+    name: "귀항 알림: 코스를 못 짠 날(승선 마감 직전)에도 알림 상자를 쓸 수 있고, 배가 떠나면 숨김",
+    src: "2026-12-08 사용자 제보 'DEMO CRUISE에서 2시간 전에는 못 돌아온다고만 떠 있어'",
+    // 출항 22:00 → 승선 마감 20:00. 19:55에 앱을 열면 코스는 비지만 상자는 나옴, 출발 시각은 승선 마감을 넘지 않음
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;JSON.stringify([19*60+55,22*60].map(n=>{const c=CRUISES[0];lastR={c,sim:{leave:n},allAboard:c.dep-120,none:true};const r=(nowMinOfCruiseDay=()=>n,raPlan());return r?[raLeave(r),returnStage(n,{leave:raLeave(r),allAboard:r.allAboard},null).stage]:null}))`,
+    expect: `[[1195,"go"],null]`,
+  },
+  {
+    name: "캘린더(.ics): 한국 시간 16:40 출발 → UTC 07:40, 30분 전과 출발 시각 두 번 알림, 쉼표는 이스케이프",
+    src: "2026-12-08 사용자 요청 '탭 닫아도 알림 (캘린더)'",
+    code: `(x=>JSON.stringify([/DTSTART:20270101T074000Z/.test(x),/DTEND:20270101T090000Z/.test(x),(x.match(/BEGIN:VALARM/g)||[]).length,/TRIGGER:-PT30M/.test(x),/TRIGGER:PT0M/.test(x),/SUMMARY:a\\\\, b\\\\; c/.test(x),x.split(/\\r\\n/).every(l=>unescape(encodeURIComponent(l)).length<=75)]))(raIcs({ds:"2027-01-01",id:"x",leave:1000,allAboard:1080,title:"a, b; c",desc:"승선 마감 18:00 · 출항 20:00. 늦을 것 같으면 바로 택시를 타세요. 늦을 것 같으면 바로 택시를 타세요.",loc:"부산항국제크루즈터미널 (영도)"}))`,
+    expect: `[true,true,2,true,true,true,true]`,
+  },
+  {
+    name: "캘린더: 날짜를 넘는 UTC 변환 (한국 08:30 → 전날 23:30 UTC)",
+    src: "2026-12-08 사용자 요청",
+    code: `raUtc("2027-01-01",510)`,
+    expect: `20261231T233000Z`,
+  },
 
   // ---------- 영업시간 읽기 ----------
   {

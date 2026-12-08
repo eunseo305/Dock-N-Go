@@ -10,8 +10,14 @@
    - 사이트가 열려 있는 동안만 울림 (서비스 워커 sw.js는 알림을 띄우는 데만 씀. 푸시 서버 없음)
      탭을 닫거나 휴대폰이 오래 잠기면 늦게 울리거나 안 울릴 수 있음 → 버튼 밑에 안내
    - 화면 위 띠(#raBar): 출발 30분 전부터 남은 시간을 보여 줌. 알림을 안 켰어도 보임
-   - 크루즈 날짜(state.cdate)가 오늘일 때만 동작
-   - 계산은 returnStage(아래, 화면 없이도 돌아감. tests/cases.mjs에서 확인) */
+   - 브라우저 알림·화면 위 띠는 크루즈 날짜(state.cdate)가 오늘일 때만 동작
+   - 코스를 못 짠 날(r.none, 예: 승선 마감 직전에 앱을 염)에도 상자는 보여 줌: 그때 알림이 제일 필요해서 (2026-12-08 사용자 제보)
+     배가 떠난 뒤(출항 시각이 지난 뒤)에는 숨김
+   - 📅 캘린더에 넣기 (2026-12-08 사용자 요청): 탭을 닫아도 휴대폰 캘린더가 출발 30분 전·출발 시각에 알려 줌
+       .ics 파일(아이폰·삼성 캘린더·아웃룩) + 구글 캘린더 링크(알림은 구글 캘린더의 기본 알림 시간으로)
+       크루즈 시각은 한국 시간이라 UTC로 바꿔 적음(raUtc) → 다른 나라 시간대 휴대폰에서도 맞는 시각에 울림
+       오늘이 아니어도(미리 계획할 때) 넣을 수 있음. 코스를 바꾸면 다시 넣어야 함 (안내 문구)
+   - 계산은 returnStage·raIcs(아래, 화면 없이도 돌아감. tests/cases.mjs에서 확인) */
 
 const RA_SOON=30;   // 출발 몇 분 전에 미리 알릴지
 const RA_BUF=10;    // 위치 기준으로 계산할 때 더 잡는 여유(분): 택시 잡기·길 찾기
@@ -28,6 +34,8 @@ ko:{times:(lv,ab)=>`터미널로 출발 <strong>${lv}</strong> · 승선 마감 
   lateB:(ab,how,dep)=>`승선 마감 ${ab}${how?` · 지금 위치에서 ${how}`:""} · 출항 ${dep}`,
   pastB:dep=>`출항 ${dep} 전에 바로 터미널로 가서 직원에게 알려 주세요`,
   bar:(m,lv)=>`⏰ 터미널로 출발까지 ${m}분 (${lv})`,barGo:"⏰ 지금 터미널로 출발하세요",barLate:"⏰ 늦었어요! 바로 택시를 타세요",
+  cal:"📅 캘린더에 넣기",gcal:"구글 캘린더",calNote:"캘린더에 넣으면 이 페이지를 닫아도 휴대폰이 출발 30분 전과 출발 시각에 알려 줘요. 코스를 바꾸면 다시 넣어 주세요.",
+  evT:ship=>`🚢 크루즈 터미널로 출발 (${ship})`,evD:(ab,dep)=>`승선 마감 ${ab} · 출항 ${dep}. 늦을 것 같으면 바로 택시를 타세요.`,loc:"부산항국제크루즈터미널 (영도)",
   gps:"지금 위치 기준"},
 en:{times:(lv,ab)=>`Head back at <strong>${lv}</strong> · All aboard <strong>${ab}</strong>`,btn:"🔔 Remind me to head back",on:"🔔 Reminders on",off:"Turn off",
   note:"Keep this page open and we'll remind you 30 minutes before and when it's time to head back, based on how far you are from the terminal. Closing the tab stops reminders.",
@@ -38,6 +46,8 @@ en:{times:(lv,ab)=>`Head back at <strong>${lv}</strong> · All aboard <strong>${
   lateB:(ab,how,dep)=>`All-aboard ${ab}${how?` · ${how} from where you are`:""} · Departs ${dep}`,
   pastB:dep=>`Go straight to the terminal and tell the staff before departure at ${dep}`,
   bar:(m,lv)=>`⏰ Head back in ${m} min (${lv})`,barGo:"⏰ Time to head back to the terminal",barLate:"⏰ You're late! Take a taxi now",
+  cal:"📅 Add to calendar",gcal:"Google Calendar",calNote:"Add it to your calendar and your phone will remind you 30 minutes before and when it's time to head back, even with this page closed. If you change the route, add it again.",
+  evT:ship=>`🚢 Head back to the cruise terminal (${ship})`,evD:(ab,dep)=>`All aboard ${ab} · Departs ${dep}. If you're running late, take a taxi right away.`,loc:"Busan Port International Cruise Terminal (Yeongdo)",
   gps:"from where you are"},
 ja:{times:(lv,ab)=>`ターミナルへ出発 <strong>${lv}</strong>・乗船締切 <strong>${ab}</strong>`,btn:"🔔 帰船の通知を受け取る",on:"🔔 帰船の通知オン",off:"オフにする",
   note:"このページを開いておくと、出発30分前と出発時刻にお知らせします。現在地からターミナルまでの時間も反映します。タブを閉じると通知されません。",
@@ -48,6 +58,8 @@ ja:{times:(lv,ab)=>`ターミナルへ出発 <strong>${lv}</strong>・乗船締�
   lateB:(ab,how,dep)=>`乗船締切${ab}${how?`・現在地から${how}`:""}・出港${dep}`,
   pastB:dep=>`出港${dep}の前に、すぐターミナルへ行き係員に伝えてください`,
   bar:(m,lv)=>`⏰ ターミナルへ出発まで${m}分（${lv}）`,barGo:"⏰ 今すぐターミナルへ出発してください",barLate:"⏰ 遅れています！すぐにタクシーへ",
+  cal:"📅 カレンダーに追加",gcal:"Googleカレンダー",calNote:"カレンダーに追加すると、このページを閉じても出発30分前と出発時刻にスマホがお知らせします。コースを変えたらもう一度追加してください。",
+  evT:ship=>`🚢 クルーズターミナルへ出発（${ship}）`,evD:(ab,dep)=>`乗船締切${ab}・出港${dep}。遅れそうならすぐタクシーに乗ってください。`,loc:"釜山港国際クルーズターミナル（影島）",
   gps:"現在地基準"},
 zh:{times:(lv,ab)=>`出发回码头 <strong>${lv}</strong>·登船截止 <strong>${ab}</strong>`,btn:"🔔 接收返船提醒",on:"🔔 返船提醒已开启",off:"关闭",
   note:"保持此页面打开，我们会在出发前30分钟和出发时提醒您，并按您当前位置到码头的时间计算。关闭标签页后不会提醒。",
@@ -58,6 +70,8 @@ zh:{times:(lv,ab)=>`出发回码头 <strong>${lv}</strong>·登船截止 <strong
   lateB:(ab,how,dep)=>`登船截止${ab}${how?`·从当前位置${how}`:""}·离港${dep}`,
   pastB:dep=>`请在离港${dep}前立即前往码头并告知工作人员`,
   bar:(m,lv)=>`⏰ 距出发回码头还有${m}分钟（${lv}）`,barGo:"⏰ 现在请出发回码头",barLate:"⏰ 已经晚了！马上打车",
+  cal:"📅 添加到日历",gcal:"Google日历",calNote:"添加到日历后，即使关闭此页面，手机也会在出发前30分钟和出发时提醒您。更改路线后请重新添加。",
+  evT:ship=>`🚢 出发回邮轮码头（${ship}）`,evD:(ab,dep)=>`登船截止${ab}·离港${dep}。如果可能迟到，请马上打车。`,loc:"釜山港国际邮轮码头（影岛）",
   gps:"按当前位置"}};
 const raT=()=>RAT[state.lang]||RAT.en;
 
@@ -78,6 +92,42 @@ function returnStage(now,plan,gps){
   return {...out,stage:"wait"};
 }
 
+/* ---------- 캘린더 (화면 없이) ----------
+   ds: 크루즈 날짜 "YYYY-MM-DD", min: 그날 0시부터 분 (한국 시간) → "YYYYMMDDTHHMMSSZ" (UTC) */
+function raUtc(ds,min){
+  const d=new Date(Date.UTC(+ds.slice(0,4),+ds.slice(5,7)-1,+ds.slice(8,10),0,min-9*60));
+  return d.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+}
+const raEsc=x=>String(x).replace(/\\/g,"\\\\").replace(/[;,]/g,m=>"\\"+m).replace(/\r?\n/g,"\\n");
+// 한 줄 75바이트 넘으면 접기 (ICS 규칙: 다음 줄은 빈칸으로 시작). 한글은 한 글자 3바이트
+function raFold(line){
+  const out=[];let cur="",n=0;
+  for(const ch of line){
+    const b=ch.codePointAt(0)<0x80?1:ch.codePointAt(0)<0x800?2:ch.codePointAt(0)<0x10000?3:4;
+    if(n+b>(out.length?74:75)){out.push(cur);cur="";n=0}
+    cur+=ch;n+=b;
+  }
+  out.push(cur);return out.join("\r\n ");
+}
+// ev: {ds, id, leave, allAboard, title, desc, loc, alarm} → .ics 글. 알림: 출발 30분 전 + 출발 시각
+function raIcs(ev){
+  const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Dock and Go//Yeongdo//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT",
+    `UID:yd-return-${ev.ds}-${ev.id}@yeongdoroot`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g,"").slice(0,15)}Z`,
+    `DTSTART:${raUtc(ev.ds,ev.leave)}`,`DTEND:${raUtc(ev.ds,Math.max(ev.allAboard,ev.leave+5))}`,
+    `SUMMARY:${raEsc(ev.title)}`,`DESCRIPTION:${raEsc(ev.desc)}`,`LOCATION:${raEsc(ev.loc)}`];
+  for(const tr of [`-PT${RA_SOON}M`,"PT0M"])L.push("BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${raEsc(ev.title)}`,`TRIGGER:${tr}`,"END:VALARM");
+  L.push("END:VEVENT","END:VCALENDAR");
+  return L.map(raFold).join("\r\n")+"\r\n";
+}
+function raGcal(ev){
+  const q=new URLSearchParams({action:"TEMPLATE",text:ev.title,dates:`${raUtc(ev.ds,ev.leave)}/${raUtc(ev.ds,Math.max(ev.allAboard,ev.leave+5))}`,details:ev.desc,location:ev.loc});
+  return "https://calendar.google.com/calendar/render?"+q.toString();
+}
+function raEvent(r){
+  const T=raT(),ds=state.cdate||ymdOf(new Date());
+  return {ds,id:r.c.id,leave:raLeave(r),allAboard:r.allAboard,title:T.evT(r.c.name),desc:T.evD(hmD(r.allAboard),hmD(r.c.dep)),loc:T.loc};
+}
+
 /* ---------- 상태 ---------- */
 const raKey=r=>`yd-ra|${state.cdate}|${r.c.id}`;
 const raOn=()=>{try{return localStorage.getItem("yd-ra-on")==="1"}catch(e){return false}};
@@ -86,13 +136,17 @@ function raFired(r,stage){try{return localStorage.getItem(raKey(r)+"|"+stage)===
 function raMarkFired(r,stage){try{localStorage.setItem(raKey(r)+"|"+stage,"1")}catch(e){}}
 let raGps=null,raGpsAt=0,raSw=null;
 
-// 지금 알림을 계산할 코스: 오늘 날짜이고 결과가 있을 때만
+// 알림을 계산할 결과: 코스를 못 짰어도(r.none) 배가 아직 안 떠났으면 씀
 function raPlan(){
   const r=typeof lastR!=="undefined"?lastR:null;
-  if(!r||!r.c||r.none||!r.sim||state.ship!==r.c.id)return null;
-  if(state.cdate&&state.cdate!==ymdOf(new Date()))return null;
+  if(!r||!r.c||!r.sim||state.ship!==r.c.id)return null;
+  const now=nowMinOfCruiseDay();
+  if(now!=null&&now>=r.c.dep)return null; // 배가 떠난 뒤(지난 날짜 포함)
   return r;
 }
+const raIsToday=()=>!state.cdate||state.cdate===ymdOf(new Date());
+// 터미널로 출발할 시각 (코스를 못 짠 날은 지금 시각이라 승선 마감보다 늦을 수 있음 → 승선 마감으로)
+const raLeave=r=>Math.min(r.sim.leave,r.allAboard);
 // 지금 위치 → 터미널 이동 (leg는 장소 id로 계산하므로 잠깐 "ME" 좌표를 넣음)
 function raLegFrom(ll){
   COORD.ME=ll;
@@ -147,11 +201,11 @@ function raBar(s){
 /* ---------- 매 20초 확인 ---------- */
 function raTick(){
   const r=raPlan();
-  if(!r){raBar(null);return}
+  if(!r||!raIsToday()){raBar(null);return}
   const now=nowMinOfCruiseDay();if(now==null)return;
   // 출발 90분 전부터 위치를 받음 (알림을 켰을 때만. 위치 권한은 버튼을 누를 때 물어봄)
-  if(raOn()&&now>=r.sim.leave-90&&now<r.allAboard)raAskGps(false);
-  const s=returnStage(now,{leave:r.sim.leave,allAboard:r.allAboard},raGps);
+  if(raOn()&&now>=raLeave(r)-90&&now<r.allAboard)raAskGps(false);
+  const s=returnStage(now,{leave:raLeave(r),allAboard:r.allAboard},raGps);
   raBar(s);
   if(!raOn()||s.stage==="wait")return;
   // 한 단계는 한 번만. 늦게 앱을 열어 soon을 건너뛰고 go부터여도 go만 알림
@@ -165,11 +219,20 @@ function raTick(){
 function raBoxHTML(){
   const r=raPlan();if(!r)return "";
   const T=raT(),on=raOn(),denied=typeof Notification!=="undefined"&&Notification.permission==="denied";
-  const s=returnStage(nowMinOfCruiseDay()??0,{leave:r.sim.leave,allAboard:r.allAboard},raGps);
-  return `<div class="ra-box" role="note"><span class="ra-times">${T.times(hmD(s.leave),hmD(r.allAboard))}</span>${on
+  const today=raIsToday(),now=nowMinOfCruiseDay()??0;
+  const s=returnStage(today?now:-1,{leave:raLeave(r),allAboard:r.allAboard},today?raGps:null);
+  // 브라우저 알림: 오늘만. 캘린더: 출발 시각이 아직 안 지났을 때만 (지났으면 캘린더 알림이 안 울림)
+  const notify=today?(on
     ?`<span class="ra-on">${T.on}</span> <button type="button" class="link" id="raOff">${T.off}</button>`
-    :`<button type="button" class="btn ghost ra-btn" id="raBtn">${T.btn}</button>`}
-    <span class="muted ra-note">${on&&denied?T.denied:T.note}</span></div>`;
+    :`<button type="button" class="btn ghost ra-btn" id="raBtn">${T.btn}</button>`):"";
+  let cal="";
+  if(!today||now<s.leave){
+    const ev=raEvent(r);ev.leave=s.leave;
+    cal=`<a class="btn ghost ra-btn" id="raCal" href="data:text/calendar;charset=utf-8,${encodeURIComponent(raIcs(ev))}" download="dock-and-go-${ev.ds}.ics">${T.cal}</a>
+    <a class="link ra-gcal" href="${esc(raGcal(ev))}" target="_blank" rel="noopener">${T.gcal}</a>`;
+  }
+  return `<div class="ra-box" role="note"><span class="ra-times">${T.times(hmD(s.leave),hmD(r.allAboard))}</span>${notify}${cal}
+    ${today?`<span class="muted ra-note">${on&&denied?T.denied:T.note}</span>`:""}${cal?`<span class="muted ra-note">${T.calNote}</span>`:""}</div>`;
 }
 async function raTurnOn(){
   raSetOn(true);
