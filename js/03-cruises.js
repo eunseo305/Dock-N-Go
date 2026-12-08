@@ -15,21 +15,35 @@ const CRUISES_INLINE=[{"name":"ADORA MAGIC CITY","arrive":"2026-11-02T10:00","de
 let cruiseSrc="loading"; // loading: 불러오는 중, fail: 못 불러옴, 그 밖: 출처 문구 (CSRC)
 const hmD=m=>m>=1440?hm(m-1440)+" (+1)":hm(m);
 const CSRC={
-ko:{apiDate:"선택한 날짜에 영도 크루즈터미널에 머무는 배 · 출처: 부산광역시 크루즈 선석스케줄 정보 (공공데이터포털)",apiNone:"출처: 부산광역시 크루즈 선석스케줄 정보 (공공데이터포털)",apiNext:"오늘은 영도 크루즈터미널 입항 예정이 없어요. 다가오는 일정이에요. · 출처: 부산광역시 크루즈 선석스케줄 정보 (공공데이터포털)",apiPast:"시연용이에요. 최근 실제 영도 크루즈터미널 입항 기록을 오늘부터의 날짜로 옮겨 보여줘요. · 출처: 부산광역시 크루즈 선석스케줄 정보 (공공데이터포털)",api:"오늘 입출항 예정 · 출처: 부산광역시 크루즈 선석스케줄 정보 (공공데이터포털)",loading:"크루즈 입출항 일정을 불러오는 중이에요…",fail:"크루즈 입출항 일정을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요. 배 시간은 꼭 선사 안내로 확인하세요.",retry:"다시 불러오기"},
-en:{apiDate:"Ships at Yeongdo terminal on the chosen date · Source: Busan cruise berth schedule (data.go.kr)",apiNone:"Source: Busan cruise berth schedule (data.go.kr)",apiNext:"No calls at Yeongdo today. Upcoming schedule · Source: Busan cruise berth schedule (data.go.kr)",apiPast:"Demo: recent real Yeongdo terminal calls, moved to dates from today on · Source: Busan cruise berth schedule (data.go.kr)",api:"Today's scheduled calls · Source: Busan cruise berth schedule (data.go.kr)",loading:"Loading the cruise schedule…",fail:"Couldn't load the cruise schedule. Check your connection and try again. Always confirm your ship's times with the cruise line.",retry:"Try again"},
-ja:{apiDate:"選んだ日に影島ターミナルに停泊する船・出典：釜山広域市クルーズ船席スケジュール",apiNone:"出典：釜山広域市クルーズ船席スケジュール",apiNext:"本日は影島への入港予定がありません。今後の予定です・出典：釜山広域市クルーズ船席スケジュール",apiPast:"デモ用：影島ターミナルの最近の実際の入港記録を今日以降の日付に移して表示しています・出典：釜山広域市クルーズ船席スケジュール",api:"本日の入出港予定・出典：釜山広域市クルーズ船席スケジュール（公共データポータル）",loading:"クルーズの入出港スケジュールを読み込み中です…",fail:"クルーズの入出港スケジュールを読み込めませんでした。接続を確認してもう一度お試しください。乗船時刻は必ず船会社の案内でご確認ください。",retry:"再読み込み"},
-zh:{apiDate:"所选日期停靠影岛码头的邮轮·来源：釜山广域市邮轮泊位计划",apiNone:"来源：釜山广域市邮轮泊位计划",apiNext:"今天影岛码头无入港计划，以下为近期日程·来源：釜山广域市邮轮泊位计划",apiPast:"演示用：将影岛码头最近的实际入港记录移至今天起的日期显示·来源：釜山广域市邮轮泊位计划",api:"今日进出港计划·来源：釜山广域市邮轮泊位计划（公共数据门户）",loading:"正在加载邮轮进出港日程…",fail:"无法加载邮轮进出港日程。请检查网络后重试。登船时间请务必以邮轮公司通知为准。",retry:"重新加载"}};
+ko:{apiDemo:"시연용 임시 일정이에요. 실제 입항 일정이 아니에요 (2026-12-08~21, 실제 배가 없는 날만)",demoTag:"시연용",apiDate:"선택한 날짜에 영도 크루즈터미널에 머무는 배 · 출처: 부산광역시 크루즈 선석스케줄 정보 (공공데이터포털)",apiNone:"출처: 부산광역시 크루즈 선석스케줄 정보 (공공데이터포털)",apiNext:"오늘은 영도 크루즈터미널 입항 예정이 없어요. 다가오는 일정이에요. · 출처: 부산광역시 크루즈 선석스케줄 정보 (공공데이터포털)",apiPast:"시연용이에요. 최근 실제 영도 크루즈터미널 입항 기록을 오늘부터의 날짜로 옮겨 보여줘요. · 출처: 부산광역시 크루즈 선석스케줄 정보 (공공데이터포털)",api:"오늘 입출항 예정 · 출처: 부산광역시 크루즈 선석스케줄 정보 (공공데이터포털)",loading:"크루즈 입출항 일정을 불러오는 중이에요…",fail:"크루즈 입출항 일정을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요. 배 시간은 꼭 선사 안내로 확인하세요.",retry:"다시 불러오기"},
+en:{apiDemo:"Demo schedule for testing. Not a real ship call (2026-12-08 to 21, only on days with no real ship)",demoTag:"Demo",apiDate:"Ships at Yeongdo terminal on the chosen date · Source: Busan cruise berth schedule (data.go.kr)",apiNone:"Source: Busan cruise berth schedule (data.go.kr)",apiNext:"No calls at Yeongdo today. Upcoming schedule · Source: Busan cruise berth schedule (data.go.kr)",apiPast:"Demo: recent real Yeongdo terminal calls, moved to dates from today on · Source: Busan cruise berth schedule (data.go.kr)",api:"Today's scheduled calls · Source: Busan cruise berth schedule (data.go.kr)",loading:"Loading the cruise schedule…",fail:"Couldn't load the cruise schedule. Check your connection and try again. Always confirm your ship's times with the cruise line.",retry:"Try again"},
+ja:{apiDemo:"デモ用の仮の日程です。実際の入港予定ではありません（2026-12-08〜21、実際の船がない日のみ）",demoTag:"デモ",apiDate:"選んだ日に影島ターミナルに停泊する船・出典：釜山広域市クルーズ船席スケジュール",apiNone:"出典：釜山広域市クルーズ船席スケジュール",apiNext:"本日は影島への入港予定がありません。今後の予定です・出典：釜山広域市クルーズ船席スケジュール",apiPast:"デモ用：影島ターミナルの最近の実際の入港記録を今日以降の日付に移して表示しています・出典：釜山広域市クルーズ船席スケジュール",api:"本日の入出港予定・出典：釜山広域市クルーズ船席スケジュール（公共データポータル）",loading:"クルーズの入出港スケジュールを読み込み中です…",fail:"クルーズの入出港スケジュールを読み込めませんでした。接続を確認してもう一度お試しください。乗船時刻は必ず船会社の案内でご確認ください。",retry:"再読み込み"},
+zh:{apiDemo:"演示用临时日程，并非实际入港计划（2026-12-08至21，仅限没有实际邮轮的日子）",demoTag:"演示",apiDate:"所选日期停靠影岛码头的邮轮·来源：釜山广域市邮轮泊位计划",apiNone:"来源：釜山广域市邮轮泊位计划",apiNext:"今天影岛码头无入港计划，以下为近期日程·来源：釜山广域市邮轮泊位计划",apiPast:"演示用：将影岛码头最近的实际入港记录移至今天起的日期显示·来源：釜山广域市邮轮泊位计划",api:"今日进出港计划·来源：釜山广域市邮轮泊位计划（公共数据门户）",loading:"正在加载邮轮进出港日程…",fail:"无法加载邮轮进出港日程。请检查网络后重试。登船时间请务必以邮轮公司通知为准。",retry:"重新加载"}};
 function parseIso(v){const d=new Date(v);return isNaN(d)?null:d}
 const midnight=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
 // 크루즈 일정 전체를 받아 두고, 고른 날짜(state.cdate)에 영도에 머무는 배만 보여줌
+/* 시연용 임시 배 (2026-12-08 사용자 요청: 12/5~12/31에 실제 입항이 없어 시연·테스트 때 고를 배가 없었음)
+   - from~to 사이, 실제 배가 하나도 머물지 않는 날에만 하루 한 척 넣음. 10:00 입항, 19:00 출항 (2026-12-08 사용자 요청: 22시 → 19시) (실제 배가 있는 날은 건드리지 않음)
+   - 화면에 "시연용" 표시와 "실제 입항 일정이 아니에요" 안내가 붙음 (js/08-questions.js shipOptsHTML)
+   - cruises.json은 GitHub Actions가 매일 덮어쓰므로 여기에 둠. 기간이 지나면 이 줄을 지워도 됨 */
+const DEMO_CRUISE={from:"2026-12-08",to:"2026-12-21",name:"DEMO CRUISE",arr:"10:00",dep:"19:00",pax:3000};
+function addDemoCruises(list){
+  const out=list.slice(),D=DEMO_CRUISE;
+  for(let d=new Date(D.from+"T00:00");ymdOf(d)<=D.to;d=new Date(+d+864e5)){
+    const ds=ymdOf(d),next=new Date(+d+864e5);
+    if(list.some(c=>c.a<next&&c.d>d))continue;
+    out.push({name:D.name,a:new Date(`${ds}T${D.arr}`),d:new Date(`${ds}T${D.dep}`),pax:D.pax,demo:true});
+  }
+  return out.sort((x,y)=>x.a-y.a);
+}
 let ALLC=[],cruiseDemo=false; // cruiseDemo: 지난 기록을 날짜만 옮겨 보여주는 중(시연용)
 const ymdOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 function setCruiseDate(ds){
   state.cdate=ds;const base=new Date(ds+"T00:00"),next=new Date(+base+864e5);
   const pick=ALLC.filter(c=>c.a<next&&c.d>base);
   const m=d=>Math.round((d-base)/6e4);
-  CRUISES=pick.map((c,i)=>({id:"d"+ds.replace(/-/g,"")+"_"+i,name:c.name,arr:Math.max(0,m(c.a)),dep:m(c.d),pax:c.pax,date:""}));
-  cruiseSrc=pick.length?(cruiseDemo?"apiPast":"apiDate"):"apiNone";
+  CRUISES=pick.map((c,i)=>({id:"d"+ds.replace(/-/g,"")+"_"+i,name:c.name,arr:Math.max(0,m(c.a)),dep:m(c.d),pax:c.pax,date:"",demo:!!c.demo}));
+  cruiseSrc=pick.length?(cruiseDemo?"apiPast":pick.every(c=>c.demo)?"apiDemo":"apiDate"):"apiNone";
   if(!CRUISES.some(c=>c.id===state.ship))state.ship=null;
 }
 function arrivalDates(){ // 오늘 이후 영도 입항일 (중복 없이)
@@ -47,6 +61,7 @@ async function loadCruises(){
     ALLC=rows.map(r=>({name:String(r.name||"").trim(),a:parseIso(r.arrive),d:parseIso(r.depart),pax:+r.pax||2000}))
       .filter(c=>c.name&&c.a&&c.d&&c.d>c.a).sort((x,y)=>x.a-y.a);
     if(!ALLC.length){cruiseFail();return}
+    ALLC=addDemoCruises(ALLC); // 시연용 임시 배 (위 DEMO_CRUISE)
     const today=ymdOf(new Date());
     // 오늘·다가오는 일정이 하나도 없으면(시연용) 최근 실제 입항 기록 4건을 날짜만 옮겨 보여줌.
     // 4건 중 가장 이른 입항일이 오늘이 되도록 모두 같은 일수만큼 옮겨서, 기록 사이 간격은 그대로 유지함.

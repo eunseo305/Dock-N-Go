@@ -257,6 +257,106 @@ export const CASES = [
       if (s) return `해산물 장소가 들어감: ${s.name}`;
     },
   },
+  // 2026-12-08 영어 예시 두 번째 10개 (다녀온 곳·알레르기·활동적인 어르신·시간·빼기·나이·다 큰 자녀·술·노을·휠체어)
+  {
+    name: "already did Taejongdae → 태종대 빼기",
+    src: "2026-12-08 영어 예시 2차 (js/16c-custom-mood.js VISIT_RE)",
+    text: "We already did Taejongdae yesterday, show us something else",
+    check: (r) => {
+      if (r.a.want.includes("taejongdae")) return "태종대를 콕 집은 곳으로 읽음";
+      const s = r.stops.find((x) => x.id === "taejongdae");
+      if (s) return `다녀온 곳이 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "allergic to shellfish → 조개·해산물 체험 빼기",
+    src: "2026-12-08 영어 예시 2차 (js/16c-custom-mood.js MOOD_KW.sea)",
+    text: "My husband is allergic to shellfish",
+    check: (r) => {
+      const s = r.stops.find((x) => ["dongsam", "gamji"].includes(x.id));
+      if (s) return `조개 장소가 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "활동적인 어르신(seniors but very active) → 배려 안 함",
+    src: "2026-12-08 영어 예시 2차 (js/07-ai.js CARE_ACTIVE)",
+    code: `JSON.stringify(["We're seniors but very active and love hiking","My parents are in their 70s but walk a lot","할머니가 정정하셔서 잘 걸으세요","My parents are 78 and 80 but they hike every week"]
+      .filter(x=>hasCare(parseLocal(x).a.comp)))`,
+    expect: "[]",
+  },
+  {
+    name: "활동적이어도 휠체어·걷기 힘듦은 배려",
+    src: "2026-12-08 영어 예시 2차 (js/07-ai.js CARE_ACTIVE)",
+    code: `JSON.stringify(["My grandma is very active but uses a wheelchair","Seniors, active, but my knees are bad"]
+      .filter(x=>!hasCare(parseLocal(x).a.comp)))`,
+    expect: "[]",
+  },
+  {
+    name: "2 and a half hours → 150분",
+    src: "2026-12-08 영어 예시 2차 (js/07b-ai-hours.js)",
+    code: `JSON.stringify(["We have about 2 and a half hours","two and a half hours","2.5 hours"].map(parseHours))`,
+    expect: "[150,150,150]",
+  },
+  {
+    name: "Skip the cafes and the market → 시장을 콕 집지 않고 빼기",
+    src: "2026-12-08 영어 예시 2차 (js/07-ai.js INT_OR_R·negWantIds)",
+    text: "Skip the cafes and the market",
+    check: (r) => {
+      if (r.a.want.length) return `콕 집은 곳: ${r.a.want}`;
+      const s = r.stops.find((x) => ["namhang", "bongnae"].includes(x.id) || x.cafe);
+      if (s) return `빼 달라는 곳이 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "Skip the market이어도 식당은 넣을 수 있음 (음식 전체를 빼지 않음)",
+    src: "2026-12-08 영어 예시 2차 (js/07-ai.js negInterests)",
+    code: `JSON.stringify(negInterests("Skip the cafes and the market"))`,
+    expect: `["cafe"]`,
+  },
+  {
+    name: "숫자로만 쓴 나이(both 72) → 배려",
+    src: "2026-12-08 영어 예시 2차 (js/07-ai.js OLD_AGE)",
+    code: `JSON.stringify(["Me and my wife, both 72","I'm 75 and my husband is 78","We are over 70"].filter(x=>!hasCare(parseLocal(x).a.comp)))`,
+    expect: "[]",
+  },
+  {
+    name: "숫자 나이 오해 안 함 (72 hours, 75 minutes, 70 dollars)",
+    src: "2026-12-08 영어 예시 2차 (js/07-ai.js OLD_AGE)",
+    code: `JSON.stringify(["The cruise is 72 hours long","We have 75 minutes","budget is 70 dollars","we're 4 people, both 30"].filter(x=>hasCare(parseLocal(x).a.comp)))`,
+    expect: "[]",
+  },
+  {
+    name: "다 큰 자녀(kids are adults) → 아이 동반 아님",
+    src: "2026-12-08 영어 예시 2차 (js/07-ai.js stripNegComp)",
+    code: `JSON.stringify(["My kids are adults now, it's just us two","with our grown-up kids","our children are all grown","My daughter is 25, she likes cafes"].filter(x=>hasKids(parseLocal(x).a.comp)))`,
+    expect: "[]",
+  },
+  {
+    name: "We don't drink alcohol → 술집 빼기",
+    src: "2026-12-08 영어 예시 2차 (js/16c-custom-mood.js noDrink)",
+    text: "We don't drink alcohol",
+    check: (r) => {
+      if (r.a.interests.includes("food")) return `술 말을 음식 관심사로 읽음: ${r.a.interests}`;
+      const s = r.stops.find((x) => /스페이스 원지|아델라베일리/.test(x.name));
+      if (s) return `술집이 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "sunset → 풍경",
+    src: "2026-12-08 영어 예시 2차 (js/07-ai.js KW.interests.view)",
+    code: `JSON.stringify(["Can we see the sunset before boarding?","노을 보고 싶어요","夕日が見たい","想看日落"].filter(x=>!parseLocal(x).a.interests.includes("view")))`,
+    expect: "[]",
+  },
+  {
+    name: "Wheelchair → 짚라인·어촌체험 빼기",
+    src: "2026-12-08 영어 예시 2차 (js/16c-custom-mood.js NO_WHEEL)",
+    text: "Wheelchair accessible places only",
+    check: (r) => {
+      if (!r.a.care) return "배려가 꺼져 있음";
+      const s = r.stops.find((x) => ["zipline", "dongsam"].includes(x.id));
+      if (s) return `휠체어로 어려운 곳이 들어감: ${s.name}`;
+    },
+  },
   {
     name: "노약자·아이 없다고 하면 배려 안 함",
     src: "js/07-ai.js stripNegComp (2026-12-02)",

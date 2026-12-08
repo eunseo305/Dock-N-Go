@@ -90,7 +90,7 @@ const MOOD_KW={
   trad:["전통주","증류주",/화요(?!일)/,"복분자","백세주","천년약속","막걸리","traditional liquor","korean liquor","makgeolli","伝統酒","マッコリ","传统酒","米酒"],
   wine:["와인","wine","ワイン","葡萄酒","红酒"],
   cocktail:["칵테일","위스키","하이볼","cocktail","whisky","whiskey","highball","カクテル","ウイスキー","ハイボール","鸡尾酒","威士忌"],
-  sea:["해산물","횟집","생선","조개","seafood","clam","海鮮","海鲜"],
+  sea:["해산물","횟집","생선","조개","갑각류","새우","seafood","clam","shellfish","shell fish","shrimp","crab","oyster","貝","甲殻類","海鮮","海鲜","贝类","甲壳类","虾"], // 조개류·갑각류 (2026-12-08: "allergic to shellfish"를 못 읽었음)
   raw:["횟집","사시미","물회","모둠회","생선회","회 먹","회먹",/(^|[\s,.])회(\s|$|[,.]|랑|를|에|나|도 먹)/,"sashimi","raw fish","刺身","生鱼片","生魚片"],
   soup:["국밥","해장","국물","뜨끈","soup","hangover","gukbap","スープ","クッパ","二日酔い","汤饭","解酒","热汤"],
   stew:["매운탕","해물탕","알탕","대구탕","생선탕","지리탕","복지리","대구지리","fish stew","seafood stew","maeuntang","メウンタン","炖鱼","辣鱼汤","鱼汤"],
@@ -144,7 +144,7 @@ for(const [k,list] of Object.entries(MOOD_KW_MORE))MOOD_KW[k].push(...list);
    - 같은 걸 한 번은 원한다고, 한 번은 싫다고 하면 원하는 쪽으로 봄
    - 안 먹는 것에 해당하는 가게(약한 ~ 태그 말고)는 TOP 5와 코스에서 뺌. 바다 전망·저렴은 빼지 않음 */
 // "I don't eat meat", "can't have seafood"처럼 낱말 앞에 "안 먹는다"가 오는 영어도 (2026-12-03: 전엔 고기를 원한다고 읽었음)
-const MOOD_NEG_BEFORE=/(?:(?:^|[\s,])(?:안|덜|no|not|without|non|(?:don'?t|do not|doesn'?t|does not|can'?t|cannot|never|avoid)(?: (?:really|much|usually|particularly))?(?: eat| have| like| want)?|hate|dislike|other than|except(?: for)?|instead of|allergic to|not a fan of)|不吃|不要|不能吃|不想吃|没有|不喜欢|不爱吃|不爱|讨厌|除了|不)\s*$/;
+const MOOD_NEG_BEFORE=/(?:(?:^|[\s,])(?:안|덜|no|not|without|non|(?:don'?t|do not|doesn'?t|does not|can'?t|cannot|never|avoid)(?: (?:really|much|usually|particularly))?(?: eat| have| like| want| drink)?|hate|dislike|other than|except(?: for)?|instead of|allergic to|not a fan of)|不吃|不要|不能吃|不想吃|没有|不喜欢|不爱吃|不爱|讨厌|除了|不)\s*$/;
 const MOOD_NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|&)[^.,!?;\n。！？、，]){0,6}?(?:말고|빼고|빼 ?줘|빼 ?주|제외|싫|별로|못 ?먹|안 ?먹|안 ?좋아|알레르기|알러지|지 ?않|지 ?말|없이|\bfree\b|allerg|は苦手|抜き|ダメ|食べられ(?:な|ま)|食べな|食べませ|嫌い|は嫌|が嫌|以外|じゃなく|不吃|不能吃|不要|不喜欢|讨厌|过敏)/;
 /* 채식 (2026-12-03 사용자 요청: "vegetarian"이라고 했는데 어묵·해산물 식당이 코스에 나옴)
    - 비건·채식(vegan)을 원하면 아래 태그는 "안 먹는 것"으로 봄 → 그런 가게·코스 장소(해녀촌·어묵·횟집·고깃집·국밥집 등)는 코스와 TOP 5에서 빠짐
@@ -164,15 +164,22 @@ function kwHits(txt,w){
 }
 // 글 → {pos: 원하는 것, neg: 안 먹는 것}
 function moodScan(raw){
-  const txt=" "+(raw||"").toLowerCase()+" ",pos=new Set(),neg=new Set();
-  for(const [k,list] of Object.entries(MOOD_KW))for(const w of list)for(const [a,b] of kwHits(txt,w)){
+  const txt=" "+(raw||"").toLowerCase()+" ",pos=new Set(),neg=new Set();let noDrink=false;
+  const hits=[];
+  for(const [k,list] of Object.entries(MOOD_KW))for(const w of list)for(const [a,b] of kwHits(txt,w))hits.push([k,a,b,w]);
+  for(const [k,a,b,w] of hits){
+    // 더 긴 낱말 속에 든 짧은 낱말은 그 긴 낱말을 따름 (2026-12-08: "allergic to shellfish"의 "fish"를 해산물을 원한다고 읽었음)
+    if(hits.some(([k2,a2,b2])=>k2===k&&a2<=a&&b2>=b&&b2-a2>b-a))continue;
     const no=MOOD_NEG_BEFORE.test(txt.slice(Math.max(0,a-24),a+(w instanceof RegExp?1:0)))||MOOD_NEG_AFTER.test(txt.slice(b,b+16));
     if(!no)pos.add(k);else if(!MOOD_NO_NEG.includes(k))neg.add(k); // MOOD_NO_NEG는 원하는 것에서만 뺌
+    else if(k==="drink"||MOOD_DRINKS.includes(k))noDrink=true;
   }
   if(MOOD_MILD.test(txt)){neg.add("spicy");if(!/얼큰|칼칼|매콤|맵게|spicy|辛い|辣/.test(txt.replace(MOOD_MILD," ")))pos.delete("spicy")}
   for(const k of pos)neg.delete(k);
   if(pos.has("vegan"))for(const k of VEGAN_NEG)if(!pos.has(k))neg.add(k);
-  return {pos:[...pos],neg:[...neg]};
+  // 술을 안 마신다는 말 (2026-12-08: "We don't drink alcohol"인데 술집이 코스에). 국밥집의 소주처럼 곁들이는 곳은 빼지 않고, 술이 대표인 곳만 뺌 (barOf)
+  if(pos.has("drink")||MOOD_DRINKS.some(k=>pos.has(k)))noDrink=false;
+  return {pos:[...pos],neg:[...neg],noDrink};
 }
 const MOODT={
   ko:{drink:"술 한잔",soju:"소주",beer:"맥주",wine:"와인",cocktail:"칵테일·위스키",trad:"전통주·증류주",sea:"해산물",raw:"회",soup:"국밥·해장",stew:"매운탕·해물탕",spicy:"매운 것",meat:"고기",noodle:"면",vegan:"비건",cheap:"가볍고 저렴",dessert:"디저트·빵",view:"바다 전망",western:"양식",italian:"파스타·이탈리안",japanese:"일식",chinese:"중식",korean:"한식",snack:"분식",chicken:"치킨·피자",ai:"AI 추천",fit:l=>`${l}에 맞춘 곳`},
@@ -203,7 +210,11 @@ const askAIBase=askAI;
 askAI=function(){
   const raw=(state.aiText||"").trim();
   const ate=moodsAte(raw);
-  state.aiMood={text:raw,moods:moodsOf(raw).filter(k=>!ate.includes(k)),ate,neg:moodScan(raw).neg,visited:visitedOf(raw),noInt:negInterests(raw),
+  // visited: 다녀온 곳 + 빼 달라고 한 장소 말("Skip the market" → 시장, js/07-ai.js negWantIds)
+  // noDrink: 술을 안 마신다는 말 (moodScan). wheel: 휠체어 (아래 NO_WHEEL)
+  const sc=moodScan(raw);
+  state.aiMood={text:raw,moods:moodsOf(raw).filter(k=>!ate.includes(k)),ate,neg:sc.neg,visited:[...new Set([...visitedOf(raw),...negWantIds(raw)])],noInt:negInterests(raw),
+    noDrink:sc.noDrink,wheel:WHEEL_RE.test(stripNegComp(raw.toLowerCase())),
     cafe:cafeCount(raw)}; // 카페를 몇 곳까지 (js/07-ai.js). 코스 짜는 중에는 "카페 385"가 PLACES에 들어와 "카페"를 가게 이름으로 지우므로 여기서 미리 읽음
   return askAIBase();
 };
@@ -468,8 +479,9 @@ const VISIT_ALIAS={
   peak:["피아크","p.ark"],momos:["모모스","momos"],heilleu:["헤일르"],bridge:["영도대교"],
   "아델라베일리 부산":["아델라","adela"],"빨간등대 영도본점":["빨간등대"],"선인장식당 영도본점":["선인장식당"]
 };
+// 2026-12-08: "already did Taejongdae", "we did Taejongdae yesterday"도 다녀온 곳으로 (영어 did·saw·toured는 yesterday·already·before 등이 같은 마디에 있을 때만)
 // 2026-12-03 짝팀 요청: "방문한 경험이 있으니"도 다녀온 곳으로 (방문한·방문 경험·경험이 있). "가 본 적 없어요"는 다녀온 게 아님 (적 없·경험이 없 → VISIT_NOT)
-const VISIT_RE=/(갔(었|어|다|던|는데|고|지|음|습)|가 ?봤|가 ?본|다녀 ?왔|다녀 ?옴|다녀 ?온|들렀|들렸|먹어 ?봤|먹었|방문했|방문한|방문 ?경험|경험이 ?있|been to|went to|visited|already (went|been|ate)|行った|行って(き|来)|行きました|訪れ|訪問し|去过|去了|来过)/;
+const VISIT_RE=/(갔(었|어|다|던|는데|고|지|음|습)|가 ?봤|가 ?본|다녀 ?왔|다녀 ?옴|다녀 ?온|들렀|들렸|먹어 ?봤|먹었|방문했|방문한|방문 ?경험|경험이 ?있|been to|went to|visited|already (went|been|ate|did|done|saw|seen|toured|explored)|(?:we|i)(?:'ve| have) (?:already )?(?:done|seen|explored)|\b(?:did|saw|toured)\b(?=[^.,!?;\n]{0,40}\b(?:yesterday|already|last (?:time|year|week|trip)|before|earlier)\b)|行った|行って(き|来)|行きました|訪れ|訪問し|去过|去了|来过)/;
 const VISIT_NOT=/(안 ?가|안 ?갔|못 ?가|못 ?갔|아직|적 ?없|경험이 ?없|never|haven't|have not|not been|行ってない|行っていな|行ってませ|行っていませ|行ったことがない|行ったことがありませ|没去|没有去|还没)/;
 // "흰여울 빼고", "태종대 말고", "skip Taejongdae"처럼 빼 달라는 말 (2026-12-02 사용자 요청). 이런 마디의 장소도 똑같이 뺌
 // 2026-12-04 데모데이 피드백: "흰여울문화마을은 가고 싶지 않다"가 빼 달라는 말로 안 읽혀 오히려 코스에 들어갔음
@@ -532,12 +544,26 @@ function noIntNow(){
   return m&&m.text&&m.text===(state.aiText||"").trim()&&m.noInt?m.noInt:[];
 }
 const isNoInt=p=>!!(p.tags&&p.tags[0]&&noIntNow().includes(p.tags[0]));
+// 지금 글의 값 하나 (aiMood가 그 글로 만든 것일 때만)
+const moodFlag=k=>{const m=state.aiMood;return !!(m&&m.text&&m.text===(state.aiText||"").trim()&&m[k])};
+// 술이 대표인 곳: 분류가 bar, 술 태그에 +(대표)가 있음, 또는 술 종류 태그가 셋 이상 (2026-12-08: "We don't drink alcohol"인데 스페이스 원지)
+// 국밥집·횟집의 소주처럼 곁들이는 곳은 아님
+function barOf(key){
+  const f=typeof FOOD!=="undefined"&&FOOD.find(x=>x.n===key);if(!f)return false;
+  const tg=moodTagsOf(key),dr=tg.filter(t=>t[0]!=="~"&&MOOD_DRINKS.includes(t.replace(/^\+/,"")));
+  return f.c==="bar"||dr.some(t=>t[0]==="+")||dr.length>=3;
+}
+// 휠체어로 가기 어려운 곳 (2026-12-08: "Wheelchair accessible places only"인데 짚라인). 노약자 배려(계단)와 별도
+const WHEEL_RE=/wheelchair|휠체어|車椅子|车椅|轮椅|輪椅/;
+const NO_WHEEL=["zipline","dongsam"];
 // 코스: 다녀온 곳·빼 달라는 곳은 점수를 -1로 (09-engine.js의 score는 -1이면 아예 뺌). "콕 집어 말한 곳(want)"이어도 뺌
 const scoreBase=score;
 score=function(p){
   if(isVisited(p.id)||(p.moodKey&&isVisited(p.moodKey)))return -1;
   if(moodNegOf(p.moodKey||p.id))return -1; // 안 먹는다고 한 음식의 가게 ("회 말고" → 횟집)
   if(isNoInt(p)&&!(p.wantBoost>=8)&&!state.a.want?.includes(p.id))return -1; // 관심 없다고 한 종류 ("not into coffee" → 카페). 이름을 말한 곳은 남김
+  if(moodFlag("noDrink")&&barOf(p.moodKey||p.id)&&!(p.wantBoost>=8))return -1; // 술 안 마심 → 술집
+  if(moodFlag("wheel")&&NO_WHEEL.includes(p.id))return -1; // 휠체어 → 짚라인·어촌체험
   const s=scoreBase(p);
   if(s<0)return s;
   // 질문 칸 상황(소주·회·디저트 등)과 맞는 곳은 크게 올림 (맛집 후보·코스 장소 모두)

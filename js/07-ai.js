@@ -8,7 +8,7 @@ const KW={
  interests:{food:["해산물","음식","맛집","시장","먹","횟집","회에","회를","회랑","소주","맥주","막걸리","soju","beer","sashimi","刺身","ビール","焼酎","啤酒","烧酒","seafood","food"," eat","meat","market","海鮮","グルメ","食","海鲜","美食","吃"],
   cafe:["카페","커피","cafe","café","coffee","カフェ","咖啡"],
   photo:["사진","인스타","photo","picture","instagram","写真","映え","拍照","打卡"],
-  view:["바다","풍경","경치","등대","산책","탁 트인","확 트인","탁트인","등산","트레킹","sea","ocean","view","coast","stroll","lighthouse","hiking","hike","trekking","海","景色","绝景","海景","散歩","散步","灯台","ハイキング","登山","灯塔","徒步"],
+  view:["바다","풍경","경치","등대","산책","탁 트인","확 트인","탁트인","등산","트레킹","sea","ocean","view","coast","stroll","lighthouse","sunset","노을","석양","夕日","夕焼け","日落","夕阳","hiking","hike","trekking","海","景色","绝景","海景","散歩","散步","灯台","ハイキング","登山","灯塔","徒步"],
   culture:["박물관","예술","문화","벽화","museum","art","culture","博物館","アート","文化","艺术","博物馆"],
   activity:["액티비티","체험","짚라인","다누비","열차","낚시","어촌","activity","activities","zipline","zip line","train","fishing","アクティビティ","体験","ジップライン","釣り","活动","体验","滑索","钓鱼"],
   beauty:["쇼핑","화장품","뷰티","다이소","올리브영","올영","백화점","롯데","lotte","department store","百貨店","百货","daiso","olive young","shopping","cosmetic","beauty","ショッピング","コスメ","買い物","购物","美妆","化妆品"]},
@@ -54,11 +54,14 @@ const KID_HINT=/아이|애기|아기|애들|아들|딸|자녀|어린이|유아|�
 const NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|with|和|跟)[^.,!?;\n]){0,8}?(?:없|아니|안\s?(?:와|왔|오|데려)|なし|無し|いな|いません|没有|没)/;
 const NEG_BEFORE=/(?:\bno\b|without|not with|没有|没带|不带|无)[^.,!?;\n]{0,12}$/;
 let COMP_WORD_RE=null;
+const KID_ADULT=/\b(?:adult|grown(?:[- ]?up)?)\s+(?:kids?|children|sons?|daughters?)\b|\b(?:kids?|children|sons?|daughters?)\s+(?:is|are)\s+(?:1[89]|[2-9]\d)\b|\b(?:kids?|children|sons?|daughters?)\s+(?:are|is)\s+(?:all\s+|now\s+)?(?:grown(?:[- ]?ups?)?|adults?)\b|(?:다 ?큰|성인|어른인|장성한)\s?(?:아이|애들|자녀|아들|딸)|(?:아이|애들|자녀|아들|딸)(?:들)?(?:은|는|이|가)?\s?(?:다\s?)?(?:컸|성인|어른)/gi;
 function stripNegComp(txt){
   if(!COMP_WORD_RE){
     const words=[...KW.comp.care,...KW.comp.family].map(w=>w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
     COMP_WORD_RE=new RegExp(words.join("|")+"|"+KID_HINT.source,"gi");
   }
+  // 다 큰 자녀는 아이 동반이 아님 (2026-12-08: "My kids are adults now"를 아이 동반으로 읽었음)
+  txt=txt.replace(KID_ADULT,m=>" ".repeat(m.length));
   return txt.replace(COMP_WORD_RE,(m,i,s)=>
     NEG_AFTER.test(s.slice(i+m.length,i+m.length+12))||NEG_BEFORE.test(s.slice(Math.max(0,i-20),i))?" ".repeat(m.length):m);
 }
@@ -162,7 +165,12 @@ const WALK_HARD=[
  /\b(?:bad|weak|sore|painful|injured|sprained|aching) (?:knees?|legs?|feet|foot|hips?|ankles?)\b|\b(?:knees?|legs?|feet|hips?|ankles?) (?:are|is) (?:really |very |a bit |quite |kind of )?(?:bad|weak|sore|hurting|aching|painful|not (?:good|great))|\b(?:knees?|legs?|feet|hips?|ankles?) (?:hurt|ache)s?\b/,
  /歩くのが(?:つら|辛|大変|難し|苦手)|足(?:が|も)?(?:痛|悪)|膝が痛|走路(?:很|有点|比较)?(?:困难|吃力|累|辛苦)|不能走(?:太)?(?:多|远|久)|腿(?:很|有点)?(?:疼|痛|不好)/];
 // 나이로 말한 어르신 (2026-12-08: "my 70-year-old father"를 못 읽었음). 70살 이상만
-const OLD_AGE=/(?:^|[^\d])(?:[7-9]\d|1[01]\d)\s?-?\s?(?:years?|yrs?)\s?-?\s?old|\bin (?:his|her|their|my|our) (?:late |mid |early )?[7-9]0s\b|\baged? [7-9]\d\b|(?:^|[^\d])[7-9]0\s?(?:대|代|多岁)|(?:^|[^\d])[7-9]\d\s?(?:세|살|歳|岁)/;
+const OLD_AGE=/(?:^|[^\d])(?:[7-9]\d|1[01]\d)\s?-?\s?(?:years?|yrs?)\s?-?\s?old|\bin (?:his|her|their|my|our) (?:late |mid |early )?[7-9]0s\b|\baged? [7-9]\d\b|(?:^|[^\d])[7-9]0\s?(?:대|代|多岁)|(?:^|[^\d])[7-9]\d\s?(?:세|살|歳|岁)|\b(?:both|aged?|i'?m|i am|he'?s|she'?s|he is|she is|we'?re|we are|they'?re|they are|turning|turned) (?:about |around |over |almost |nearly )?[7-9]\d\b(?! ?(?:hours?|hrs?|minutes?|mins?|dollars?|usd|won|people|persons|km|%|percent))/;
+// 2026-12-08: "both 72", "I'm 75"처럼 숫자만 쓴 나이도 (앞에 both·I'm·we are 등이 있고 뒤에 hours·minutes 등이 없을 때만)
+// 어르신이어도 활동적이라고 하면 노약자 말·나이만으로는 배려를 켜지 않음 (2026-12-08: "seniors but very active and love hiking"인데 계단 많은 곳을 다 뺐음)
+// 단 휠체어·지팡이·유모차·임신이나 걷기·계단이 힘들다는 말이 있으면 그대로 켬
+const CARE_ACTIVE=/\b(?:are|is|'re|'s|stay|still|both|very|quite|pretty|really) (?:very |quite |pretty |still |really )?(?:active|fit|energetic|sporty|healthy|mobile)\b|\b(?:walks?|hikes?|walking|hiking) (?:a lot|well|fine|far|long distances|every (?:day|week)|daily|often|regularly)\b|\b(?:loves?|likes?|enjoys?) (?:hiking|walking|to walk|to hike)\b|잘 ?걸|건강하|정정하|활동적|元気|很健康|身体很好|很能走/;
+const CARE_STRONG=["휠체어","wheelchair","車椅子","轮椅","장애","disab","cane","지팡이","walking stick","杖","拐杖","stroller","유모차","ベビーカー","婴儿车","pregnan","임신","임산부","妊娠","妊婦","怀孕","孕妇"];
 // 걷기가 괜찮다는 마디는 노약자 말을 찾기 전에 지움 (2026-12-08: "걷기 힘들지 않아요"가 KW.comp.care 의 "걷기 힘"에 걸려 배려가 켜졌음)
 const CARE_NOT=/(?:걷|걸어|다리)[^.,!?\n]{0,10}?(?:(?:지|진)\s?(?:는|도)?\s?않|괜찮|문제\s?없)/g;
 // 이미 먹었다·안 먹어도 된다는 말을 지움 → 음식 관심사를 찾을 때만 씀 (2026-12-08: "점심은 먹었어요"인데 음식이 골라졌음)
@@ -181,7 +189,8 @@ function stripAte(txt){
    - 뒤쪽은 랑·하고·와·과·and·쉼표를 넘어가지 않음 → "카페랑 바다 말고"에서 카페는 그대로 원함 */
 const INT_NEG_BEFORE=/(?:(?:^|[\s,])(?:no|not|without|skip|avoid|(?:not|n't|never) (?:interested in|into|a fan of)|(?:don'?t|do not|doesn'?t|does not) (?:(?:really|much|particularly) )?(?:need|want|like|care (?:about|for))|no need (?:for|to)|other than|except(?: for)?|instead of|anything but|anywhere but|not (?:really )?(?:big on|fond of))(?: (?:the|any|much|more))?|不用去?|不要去?|不想去?|不需要|不喜欢|除了|没兴趣|不喝|不吃|不去|别去?|別去?)\s*$/;
 const INT_NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|&)[^.,!?;\n。！？、，]){0,10}?(?:관심 ?없|흥미 ?없|안 ?해도|안 ?가도|안 ?봐도|안 ?마셔도|필요 ?없|별로|싫|말고|빼고|빼 ?줘|빼 ?주|제외|안 ?좋아|안 ?땡|\bnot (?:needed|necessary|interested)|興味が?(?:な|あり?ませ)|しなくて|しなくても|(?:は|も)?(?:要|い)らな|以外|は苦手|は嫌|抜き|はいいです|は結構|不感兴趣|没兴趣|没有兴趣|不用了?|就不|算了)/;
-const INT_OR_R=/^\s*(?:or|nor)\s+(?:the |any |much )?$/,INT_OR_L=/^(?:이?나|이든|든지?|や|とか|か|或者?|还是|or)\s*$/;
+// and 도 (2026-12-08: "Skip the cafes and the market"). 앞 낱말의 복수형 s·es 는 넘어감
+const INT_OR_R=/^(?:e?s)?\s*(?:or|nor|and)\s+(?:the |any |much )?$/,INT_OR_L=/^(?:이?나|이든|든지?|や|とか|か|或者?|还是|or)\s*$/;
 function stripNegInterest(txt){
   const cut=[],all=[];
   for(const arr of Object.values(KW.interests))for(const w of arr){
@@ -201,9 +210,16 @@ function stripNegInterest(txt){
   return out;
 }
 // 관심 없다고 한 관심사 (2026-12-08: "not into coffee"인데 코스에 카페 3곳). js/16c-custom-mood.js가 그 종류 장소를 코스에서 뺌
+// 음식은 "음식·맛집·먹다·food"처럼 음식 전체를 말할 때만 (2026-12-08: "Skip the market"으로 식당까지 다 빠지면 안 됨)
+const NEG_FOOD_WORDS=["음식","맛집","먹","식사","food"," eat","meal","グルメ","食事","美食","吃"];
 function negInterests(raw){
   const txt=stripShopNames(String(raw||"").toLowerCase()),rest=stripNegInterest(txt);
-  return Object.keys(KW.interests).filter(k=>has(txt,KW.interests[k])&&!has(rest,KW.interests[k]));
+  return Object.keys(KW.interests).filter(k=>{const w=k==="food"?NEG_FOOD_WORDS:KW.interests[k];return has(txt,w)&&!has(rest,w)});
+}
+// 빼 달라고 한 장소 말 (2026-12-08: "Skip the cafes and the market" → 시장). js/16c-custom-mood.js가 다녀온 곳처럼 뺌
+function negWantIds(raw){
+  const txt=String(raw||"").toLowerCase(),keep=wantIds(stripNegInterest(txt));
+  return wantIds(txt).filter(id=>!keep.includes(id));
 }
 function parseLocal(raw){
   let txt=raw.toLowerCase();const out=blankA();
@@ -217,11 +233,12 @@ function parseLocal(raw){
   // (2026-12-04 사용자 요청: "음식이랑 풍경이 선택됐어, 풍경은 왜?") → 아래 단어를 빼고도 풍경 단어가 있을 때만 풍경
   if(out.interests.includes("view")&&!has(VIEW_NOT.reduce((s,w)=>s.split(w).join(" "),itxt),KW.interests.view))out.interests=out.interests.filter(k=>k!=="view");
   const ctxt=txt.replace(CARE_NOT," "); // 걷기 괜찮다는 마디를 지운 글 (위 CARE_NOT). 노약자 말을 찾을 때만 씀
-  if(STAIR_HARD.some(re=>re.test(txt))||WALK_HARD.some(re=>re.test(ctxt))||OLD_AGE.test(txt))out.comp="care";
-  for(const [k,arr] of Object.entries(KW.comp))if(!out.comp&&has(k==="care"?ctxt:txt,arr))out.comp=k;
+  const active=CARE_ACTIVE.test(ctxt)&&!has(ctxt,CARE_STRONG); // 활동적인 어르신 (위 CARE_ACTIVE)
+  if(STAIR_HARD.some(re=>re.test(txt))||WALK_HARD.some(re=>re.test(ctxt))||(OLD_AGE.test(txt)&&!active))out.comp="care";
+  for(const [k,arr] of Object.entries(KW.comp))if(!out.comp&&(k==="care"?!active&&has(ctxt,arr):has(txt,arr)))out.comp=k;
   if(out.comp==="care"&&has(txt,KW.comp.family))out.comp="both"; // 노약자와 아이가 함께면 둘 다
   for(const [k,arr] of Object.entries(KW.nat))if(!out.nat&&has(txt,arr))out.nat=k;
-  out.want=wantIds(txt);
+  out.want=wantIds(stripNegInterest(txt)); // "Skip the market"의 market은 콕 집은 곳이 아님 (2026-12-08)
   return {a:out,ship:ship?ship.id:null,note:""};
 }
 // 필수 아닌 항목(나라)만 기본값으로 채움. 날씨는 글에서 읽지 않고 기상청 예보로 정함(15-weather.js, 예보 없으면 맑음으로 계산). 필수(누구랑 comp·크루즈 ship·관심사 interests)는 비워 두고 추가 질문으로 물어봄
