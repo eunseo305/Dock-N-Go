@@ -564,6 +564,19 @@ export const CASES = [
       .filter(([x,n])=>cafeCount(x)!==n).map(([x])=>[x,cafeCount(x)]))`,
     expect: "[]",
   },
+  ...["소품샵 가고 싶어요", "기념품 사고 싶어요", "I want to buy souvenirs", "お土産を買いたいです", "想买纪念品"].map((text) => ({
+    name: `소품샵·기념품을 말하면 미피카페를 넣음: "${text}"`,
+    src: "2026-12-08 사용자 요청 '소품샵 기념품 추천시 미피카페,바다상점 추천' (js/16c-custom-mood.js SOUV_SHOPS)",
+    text,
+    check: (r) => { if (!has(r, /미피/)) return `코스: ${names(r)}`; },
+  })),
+  {
+    name: "기념품이 필요 없거나 이미 샀거나 카페가 싫다고 하면 기념품 가게를 더하지 않음",
+    src: "2026-12-08 (js/16c-custom-mood.js souvFoods)",
+    code: `(()=>{const q=x=>{state.aiText=x;state.aiMood={text:x,moods:[],neg:[],visited:visitedOf(x),cafe:cafeCount(x)};return souvFoods().map(f=>f.n).join()};
+      return JSON.stringify(["기념품은 필요 없어요","소품샵 말고 바다 보고 싶어요","기념품은 이미 샀어요","No souvenirs please","不要纪念品","카페는 싫고 기념품 사고 싶어요","바다 보고 싶어요"].map(q).concat(q("기념품 사고 싶어요")))})()`,
+    expect: `["","","","","","","","미피카페 부산"]`,
+  },
   {
     name: "'카페 갔다가 파스타' → 카페가 먼저",
     src: "커밋 9da4b79",

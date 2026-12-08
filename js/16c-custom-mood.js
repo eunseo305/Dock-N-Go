@@ -570,6 +570,16 @@ function courseFoodObj(f,boost,hit){
     name:Object.fromEntries(LS.map(k=>[k,foodNameL(f,k)])),
     d:Object.fromEntries(LS.map(k=>[k,[FT[k].cat[f.c]||"",foodDescL(f,k),lbl].filter(Boolean).join(" · ")])),...h};
 }
+// 소품샵·기념품을 말하면 코스에 넣을 가게 (2026-12-08 사용자 요청). 맛집 목록(js/11-food.js)의 이름으로 적음
+const SOUV_SHOPS=["미피카페 부산"];
+const SOUV_RE=/소품|기념품|굿즈|선물\s?(?:가게|샵|사고|살|사러)|souvenir|gift shop|お土産|おみやげ|雑貨|グッズ|纪念品|紀念品|伴手礼|文创/;
+const SOUV_NO_AFTER=/^[^.,!?\n。！？、，]{0,8}?(?:싫|말고|빼고|빼 ?줘|필요 ?없|관심 ?없|안 ?사|안 ?가|별로|샀|いらな|いりませ|買いました|不要|买了|买过)/;
+const SOUV_NO_BEFORE=/(?:\bno|\bnot|without|(?:don['’]?t|do not) (?:want|need)|already bought|不要|不想买?|不买)\s?(?:any |to buy )?$/;
+function souvFoods(){
+  const m=state.aiMood,raw=m&&m.text&&m.text===(state.aiText||"").trim()?m.text.toLowerCase():"",x=SOUV_RE.exec(raw);
+  if(!x||m.cafe===0||SOUV_NO_AFTER.test(raw.slice(x.index+x[0].length))||SOUV_NO_BEFORE.test(raw.slice(0,x.index)))return []; // 카페가 싫다고 했으면 미피카페도 안 넣음
+  return FOOD.filter(f=>SOUV_SHOPS.includes(f.n));
+}
 function courseFoodCands(){
   if(state.route)return [];
   const moods=moodNow(),ints=state.a.interests||[],out=new Map();
@@ -586,7 +596,7 @@ function courseFoodCands(){
   pick(false,MOOD_FOOD,MY_TOP,COURSE_FOOD_N);
   pick(true,MOOD_CAFE,MY_CAFE_TOP,COURSE_CAFE_N);
   // 콕 집어 말한 맛집
-  for(const f of wantFoodsNow()){if(out.has(f.n))out.get(f.n).wantBoost=8;else add(f,8,null)}
+  for(const f of [...wantFoodsNow(),...souvFoods()]){if(out.has(f.n))out.get(f.n).wantBoost=8;else add(f,8,null)}
   return [...out.values()];
 }
 // 손님이 이름을 콕 집어 말한 맛집·카페 (빼 달라는 이름은 지운 글에서 찾음). 예: "미피카페 가기로 했어" → 미피카페 부산
