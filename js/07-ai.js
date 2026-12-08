@@ -5,7 +5,7 @@
 // " eat"은 앞에 빈칸이 있어야 잡힘 → great·weather·theater 속 "eat"은 음식이 아님 (2026-12-08). 찾는 글 앞에는 빈칸을 붙여 줌
 const KW={
  // "한잔"은 뺌: "커피 한잔"도 음식으로 읽었음 (2026-12-08). 술 한잔은 MOOD_KW.drink가 잡아 moodMergeAI가 음식을 더함
- interests:{food:["해산물","음식","맛집","시장","먹","횟집","회에","회를","회랑","소주","맥주","막걸리","soju","beer","sashimi","刺身","ビール","焼酎","啤酒","烧酒","seafood","food"," eat","meat","market","restaurant","海鮮","グルメ","食","海鲜","美食","吃"],
+ interests:{food:["해산물","음식","맛집","시장","먹","횟집","회에","회를","회랑","소주","맥주","막걸리","soju","beer","sashimi","刺身","ビール","焼酎","啤酒","烧酒","seafood","food"," eat","snack","meat","market","restaurant","海鮮","グルメ","食","海鲜","美食","吃"],
   cafe:["카페","커피","cafe","café","coffee","カフェ","咖啡"],
   photo:["사진","인스타","photo","picture","instagram","写真","映え","拍照","打卡"],
   view:["바다","풍경","경치","등대","산책","탁 트인","확 트인","탁트인","등산","트레킹","sea","ocean","view","coast","stroll","lighthouse","sunset","노을","석양","夕日","夕焼け","日落","夕阳","hiking","hike","trekking","海","景色","绝景","海景","散歩","散步","灯台","ハイキング","登山","灯塔","徒步",
@@ -17,9 +17,9 @@ const KW={
   beauty:["쇼핑","화장품","뷰티","다이소","올리브영","올영","백화점","롯데","lotte","department store","百貨店","百货","daiso","olive young","shopping","cosmetic","beauty","ショッピング","コスメ","買い物","购物","美妆","化妆品"]},
  // care(노약자): AI가 노약자라고 답해도 글에 이 말 중 하나가 없으면 믿지 않음 (askAI). "엄마·아빠"는 아이와 온 부모도 쓰는 말이라 넣지 않음
  comp:{care:["노약자","부모님","어르신","할머니","할아버지","할머님","할아버님","노인","못 걸","무릎","휠체어","거동","장애","어머니","아버지","노모","노부모","시부모","장모","지팡이","임신","임산부","유모차","다리가 불편","다리 불편","걷기 힘","걷기 어려","걷는 게 힘","걷는게 힘","parents","elderly","senior","grandparent","grandma","grandpa","can't walk","cannot walk","wheelchair","mobility","disab","walking stick","cane","pregnan","stroller","grandmother","grandfather","両親","高齢","歩けな","車椅子","障害","祖母","祖父","おばあ","おじい","杖","足が悪","父母","老人","长辈","走不","轮椅","残疾","行动不便","爷爷","奶奶","外公","外婆","拐杖","腿脚不便","妊娠","妊婦","ベビーカー","怀孕","孕妇","婴儿车"],
-  family:["아이","애기","아기","아들","딸","유아","kid","child","son","daughter","toddler","baby","infant","子ども","子供","孩子","小孩","赤ちゃん","幼児","宝宝","婴儿"],
+  family:["아이","애기","아기","아들","딸","유아","kid","child","son","daughter","toddler","baby","infant","teen","子ども","子供","孩子","小孩","赤ちゃん","幼児","宝宝","婴儿"],
   couple:["남편","아내","와이프","여자친구","남자친구","부부","커플","husband","wife","girlfriend","boyfriend","partner","couple","romantic","anniversary","honeymoon","신혼","기념일","ハネムーン","記念日","蜜月","纪念日","夫","妻","彼氏","彼女","夫妻","老公","老婆","情侣"],
-  friends:["친구","friend","buddy","buddies","coworker","co-worker","colleague","workmate","동료","同僚","同事","友","朋友"],fam:["가족","family","家族","家人",
+  friends:["친구","friend","buddy","buddies","coworker","co-worker","bachelor","bachelorette","hen party","stag party","stag do","girls trip","girls' trip","girls’ trip","guys trip","guys' trip","guys’ trip","girls' night","boys trip","colleague","workmate","동료","同僚","同事","友","朋友"],fam:["가족","family","家族","家人",
    // 형제·친척 (2026-12-08: "Me, my sister and her husband"를 커플로 읽었음)
    "sister","brother","sibling","cousin","aunt","uncle","in-law","niece","nephew",
    // 아빠·엄마랑 (2026-12-04 사용자 요청: "아빠랑 …"인데 가족이 안 골라졌음). 노약자(배려)로는 보지 않음 — 아버지·어머니·부모님은 위 care
@@ -79,7 +79,9 @@ const EN_WORD={
  sea:/(?:^|[^a-z])sea(?!son|t|rch|l|m|r|food|sick)/, // seasick ≠ 바다 경치 (2026-12-08)
  // food ≠ seafood 안의 food (2026-12-08: "Anything but seafood"가 음식 전체를 뺐음). foodie는 괜찮음
  food:/(?:^|[^a-z])food/,
- nature:/(?:^|[^a-z])nature/, // signature 안의 nature는 아님
+ nature:/(?:^|[^a-z])nature/,
+ teen:/(?:^|[^a-z])teen(?:s|ager|agers|age)?(?![a-z])/, // fifteen·canteen은 아님 (2026-12-08)
+ stroll:/stroll(?!er)/, // stroller(유모차)는 산책이 아님 (2026-12-08) // signature 안의 nature는 아님
  // my mom and me (2026-12-08). moment·mommy 등과 섞이지 않게 my·with 뒤에서만
  "my mom":/\b(?:my|with) (?:mom|mum|mother|dad|father)(?![a-z])/,
  art:/(?:^|[^a-z])art(?:s|e|sy|ist[a-z]*|works?)?(?![a-z])/,
@@ -173,6 +175,8 @@ const STAIR_HARD=[
 // KW.comp.care 의 "걷기 힘"은 띄어쓰기까지 같아야 잡혀서 "걷기힘들어요"·"걷기가 힘들어요"·"다리가 아파요"를 놓쳤음
 // "다리"는 영도대교 뜻도 있어서 아프다·불편하다가 바로 붙을 때만 봄 ("영도 다리가 예뻐요"는 아님)
 const WALK_HARD=[
+ // 보행기·목발·무릎·고관절 수술 (2026-12-08: "My partner uses a walker", "I just had knee surgery"를 못 읽었음). Walker Hill 같은 이름은 아님
+ /\b(?:uses?|using|with|on|needs?) (?:a |her |his |my )?(?:walkers?|rollators?|walking frames?|crutch(?:es)?|mobility scooters?)\b|\brollator|\bcrutches\b|\b(?:knee|hip|leg|ankle|foot|back) (?:surgery|operation|replacement|injury)\b|\b(?:broken|broke|sprained|twisted|injured|hurt|bad) (?:my |her |his |a |an )?(?:leg|ankle|foot|hip)\b/,
  /(?:걷|걸어\s?다니|돌아\s?다니)(?:기|는\s?(?:게|것|거|건))?\s?(?:가|이|도|는|를)?\s?(?:너무|좀|많이|오래|잘|조금)?\s?(?:힘들|힘드|힘든|힘듦|어려|어렵|불편|싫|무리)/,
  // 오래 걷기 싫다는 영어 (2026-12-08: "Please no long walks"를 못 읽었음)
  /\bno (?:long|much|lots of|a lot of) walk(?:s|ing)?\b|\b(?:not|don'?t want to|do not want to|can'?t|cannot) walk (?:too |that |very )?(?:much|far|long)\b|\b(?:minimal|less|little|limited) walking\b|\bnot (?:too )?much walking\b/,
