@@ -185,11 +185,18 @@ function moodNow(){
   const m=state.aiMood;
   return m&&m.text&&m.text===(state.aiText||"").trim()?m.moods:[];
 }
+// 이미 먹은 메뉴 (2026-12-08: "점심으로 국밥 먹었어요"인데 국밥을 먹고 싶다고 읽었음)
+// 먹었다는 말(js/07-ai.js stripAte)을 지우면 안 나오는 태그. 바다 전망·저렴·채식은 먹은 메뉴가 아니므로 그대로 둠
+function moodsAte(raw){
+  const left=moodScan(stripAte(String(raw||"").toLowerCase())).pos;
+  return moodScan(raw).pos.filter(k=>!["view","cheap","vegan"].includes(k)&&!left.includes(k));
+}
 // AI 버튼을 누를 때 상황을 읽어 둠 (06-app.js가 그릴 때 aiBtn.onclick=askAI 로 연결하므로 그 전에 바꿔 둠)
 const askAIBase=askAI;
 askAI=function(){
   const raw=(state.aiText||"").trim();
-  state.aiMood={text:raw,moods:moodsOf(raw),neg:moodScan(raw).neg,visited:visitedOf(raw)};
+  const ate=moodsAte(raw);
+  state.aiMood={text:raw,moods:moodsOf(raw).filter(k=>!ate.includes(k)),ate,neg:moodScan(raw).neg,visited:visitedOf(raw)};
   return askAIBase();
 };
 
@@ -207,7 +214,7 @@ function moodMergeAI(raw,ai,picks){
     m.neg=[...new Set([...(m.neg||[]),...VEGAN_NEG.filter(k=>!m.moods.includes(k))])];
   }
   // AI가 안 먹는다고 한 것까지 원하는 것으로 읽었으면 버림 ("짬뽕 말고" → chinese를 넣는 경우)
-  let ms=[...new Set([...m.moods,...(Array.isArray(ai)?ai:[]).filter(k=>MOOD_KW[k]&&!(m.neg||[]).includes(k))])];
+  let ms=[...new Set([...m.moods,...(Array.isArray(ai)?ai:[]).filter(k=>MOOD_KW[k]&&!(m.neg||[]).includes(k)&&!(m.ate||[]).includes(k))])];
   if(MOOD_DRINKS.some(k=>ms.includes(k)))ms=ms.filter(k=>k!=="drink");
   m.moods=ms;
   const names=new Set(FOOD.map(f=>f.n));

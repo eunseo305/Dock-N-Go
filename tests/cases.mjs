@@ -27,6 +27,77 @@ export const CASES = [
     },
   },
   {
+    name: "'점심은 배에서 먹었어요' → 음식 관심사로 읽지 않음",
+    src: "2026-12-08 fix-report 스킬로 발견 (js/07-ai.js stripAte)",
+    text: "점심은 배에서 먹었어요. 산책하고 싶어요",
+    check: (r) => { if (r.a.interests.includes("food")) return `관심사: ${r.a.interests}`; },
+  },
+  {
+    name: "이미 먹었다·안 먹어도 된다는 말은 4개 언어 모두 음식 관심사가 아님, 다른 관심사는 그대로",
+    src: "2026-12-08 fix-report 스킬로 발견 (js/07-ai.js stripAte)",
+    code: `JSON.stringify(["점심은 먹었어요","밥 먹고 왔어요","배불러요. 밥은 안 먹어도 돼요","점심으로 해산물 먹었어요","I've already eaten","We already had seafood for lunch",
+      "昼食は食べました","昼食は済ませました","午饭吃过了","我们吃了午饭"].filter(x=>parseLocal(x).a.interests.includes("food"))
+      .concat(parseLocal("점심 먹었으니 카페 가고 싶어요").a.interests,parseLocal("바다 보고 싶고 점심은 먹었어요").a.interests))`,
+    expect: `["cafe","view"]`,
+  },
+  {
+    name: "먹었다는 말이 있어도 먹고 싶다는 말이 있거나 아직 못 먹었으면 음식 관심사",
+    src: "2026-12-08 (js/07-ai.js stripAte)",
+    code: `JSON.stringify(["점심 먹고 싶어요","점심은 먹었고 저녁은 해산물 먹고 싶어요","해산물 먹고 싶어요 점심은 먹었어요","해산물 먹었으면 좋겠어요","아직 점심 못 먹었어요","아침을 안 먹었어요",
+      "예전에 먹었던 국밥 또 먹고 싶어요","회 먹고 바다 보고 싶어요","I haven't eaten yet","I already ate lunch but want seafood for dinner","海鮮が食べたいです","昼食は食べました。夜は海鮮が食べたいです",
+      "还没吃午饭","没吃过韩国菜","午饭吃过了，晚上想吃海鲜"].filter(x=>!parseLocal(x).a.interests.includes("food")))`,
+    expect: "[]",
+  },
+  {
+    name: "'점심으로 국밥 먹었어요' → 국밥을 먹고 싶은 것으로 읽지 않음",
+    src: "2026-12-08 fix-report 스킬로 발견 (js/16c-custom-mood.js moodsAte)",
+    text: "점심으로 국밥 먹었어요. 바다 보고 싶어요",
+    check: (r) => {
+      const m = r.run("state.aiMood.moods.join()");
+      if (r.a.interests.join() !== "view" || m !== "view") return `관심사 ${r.a.interests}, 먹고 싶은 것 ${m}`;
+    },
+  },
+  {
+    name: "이미 먹은 메뉴는 AI가 먹고 싶은 것이라고 해도 빼고, 따로 먹고 싶다고 한 메뉴는 남김",
+    src: "2026-12-08 (js/16c-custom-mood.js moodsAte·moodMergeAI)",
+    code: `(()=>{const m=(x,ai)=>{state.aiBusy=false;state.aiText=x;askAI();const k=moodMergeAI(x,ai,[]);return k.join()+":"+state.aiMood.moods.join()};
+      return JSON.stringify([m("점심으로 국밥 먹었어요",["soup","korean"]),m("We already had pizza for lunch",["italian"]),m("점심은 국밥 먹었고 저녁은 파스타 먹고 싶어요",["soup","italian"]),m("국밥 먹었는데 또 국밥 먹고 싶어요",["soup"]).includes("soup")])})()`,
+    expect: `[":",":","food:italian",true]`,
+  },
+  {
+    name: "영어 great·weather 속의 'eat'은 음식이 아님, 진짜 eat·meat는 음식",
+    src: "2026-12-08 fix-report 스킬로 발견 (js/07-ai.js KW.interests.food)",
+    code: `JSON.stringify([["What a great view","The weather is nice","I love theater","Great!"],["I want to eat","Eat and walk","Sea view, eat later","good eating places","I love meat","Great seafood please"]]
+      .map(l=>l.map(x=>+parseLocal(x).a.interests.includes("food")).join("")))`,
+    expect: `["0000","111111"]`,
+  },
+  {
+    name: "'a great cafe and then eat' → 카페 마디와 식당 마디를 나눠 읽음",
+    src: "2026-12-08 (js/09c-order-words.js orderSegs)",
+    code: `(()=>{state.aiText="a great cafe and then eat";state.aiMood={text:state.aiText,moods:[],neg:[]};return JSON.stringify(orderSegs().map(g=>[g.cafe,g.food]))})()`,
+    expect: "[[true,false],[false,true]]",
+  },
+  {
+    name: "영어 'a person alone' → 아이 동반이 아니라 혼자",
+    src: "2026-12-08 fix-report 스킬로 발견 (js/07-ai.js EN_WORD)",
+    text: "I am a person alone",
+    check: (r) => { if (r.a.comp !== "solo") return `동행이 ${r.a.comp}`; },
+  },
+  {
+    name: "영어 낱말 속 글자(person·season·start·friendly)를 son·sea·art·friend로 읽지 않음",
+    src: "2026-12-08 fix-report 스킬로 발견 (js/07-ai.js EN_WORD)",
+    code: `JSON.stringify(["We are four people this season","Where should I start?","Friendly people","For some reason","Is there a party or a seat?","Let me search"]
+      .map(x=>parseLocal(x).a).filter(a=>a.comp||a.interests.length).map(a=>[a.comp,a.interests]))`,
+    expect: "[]",
+  },
+  {
+    name: "진짜 son·sea·art·friend는 그대로 읽음",
+    src: "2026-12-08 (js/07-ai.js EN_WORD)",
+    code: `JSON.stringify([["with my son","family"],["My sons are here","family"],["with my grandson","family"],["with a friend","friends"],["with friends","friends"]].filter(([x,k])=>parseLocal(x).a.comp!==k)
+      .concat([["I want to see the sea","view"],["seaside walk","view"],["sea, please","view"],["I love art","culture"],["arts and crafts","culture"],["local artists","culture"],["street-art","culture"]].filter(([x,k])=>!parseLocal(x).a.interests.includes(k))))`,
+    expect: "[]",
+  },
+  {
     name: "아빠랑 → 가족",
     src: "js/07-ai.js KW.comp.fam (2026-12-04)",
     text: "아빠랑 왔어요",
@@ -37,6 +108,32 @@ export const CASES = [
     src: "worker 예시 문답과 같은 글",
     text: "부모님이랑 왔어요. 해산물 좋아하고 많이 못 걸어요.",
     check: (r) => { if (!r.a.care) return `배려가 꺼져 있음 (동행 ${r.a.comp})`; },
+  },
+  {
+    name: "'계단은 힘들어요' → 배려를 켜고 계단 많은 곳을 뺌",
+    src: "2026-12-08 fix-report 스킬로 발견 (js/07-ai.js STAIR_HARD)",
+    text: "엄마 모시고 왔어요. 계단은 힘들어요",
+    check: (r) => {
+      if (r.a.comp !== "fam" || !r.a.care) return `동행 ${r.a.comp}, 배려 ${r.a.care}`;
+      const s = r.stops.find((x) => x.stairs);
+      if (s) return `계단 많은 곳이 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "계단이 힘들다는 말을 4개 언어로 읽음",
+    src: "2026-12-08 fix-report 스킬로 발견 (js/07-ai.js STAIR_HARD)",
+    code: `JSON.stringify(["계단은 힘들어요","계단 못 올라가요","계단 없는 곳으로 가고 싶어요","계단 많은 곳은 빼주세요","계단 오르내리기가 어려워요",
+      "We love seafood but no stairs please","I can't climb stairs","Stairs are hard for me","階段がつらいです","階段は上れません","階段のない所がいいです","爬楼梯很累","不想爬楼梯","没有台阶的地方"]
+      .filter(x=>!hasCare(parseLocal(x).a.comp)))`,
+    expect: "[]",
+  },
+  {
+    name: "계단을 말해도 힘들다는 뜻이 아니면 배려를 켜지 않음",
+    src: "2026-12-08 (js/07-ai.js STAIR_HARD)",
+    code: `JSON.stringify(["계단 사진 찍고 싶어요","계단 괜찮아요","계단 상관없어요","계단은 문제없어요","계단 힘들지 않아요","계단 안 힘들어요",
+      "I like the stairs","No problem with stairs","Stairs are not a problem","Stairs are not hard","階段は大丈夫です","階段は問題ないです","階段は辛くないです","楼梯没问题","爬楼梯不累","不怕爬楼梯"]
+      .filter(x=>hasCare(parseLocal(x).a.comp)))`,
+    expect: "[]",
   },
   {
     name: "노약자·아이 없다고 하면 배려 안 함",
