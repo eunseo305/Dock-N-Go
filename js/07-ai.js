@@ -107,6 +107,16 @@ const STAIR_HARD=[
  /階段(?:(?!写真|問題|大丈夫)[^。、！？.,!?\n]){0,10}?(?:(?:つら|辛|きつ)(?!くな)|苦手(?!じゃな|ではな)|大変(?!じゃな|ではな)|難し(?!くな)|無理|(?:上|登|のぼ)れ(?:な|ませ)|避け|[のが]ない|なし)/,
  /(?:楼梯|台阶)(?:(?!不累|不困难|不吃力)[^。，！？.,!?\n]){0,6}?(?:累|困难|吃力|不方便|不了|不动)/,
  /(?:不想|不能|不要|没有|避开|无法|不喜欢|(?:^|[^不])怕|爬不了|爬不动)[^。，！？.,!?\n]{0,4}?(?:楼梯|台阶)/];
+// 걷기·다리가 힘들다는 말 → 계단처럼 배려를 켬 (2026-12-08 제보: "걷기힘들다"고 했는데 흰여울·헤일르를 추천)
+// KW.comp.care 의 "걷기 힘"은 띄어쓰기까지 같아야 잡혀서 "걷기힘들어요"·"걷기가 힘들어요"·"다리가 아파요"를 놓쳤음
+// "다리"는 영도대교 뜻도 있어서 아프다·불편하다가 바로 붙을 때만 봄 ("영도 다리가 예뻐요"는 아님)
+const WALK_HARD=[
+ /(?:걷|걸어\s?다니|돌아\s?다니)(?:기|는\s?(?:게|것|거|건))?\s?(?:가|이|도|는|를)?\s?(?:너무|좀|많이|오래|잘|조금)?\s?(?:힘들|힘드|힘든|힘듦|어려|어렵|불편|싫|무리)/,
+ /(?:다리|발|발목|무릎|허리)\s?(?:가|도|이|는)?\s?(?:너무|좀|많이|조금)?\s?(?:아프|아파|아픈|불편|안\s?좋)/,
+ /hard to walk|difficult to walk|trouble walking|(?:can['’]?t|cannot) walk (?:much|far|long|a lot)|walking (?:is|was) (?:so |very |really )?(?:hard|difficult|tough|painful)|bad (?:knees?|legs?)/,
+ /歩くのが(?:つら|辛|大変|難し|苦手)|足(?:が|も)?(?:痛|悪)|膝が痛|走路(?:很|有点|比较)?(?:困难|吃力|累|辛苦)|不能走(?:太)?(?:多|远|久)|腿(?:很|有点)?(?:疼|痛|不好)/];
+// 걷기가 괜찮다는 마디는 노약자 말을 찾기 전에 지움 (2026-12-08: "걷기 힘들지 않아요"가 KW.comp.care 의 "걷기 힘"에 걸려 배려가 켜졌음)
+const CARE_NOT=/(?:걷|걸어|다리)[^.,!?\n]{0,10}?(?:(?:지|진)\s?(?:는|도)?\s?않|괜찮|문제\s?없)/g;
 // 이미 먹었다·안 먹어도 된다는 말을 지움 → 음식 관심사를 찾을 때만 씀 (2026-12-08: "점심은 먹었어요"인데 음식이 골라졌음)
 // - 무엇을 먹었는지도 같이 지움("점심으로 해산물 먹었어요"). 먹고 싶다·좋아한다는 말은 넘어가지 않음
 // - "못 먹었어요", "haven't eaten", "没吃"처럼 아직 안 먹은 건 음식을 찾는 말로 봄. "먹었으면 좋겠어요"도 지우지 않음
@@ -147,8 +157,9 @@ function parseLocal(raw){
   // 풍경(view) 단어 "sea"·"海"는 해산물(seafood·海鮮·海鲜) 안에도 들어 있어서, 해산물만 말해도 바다 풍경이 같이 골라졌음
   // (2026-12-04 사용자 요청: "음식이랑 풍경이 선택됐어, 풍경은 왜?") → 아래 단어를 빼고도 풍경 단어가 있을 때만 풍경
   if(out.interests.includes("view")&&!has(VIEW_NOT.reduce((s,w)=>s.split(w).join(" "),itxt),KW.interests.view))out.interests=out.interests.filter(k=>k!=="view");
-  if(STAIR_HARD.some(re=>re.test(txt)))out.comp="care";
-  for(const [k,arr] of Object.entries(KW.comp))if(!out.comp&&has(txt,arr))out.comp=k;
+  const ctxt=txt.replace(CARE_NOT," "); // 걷기 괜찮다는 마디를 지운 글 (위 CARE_NOT). 노약자 말을 찾을 때만 씀
+  if(STAIR_HARD.some(re=>re.test(txt))||WALK_HARD.some(re=>re.test(ctxt)))out.comp="care";
+  for(const [k,arr] of Object.entries(KW.comp))if(!out.comp&&has(k==="care"?ctxt:txt,arr))out.comp=k;
   if(out.comp==="care"&&has(txt,KW.comp.family))out.comp="both"; // 노약자와 아이가 함께면 둘 다
   for(const [k,arr] of Object.entries(KW.nat))if(!out.nat&&has(txt,arr))out.nat=k;
   out.want=wantIds(txt);

@@ -136,6 +136,32 @@ export const CASES = [
     expect: "[]",
   },
   {
+    name: "'걷기힘들어요'(붙여 씀) → 배려를 켜고 흰여울·헤일르 등 계단 많은 곳을 뺌",
+    src: "2026-12-08 제보: 걷기 힘들다고 했는데 흰여울·헤일르 추천 (js/07-ai.js WALK_HARD)",
+    text: "친구랑 왔어요 걷기힘들어요 사진 찍고 카페 가고 싶어요",
+    check: (r) => {
+      if (!r.a.care) return `배려가 꺼져 있음 (동행 ${r.a.comp})`;
+      const s = r.stops.find((x) => x.stairs);
+      if (s) return `계단 많은 곳이 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "걷기·다리가 힘들다는 말을 띄어쓰기·조사와 상관없이 4개 언어로 읽음",
+    src: "2026-12-08 제보 (js/07-ai.js WALK_HARD)",
+    code: `JSON.stringify(["걷기힘들어요","걷기가 힘들어요","걸어다니기 힘들어요","많이 걷는 게 어려워요","오래 걷기 싫어요","다리가 아파요","무릎 아파요","발이 너무 아파요",
+      "It's hard to walk","I can't walk far","walking is difficult for me","歩くのがつらいです","足が痛いです","走路很累","不能走太远"]
+      .filter(x=>!hasCare(parseLocal(x).a.comp)))`,
+    expect: "[]",
+  },
+  {
+    name: "걷기가 괜찮다는 말이나 영도 다리 이야기는 배려를 켜지 않음",
+    src: "2026-12-08 제보 (js/07-ai.js CARE_NOT)",
+    code: `JSON.stringify(["걷기 힘들지 않아요","걷는 건 괜찮아요","걷기 안 힘들어요","많이 걸어도 괜찮아요","잘 걸어요","영도 다리가 예뻐요","다리 건너서 가고 싶어요",
+      "Walking is not a problem","歩くのは大丈夫です","走路没问题"]
+      .filter(x=>hasCare(parseLocal(x).a.comp)))`,
+    expect: "[]",
+  },
+  {
     name: "노약자·아이 없다고 하면 배려 안 함",
     src: "js/07-ai.js stripNegComp (2026-12-02)",
     text: "노약자 아이 없음 친구랑 왔어요",
