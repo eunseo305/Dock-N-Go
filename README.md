@@ -70,6 +70,19 @@ node tests/ai-eval.mjs --save     # 결과를 tests/ai-eval-results/에 저장 (
 - AI 무료 한도(하루 10,000 Neurons)를 써요. PR마다 자동으로 돌리지 않고, 발표·시연 날에는 돌리지 않아요
 - 문장 추가: `tests/ai-cases.mjs`에 `{ text, lang, comp, int, moods, pick }` 한 덩어리
 
+## 내 컴퓨터에서 AI 서버 켜기 (AI 기항지 팀·AI에게 말로 물어보기)
+
+앱을 `localhost`나 `127.0.0.1`로 열면 AI 기항지 팀은 `http://127.0.0.1:8788/chat`을 불러요(`js/18-team.js` TEAM_URL). 이 서버가 꺼져 있으면 AI 없이 **단어로 읽어요**(대화에 "단어로 읽음"으로 표시, 브라우저 콘솔에 `[team] AI 서버에 연결하지 못해 단어로 읽음` 경고). 연결이 거부되면 15초를 기다리지 않고 바로 단어로 넘어가요.
+
+1. Node.js(18 이상)를 설치해요
+2. `worker` 폴더에서 Cloudflare에 로그인해요: `npx wrangler login` (Workers AI는 Cloudflare 계정의 AI를 쓰기 때문에 내 컴퓨터에서도 로그인이 필요해요)
+3. `worker` 폴더에서 서버를 켜요: `npx wrangler dev --port 8788`
+4. 다른 창에서 앱을 `http://127.0.0.1:포트/`로 열어요 (Live Server 등)
+
+- 따로 넣을 환경변수는 없어요. 허용 주소(`ALLOWED_ORIGINS`)는 `worker/wrangler.jsonc`에 있고, `localhost`·`127.0.0.1`은 코드에서 따로 허용해요 (`worker/src/index.js`)
+- 이용 기록 저장(D1)은 내 컴퓨터에서는 임시 저장소를 써요. 실제 기록과 섞이지 않아요 `[확인 필요: wrangler 버전에 따라 다를 수 있음]`
+- 배포된 사이트는 `https://yeongdo-ai.yeongdoroot.workers.dev/`를 불러요(`js/07-ai.js` AI_PROXY)
+
 ## 관리자 페이지 처음 설정
 
 관리자 주소: `https://yeongdo-admin.yeongdoroot.workers.dev/` (예전 주소 `…vercel.app/admin/` 으로 들어가도 이쪽으로 넘어가요)

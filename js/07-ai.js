@@ -5,21 +5,26 @@
 // " eat"은 앞에 빈칸이 있어야 잡힘 → great·weather·theater 속 "eat"은 음식이 아님 (2026-12-08). 찾는 글 앞에는 빈칸을 붙여 줌
 const KW={
  // "한잔"은 뺌: "커피 한잔"도 음식으로 읽었음 (2026-12-08). 술 한잔은 MOOD_KW.drink가 잡아 moodMergeAI가 음식을 더함
- interests:{food:["해산물","음식","맛집","시장","먹","횟집","회에","회를","회랑","소주","맥주","막걸리","soju","beer","sashimi","刺身","ビール","焼酎","啤酒","烧酒","seafood","food"," eat","meat","market","海鮮","グルメ","食","海鲜","美食","吃"],
+ interests:{food:["해산물","음식","맛집","시장","먹","횟집","회에","회를","회랑","소주","맥주","막걸리","soju","beer","sashimi","刺身","ビール","焼酎","啤酒","烧酒","seafood","food"," eat","meat","market","restaurant","海鮮","グルメ","食","海鲜","美食","吃"],
   cafe:["카페","커피","cafe","café","coffee","カフェ","咖啡"],
   photo:["사진","인스타","photo","picture","instagram","写真","映え","拍照","打卡"],
-  view:["바다","풍경","경치","등대","산책","탁 트인","확 트인","탁트인","등산","트레킹","sea","ocean","view","coast","stroll","lighthouse","sunset","노을","석양","夕日","夕焼け","日落","夕阳","hiking","hike","trekking","海","景色","绝景","海景","散歩","散步","灯台","ハイキング","登山","灯塔","徒步"],
-  culture:["박물관","예술","문화","벽화","museum","art","culture","博物館","アート","文化","艺术","博物馆"],
+  view:["바다","풍경","경치","등대","산책","탁 트인","확 트인","탁트인","등산","트레킹","sea","ocean","view","coast","stroll","lighthouse","sunset","노을","석양","夕日","夕焼け","日落","夕阳","hiking","hike","trekking","海","景色","绝景","海景","散歩","散步","灯台","ハイキング","登山","灯塔","徒步",
+   "nature","trail","scenery","scenic","자연","自然"], // 2026-12-08: "We love nature and quiet trails"를 못 읽었음
+  culture:["박물관","예술","문화","벽화","museum","art","culture",
+   "history","historic","heritage","old building","역사","歴史","历史", // 2026-12-08: "history and old buildings"를 못 읽었음
+   "博物館","アート","文化","艺术","博物馆"],
   activity:["액티비티","체험","짚라인","다누비","열차","낚시","어촌","activity","activities","zipline","zip line","train","fishing","アクティビティ","体験","ジップライン","釣り","活动","体验","滑索","钓鱼"],
   beauty:["쇼핑","화장품","뷰티","다이소","올리브영","올영","백화점","롯데","lotte","department store","百貨店","百货","daiso","olive young","shopping","cosmetic","beauty","ショッピング","コスメ","買い物","购物","美妆","化妆品"]},
  // care(노약자): AI가 노약자라고 답해도 글에 이 말 중 하나가 없으면 믿지 않음 (askAI). "엄마·아빠"는 아이와 온 부모도 쓰는 말이라 넣지 않음
  comp:{care:["노약자","부모님","어르신","할머니","할아버지","할머님","할아버님","노인","못 걸","무릎","휠체어","거동","장애","어머니","아버지","노모","노부모","시부모","장모","지팡이","임신","임산부","유모차","다리가 불편","다리 불편","걷기 힘","걷기 어려","걷는 게 힘","걷는게 힘","parents","elderly","senior","grandparent","grandma","grandpa","can't walk","cannot walk","wheelchair","mobility","disab","walking stick","cane","pregnan","stroller","grandmother","grandfather","両親","高齢","歩けな","車椅子","障害","祖母","祖父","おばあ","おじい","杖","足が悪","父母","老人","长辈","走不","轮椅","残疾","行动不便","爷爷","奶奶","外公","外婆","拐杖","腿脚不便","妊娠","妊婦","ベビーカー","怀孕","孕妇","婴儿车"],
   family:["아이","애기","아기","아들","딸","유아","kid","child","son","daughter","toddler","baby","infant","子ども","子供","孩子","小孩","赤ちゃん","幼児","宝宝","婴儿"],
-  couple:["남편","아내","와이프","여자친구","남자친구","부부","커플","husband","wife","girlfriend","boyfriend","partner","couple","夫","妻","彼氏","彼女","夫妻","老公","老婆","情侣"],
-  friends:["친구","friend","buddy","buddies","友","朋友"],fam:["가족","family","家族","家人",
+  couple:["남편","아내","와이프","여자친구","남자친구","부부","커플","husband","wife","girlfriend","boyfriend","partner","couple","romantic","anniversary","honeymoon","신혼","기념일","ハネムーン","記念日","蜜月","纪念日","夫","妻","彼氏","彼女","夫妻","老公","老婆","情侣"],
+  friends:["친구","friend","buddy","buddies","coworker","co-worker","colleague","workmate","동료","同僚","同事","友","朋友"],fam:["가족","family","家族","家人",
+   // 형제·친척 (2026-12-08: "Me, my sister and her husband"를 커플로 읽었음)
+   "sister","brother","sibling","cousin","aunt","uncle","in-law","niece","nephew",
    // 아빠·엄마랑 (2026-12-04 사용자 요청: "아빠랑 …"인데 가족이 안 골라졌음). 노약자(배려)로는 보지 않음 — 아버지·어머니·부모님은 위 care
    // 영어 mom·dad는 moment 등에 섞여 잡혀서 "with/my …"로만
-   "아빠","엄마","아버님","어머님","with dad","with mom","with my dad","with my mom","my father","my mother","father","mother","お父さん","お母さん","父親","母親","パパ","ママ","爸爸","妈妈","老爸","老妈"],solo:["혼자","alone","solo","myself","ひとり","一人","独自","自己","一个人","一個人"]},
+   "아빠","엄마","아버님","어머님","with dad","with mom","with my dad","with my mom","my father","my mother","my mom","father","mother","お父さん","お母さん","父親","母親","パパ","ママ","爸爸","妈妈","老爸","老妈"],solo:["혼자","alone","solo","myself","ひとり","一人","独自","自己","一个人","一個人"]},
  nat:{ja:["일본","japan","日本"],zh:["중국","china","中国"],tw:["대만","taiwan","台湾"],us:["미국","america","usa"],kr:["한국","korea","韓国","韩国"]}
 };
 // 손님이 콕 집어 말한 곳: 이 말이 있으면 그 장소를 코스에 꼭 넣으려고 점수를 크게 올림 (09-engine.js score의 want)
@@ -62,6 +67,8 @@ function stripNegComp(txt){
   }
   // 다 큰 자녀는 아이 동반이 아님 (2026-12-08: "My kids are adults now"를 아이 동반으로 읽었음)
   txt=txt.replace(KID_ADULT,m=>" ".repeat(m.length));
+  // 남의 남편·아내는 내 커플이 아님 (2026-12-08: "Me, my sister and her husband"를 커플로 읽었음)
+  txt=txt.replace(/\b(?:her|his|their|[a-z]+'s) (?:husbands?|wife|wives|partners?|boyfriends?|girlfriends?)\b/g,m=>" ".repeat(m.length));
   return txt.replace(COMP_WORD_RE,(m,i,s)=>
     NEG_AFTER.test(s.slice(i+m.length,i+m.length+12))||NEG_BEFORE.test(s.slice(Math.max(0,i-20),i))?" ".repeat(m.length):m);
 }
@@ -69,7 +76,12 @@ function stripNegComp(txt){
 // son ≠ person·season, sea ≠ season·seat·search, art ≠ start·party, friend ≠ friendly
 const EN_WORD={
  son:/(?:^|[^a-z])(?:grand|step)?sons?(?![a-z])/,
- sea:/(?:^|[^a-z])sea(?!son|t|rch|l|m|r|food)/,
+ sea:/(?:^|[^a-z])sea(?!son|t|rch|l|m|r|food|sick)/, // seasick ≠ 바다 경치 (2026-12-08)
+ // food ≠ seafood 안의 food (2026-12-08: "Anything but seafood"가 음식 전체를 뺐음). foodie는 괜찮음
+ food:/(?:^|[^a-z])food/,
+ nature:/(?:^|[^a-z])nature/, // signature 안의 nature는 아님
+ // my mom and me (2026-12-08). moment·mommy 등과 섞이지 않게 my·with 뒤에서만
+ "my mom":/\b(?:my|with) (?:mom|mum|mother|dad|father)(?![a-z])/,
  art:/(?:^|[^a-z])art(?:s|e|sy|ist[a-z]*|works?)?(?![a-z])/,
  friend:/(?:^|[^a-z]|(?:girl|boy)(?=friends))friend(?!ly)/, // girlfriend·boyfriend는 커플. 여럿(girlfriends)은 친구들
  girlfriend:/girlfriend(?!s)/,boyfriend:/boyfriend(?!s)/,
@@ -78,7 +90,9 @@ const EN_WORD={
  baby:/(?:^|[^a-z])bab(?:y|ies)(?![a-z])(?! (?:octopus|squid|shrimp|clams?|crabs?))/,
  father:/(?:^|[^a-z])father(?![a-z])/,
  mother:/(?:^|[^a-z])mother(?![a-z])/,
- "아기":/아기(?!자기)/}; // 아기 ≠ 아기자기 (2026-12-08: "유모차 끌고 아기랑"을 아이 동반으로 못 읽었음)
+ "아기":/아기(?!자기)/, // 아기 ≠ 아기자기 (2026-12-08: "유모차 끌고 아기랑"을 아이 동반으로 못 읽었음)
+ // couple ≠ "a couple of hours", 남의 남편·아내(her husband, his wife)는 내 커플이 아님 (2026-12-08)
+ couple:/couple(?!\s+(?:of|hours?|hrs?|days?|minutes?|mins?|more|places|spots|stops))/};
 function has(txt,arr){return arr.some(w=>EN_WORD[w]?EN_WORD[w].test(txt):txt.includes(w.toLowerCase()))}
 // 노약자 말 말고 누구랑 왔는지(친구·커플·혼자·가족·아이) 말만 찾음. 배려와 같이 쓰려고 (splitComp)
 function compWho(raw){
@@ -160,6 +174,8 @@ const STAIR_HARD=[
 // "다리"는 영도대교 뜻도 있어서 아프다·불편하다가 바로 붙을 때만 봄 ("영도 다리가 예뻐요"는 아님)
 const WALK_HARD=[
  /(?:걷|걸어\s?다니|돌아\s?다니)(?:기|는\s?(?:게|것|거|건))?\s?(?:가|이|도|는|를)?\s?(?:너무|좀|많이|오래|잘|조금)?\s?(?:힘들|힘드|힘든|힘듦|어려|어렵|불편|싫|무리)/,
+ // 오래 걷기 싫다는 영어 (2026-12-08: "Please no long walks"를 못 읽었음)
+ /\bno (?:long|much|lots of|a lot of) walk(?:s|ing)?\b|\b(?:not|don'?t want to|do not want to|can'?t|cannot) walk (?:too |that |very )?(?:much|far|long)\b|\b(?:minimal|less|little|limited) walking\b|\bnot (?:too )?much walking\b/,
  /(?:다리|발|발목|무릎|허리)\s?(?:가|도|이|는)?\s?(?:너무|좀|많이|조금)?\s?(?:아프|아파|아픈|불편|안\s?좋)/,
  /hard to walk|difficult to walk|trouble walking|(?:can['’]?t|cannot) walk (?:much|far|long|a lot)|walking (?:is|was) (?:so |very |really )?(?:hard|difficult|tough|painful)|(?:gets?|getting) tired (?:easily|quickly|fast)|\btires? (?:easily|quickly)|nothing (?:too )?(?:strenuous|tiring|physical)/,
  // 무릎·다리 (2026-12-08: "my knees are bad"를 못 읽었음). "back"은 "back by 3pm"이 있어서 넣지 않음
@@ -188,7 +204,7 @@ function stripAte(txt){
    - 관심사 단어 바로 앞(20글자 안 끝부분)에 no·not interested in·skip·不用·不要·对…没兴趣 등이 있거나,
      바로 뒤 10글자 안에 관심 없·안 해도·말고·빼고·싫·興味がない·しなくていい·いらない·不感兴趣 등이 있으면 그 단어를 지우고 읽음
    - 뒤쪽은 랑·하고·와·과·and·쉼표를 넘어가지 않음 → "카페랑 바다 말고"에서 카페는 그대로 원함 */
-const INT_NEG_BEFORE=/(?:(?:^|[\s,])(?:no|not|without|skip|avoid|(?:not|n't|never) (?:interested in|into|a fan of)|(?:don'?t|do not|doesn'?t|does not) (?:(?:really|much|particularly) )?(?:need|want|like|care (?:about|for))|no need (?:for|to)|other than|except(?: for)?|instead of|anything but|anywhere but|not (?:really )?(?:big on|fond of))(?: (?:the|any|much|more))?|不想去|不要去|不用去|不想看|不去|不用|不要|不想|不需要|不喜欢|除了|没兴趣)\s*$/; // 不想去博物馆 (2026-12-08)
+const INT_NEG_BEFORE=/(?:(?:^|[\s,])(?:no|not|without|skip|avoid|(?:not|n't|never) (?:interested in|into|a fan of)|(?:don'?t|do not|doesn'?t|does not) (?:(?:really|much|particularly) )?(?:need|want|like|care (?:about|for))|no need (?:for|to)|other than|except(?: for)?|instead of|anything but|anywhere but|not (?:really )?(?:big on|fond of)|(?:seen|had|done|visited|been to) enough(?: of)?|tired of|sick of)(?: (?:the|any|much|more))?|不想去|不要去|不用去|不想看|不去|不用去?|不要去?|不想去?|不需要|不喜欢|除了|没兴趣|不喝|不吃|不去|别去?|別去?)\s*$/; // 不想去博物馆 (2026-12-08)
 const INT_NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|&)[^.,!?;\n。！？、，]){0,10}?(?:관심 ?없|흥미 ?없|안 ?해도|안 ?가도|안 ?봐도|안 ?마셔도|필요 ?없|별로|싫|말고|빼고|빼 ?줘|빼 ?주|제외|안 ?좋아|안 ?땡|\bnot (?:needed|necessary|interested)|興味が?(?:な|あり?ませ)|しなくて|しなくても|(?:は|も)?(?:要|い)らな|以外|[はが]?苦手|[はが]嫌|抜き|はいいです|は結構|不感兴趣|没兴趣|没有兴趣|不用了?|就不|算了)/;
 // and 도 (2026-12-08: "Skip the cafes and the market"). 앞 낱말의 복수형 s·es 는 넘어감
 const INT_OR_R=/^(?:e?s)?\s*(?:or|nor|and)\s+(?:the |any |much )?$/,INT_OR_L=/^(?:이?나|이든|든지?|や|とか|か|或者?|还是|or)\s*$/;
@@ -212,10 +228,12 @@ function stripNegInterest(txt){
 }
 // 관심 없다고 한 관심사 (2026-12-08: "not into coffee"인데 코스에 카페 3곳). js/16c-custom-mood.js가 그 종류 장소를 코스에서 뺌
 // 음식은 "음식·맛집·먹다·food"처럼 음식 전체를 말할 때만 (2026-12-08: "Skip the market"으로 식당까지 다 빠지면 안 됨)
-const NEG_FOOD_WORDS=["음식","맛집","먹","식사","food"," eat","meal","グルメ","食事","美食","吃"];
+const NEG_FOOD_WORDS=["음식","맛집","먹","식사","food"," eat","meal","restaurant","グルメ","食事","美食","吃"];
+// 체험도 "액티비티·체험" 전체를 말할 때만 (2026-12-08: "skip the zipline"으로 어촌체험까지 빠지면 안 됨. 짚라인은 다녀온 곳처럼 따로 빠짐)
+const NEG_GENERIC={food:NEG_FOOD_WORDS,activity:["액티비티","체험","activity","activities","アクティビティ","体験","活动","体验"]};
 function negInterests(raw){
   const txt=stripShopNames(String(raw||"").toLowerCase()),rest=stripNegInterest(txt);
-  return Object.keys(KW.interests).filter(k=>{const w=k==="food"?NEG_FOOD_WORDS:KW.interests[k];return has(txt,w)&&!has(rest,w)});
+  return Object.keys(KW.interests).filter(k=>{const w=NEG_GENERIC[k]||KW.interests[k];return has(txt,w)&&!has(rest,w)});
 }
 // 빼 달라고 한 장소 말 (2026-12-08: "Skip the cafes and the market" → 시장). js/16c-custom-mood.js가 다녀온 곳처럼 뺌
 function negWantIds(raw){

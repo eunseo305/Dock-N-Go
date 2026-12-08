@@ -19,12 +19,15 @@ function parseHours(raw){
   t=t.replace(/\b(?:an?|one) hour or two\b/g,"1-2 hours");
   // "2 and a half hours", "two and a half hours" → "2.5 hours" (2026-12-08: 못 읽었음)
   t=t.replace(/\b(\d+|one|two|three|four|five|six) and a half (hours?|hrs?)\b/g,(m,n,u)=>`${HR_EN[n]??n}.5 ${u}`);
+  // "a couple of hours" → 2, "a few hours" → 3 (2026-12-08: 못 읽었음)
+  t=t.replace(/\ba couple (?:of )?(hours?|hrs?)\b/g,"2 $1").replace(/\ba few (hours?|hrs?)\b/g,"3 $1");
   for(const [w,n] of HR_WORDS)t=t.replace(new RegExp(w+HR_UNIT,"g"),n);
   // 중국어는 "반"이 단위 앞에 옴: "三个半小时" → "3.5小时" (2026-12-08: 못 읽었음)
   t=t.replace(/(\d+)\s*(?:个|個)?半(?=\s*(?:小时|小時|钟头|鐘頭))/g,"$1.5");
   t=t.replace(/\b(one|an|a|two|three|four|five|six)(?=\s+(?:or\s+\w+\s+)?hours?\b)/g,w=>HR_EN[w]);
   t=t.replace(/\b(one|two|three|four|five|six)(?=\s*(?:-|to|or)\s*\d)/g,w=>HR_EN[w]);
-  const notBefore="(?!\\s*(?:전|이전|before|前))";
+  // "an hour early"처럼 일찍 돌아온다는 말도 코스 길이가 아님 (2026-12-08: 1시간 코스가 됐음)
+  const notBefore="(?!\\s*(?:전|이전|일찍|먼저|before|early|earlier|ahead|prior|in advance|前|早))";
   const num="(\\d+(?:\\.\\d+)?)";
   // 시간 (범위·반·분까지)
   const h=t.match(new RegExp(num+"\\s*(?:(?:~|～|〜|-|–|—|to|or|或|到|至|から)\\s*"+num+")?\\s*(?:시간|hours?|hrs?|h\\b|時間|个?小时|個?小時|个?钟头)\\s*(반|半|and a half)?\\s*(?:(\\d+)\\s*(?:분|min|分))?"+notBefore));
@@ -38,8 +41,27 @@ function parseHours(raw){
   const mm=t.match(new RegExp(num+"\\s*(?:(?:~|～|〜|-|–|to|or)\\s*"+num+")?\\s*(?:분|minutes?|mins?|分钟|分鐘|分)"+notBefore));
   if(mm)return hrClamp(Math.max(+mm[1],+(mm[2]||0)));
   // 반나절 = 4시간
-  if(/반나절|half[\s-]?day|半日|半天/.test(t))return 240;
+  if(/반나절|half[\s-]?(?:a\s)?day|半日|半天/.test(t))return 240;
   return null;
+}
+/* 몇 시까지 배로 돌아와야 하는지 (2026-12-08: "We must be back on the ship by 4pm"을 못 읽어 17:51에 복귀)
+   - back·return·on board·aboard 뒤 25글자 안의 by·before·at·until + 시각 → 자정부터 분 (4pm → 960)
+   - am·pm이 없고 8시 전이면 오후로 봄 ("on board by 5" → 17:00). "by 4 hours"처럼 시간 길이는 아님
+   - js/09-engine.js planWith가 그 시각 전에 터미널에 돌아오게 코스를 끝냄 (출항 2시간 전 규칙이 더 이르면 그쪽) */
+function parseBackBy(raw){
+  const t=String(raw||"").toLowerCase();
+  // finish·done·wrap up도 (2026-12-08: "We'd like to finish by 3"을 못 읽었음)
+  const m=t.match(/\b(?:back|return(?:ed)?|on board|aboard|be on (?:the )?(?:ship|boat)|finish(?:ed)?|done|wrap(?:ped)? up|end)\b[^.,!?;\n]{0,25}?\b(?:by|before|at|until|no later than)\s+(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?!\s*(?:hours?|hrs?|minutes?|mins?|h\b))/);
+  if(!m)return null;
+  let h=+m[1];const mi=+(m[2]||0),ap=(m[3]||"").replace(/\./g,"");
+  if(h>23||mi>59)return null;
+  if(ap==="pm"&&h<12)h+=12;else if(ap==="am"&&h===12)h=0;else if(!ap&&h<8)h+=12;
+  return h*60+mi;
+}
+// 지금 질문 칸 글에서 읽은 복귀 시각 (js/16c-custom-mood.js askAI가 state.aiMood.backBy에 넣어 둠)
+function backByNow(){
+  const m=state.aiMood;
+  return m&&m.text&&m.text===(state.aiText||"").trim()&&m.backBy?m.backBy:null;
 }
 // 30분보다 짧거나 12시간보다 길면 코스 길이로 보지 않음
 function hrClamp(m){return m>=30&&m<=720?Math.round(m):null}

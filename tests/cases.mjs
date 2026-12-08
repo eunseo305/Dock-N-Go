@@ -413,6 +413,143 @@ export const CASES = [
     code: `JSON.stringify([moodScan("I want to go fishing").pos.includes("sea"),moodScan("fresh fish please").pos.includes("sea")])`,
     expect: "[false,true]",
   },
+  // 2026-12-08 영어 예시 4차 (돌아갈 시각·시간 표현·seen enough·실내·동료·식당·긴 걷기·언니 남편·짚라인만 빼기)
+  {
+    name: "back on the ship by 4pm → 16시 전에 터미널 복귀",
+    src: "2026-12-08 영어 예시 4차 (js/07b-ai-hours.js parseBackBy, js/09-engine.js)",
+    text: "We must be back on the ship by 4pm",
+    check: (r) => {
+      const last = r.stops.at(-1);
+      if (!last) return "코스가 비어 있음";
+      const end = r.run(`plan().sim.end`);
+      if (end > 16 * 60) return `복귀 ${Math.floor(end / 60)}:${String(end % 60).padStart(2, "0")}`;
+    },
+  },
+  {
+    name: "돌아갈 시각 읽기 (back by·return by·on board by)",
+    src: "2026-12-08 영어 예시 4차 (js/07b-ai-hours.js parseBackBy)",
+    code: `JSON.stringify(["We must be back on the ship by 4pm","need to return by 3:30 pm","on board by 5","back to the boat before 14:00","I'll be back by 4 hours"].map(parseBackBy))`,
+    expect: "[960,930,1020,840,null]",
+  },
+  {
+    name: "an hour early·half a day·a couple of hours",
+    src: "2026-12-08 영어 예시 4차 (js/07b-ai-hours.js)",
+    code: `JSON.stringify(["Our ship leaves at 6, we want to be back an hour early","We have half a day","Just a couple of hours","a few hours"].map(parseHours))`,
+    expect: "[null,240,120,180]",
+  },
+  {
+    name: "a couple of hours는 커플이 아님",
+    src: "2026-12-08 영어 예시 4차 (js/07-ai.js EN_WORD.couple)",
+    code: `JSON.stringify([parseLocal("Just a couple of hours").a.comp,parseLocal("We're a couple").a.comp])`,
+    expect: `[null,"couple"]`,
+  },
+  {
+    name: "seen enough museums → 박물관 빼기",
+    src: "2026-12-08 영어 예시 4차 (js/07-ai.js INT_NEG_BEFORE)",
+    text: "Not the museum, we've seen enough museums on this trip",
+    check: (r) => {
+      if (r.a.interests.includes("culture")) return `문화 관심사가 골라짐: ${r.a.interests}`;
+      const s = r.stops.find((x) => x.id === "museum" || x.id === "arte");
+      if (s) return `박물관이 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "indoor → 야외 장소 빼기",
+    src: "2026-12-08 영어 예시 4차 (js/16c-custom-mood.js indoor)",
+    text: "We prefer indoor activities, it's too cold",
+    check: (r) => {
+      const s = r.stops.find((x) => r.run(`(ENV[${JSON.stringify(x.id)}]||"out")==="out"`));
+      if (s) return `야외 장소가 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "coworkers·colleagues → 친구",
+    src: "2026-12-08 영어 예시 4차 (js/07-ai.js KW.comp.friends)",
+    code: `JSON.stringify(["Group of 6 coworkers, we want beer","with my colleagues"].map(x=>parseLocal(x).a.comp))`,
+    expect: `["friends","friends"]`,
+  },
+  {
+    name: "no restaurants → 식당 빼기",
+    src: "2026-12-08 영어 예시 4차 (js/07-ai.js KW.interests.food restaurant)",
+    text: "We're not hungry, no restaurants please",
+    check: (r) => {
+      const s = r.stops.find((x) => r.run(`(findPlace(${JSON.stringify(x.id)})?.tags||[])[0]==="food"`));
+      if (s) return `식당이 들어감: ${s.name}`;
+    },
+  },
+  {
+    name: "no long walks → 배려",
+    src: "2026-12-08 영어 예시 4차 (js/07-ai.js WALK_HARD)",
+    code: `JSON.stringify(["Please no long walks","we don't want to walk too much","minimal walking please"].filter(x=>!hasCare(parseLocal(x).a.comp)))`,
+    expect: "[]",
+  },
+  {
+    name: "my sister and her husband → 가족 (커플 아님)",
+    src: "2026-12-08 영어 예시 4차 (js/07-ai.js)",
+    code: `JSON.stringify(["Me, my sister and her husband","with my brother and his wife","Me and my husband"].map(x=>parseLocal(x).a.comp))`,
+    expect: `["fam","fam","couple"]`,
+  },
+  {
+    name: "skip the zipline → 짚라인만 빼고 다른 체험은 남김",
+    src: "2026-12-08 영어 예시 4차 (js/07-ai.js negInterests)",
+    code: `JSON.stringify([negInterests("Let's skip the zipline, too scary"),negInterests("no activities please")])`,
+    expect: `[[],["activity"]]`,
+  },
+  // 2026-12-08 영어 예시 5차 (finish by·anything but seafood·bar·history·nature·heights·romantic·my mom·pescatarian·seasick)
+  {
+    name: "finish by 3 → 15시 전에 복귀",
+    src: "2026-12-08 영어 예시 5차 (js/07b-ai-hours.js parseBackBy)",
+    code: `JSON.stringify(["We'd like to finish by 3 so we can rest on the ship","done by 2pm","wrap up before 4:30"].map(parseBackBy))`,
+    expect: "[900,840,990]",
+  },
+  {
+    name: "anything but seafood → 해산물만 빼고 다른 음식은 괜찮음",
+    src: "2026-12-08 영어 예시 5차 (js/16c-custom-mood.js MOOD_NEG_BEFORE, js/07-ai.js EN_WORD.food)",
+    code: `JSON.stringify([moodScan("Anything but seafood please").neg.includes("sea"),moodScan("Anything but seafood please").pos.includes("sea"),negInterests("Anything but seafood please"),negInterests("no food please")])`,
+    expect: `[true,false,[],["food"]]`,
+  },
+  {
+    name: "good bar? → 술",
+    src: "2026-12-08 영어 예시 5차 (js/16c-custom-mood.js MOOD_KW.drink)",
+    code: `JSON.stringify([moodScan("Is there a good bar?").pos.includes("drink"),moodScan("a barbecue place").pos.includes("drink")])`,
+    expect: "[true,false]",
+  },
+  {
+    name: "history·old buildings → 문화, nature·trails → 경치",
+    src: "2026-12-08 영어 예시 5차 (js/07-ai.js KW.interests)",
+    code: `JSON.stringify(["We're into history and old buildings","We love nature and quiet trails"].map(x=>parseLocal(x).a.interests))`,
+    expect: `[["culture"],["view"]]`,
+  },
+  {
+    name: "afraid of heights → 짚라인 빼기",
+    src: "2026-12-08 영어 예시 5차 (js/16c-custom-mood.js NO_HEIGHT)",
+    text: "No heights, I'm afraid of heights",
+    check: (r) => { if (r.stops.some((x) => x.id === "zipline")) return "짚라인이 들어감"; },
+  },
+  {
+    name: "romantic·anniversary·honeymoon → 커플",
+    src: "2026-12-08 영어 예시 5차 (js/07-ai.js KW.comp.couple)",
+    code: `JSON.stringify(["Somewhere romantic for an anniversary","We're on our honeymoon"].map(x=>parseLocal(x).a.comp))`,
+    expect: `["couple","couple"]`,
+  },
+  {
+    name: "my mom and me → 가족",
+    src: "2026-12-08 영어 예시 5차 (js/07-ai.js KW.comp.fam)",
+    code: `JSON.stringify(["Just my mom and me","me and my dad","wait a moment"].map(x=>parseLocal(x).a.comp))`,
+    expect: `["fam","fam",null]`,
+  },
+  {
+    name: "pescatarian → 해산물",
+    src: "2026-12-08 영어 예시 5차 (js/16c-custom-mood.js MOOD_KW.sea)",
+    code: `JSON.stringify(moodScan("I'm pescatarian").pos.includes("sea"))`,
+    expect: "true",
+  },
+  {
+    name: "seasick은 바다 경치가 아님",
+    src: "2026-12-08 영어 예시 5차 (js/07-ai.js EN_WORD.sea)",
+    code: `JSON.stringify([parseLocal("I get seasick, nothing on boats").a.interests,parseLocal("sea view please").a.interests])`,
+    expect: `[[],["view"]]`,
+  },
   {
     name: "노약자·아이 없다고 하면 배려 안 함",
     src: "js/07-ai.js stripNegComp (2026-12-02)",
@@ -1102,5 +1239,77 @@ export const CASES = [
     src: "2026-12-08",
     code: `JSON.stringify(Object.keys(TEAMT).filter(L=>{const [a,b,c,d]=TEAMT[L].chips.map(teamRead);return !(a.wx==="rain"&&a.tired&&b.need==="food"&&c.hurry&&d.ask&&!d.hurry)}))`,
     expect: `[]`,
+  },
+  {
+    name: "팀: 손님이 말한 출항 시각을 4개 언어로 읽음 (오전·오후 말이 없으면 입항 뒤 시각)",
+    src: "2026-12-08 제보: 「船下午三点半开」를 못 읽고 일정표 기한으로 '여유 있어요' (js/18-team.js teamDepart)",
+    code: `(()=>{setCruiseDate("2027-01-01");const c=CRUISES[0];
+      return JSON.stringify(["船下午三点半开，我妈坐轮椅，不能爬楼梯。","船三点半开","船15:30开","배 3시 반에 떠요","배 오후 세 시 반에 출발해요","Ship leaves at 3:30pm","Our ship departs at 3:30 pm","クルーズ船は午後3時半に出ます","船は15時30分に出港します"]
+        .filter(t=>{const d=teamDepart(t);return !d||d.unknown||teamDepMin(d,c)!==930}))})()`,
+    expect: "[]",
+  },
+  {
+    name: "팀: 배·시각 말은 있는데 시각을 못 읽으면 다시 물어봄, 묻는 말·상관없는 말은 출항으로 읽지 않음",
+    src: "2026-12-08 제보 (js/18-team.js teamDepart)",
+    code: `JSON.stringify({unknown:["船下午开","배 오후에 떠나요"].map(t=>!!teamDepart(t)?.unknown),none:["几点要回船上？","배 몇 시에 떠나요?","배고파요","下雨了","我想吃海鲜","What time does the ship leave?"].filter(t=>teamDepart(t))})`,
+    expect: `{"unknown":[true,true],"none":[]}`,
+  },
+  {
+    name: "팀: 출항 시각을 말하면 귀항 기한을 그 기준(출항 2시간 전)으로 바꾸고, 못 읽으면 '괜찮아요'라고 하지 않음",
+    src: "2026-12-08 제보 (js/18-team.js teamLimit)",
+    code: `(()=>{${TEAM_SET} const old=lastR.allAboard,b=say("船下午三点半开","T"),lim=teamLimit(),txt=b.steps.map(x=>x.txt).join(" ");
+      const ok=lim===Math.min(old,930-RETURN_BEFORE)&&txt.includes(hmD(lim));
+      state.team=null;const u=say("船下午开","T"),utxt=u.steps.map(x=>x.txt).join(" ");
+      state.team=null;const q=say("几点要回船上？","T");
+      return JSON.stringify([ok,u.steps.length===1&&u.steps[0].who==="guard"&&!utxt.includes(hmD(old)),q.steps[0].who==="guard"&&q.steps[0].txt.includes(hmD(old))])})()`,
+    expect: "[true,true,true]",
+  },
+  {
+    name: "팀: 휠체어·계단·무릎(간체·번체·4개 언어)을 읽음, '계단 사진'은 아님, 비가 와도 무릎을 놓치지 않음",
+    src: "2026-12-08 제보: 「坐轮椅，不能爬楼梯」 못 읽음, 「下雨了，膝蓋痛」에서 무릎을 놓침 (js/18-team.js TEAM_MOB·TEAM_RE.tired)",
+    code: `JSON.stringify({mob:["我妈坐轮椅","不能爬楼梯","不能爬樓梯","她坐輪椅","휠체어 타요","계단은 힘들어요","I use a wheelchair","車椅子です"].filter(t=>!teamRead(t).mob),
+      notMob:["계단 사진 찍고 싶어요","下雨了"].filter(t=>teamRead(t).mob),
+      knee:(r=>[r.wx,r.tired])(teamRead("下雨了，膝蓋痛，想找室內的地方。")),tired:["膝盖很痛","腿疼","走不動了"].filter(t=>!teamRead(t).tired)})`,
+    expect: `{"mob":[],"notMob":[],"knee":["rain",true],"tired":[]}`,
+  },
+  {
+    name: "팀: 거절한 종류(카페·박물관 등)를 4개 언어로 읽음, '안 온다'는 날씨는 그대로",
+    src: "2026-12-08 제보: 「不要咖啡」를 무시함 (js/18-team.js teamNoKinds), 不下雨·没下雨 회귀 확인",
+    code: `JSON.stringify({no:["不要咖啡","不喝咖啡","我不想去博物馆","I don't want coffee","카페는 싫어요","カフェはいいです"].map(t=>(r=>r.noCafe?"cafe":r.noKinds.join())(teamRead(t))),
+      yes:["咖啡厅很好","카페 가고 싶어요"].map(t=>(r=>r.noCafe?"cafe":r.noKinds.join())(teamRead(t))),wx:["不下雨了","没下雨","下雨了"].map(t=>teamRead(t).wx)})`,
+    expect: `{"no":["cafe","cafe","culture","cafe","cafe","cafe"],"yes":["",""],"wx":["sun","sun","rain"]}`,
+  },
+  {
+    name: "팀: 카페를 거절하면 남은 일정의 카페를 빼고, 휠체어면 계단 많은 곳을 뺌",
+    src: "2026-12-08 제보 (js/18-team.js teamRefused·teamBlock)",
+    code: `(()=>{${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"isongdo","peak","huinnyeoul","namhang"`)}
+      const a=say("不要咖啡","T"),ra=a.prop?a.prop.ids:IDS;state.team=null;
+      const b=say("我妈坐轮椅","T"),rb=b.prop?b.prop.ids:IDS;
+      return JSON.stringify([ra.includes("peak"),rb.some(id=>findPlace(id)?.stairs)])})()`,
+    expect: "[false,false]",
+  },
+  {
+    name: "팀: 비가 온 뒤 배고프다고 하면 새로 넣는 곳은 음식점뿐 (박물관·카페를 채우지 않음)",
+    src: "2026-12-08 제보: 「饿死了，先去吃饭吧」에 국립해양박물관 추천 (js/18-team.js teamBuild 실내 채우기)",
+    code: `(()=>{${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"huinnyeoul","isongdo","kkangkkangi"`)}
+      say("下雨了","T");const b=say("饿死了，先去吃饭吧","T"),add=b.prop?b.prop.ids.filter(id=>!IDS.includes(id)):[];
+      return JSON.stringify({n:add.length,bad:add.filter(id=>{const f=foodById(id);return !(f&&!myIsCafeFood(f))&&!findPlace(id)?.meal})})})()`,
+    expect: `{"n":1,"bad":[]}`,
+  },
+  {
+    name: "팀: 해산물 말(간체·번체·일본어)을 읽고, 해산물집을 찾아 넣음",
+    src: "2026-12-08 제보: 「想吃海鲜」→ 못 찾음 (js/16c-custom-mood.js MOOD_KW.sea, js/18-team.js fit)",
+    code: `(()=>{const miss=["想吃海鲜","想吃海產","想吃海产","生魚片","海産物が食べたい","魚介が食べたい","刺身","회 먹고 싶어요","seafood please"].filter(t=>!moodsOf(t).some(k=>k==="sea"||k==="raw")); // 회는 raw로 따로 읽음(팀원 변경)
+      ${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"huinnyeoul","isongdo","kkangkkangi"`)}
+      const b=say("想吃海鲜","T"),add=b.prop?b.prop.ids.filter(id=>!IDS.includes(id)):[];
+      return JSON.stringify({miss,sea:add.some(id=>{const f=foodById(id);return f&&moodTagsOf(f.n).some(t=>t[0]!=="~"&&t.replace("+","")==="sea")})})})()`,
+    expect: `{"miss":[],"sea":true}`,
+  },
+  {
+    name: "팀: 다음 말에도 기억하는 조건(비·휠체어·출항 시각)을 '지금 적용 중인 조건'으로 보여 줌",
+    src: "2026-12-08 제보: 앞 말의 '비'가 계속 적용되는데 안 보였음 (js/18b-team-chat.js teamConds)",
+    code: `(()=>{${TEAM_SET} say("下雨了","T");const a=teamConds().map(x=>x[0]);say("船下午三点半开，我妈坐轮椅","T");const b=teamConds().map(x=>x[0]);
+      teamState().wx=null;return JSON.stringify([a,b,teamConds().map(x=>x[0])])})()`,
+    expect: `[["wx"],["wx","mob","dep"],["mob","dep"]]`,
   },
 ];

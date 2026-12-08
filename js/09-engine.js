@@ -95,7 +95,9 @@ function planWith(places){
   const start=ns.start, limit=c.dep-RETURN_BEFORE, allAboard=limit;
   // 손님이 "2~3시간 코스"처럼 길이를 말했으면 터미널 출발부터 복귀까지 그 안에 끝냄 (js/07b-ai-hours.js)
   // 직접 고친 경로(state.route)에는 적용하지 않고 출항 2시간 전만 지킴
-  const wantMin=state.a.hours, courseEnd=wantMin?Math.min(limit,start+wantMin):limit;
+  // "back by 4pm"처럼 돌아올 시각을 말했으면 그 시각 전에 터미널 복귀 (js/07b-ai-hours.js parseBackBy, 2026-12-08)
+  const backBy=typeof backByNow==="function"?backByNow():null;
+  const wantMin=state.a.hours, courseEnd=Math.min(wantMin?Math.min(limit,start+wantMin):limit,backBy&&backBy>start?backBy:Infinity);
   // 사용자가 경로를 직접 고쳤으면 그 순서 그대로 시간표만 계산
   if(state.route){
     const chosen=state.route.map(findPlace).filter(Boolean);
