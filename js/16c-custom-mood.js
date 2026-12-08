@@ -200,8 +200,8 @@ function moodsAte(raw){
 const askAIBase=askAI;
 askAI=function(){
   const raw=(state.aiText||"").trim();
-  const ate=moodsAte(raw);
-  state.aiMood={text:raw,moods:moodsOf(raw).filter(k=>!ate.includes(k)),ate,neg:moodScan(raw).neg,visited:visitedOf(raw),noInt:negInterests(raw),
+  const mr=raw.replace(/바다 ?상점/g,"상점"),ate=moodsAte(mr); // 가게 이름 "바다상점"의 바다는 바다 전망이 아님
+  state.aiMood={text:raw,moods:moodsOf(mr).filter(k=>!ate.includes(k)),ate,neg:moodScan(raw).neg,visited:visitedOf(raw),noInt:negInterests(raw),
     cafe:cafeCount(raw)}; // 카페를 몇 곳까지 (js/07-ai.js). 코스 짜는 중에는 "카페 385"가 PLACES에 들어와 "카페"를 가게 이름으로 지우므로 여기서 미리 읽음
   return askAIBase();
 };
@@ -571,13 +571,19 @@ function courseFoodObj(f,boost,hit){
     d:Object.fromEntries(LS.map(k=>[k,[FT[k].cat[f.c]||"",foodDescL(f,k),lbl].filter(Boolean).join(" · ")])),...h};
 }
 // 소품샵·기념품을 말하면 코스에 넣을 가게 (2026-12-08 사용자 요청). 맛집 목록(js/11-food.js)의 이름으로 적음
-const SOUV_SHOPS=["미피카페 부산"];
+// 코스 장소(js/02-places.js)는 SOUV_PLACES에 id로 → js/07-ai.js askAI가 콕 집은 곳(want)으로 넣음
+const SOUV_SHOPS=["미피카페 부산"],SOUV_PLACES=["badashop"];
 const SOUV_RE=/소품|기념품|굿즈|선물\s?(?:가게|샵|사고|살|사러)|souvenir|gift shop|お土産|おみやげ|雑貨|グッズ|纪念品|紀念品|伴手礼|文创/;
 const SOUV_NO_AFTER=/^[^.,!?\n。！？、，]{0,8}?(?:싫|말고|빼고|빼 ?줘|필요 ?없|관심 ?없|안 ?사|안 ?가|별로|샀|いらな|いりませ|買いました|不要|买了|买过)/;
 const SOUV_NO_BEFORE=/(?:\bno|\bnot|without|(?:don['’]?t|do not) (?:want|need)|already bought|不要|不想买?|不买)\s?(?:any |to buy )?$/;
+// 글이 소품샵·기념품을 원한다는 말인지 (필요 없다·이미 샀다는 아님)
+function souvAsk(raw){
+  const s=String(raw||"").toLowerCase(),x=SOUV_RE.exec(s);
+  return !!x&&!SOUV_NO_AFTER.test(s.slice(x.index+x[0].length))&&!SOUV_NO_BEFORE.test(s.slice(0,x.index));
+}
 function souvFoods(){
-  const m=state.aiMood,raw=m&&m.text&&m.text===(state.aiText||"").trim()?m.text.toLowerCase():"",x=SOUV_RE.exec(raw);
-  if(!x||m.cafe===0||SOUV_NO_AFTER.test(raw.slice(x.index+x[0].length))||SOUV_NO_BEFORE.test(raw.slice(0,x.index)))return []; // 카페가 싫다고 했으면 미피카페도 안 넣음
+  const m=state.aiMood;
+  if(!m||!m.text||m.text!==(state.aiText||"").trim()||m.cafe===0||!souvAsk(m.text))return []; // 카페가 싫다고 했으면 미피카페도 안 넣음
   return FOOD.filter(f=>SOUV_SHOPS.includes(f.n));
 }
 function courseFoodCands(){

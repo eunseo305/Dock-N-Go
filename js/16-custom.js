@@ -16,7 +16,7 @@ const MY_CAT={
   momos:"cafe",peak:"cafe",heilleu:"cafe",
   huinnyeoul:"view",isongdo:"view",trail:"view",bridge:"view",
   museum:"culture",arte:"culture",jonaegi:"culture",kkangkkangi:"culture",
-  daiso:"beauty",oliveyoung:"beauty",lotte:"beauty",
+  daiso:"beauty",oliveyoung:"beauty",lotte:"beauty",badashop:"beauty",
   zipline:"activity",taejongdae:"activity",dongsam:"activity"
 };
 const MY_CATS=["food","cafe","view","culture","activity","beauty","eat"]; // eat = 맛집 목록(js/11-food.js)

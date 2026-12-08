@@ -15,6 +15,7 @@ const VISIT_ALIAS_ADD={
   samjin:["삼진어묵","삼진 어묵","samjin"],
   oliveyoung:["올리브영","올영","olive young","oliveyoung"],
   daiso:["다이소","daiso"],
+  badashop:["바다상점","바다 상점"],
   lotte:["롯데백화점","롯데 백화점","lotte department"],
   isongdo:["이송도"],
   jonaegi:["조내기","고구마 역사공원","고구마역사공원"],

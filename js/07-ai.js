@@ -89,7 +89,7 @@ function compWho(raw){
    - 코스 장소(PLACES) 이름은 지우지 않음: "다이소"·"올리브영"처럼 이름 자체가 쇼핑 관심사 단어인 곳이 있어서 */
 function stripShopNames(txt){
   if(typeof FOOD==="undefined")return txt;
-  let out=txt;
+  let out=txt.replace(/바다 ?상점/g," "); // 띄어 쓴 "바다 상점"도 가게 이름 (바다 풍경이 아님)
   // 코스 장소 중 카페·식당 등(쇼핑 아닌 곳)도: "모모스커피" → 커피(카페) 관심사로 치지 않음. 첫 낱말("모모스커피 영도 로스터리" → "모모스커피")도
   const placeNames=typeof PLACES==="undefined"?[]:PLACES.filter(p=>!p.shop&&!p.out&&!(p.tags||[]).includes("beauty"))
     .flatMap(p=>Object.values(p.name).map(n=>String(n).split(/[(（]/)[0].trim())).flatMap(n=>[n,n.split(/\s+/)[0]]);
@@ -318,6 +318,8 @@ async function askAI(){
   res.a.hours=typeof parseHours==="function"?parseHours(raw):null;
   // AI가 읽은 먹고 싶은 것을 단어 찾기 결과에 더함 (js/16c-custom-mood.js). 음식·디저트를 말했으면 관심사에도 음식·카페를 넣음
   if(typeof moodMergeAI==="function")for(const k of moodMergeAI(raw,res.moods,res.picks))if(!res.a.interests.includes(k))res.a.interests.push(k);
+  // 소품샵·기념품을 말했으면 바다상점을 콕 집은 곳으로 (js/16c-custom-mood.js souvAsk. 미피카페는 courseFoodCands가 넣음)
+  if(typeof souvAsk==="function"&&souvAsk(raw))res.a.want=[...new Set([...(res.a.want||[]),...SOUV_PLACES])];
   // 카페가 싫다고 했으면 카페 관심사도 뺌 (AI가 넣었어도)
   if(cafeCount(raw)===0)res.a.interests=res.a.interests.filter(k=>k!=="cafe");
   // 누구랑 + 배려로 나눔 (js/06-app.js splitComp). "휠체어 탄 친구랑" → 친구 + 배려, "부모님 모시고" → 가족(어른끼리) + 배려

@@ -565,10 +565,37 @@ export const CASES = [
     expect: "[]",
   },
   ...["소품샵 가고 싶어요", "기념품 사고 싶어요", "I want to buy souvenirs", "お土産を買いたいです", "想买纪念品"].map((text) => ({
-    name: `소품샵·기념품을 말하면 미피카페를 넣음: "${text}"`,
+    name: `소품샵·기념품을 말하면 미피카페와 바다상점을 넣음: "${text}"`,
     src: "2026-12-08 사용자 요청 '소품샵 기념품 추천시 미피카페,바다상점 추천' (js/16c-custom-mood.js SOUV_SHOPS)",
     text,
-    check: (r) => { if (!has(r, /미피/)) return `코스: ${names(r)}`; },
+    check: (r) => { if (!has(r, /미피/) || !has(r, /바다상점/)) return `코스: ${names(r)}`; },
+  })),
+  {
+    name: "부모님과 기념품 → 계단 없는 바다상점은 넣음",
+    src: "2026-12-08 사용자 확인 '계단x' (js/02-places.js badashop)",
+    text: "부모님이랑 왔어요. 기념품 사고 싶어요",
+    check: (r) => { if (!has(r, /바다상점/)) return `코스: ${names(r)}`; },
+  },
+  {
+    name: "카페는 싫고 기념품 → 바다상점만 (미피카페는 카페라서 뺌)",
+    src: "2026-12-08 사용자 요청 (js/16c-custom-mood.js souvAsk)",
+    text: "카페는 싫고 기념품 사고 싶어요",
+    check: (r) => { if (!has(r, /바다상점/) || has(r, /미피/)) return `코스: ${names(r)}`; },
+  },
+  ...["바다상점 가고 싶어요", "바다 상점 가고 싶어요"].map((text) => ({
+    name: `"${text}" → 바다상점을 넣고, 이름 속 '바다'를 풍경으로 읽지 않음`,
+    src: "2026-12-08 (js/16c-custom-mood.js askAI)",
+    text,
+    check: (r) => {
+      const m = r.run("state.aiMood.moods.join()");
+      if (!has(r, /바다상점/) || r.a.interests.length || m) return `코스 ${names(r)}, 관심사 ${r.a.interests}, ${m}`;
+    },
+  })),
+  ...["바다 보고 싶어요", "기념품은 필요 없어요", "바다상점 빼고 기념품 사고 싶어요"].map((text) => ({
+    name: `바다상점을 넣지 않음: "${text}"`,
+    src: "2026-12-08 (js/16c-custom-mood.js souvAsk)",
+    text,
+    check: (r) => { if (has(r, /바다상점/)) return `코스: ${names(r)}`; },
   })),
   {
     name: "기념품이 필요 없거나 이미 샀거나 카페가 싫다고 하면 기념품 가게를 더하지 않음",

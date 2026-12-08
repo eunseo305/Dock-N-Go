@@ -4,7 +4,7 @@
 /* ---------- recommendation engine (rule-based stand-in for the AI model) ---------- */
 // 장소별 실내(in)/지붕 있음(semi)/야외(out) 구분
 const ENV={
- samjin:"in",momos:"in",peak:"in",heilleu:"in",museum:"in",arte:"in",daiso:"in",oliveyoung:"in",lotte:"in",bongnae:"in",
+ samjin:"in",momos:"in",peak:"in",heilleu:"in",museum:"in",arte:"in",daiso:"in",oliveyoung:"in",lotte:"in",bongnae:"in",badashop:"in",
  haenyeo:"semi",namhang:"semi",taejongdae:"semi",gamji:"semi",
  huinnyeoul:"out",isongdo:"out",jonaegi:"out",zipline:"out",dongsam:"out",kkangkkangi:"out",trail:"out",bridge:"out"};
 // 날씨별로 아예 빼는 곳: 비 = 미끄럽거나 운영을 멈추는 곳, 추움·바람 = 바닷바람을 바로 맞는 곳

@@ -19,6 +19,7 @@ const PKIND={
   daiso:      {ko:"생활용품점",en:"Variety store",ja:"生活雑貨店",zh:"生活用品店"},
   oliveyoung: {ko:"화장품 가게",en:"Beauty store",ja:"コスメ店",zh:"美妆店"},
   lotte:      {ko:"백화점",en:"Department store",ja:"百貨店",zh:"百货商店"},
+  badashop:   {ko:"소품 가게",en:"Gift shop",ja:"雑貨店",zh:"杂货店"},
   zipline:    {ko:"짚라인",en:"Zipline",ja:"ジップライン",zh:"滑索"},
   taejongdae: {ko:"관광열차·등대",en:"Tour train & lighthouse",ja:"観光列車・灯台",zh:"观光小火车·灯塔"},
   dongsam:    {ko:"어촌 체험",en:"Fishing village activity",ja:"漁村体験",zh:"渔村体验"},
