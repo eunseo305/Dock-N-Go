@@ -777,6 +777,12 @@ export const CASES = [
     expect: "[]",
   },
   {
+    name: "fish 바로 앞의 '안 먹는다'는 말을 읽음 (can't eat·no·don't like fish), fishing은 해산물이 아님",
+    src: "2026-12-08 합칠 때 발견 (js/16c-custom-mood.js kwHits: 정규식 낱말의 첫 글자가 끼어 부정하는 말을 놓쳤음)",
+    code: `JSON.stringify(["I can't eat fish","no fish please","I don't like fish","I don't eat eel","fish and chips","fishing"].map(x=>{const m=moodScan(x);return m.neg.includes("sea")?"-":m.pos.includes("sea")?"+":"0"}).join(""))`,
+    expect: `"----+0"`,
+  },
+  {
     name: "알레르기가 없거나 다른 것 알레르기면 해산물을 빼지 않음",
     src: "2026-12-08 (js/16c-custom-mood.js allergyTags)",
     code: `JSON.stringify(["I love fish","I'm allergic to nuts, I love fish","I have a nut allergy but love seafood","I'm not allergic to fish","No allergies. We want seafood","해산물 먹고 싶어요. 알레르기는 없어요","생선 알레르기 없어요. 해산물 좋아해요","땅콩 알레르기 있고 해산물 좋아해요","アレルギーはありません。海鮮が食べたい","我没有过敏，想吃海鲜"].filter(x=>moodScan(x).neg.includes("sea")))`,

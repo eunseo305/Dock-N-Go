@@ -156,7 +156,7 @@ const MOOD_NO_NEG=["view","cheap","drink","soju","beer","wine","cocktail","trad"
 const KW_NOT_BEFORE={"한잔":/(?:커피|차|라떼|티|음료|coffee|tea)\s?$/,"한 잔":/(?:커피|차|라떼|티|음료|coffee|tea)\s?$/,cake:/fish ?$/};
 function kwHits(txt,w){
   const out=[];
-  if(w instanceof RegExp){const re=new RegExp(w.source,w.flags.includes("g")?w.flags:w.flags+"g");let m;while((m=re.exec(txt))){out.push([m.index,m.index+m[0].length]);if(!m[0].length)re.lastIndex++}}
+  if(w instanceof RegExp){const re=new RegExp(w.source,w.flags.includes("g")?w.flags:w.flags+"g");let m;while((m=re.exec(txt))){out.push([m.index,m.index+m[0].length,(m[1]||"").length]);if(!m[0].length)re.lastIndex++}}
   else{const k=w.toLowerCase();let i=txt.indexOf(k);while(i>=0){if(!KW_NOT_BEFORE[k]?.test(txt.slice(Math.max(0,i-10),i)))out.push([i,i+k.length]);i=txt.indexOf(k,i+1)}}
   return out;
 }
@@ -197,11 +197,11 @@ const NO_FISH_RE=/魚(?:介)?[はがをも]?(?:食べられ|食べな|食べま�
 function moodScan(raw){
   const txt=" "+(raw||"").toLowerCase().replace(/[‘’]/g,"'").replace(/\bnot allergic to|(?:알레르기|알러지)(?:는|은|가)?\s?없/g,x=>" ".repeat(x.length))+" ",pos=new Set(),neg=new Set();let noDrink=false; // 휴대폰이 넣는 둥근 따옴표(can’t)도 can't로
   const hits=[];
-  for(const [k,list] of Object.entries(MOOD_KW))for(const w of list)for(const [a,b] of kwHits(txt,w))hits.push([k,a,b,w]);
-  for(const [k,a,b,w] of hits){
+  for(const [k,list] of Object.entries(MOOD_KW))for(const w of list)for(const [a,b,pre] of kwHits(txt,w))hits.push([k,a,b,pre||0]); // pre = 정규식이 낱말 앞에서 같이 잡은 글자 수 ((^|[s,.])회 의 빈칸)
+  for(const [k,a,b,pre] of hits){
     // 더 긴 낱말 속에 든 짧은 낱말은 그 긴 낱말을 따름 (2026-12-08: "allergic to shellfish"의 "fish"를 해산물을 원한다고 읽었음)
     if(hits.some(([k2,a2,b2])=>k2===k&&a2<=a&&b2>=b&&b2-a2>b-a))continue;
-    const no=MOOD_NEG_BEFORE.test(txt.slice(Math.max(0,a-24),a+(w instanceof RegExp?1:0)))||MOOD_NEG_AFTER.test(txt.slice(b,b+16));
+    const no=MOOD_NEG_BEFORE.test(txt.slice(Math.max(0,a-24),a+pre))||MOOD_NEG_AFTER.test(txt.slice(b,b+16));
     if(!no)pos.add(k);else if(!MOOD_NO_NEG.includes(k))neg.add(k); // MOOD_NO_NEG는 원하는 것에서만 뺌
     else if(k==="drink"||MOOD_DRINKS.includes(k))noDrink=true;
   }
