@@ -17,6 +17,8 @@ const HR_EN={one:1,an:1,a:1,two:2,three:3,four:4,five:5,six:6};
 function parseHours(raw){
   let t=String(raw||"").toLowerCase();
   t=t.replace(/\b(?:an?|one) hour or two\b/g,"1-2 hours");
+  // "2 and a half hours", "two and a half hours" → "2.5 hours" (2026-12-08: 못 읽었음)
+  t=t.replace(/\b(\d+|one|two|three|four|five|six) and a half (hours?|hrs?)\b/g,(m,n,u)=>`${HR_EN[n]??n}.5 ${u}`);
   for(const [w,n] of HR_WORDS)t=t.replace(new RegExp(w+HR_UNIT,"g"),n);
   t=t.replace(/\b(one|an|a|two|three|four|five|six)(?=\s+(?:or\s+\w+\s+)?hours?\b)/g,w=>HR_EN[w]);
   t=t.replace(/\b(one|two|three|four|five|six)(?=\s*(?:-|to|or)\s*\d)/g,w=>HR_EN[w]);

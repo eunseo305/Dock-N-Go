@@ -83,6 +83,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
 .pill.high{background:#fbe3dd;color:#b23a24}
 .pill.mid{background:#fbefd9;color:#8a5a14}
 .pill.low{background:#dff1e6;color:#21653f}
+.pill.demo{background:#e8e4f7;color:#4a3d8f} /* 시연용 임시 배 (js/03-cruises.js DEMO_CRUISE) */
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:#e8f1f2;color:var(--sea);border-radius:999px;padding:4px 10px;font-size:13px}
 button.chip{border:0;font-family:inherit;cursor:pointer;transition:filter .15s}
