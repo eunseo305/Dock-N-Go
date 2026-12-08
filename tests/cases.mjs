@@ -550,6 +550,37 @@ export const CASES = [
     code: `JSON.stringify([parseLocal("I get seasick, nothing on boats").a.interests,parseLocal("sea view please").a.interests])`,
     expect: `[[],["view"]]`,
   },
+  // 2026-12-08 영어 예시 6차 (walker·knee surgery·teenagers·bachelor party·stroller·snacks)
+  {
+    name: "walker·crutches·knee surgery → 배려",
+    src: "2026-12-08 영어 예시 6차 (js/07-ai.js WALK_HARD)",
+    code: `JSON.stringify(["My partner uses a walker","I just had knee surgery","I'm on crutches","my mom had a hip replacement","I sprained my ankle yesterday","Walker Hill hotel"].map(x=>hasCare(parseLocal(x).a.comp)))`,
+    expect: "[true,true,true,true,true,false]",
+  },
+  {
+    name: "teenagers → 아이 동반 (fifteen·canteen은 아님)",
+    src: "2026-12-08 영어 예시 6차 (js/07-ai.js EN_WORD.teen)",
+    code: `JSON.stringify(["Two teenagers who get bored easily","with our teens","back by fifteen hundred"].map(x=>parseLocal(x).a.comp))`,
+    expect: `["family","family",null]`,
+  },
+  {
+    name: "bachelor party·girls trip → 친구",
+    src: "2026-12-08 영어 예시 6차 (js/07-ai.js KW.comp.friends)",
+    code: `JSON.stringify(["Bachelor party, we want to drink","Girls trip, we want cute cafes","hen party","guys' trip"].map(x=>parseLocal(x).a.comp))`,
+    expect: `["friends","friends","friends","friends"]`,
+  },
+  {
+    name: "stroller는 산책(경치)이 아님",
+    src: "2026-12-08 영어 예시 6차 (js/07-ai.js EN_WORD.stroll)",
+    code: `JSON.stringify([parseLocal("We have twins in a double stroller").a.interests,parseLocal("a stroll by the sea").a.interests])`,
+    expect: `[[],["view"]]`,
+  },
+  {
+    name: "local snacks → 음식",
+    src: "2026-12-08 영어 예시 6차 (js/07-ai.js KW.interests.food)",
+    code: `JSON.stringify(parseLocal("Somewhere to shop for local snacks").a.interests)`,
+    expect: `["food"]`,
+  },
   {
     name: "노약자·아이 없다고 하면 배려 안 함",
     src: "js/07-ai.js stripNegComp (2026-12-02)",
@@ -1059,6 +1090,13 @@ export const CASES = [
     src: "2026-12-08 사용자 요청 '탭 닫아도 알림 (캘린더)'",
     code: `(x=>JSON.stringify([/DTSTART:20270101T074000Z/.test(x),/DTEND:20270101T090000Z/.test(x),(x.match(/BEGIN:VALARM/g)||[]).length,/TRIGGER:-PT30M/.test(x),/TRIGGER:PT0M/.test(x),/SUMMARY:a\\\\, b\\\\; c/.test(x),x.split(/\\r\\n/).every(l=>unescape(encodeURIComponent(l)).length<=75)]))(raIcs({ds:"2027-01-01",id:"x",leave:1000,allAboard:1080,title:"a, b; c",desc:"승선 마감 18:00 · 출항 20:00. 늦을 것 같으면 바로 택시를 타세요. 늦을 것 같으면 바로 택시를 타세요.",loc:"부산항국제크루즈터미널 (영도)"}))`,
     expect: `[true,true,2,true,true,true,true]`,
+  },
+  {
+    name: "귀항 알림: 알림을 못 띄웠으면(권한 전·실패) '보냄'으로 적지 않아서 나중에 다시 보냄",
+    src: "2026-12-08 사용자 제보 '출발 알림 켰는데 아무것도 안 왔어'",
+    // 테스트 환경에는 Notification이 없음 = 못 띄움. 09:00에 출발 09:20 코스 → soon 단계
+    code: `(async()=>{setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;const c=CRUISES[0];lastR={c,sim:{leave:560},allAboard:1200};raSetOn(true);raTick();for(let i=0;i<5;i++)await null;return String(raFired(lastR,"soon"))})()`,
+    expect: `false`,
   },
   {
     name: "캘린더: 날짜를 넘는 UTC 변환 (한국 08:30 → 전날 23:30 UTC)",

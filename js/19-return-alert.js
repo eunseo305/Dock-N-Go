@@ -25,7 +25,7 @@ const RA_FAR_KM=10; // 터미널에서 이보다 멀면(영도 밖) 위치는 �
 const RA_GPS_EVERY=2*60e3; // 위치 다시 받는 간격 (출발 90분 전부터만)
 
 const RAT={
-ko:{times:(lv,ab)=>`터미널로 출발 <strong>${lv}</strong> · 승선 마감 <strong>${ab}</strong>`,btn:"🔔 출발 알림 받기",on:"🔔 출발 알림 켜짐",off:"알림 끄기",
+ko:{times:(lv,ab)=>`터미널로 출발 <strong>${lv}</strong> · 승선 마감 <strong>${ab}</strong>`,btn:"🔔 출발 알림 받기",test:"알림 시험",testT:"🔔 알림이 이렇게 와요",testB:"출발 30분 전과 출발 시각에 이렇게 알려 드려요.",testOk:"알림을 보냈어요. 안 보이면 휴대폰 설정에서 이 브라우저의 알림을 켜 주세요. 무음 모드에서는 소리·진동이 나지 않아요.",testFail:"알림을 띄우지 못했어요. 브라우저나 휴대폰 설정에서 이 사이트의 알림을 허용해 주세요.",on:"🔔 출발 알림 켜짐",off:"알림 끄기",
   note:"이 페이지를 열어 두면 출발 30분 전과 출발 시각에 알려 드려요. 지금 위치에서 터미널까지 걸리는 시간도 반영해요. 탭을 닫으면 울리지 않아요.",
   denied:"브라우저 알림이 꺼져 있어요. 화면 위 띠로만 알려 드려요.",
   soonT:"30분 뒤 터미널로 출발해요",goT:"지금 터미널로 출발하세요",lateT:"서둘러 주세요! 바로 택시를 타세요",pastT:"승선 마감이 지났어요",
@@ -37,7 +37,7 @@ ko:{times:(lv,ab)=>`터미널로 출발 <strong>${lv}</strong> · 승선 마감 
   cal:"📅 캘린더에 넣기",gcal:"구글 캘린더",calNote:"캘린더에 넣으면 이 페이지를 닫아도 휴대폰이 출발 30분 전과 출발 시각에 알려 줘요. 코스를 바꾸면 다시 넣어 주세요.",
   evT:ship=>`🚢 크루즈 터미널로 출발 (${ship})`,evD:(ab,dep)=>`승선 마감 ${ab} · 출항 ${dep}. 늦을 것 같으면 바로 택시를 타세요.`,loc:"부산항국제크루즈터미널 (영도)",
   gps:"지금 위치 기준"},
-en:{times:(lv,ab)=>`Head back at <strong>${lv}</strong> · All aboard <strong>${ab}</strong>`,btn:"🔔 Remind me to head back",on:"🔔 Reminders on",off:"Turn off",
+en:{times:(lv,ab)=>`Head back at <strong>${lv}</strong> · All aboard <strong>${ab}</strong>`,btn:"🔔 Remind me to head back",test:"Test",testT:"🔔 This is how reminders look",testB:"We'll remind you like this 30 minutes before and when it's time to head back.",testOk:"Sent. If you don't see it, turn on notifications for this browser in your phone settings. Silent mode mutes sound and vibration.",testFail:"Couldn't show a notification. Allow notifications for this site in your browser or phone settings.",on:"🔔 Reminders on",off:"Turn off",
   note:"Keep this page open and we'll remind you 30 minutes before and when it's time to head back, based on how far you are from the terminal. Closing the tab stops reminders.",
   denied:"Browser notifications are blocked. We'll remind you with the bar at the top of the screen.",
   soonT:"Head back to the terminal in 30 min",goT:"Time to head back to the terminal",lateT:"Hurry! Take a taxi now",pastT:"All-aboard time has passed",
@@ -49,7 +49,7 @@ en:{times:(lv,ab)=>`Head back at <strong>${lv}</strong> · All aboard <strong>${
   cal:"📅 Add to calendar",gcal:"Google Calendar",calNote:"Add it to your calendar and your phone will remind you 30 minutes before and when it's time to head back, even with this page closed. If you change the route, add it again.",
   evT:ship=>`🚢 Head back to the cruise terminal (${ship})`,evD:(ab,dep)=>`All aboard ${ab} · Departs ${dep}. If you're running late, take a taxi right away.`,loc:"Busan Port International Cruise Terminal (Yeongdo)",
   gps:"from where you are"},
-ja:{times:(lv,ab)=>`ターミナルへ出発 <strong>${lv}</strong>・乗船締切 <strong>${ab}</strong>`,btn:"🔔 帰船の通知を受け取る",on:"🔔 帰船の通知オン",off:"オフにする",
+ja:{times:(lv,ab)=>`ターミナルへ出発 <strong>${lv}</strong>・乗船締切 <strong>${ab}</strong>`,btn:"🔔 帰船の通知を受け取る",test:"通知テスト",testT:"🔔 通知はこのように届きます",testB:"出発30分前と出発時刻にこのようにお知らせします。",testOk:"通知を送りました。表示されない場合は、スマホの設定でこのブラウザの通知をオンにしてください。マナーモードでは音・振動は鳴りません。",testFail:"通知を表示できませんでした。ブラウザやスマホの設定でこのサイトの通知を許可してください。",on:"🔔 帰船の通知オン",off:"オフにする",
   note:"このページを開いておくと、出発30分前と出発時刻にお知らせします。現在地からターミナルまでの時間も反映します。タブを閉じると通知されません。",
   denied:"ブラウザの通知がオフです。画面上部の帯でお知らせします。",
   soonT:"30分後にターミナルへ出発します",goT:"今すぐターミナルへ出発してください",lateT:"お急ぎください！すぐにタクシーへ",pastT:"乗船締切を過ぎました",
@@ -61,7 +61,7 @@ ja:{times:(lv,ab)=>`ターミナルへ出発 <strong>${lv}</strong>・乗船締�
   cal:"📅 カレンダーに追加",gcal:"Googleカレンダー",calNote:"カレンダーに追加すると、このページを閉じても出発30分前と出発時刻にスマホがお知らせします。コースを変えたらもう一度追加してください。",
   evT:ship=>`🚢 クルーズターミナルへ出発（${ship}）`,evD:(ab,dep)=>`乗船締切${ab}・出港${dep}。遅れそうならすぐタクシーに乗ってください。`,loc:"釜山港国際クルーズターミナル（影島）",
   gps:"現在地基準"},
-zh:{times:(lv,ab)=>`出发回码头 <strong>${lv}</strong>·登船截止 <strong>${ab}</strong>`,btn:"🔔 接收返船提醒",on:"🔔 返船提醒已开启",off:"关闭",
+zh:{times:(lv,ab)=>`出发回码头 <strong>${lv}</strong>·登船截止 <strong>${ab}</strong>`,btn:"🔔 接收返船提醒",test:"测试通知",testT:"🔔 提醒会这样显示",testB:"我们会在出发前30分钟和出发时这样提醒您。",testOk:"已发送。如果没有看到，请在手机设置中开启此浏览器的通知。静音模式下不会有声音和振动。",testFail:"无法显示通知。请在浏览器或手机设置中允许此网站的通知。",on:"🔔 返船提醒已开启",off:"关闭",
   note:"保持此页面打开，我们会在出发前30分钟和出发时提醒您，并按您当前位置到码头的时间计算。关闭标签页后不会提醒。",
   denied:"浏览器通知已关闭，将通过屏幕顶部的提示条提醒您。",
   soonT:"30分钟后出发回码头",goT:"现在请出发回码头",lateT:"请抓紧！马上打车",pastT:"已过登船截止时间",
@@ -164,15 +164,23 @@ function raAskGps(force){
 function raHow(g){if(!g)return "";const x=t();return `${x.modes[g.mode]} ${g.min}${x.min}`}
 
 /* ---------- 알림 띄우기 ---------- */
+// 띄웠으면 true. 못 띄웠으면 false → raTick이 "보냄"으로 적지 않고 다음 확인 때 다시 시도
+// (2026-12-08 제보 "아무것도 안 왔어": 권한을 묻기 전에 보내려다 실패해도 보냄으로 적었고,
+//  막 등록해서 아직 안 켜진 서비스 워커로 띄우다 실패하면 new Notification으로 넘어가지 않았음)
 async function raNotify(title,body){
-  if(typeof Notification==="undefined"||Notification.permission!=="granted")return;
+  if(typeof Notification==="undefined"||Notification.permission!=="granted")return false;
+  let shown=false;
   try{
-    // 안드로이드 크롬은 new Notification을 막아서 서비스 워커로 띄움
-    const reg=raSw||(navigator.serviceWorker&&await navigator.serviceWorker.getRegistration());
-    if(reg&&reg.showNotification){await reg.showNotification(title,{body,tag:"yd-return",renotify:true,requireInteraction:true,vibrate:[300,150,300]});return}
-    new Notification(title,{body,tag:"yd-return"});
+    // 안드로이드 크롬은 new Notification을 막아서 서비스 워커로 띄움. 켜질 때까지 3초만 기다림
+    const sw=navigator.serviceWorker;
+    const reg=sw&&sw.ready&&await Promise.race([sw.ready,new Promise(ok=>setTimeout(()=>ok(null),3000))]);
+    if(reg&&reg.active&&reg.showNotification){
+      await reg.showNotification(title,{body,tag:"yd-return",renotify:true,requireInteraction:true,vibrate:[300,150,300]});shown=true;
+    }
   }catch(e){}
+  if(!shown)try{new Notification(title,{body,tag:"yd-return"});shown=true}catch(e){}
   try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
+  return shown;
 }
 function raText(s,r,g){
   const T=raT(),ab=hmD(r.allAboard),how=raHow(g);
@@ -209,11 +217,13 @@ function raTick(){
   raBar(s);
   if(!raOn()||s.stage==="wait")return;
   // 한 단계는 한 번만. 늦게 앱을 열어 soon을 건너뛰고 go부터여도 go만 알림
-  if(raFired(r,s.stage))return;
-  raMarkFired(r,s.stage);
-  const txt=raText(s,r,raGps);
-  if(txt)raNotify(txt[0],txt[1]);
+  // 실제로 띄웠을 때만 "보냄"으로 적음 (권한을 아직 안 줬거나 실패하면 다음 확인 때 다시)
+  if(raFired(r,s.stage)||raSending[s.stage])return;
+  const txt=raText(s,r,raGps);if(!txt)return;
+  raSending[s.stage]=true;
+  raNotify(txt[0],txt[1]).then(ok=>{if(ok)raMarkFired(r,s.stage)}).catch(()=>{}).then(()=>{delete raSending[s.stage]});
 }
+const raSending={}; // 띄우는 중인 단계 (화면을 다시 그릴 때마다 raTick이 불려서 두 번 보내지 않게)
 
 /* ---------- 버튼 ---------- */
 function raBoxHTML(){
@@ -223,7 +233,7 @@ function raBoxHTML(){
   const s=returnStage(today?now:-1,{leave:raLeave(r),allAboard:r.allAboard},today?raGps:null);
   // 브라우저 알림: 오늘만. 캘린더: 출발 시각이 아직 안 지났을 때만 (지났으면 캘린더 알림이 안 울림)
   const notify=today?(on
-    ?`<span class="ra-on">${T.on}</span> <button type="button" class="link" id="raOff">${T.off}</button>`
+    ?`<span class="ra-on">${T.on}</span> <button type="button" class="link" id="raTest">${T.test}</button> <button type="button" class="link" id="raOff">${T.off}</button>${raTestMsg?`<span class="ra-note ra-test" role="status">${raTestMsg==="ok"?T.testOk:T.testFail}</span>`:""}`
     :`<button type="button" class="btn ghost ra-btn" id="raBtn">${T.btn}</button>`):"";
   let cal="";
   if(!today||now<s.leave){
@@ -233,6 +243,14 @@ function raBoxHTML(){
   }
   return `<div class="ra-box" role="note"><span class="ra-times">${T.times(hmD(s.leave),hmD(r.allAboard))}</span>${notify}${cal}
     ${today?`<span class="muted ra-note">${on&&denied?T.denied:T.note}</span>`:""}${cal?`<span class="muted ra-note">${T.calNote}</span>`:""}</div>`;
+}
+// 알림 시험: 지금 바로 하나 띄워 봄. 결과를 버튼 밑에 보여 줌
+let raTestMsg="";
+async function raTestNow(){
+  const T=raT();
+  try{if(typeof Notification!=="undefined"&&Notification.permission==="default")await Notification.requestPermission()}catch(e){}
+  raTestMsg=await raNotify(T.testT,T.testB)?"ok":"fail";
+  render();
 }
 async function raTurnOn(){
   raSetOn(true);
@@ -253,7 +271,8 @@ if(typeof renderResult==="function"){
       if(at&&at.insertAdjacentHTML&&raPlan()){
         at.insertAdjacentHTML("beforebegin",raBoxHTML());
         const b=s.querySelector("#raBtn");if(b)b.onclick=raTurnOn;
-        const o=s.querySelector("#raOff");if(o)o.onclick=()=>{raSetOn(false);render()};
+        const o=s.querySelector("#raOff");if(o)o.onclick=()=>{raSetOn(false);raTestMsg="";render()};
+        const ts=s.querySelector("#raTest");if(ts)ts.onclick=raTestNow;
       }
       raTick();
     }catch(e){}
@@ -261,5 +280,7 @@ if(typeof renderResult==="function"){
   };
 }
 setInterval(raTick,20e3);
+// 알림을 켜 둔 채로 다시 열었으면 서비스 워커를 미리 켜 둠 (등록은 한 번이면 되지만, 지워졌을 때를 위해)
+try{if(raOn()&&navigator.serviceWorker&&navigator.serviceWorker.register)navigator.serviceWorker.register("sw.js").then(r=>{raSw=r},()=>{})}catch(e){}
 // 휴대폰을 다시 켜거나 탭으로 돌아오면 바로 확인 (멈춰 있던 동안 지난 알림)
 try{document.addEventListener("visibilitychange",()=>{if(!document.hidden)raTick()})}catch(e){}
