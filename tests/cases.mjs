@@ -394,4 +394,76 @@ export const CASES = [
     code: `JSON.stringify(Object.keys(TEAMT).filter(L=>{const [a,b,c,d]=TEAMT[L].chips.map(teamRead);return !(a.wx==="rain"&&a.tired&&b.need==="food"&&c.hurry&&d.ask&&!d.hurry)}))`,
     expect: `[]`,
   },
+  {
+    name: "팀: 손님이 말한 출항 시각을 4개 언어로 읽음 (오전·오후 말이 없으면 입항 뒤 시각)",
+    src: "2026-12-08 제보: 「船下午三点半开」를 못 읽고 일정표 기한으로 '여유 있어요' (js/18-team.js teamDepart)",
+    code: `(()=>{setCruiseDate("2027-01-01");const c=CRUISES[0];
+      return JSON.stringify(["船下午三点半开，我妈坐轮椅，不能爬楼梯。","船三点半开","船15:30开","배 3시 반에 떠요","배 오후 세 시 반에 출발해요","Ship leaves at 3:30pm","Our ship departs at 3:30 pm","クルーズ船は午後3時半に出ます","船は15時30分に出港します"]
+        .filter(t=>{const d=teamDepart(t);return !d||d.unknown||teamDepMin(d,c)!==930}))})()`,
+    expect: "[]",
+  },
+  {
+    name: "팀: 배·시각 말은 있는데 시각을 못 읽으면 다시 물어봄, 묻는 말·상관없는 말은 출항으로 읽지 않음",
+    src: "2026-12-08 제보 (js/18-team.js teamDepart)",
+    code: `JSON.stringify({unknown:["船下午开","배 오후에 떠나요"].map(t=>!!teamDepart(t)?.unknown),none:["几点要回船上？","배 몇 시에 떠나요?","배고파요","下雨了","我想吃海鲜","What time does the ship leave?"].filter(t=>teamDepart(t))})`,
+    expect: `{"unknown":[true,true],"none":[]}`,
+  },
+  {
+    name: "팀: 출항 시각을 말하면 귀항 기한을 그 기준(출항 2시간 전)으로 바꾸고, 못 읽으면 '괜찮아요'라고 하지 않음",
+    src: "2026-12-08 제보 (js/18-team.js teamLimit)",
+    code: `(()=>{${TEAM_SET} const old=lastR.allAboard,b=say("船下午三点半开","T"),lim=teamLimit(),txt=b.steps.map(x=>x.txt).join(" ");
+      const ok=lim===Math.min(old,930-RETURN_BEFORE)&&txt.includes(hmD(lim));
+      state.team=null;const u=say("船下午开","T"),utxt=u.steps.map(x=>x.txt).join(" ");
+      state.team=null;const q=say("几点要回船上？","T");
+      return JSON.stringify([ok,u.steps.length===1&&u.steps[0].who==="guard"&&!utxt.includes(hmD(old)),q.steps[0].who==="guard"&&q.steps[0].txt.includes(hmD(old))])})()`,
+    expect: "[true,true,true]",
+  },
+  {
+    name: "팀: 휠체어·계단·무릎(간체·번체·4개 언어)을 읽음, '계단 사진'은 아님, 비가 와도 무릎을 놓치지 않음",
+    src: "2026-12-08 제보: 「坐轮椅，不能爬楼梯」 못 읽음, 「下雨了，膝蓋痛」에서 무릎을 놓침 (js/18-team.js TEAM_MOB·TEAM_RE.tired)",
+    code: `JSON.stringify({mob:["我妈坐轮椅","不能爬楼梯","不能爬樓梯","她坐輪椅","휠체어 타요","계단은 힘들어요","I use a wheelchair","車椅子です"].filter(t=>!teamRead(t).mob),
+      notMob:["계단 사진 찍고 싶어요","下雨了"].filter(t=>teamRead(t).mob),
+      knee:(r=>[r.wx,r.tired])(teamRead("下雨了，膝蓋痛，想找室內的地方。")),tired:["膝盖很痛","腿疼","走不動了"].filter(t=>!teamRead(t).tired)})`,
+    expect: `{"mob":[],"notMob":[],"knee":["rain",true],"tired":[]}`,
+  },
+  {
+    name: "팀: 거절한 종류(카페·박물관 등)를 4개 언어로 읽음, '안 온다'는 날씨는 그대로",
+    src: "2026-12-08 제보: 「不要咖啡」를 무시함 (js/18-team.js teamNoKinds), 不下雨·没下雨 회귀 확인",
+    code: `JSON.stringify({no:["不要咖啡","不喝咖啡","我不想去博物馆","I don't want coffee","카페는 싫어요","カフェはいいです"].map(t=>teamRead(t).noKinds.join()),
+      yes:["咖啡厅很好","카페 가고 싶어요"].map(t=>teamRead(t).noKinds.join()),wx:["不下雨了","没下雨","下雨了"].map(t=>teamRead(t).wx)})`,
+    expect: `{"no":["cafe","cafe","culture","cafe","cafe","cafe"],"yes":["",""],"wx":["sun","sun","rain"]}`,
+  },
+  {
+    name: "팀: 카페를 거절하면 남은 일정의 카페를 빼고, 휠체어면 계단 많은 곳을 뺌",
+    src: "2026-12-08 제보 (js/18-team.js teamRefused·teamBlock)",
+    code: `(()=>{${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"isongdo","peak","huinnyeoul","namhang"`)}
+      const a=say("不要咖啡","T"),ra=a.prop?a.prop.ids:IDS;state.team=null;
+      const b=say("我妈坐轮椅","T"),rb=b.prop?b.prop.ids:IDS;
+      return JSON.stringify([ra.includes("peak"),rb.some(id=>findPlace(id)?.stairs)])})()`,
+    expect: "[false,false]",
+  },
+  {
+    name: "팀: 비가 온 뒤 배고프다고 하면 새로 넣는 곳은 음식점뿐 (박물관·카페를 채우지 않음)",
+    src: "2026-12-08 제보: 「饿死了，先去吃饭吧」에 국립해양박물관 추천 (js/18-team.js teamBuild 실내 채우기)",
+    code: `(()=>{${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"huinnyeoul","isongdo","kkangkkangi"`)}
+      say("下雨了","T");const b=say("饿死了，先去吃饭吧","T"),add=b.prop?b.prop.ids.filter(id=>!IDS.includes(id)):[];
+      return JSON.stringify({n:add.length,bad:add.filter(id=>{const f=foodById(id);return !(f&&!myIsCafeFood(f))&&!findPlace(id)?.meal})})})()`,
+    expect: `{"n":1,"bad":[]}`,
+  },
+  {
+    name: "팀: 해산물 말(간체·번체·일본어)을 읽고, 해산물집을 찾아 넣음",
+    src: "2026-12-08 제보: 「想吃海鲜」→ 못 찾음 (js/16c-custom-mood.js MOOD_KW.sea, js/18-team.js fit)",
+    code: `(()=>{const miss=["想吃海鲜","想吃海產","想吃海产","生魚片","海産物が食べたい","魚介が食べたい","刺身","회 먹고 싶어요","seafood please"].filter(t=>!moodsOf(t).includes("sea"));
+      ${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"huinnyeoul","isongdo","kkangkkangi"`)}
+      const b=say("想吃海鲜","T"),add=b.prop?b.prop.ids.filter(id=>!IDS.includes(id)):[];
+      return JSON.stringify({miss,sea:add.some(id=>{const f=foodById(id);return f&&moodTagsOf(f.n).some(t=>t[0]!=="~"&&t.replace("+","")==="sea")})})})()`,
+    expect: `{"miss":[],"sea":true}`,
+  },
+  {
+    name: "팀: 다음 말에도 기억하는 조건(비·휠체어·출항 시각)을 '지금 적용 중인 조건'으로 보여 줌",
+    src: "2026-12-08 제보: 앞 말의 '비'가 계속 적용되는데 안 보였음 (js/18b-team-chat.js teamConds)",
+    code: `(()=>{${TEAM_SET} say("下雨了","T");const a=teamConds().map(x=>x[0]);say("船下午三点半开，我妈坐轮椅","T");const b=teamConds().map(x=>x[0]);
+      teamState().wx=null;return JSON.stringify([a,b,teamConds().map(x=>x[0])])})()`,
+    expect: `[["wx"],["wx","mob","dep"],["mob","dep"]]`,
+  },
 ];

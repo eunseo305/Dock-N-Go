@@ -72,6 +72,9 @@ const teamT=()=>TEAMT[state.lang]||TEAMT.en;
 .team-hd{display:flex;justify-content:space-between;align-items:center}
 .team-x{min-width:44px;min-height:44px;border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer}
 .team-here{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.team-cond{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.team-cond[hidden]{display:none}
+.team-cond button{border:1px solid var(--sea);background:#eef5fe;color:var(--sea);border-radius:999px;padding:4px 10px;font:600 13px var(--body);cursor:pointer;min-height:30px}
 .team-here span{flex:none}
 .team-here select{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--paper);color:var(--ink);font:500 15px var(--body)}
 .team-log{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px}
@@ -93,6 +96,33 @@ const teamT=()=>TEAMT[state.lang]||TEAMT.en;
   document.head.appendChild(st);
 })();
 
+// 손님이 말한 출항 시각 (js/18-team.js teamDepart·teamLimit). got = "이렇게 이해했어요" 목록에 들어갈 말
+const TEAM_DEP_T={
+ ko:{got:t=>`출항 ${t}`,ask:"배가 몇 시에 떠나는지 다시 알려 주세요. 예: \"배 오후 3시 반에 떠요\"",later:(s,c)=>`말씀하신 출항 ${s}보다 일정표의 출항 ${c}이 더 빨라요. 안전하게 ${c} 기준으로 맞출게요.`},
+ en:{got:t=>`ship leaves at ${t}`,ask:"What time does your ship leave? Please tell me again, e.g. \"The ship leaves at 3:30pm\".",later:(s,c)=>`The schedule says your ship leaves at ${c}, earlier than ${s}. To be safe, I'll plan for ${c}.`},
+ ja:{got:t=>`出港 ${t}`,ask:"船が何時に出港するか、もう一度教えてください。例：「船は午後3時半に出ます」",later:(s,c)=>`お聞きした出港${s}より、予定表の出港${c}の方が早いです。安全のため${c}に合わせます。`},
+ zh:{got:t=>`开船 ${t}`,ask:"请再告诉我一次船几点开，例如：「船下午三点半开」",later:(s,c)=>`船期表上的开船时间${c}比您说的${s}更早，为了安全按${c}安排。`}
+};
+// 휠체어·계단(mob)과 거절한 종류(kind) 이름 (js/18-team.js TEAM_MOB·teamNoKinds)
+const TEAM_MOB_T={
+ ko:{mob:"휠체어·계단이 어려워요",kind:{cafe:"카페",culture:"박물관·문화",beauty:"쇼핑",activity:"체험"}},
+ en:{mob:"wheelchair / stairs are hard",kind:{cafe:"cafés",culture:"museums & culture",beauty:"shopping",activity:"activities"}},
+ ja:{mob:"車椅子・階段が難しい",kind:{cafe:"カフェ",culture:"博物館・文化",beauty:"買い物",activity:"体験"}},
+ zh:{mob:"轮椅·不能爬楼梯",kind:{cafe:"咖啡厅",culture:"博物馆·文化",beauty:"购物",activity:"体验"}}
+};
+// 지금 적용 중인 조건 줄 (2026-12-08 제보: 앞 말의 "비"가 다음 말에도 계속 적용되는데 화면에 안 보였음)
+// 날씨·걷기 힘듦·휠체어·출항 시각은 일부러 다음 말에도 기억함 → 대화창 위에 보여 주고 하나씩 끌 수 있게
+const TEAM_COND_T={
+ ko:{h:"지금 적용 중인 조건",off:n=>`'${n}' 조건을 껐어요. 다음에 말씀하실 때부터 빼고 계산해요.`,aria:n=>`${n} 조건 끄기`},
+ en:{h:"Now applying",off:n=>`Turned off "${n}". I'll leave it out from your next message.`,aria:n=>`Turn off ${n}`},
+ ja:{h:"いま反映中の条件",off:n=>`「${n}」をオフにしました。次のメッセージから外して計算します。`,aria:n=>`${n}をオフにする`},
+ zh:{h:"当前条件",off:n=>`已关闭「${n}」，从您下一句话开始不再考虑。`,aria:n=>`关闭${n}`}
+};
+// [[키, 이름]]: wx·tired·mob·dep
+function teamConds(){
+  const tm=teamState(),T=teamT(),MT=TEAM_MOB_T[state.lang]||TEAM_MOB_T.en,DT=TEAM_DEP_T[state.lang]||TEAM_DEP_T.en;
+  return [tm.wx&&["wx",T.wx[tm.wx]],tm.tired&&["tired",T.tired],tm.mob&&["mob",MT.mob],tm.dep!=null&&["dep",DT.got(hmD(tm.dep))]].filter(Boolean);
+}
 const TEAM_IC={lead:"🧭",field:"🌦",food:"🍜",guard:"⏰"};
 let teamBox=null,teamClose=null;
 const teamRender=()=>renderResult(document.getElementById("screen"),document.getElementById("actions"));
@@ -121,6 +151,9 @@ function teamDraw(){
   if(tm.here!=="T"&&!lastR.chosen.some(p=>p.id===tm.here))tm.here="T";
   sel.innerHTML=`<option value="T">${esc(T.atT)}</option>`+lastR.chosen.map((p,i)=>`<option value="${p.id}">${i+1}. ${esc(teamName(p))}</option>`).join("");
   sel.value=tm.here;sel.disabled=tm.busy;
+  const CT=TEAM_COND_T[state.lang]||TEAM_COND_T.en,conds=teamConds(),cbox=teamBox.querySelector(".team-cond");
+  cbox.hidden=!conds.length;
+  cbox.innerHTML=conds.length?`<span>${esc(CT.h)}:</span>`+conds.map(([k,n])=>`<button type="button" data-cond="${k}" aria-label="${esc(CT.aria(n))}"${tm.busy?" disabled":""}>${esc(n)} ✕</button>`).join(""):"";
   log.innerHTML=tm.log.map((m,i)=>{
     if(m.me)return `<div class="team-me">${esc(m.me)}</div>`;
     return m.steps.map(s=>`<div class="team-st${m.urgent?" urgent":""}"><b>${TEAM_IC[s.who]} ${esc(T.who[s.who])}${s.tag?` <small>· ${esc(s.tag)}</small>`:""}</b><span>${esc(s.txt)}</span></div>`).join("")
@@ -140,6 +173,7 @@ function teamOpen(){
     <div class="team-hd"><h2 id="team-t">${esc(T.h)}</h2><button type="button" class="team-x" data-team="close" aria-label="${esc(T.close)}">✕</button></div>
     <p class="muted team-sub">${esc(T.sub)}</p>
     <label class="team-here"><span>📍 ${esc(T.here)}</span><select></select></label>
+    <div class="team-cond" hidden></div>
     <div class="team-log" role="log" aria-live="polite" tabindex="0" aria-label="${esc(T.h)}"></div>
     <div class="team-chips">${T.chips.map(c=>`<button type="button" data-say="${esc(c)}">${esc(c)}</button>`).join("")}</div>
     <form class="team-in"><input maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="${esc(T.ph)}" aria-label="${esc(T.ph)}"><button class="btn" data-team="send">${esc(T.send)}</button></form></div>`;
@@ -154,6 +188,12 @@ function teamOpen(){
   m.onclick=e=>{
     if(e.target===m)return teamClose();
     const s=e.target.closest("[data-say]");if(s)return void teamSend(s.dataset.say);
+    const cd=e.target.closest("[data-cond]");
+    if(cd){
+      const tm=teamState(),k=cd.dataset.cond,n=(teamConds().find(x=>x[0]===k)||[])[1]||"";
+      if(k==="dep")tm.dep=null;else tm[k]=k==="wx"?null:false;
+      tm.prop=null;return tell((TEAM_COND_T[state.lang]||TEAM_COND_T.en).off(n));
+    }
     const a=e.target.closest("[data-team]")?.dataset.team,tm=teamState(),T2=teamT();
     if(a==="close")teamClose();
     else if(a==="no"){tm.prop=null;tell(T2.kept)}
