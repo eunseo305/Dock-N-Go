@@ -125,7 +125,21 @@ function raGcal(ev){
 }
 function raEvent(r){
   const T=raT(),ds=state.cdate||ymdOf(new Date());
-  return {ds,id:r.c.id,leave:raLeave(r),allAboard:r.allAboard,title:T.evT(r.c.name),desc:T.evD(hmD(r.allAboard),hmD(r.c.dep)),loc:T.loc};
+  return {ds,id:r.c.id,leave:raLeave(r),allAboard:r.allAboard,dep:r.c.dep,ship:r.c.name,title:T.evT(r.c.name),desc:T.evD(hmD(r.allAboard),hmD(r.c.dep)),loc:T.loc};
+}
+// 아이폰·아이패드 (아이패드는 "Macintosh"라고 알려 오므로 터치로 구분)
+const raIsIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent||"")||(/Macintosh/.test(navigator.userAgent||"")&&navigator.maxTouchPoints>1);
+// 📅 버튼 주소. 아이폰 사파리는 data: 캘린더 파일을 열지 않음 (2026-12-08 사용자 제보 "아이폰에서 캘린더로 연결이 안 돼")
+// → 아이폰은 중계 서버(worker/src/index.js /ics)가 text/calendar로 내려 주는 주소로 감. 그래야 "캘린더에 추가" 창이 뜸
+// 서버는 문구를 받지 않고 숫자·배 이름만 받아 직접 만듦 (아무 일정이나 만들어 주는 주소가 되지 않게)
+function raCalHref(ev){
+  if(typeof AI_PROXY==="string"&&AI_PROXY&&raIsIOS()){
+    const q=new URLSearchParams({l:state.lang,d:ev.ds,lv:ev.leave,ab:ev.allAboard,dp:ev.dep,s:ev.ship});
+    // 아이폰은 📅 하나로 아이폰 캘린더에 바로 들어가서 구글 캘린더 링크는 안 보여 줌 (2026-12-08 사용자 요청: 구글 로그인이 필요해 헷갈림)
+    return {href:AI_PROXY.replace(/\/+$/,"")+"/ics?"+q.toString(),download:"",gcal:""};
+  }
+  // 안드로이드 구글 캘린더 앱은 .ics 파일을 열지 못하는 폰이 있어서 구글 캘린더 링크를 같이 둠
+  return {href:"data:text/calendar;charset=utf-8,"+encodeURIComponent(raIcs(ev)),download:`dock-and-go-${ev.ds}.ics`,gcal:raGcal(ev)};
 }
 
 /* ---------- 상태 ---------- */
@@ -238,8 +252,9 @@ function raBoxHTML(){
   let cal="";
   if(!today||now<s.leave){
     const ev=raEvent(r);ev.leave=s.leave;
-    cal=`<a class="btn ghost ra-btn" id="raCal" href="data:text/calendar;charset=utf-8,${encodeURIComponent(raIcs(ev))}" download="dock-and-go-${ev.ds}.ics">${T.cal}</a>
-    <a class="link ra-gcal" href="${esc(raGcal(ev))}" target="_blank" rel="noopener">${T.gcal}</a>`;
+    const h=raCalHref(ev);
+    cal=`<a class="btn ghost ra-btn" id="raCal" href="${esc(h.href)}"${h.download?` download="${esc(h.download)}"`:""}>${T.cal}</a>
+    ${h.gcal?`<a class="link ra-gcal" href="${esc(h.gcal)}" target="_blank" rel="noopener">${T.gcal}</a>`:""}`;
   }
   return `<div class="ra-box" role="note"><span class="ra-times">${T.times(hmD(s.leave),hmD(r.allAboard))}</span>${notify}${cal}
     ${today?`<span class="muted ra-note">${on&&denied?T.denied:T.note}</span>`:""}${cal?`<span class="muted ra-note">${T.calNote}</span>`:""}</div>`;
