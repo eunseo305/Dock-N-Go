@@ -67,7 +67,7 @@ function teamRead(raw){
     tired:!R.notTired.test(raw)&&R.tired.test(raw),notTired:R.notTired.test(raw),
     need:moods.some(k=>k!=="dessert")||R.food.test(raw)?"food":moods.includes("dessert")||(noCafe?TEAM_REST:R.cafe).test(raw)?"cafe":null,
     noCafe,sayCafe:!noCafe&&(moods.includes("dessert")||R.cafe.test(raw.replace(new RegExp(TEAM_REST.source,"gi")," "))),
-    moods,neg:moodScan(raw).neg||[],allergy:moodScan(raw).allergy,hurry:R.hurry.test(raw),ask:R.ask.test(raw),sos:R.sos.test(raw),
+    moods,neg:moodScan(raw).neg||[],allergy:moodScan(raw).allergy,allergyRaw:allergyParts(raw).length?raw:null,hurry:R.hurry.test(raw),ask:R.ask.test(raw),sos:R.sos.test(raw),
     remove,add:R.add.test(raw)?names.map(x=>x.id).filter(id=>id!==at?.id):[],
     here:at?.id||null,names:all.map(x=>x.id)};
 }
@@ -329,11 +329,13 @@ function teamAnswer(tm,req,byAI){
   const got=[req.wx&&T.wx[req.wx],req.tired&&T.tired,
     req.need&&T.need[req.need]+(req.moods.length?` (${req.moods.map(k=>moodT()[k]).filter(Boolean).join("·")})`:""),
     req.hurry&&T.hurry,req.allergy?.length&&T.rm(moodT()[req.allergy[0]]),req.noCafe&&T.rm(TEAM_CAFE[state.lang]||TEAM_CAFE.en),...req.remove.map(id=>T.rm(nm(id))),...req.add.map(id=>T.add(nm(id)))].filter(Boolean);
+  const al=req.allergyRaw?allergyNote(req.allergyRaw):null,alStep=al?[{who:"food",txt:al.txt,card:al.card}]:[]; // 알레르기 안내 (js/18b-team-chat.js)
+  if(!got.length&&al){tm.log.push({steps:alStep});return}
   if(!got.length){
     tm.log.push({steps:[req.ask?{who:"guard",txt:T.time(hmD(lastR.allAboard-lastR.sim.back),hmD(lastR.allAboard))}:lead(T.huh)]});
     return;
   }
   const b=teamBuild(req,tm.here);
   tm.prop=b.prop;
-  tm.log.push({steps:[lead(T.read(got)),...b.steps],urgent:b.urgent,prop:b.prop});
+  tm.log.push({steps:[lead(T.read(got)),...b.steps,...alStep],urgent:b.urgent,prop:b.prop});
 }

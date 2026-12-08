@@ -170,8 +170,9 @@ const ALLERGY_NO_AFTER=/^\s?(?:같은\s?(?:건|거)|는|은|가|이|도|は|が|
 const ALLERGY_END=/[.!?;。！？\n]|\bbut\b|\bso\b|,?\s(?:and\s)?(?:i|we|my|he|she|they|want|love|like|would|need|looking|prefer|please)\b/;
 const ALLERGY_START=/[.!?;。！？\n]|\b(?:have|has|had|got|with|i'm|am|is|are|love|like|want|but|my|our)\b|좋아[가-힣]*|싶[가-힣]*|는데|지만|원해[가-힣]*|왔[가-힣]*|好き[ぁ-ん]*|たい[ぁ-ん]*|对|對|，/g;
 const FISH_RE=/fish|생선|魚|鱼/;
-function allergyTags(raw){
-  const txt=String(raw||"").toLowerCase().replace(/[‘’]/g,"'"),out=new Set();
+// 글에서 알레르기가 걸린 말들 ("allergic to fish and shrimp" → " fish and shrimp "). 배 말풍선 안내(js/18b-team-chat.js)도 씀
+function allergyParts(raw){
+  const txt=String(raw||"").toLowerCase().replace(/[‘’]/g,"'"),out=[];
   for(const m of txt.matchAll(ALLERGY_RE)){
     const before=txt.slice(0,m.index),after=txt.slice(m.index+m[0].length);
     if(ALLERGY_NO_BEFORE.test(before)||ALLERGY_NO_AFTER.test(after))continue;
@@ -179,7 +180,13 @@ function allergyTags(raw){
     let part;
     if(to)part=after.slice(to[0].length).split(ALLERGY_END)[0];
     else{let s=0;for(const x of before.matchAll(ALLERGY_START))s=x.index+x[0].length;part=before.slice(s)}
-    part=" "+part+" ";
+    out.push(" "+part+" ");
+  }
+  return out;
+}
+function allergyTags(raw){
+  const out=new Set();
+  for(const part of allergyParts(raw)){
     for(const [k,list] of Object.entries(MOOD_KW))if(!MOOD_NO_NEG.includes(k)&&list.some(w=>kwHits(part,w).length))out.add(k);
     if(FISH_RE.test(part))out.add("sea");
   }
@@ -188,7 +195,8 @@ function allergyTags(raw){
 }
 // 이 가게·장소에 알레르기 음식(태그 k)이 들어가는지. 안전 쪽으로: 약한 태그(~해산물: 해물 짬뽕)와 소개 글의 "해물 육수"도 봄
 function allergyHit(key,k){
-  if(moodTagsOf(key).some(x=>x.replace(/^[~+]/,"")===k))return true;
+  // 생선 알레르기면 분식집·시장도 (떡볶이·김밥에 어묵을 넣는 곳이 많음, 2026-12-08 사용자 요청)
+  if(moodTagsOf(key).some(x=>{const t=x.replace(/^[~+]/,"");return t===k||(k==="sea"&&t==="snack")}))return true;
   const f=FOOD.find(x=>x.n===key);
   return !!f&&moodScan(f.n+" "+(f.d||"")).pos.includes(k);
 }

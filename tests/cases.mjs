@@ -777,6 +777,18 @@ export const CASES = [
     expect: "[]",
   },
   {
+    name: "생선 알레르기면 분식을 원해도 분식집·시장을 넣지 않음 (어묵을 쓰는 곳이 많음). 알레르기가 없으면 넣음",
+    src: "2026-12-08 사용자 요청 '분식집 빼주고' (js/16c-custom-mood.js allergyHit)",
+    code: `JSON.stringify([FOOD.filter(f=>f.c==="snack"||moodTagsOf(f.n).some(x=>x.replace(/^[~+]/,"")==="snack")).filter(f=>!allergyHit(f.n,"sea")).map(f=>f.n),["samjin","namhang","bongnae"].filter(id=>!allergyHit(id,"sea")),allergyHit("백설대학","meat")])`,
+    expect: "[[],[],false]",
+  },
+  ...[["I have a fish allergy but I want to try street food", false], ["I want to try street food", true]].map(([text, want]) => ({
+    name: `분식집 ${want ? "넣음" : "빼기"}: "${text}"`,
+    src: "2026-12-08 사용자 요청 '분식집 빼주고'",
+    text,
+    check: (r) => { if (has(r, /백설대학|떡볶이|삼진/) !== want) return `코스: ${names(r)}`; },
+  })),
+  {
     name: "fish 바로 앞의 '안 먹는다'는 말을 읽음 (can't eat·no·don't like fish), fishing은 해산물이 아님",
     src: "2026-12-08 합칠 때 발견 (js/16c-custom-mood.js kwHits: 정규식 낱말의 첫 글자가 끼어 부정하는 말을 놓쳤음)",
     code: `JSON.stringify(["I can't eat fish","no fish please","I don't like fish","I don't eat eel","fish and chips","fishing"].map(x=>{const m=moodScan(x);return m.neg.includes("sea")?"-":m.pos.includes("sea")?"+":"0"}).join(""))`,
@@ -1018,6 +1030,35 @@ export const CASES = [
       const R=["huinnyeoul","isongdo","kkangkkangi"],F="I have a fish allergy";
       return JSON.stringify([q(F,R,"It's raining"),q(F+". No cafes please",R,"My legs hurt"),q(F,R,"I'm hungry"),q("바다",R,F,"It's raining"),q("바다",["huinnyeoul","isongdo","samjin"],F)])})()`,
     expect: "[0,0,0,0,0]",
+  },
+  {
+    name: "배 말풍선: 알레르기를 말하면 4개 언어로 안내하고, 직원에게 보여 줄 한국어에 음식 이름이 들어감",
+    src: "2026-12-08 사용자 요청 '안내문구는 배모양 챗봇이 말풍선으로' (js/18b-team-chat.js allergyNote)",
+    code: `(()=>{const q=(L,x)=>{state.lang=L;const n=allergyNote(x);return n?[n.txt.length>20,n.card,n.left]:null};
+      return JSON.stringify([q("en","I have a fish allergy"),q("ja","魚アレルギーがあります"),q("zh","我对鱼过敏"),q("ko","생선 알레르기 있어요"),q("en","I have a peanut allergy"),q("en","I'm allergic to shrimp and eggs"),q("en","I have food allergies"),q("en","I'm not allergic to fish"),q("en","I have a pollen allergy"),q("en","I love fish")])})()`,
+    expect: JSON.stringify([[true, "생선·해산물 알레르기가 있어요. 육수나 양념에도 들어가나요?", true], [true, "생선·해산물 알레르기가 있어요. 육수나 양념에도 들어가나요?", true], [true, "생선·해산물 알레르기가 있어요. 육수나 양념에도 들어가나요?", true], [true, "", true],
+      [true, "땅콩 알레르기가 있어요. 육수나 양념에도 들어가나요?", false], [true, "생선·해산물, 달걀 알레르기가 있어요. 육수나 양념에도 들어가나요?", true], [true, "음식 알레르기가 있어요. 재료를 알려 주실 수 있나요?", false], null, null, null]),
+  },
+  {
+    name: "배 말풍선은 짧게(80글자 안), 음식 이름은 들어감",
+    src: "2026-12-08 사용자 요청 '말풍선 크기가 너무 큰것 같아서' (js/18b-team-chat.js ALLERGY_T.short)",
+    code: `JSON.stringify([["ko","생선"],["en","fish"],["ja","魚"],["zh","鱼"]].filter(([L,w])=>{state.lang=L;const s=allergyNote("I have a fish allergy").short;return s.length>80||!s.includes(w)}))`,
+    expect: "[]",
+  },
+  {
+    name: "배 말풍선: 휴대폰·넓은 화면, 왼쪽·오른쪽 모두 화면 밖으로 나가지 않고 배를 가리지 않음",
+    src: "2026-12-08 (js/18b-team-chat.js sayPos)",
+    code: `JSON.stringify([[320,"r",0],[320,"l",1],[390,"r",1],[390,"l",0],[1280,"r",1],[1280,"l",.5]].filter(([vw,side,y])=>{
+      const aw=Math.min(440,vw),appL=(vw-aw)/2,ar={vw,appL,appR:appL+aw,y0:72,y1:560},p=shipPos({side,y},ar),h=240,s=sayPos(p,side,ar,h);
+      return s.left<0||s.left+s.width>vw||s.top<0||s.top+h>606||!(s.left>=p.left+SHIP_SIZE||s.left+s.width<=p.left)}))`,
+    expect: "[]",
+  },
+  {
+    name: "팀 대화: 알레르기를 말하면 같은 안내를 함께 보여 주고, 앱이 못 거르는 땅콩도 '모르는 말'이라고 하지 않음",
+    src: "2026-12-08 사용자 요청 (js/18-team.js teamAnswer)",
+    code: `(()=>{${TEAM_SET} state.lang="en";
+      return JSON.stringify(["I have a fish allergy. It's raining","I have a peanut allergy","It's raining"].map(x=>say(x,"huinnyeoul").steps.filter(s=>s.card).length))})()`,
+    expect: "[1,1,0]",
   },
   {
     name: "팀: '일찍 돌아가고 싶어요' → 1시간 이상 당김",

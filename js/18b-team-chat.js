@@ -49,6 +49,40 @@ zh:{fabAria:"告诉AI团队",tip:"下雨或累了？<br>点我告诉我们！",h
 };
 const teamT=()=>TEAMT[state.lang]||TEAMT.en;
 
+/* ---------- 알레르기 안내 (2026-12-08 사용자 요청: 배 챗봇이 말풍선으로 이야기해 주기) ----------
+   - 결과 화면에서 배가 말풍선으로 말함. 안전 안내라 저절로 사라지지 않고 ✕를 눌러야 닫힘. 닫아도 배를 누르면 대화창에 남아 있음
+   - 말풍선은 짧은 한 문장만(short, 2026-12-08 사용자 요청: 너무 큼). 자세한 안내와 직원에게 보여 줄 한국어 문장은 누르면 대화창에서
+   - 앱이 가게를 걸러 내는 음식(태그)만 "뺐어요"라고 하고, 땅콩·우유처럼 못 거르는 건 물어보라고만 함 */
+const ALLERGY_NAME={sea:["생선·해산물","fish & seafood","魚・海鮮","鱼和海鲜"],meat:["고기","meat","肉","肉类"],chicken:["닭고기","chicken","鶏肉","鸡肉"]};
+// 앱이 가게를 못 거르는 음식 [찾는 말, 이름]
+const ALLERGY_FOOD=[
+ [/peanut|땅콩|ピーナッツ|落花生|花生/,["땅콩","peanuts","ピーナッツ","花生"]],
+ [/\bnuts?\b|walnut|almond|cashew|견과|호두|아몬드|ナッツ|くるみ|坚果|核桃/,["견과류","nuts","ナッツ類","坚果"]],
+ [/milk|dairy|lactose|cheese|우유|유제품|치즈|牛乳|乳製品|牛奶|乳制品/,["우유·유제품","milk & dairy","牛乳・乳製品","牛奶和乳制品"]],
+ [/\beggs?\b|달걀|계란|卵|たまご|鸡蛋/,["달걀","eggs","卵","鸡蛋"]],
+ [/buckwheat|메밀|そば|蕎麦|荞麦/,["메밀","buckwheat","そば","荞麦"]],
+ [/\bwheat|gluten|flour|밀가루|글루텐|小麦|グルテン|麸质|面粉/,["밀가루","wheat & gluten","小麦","小麦"]],
+ [/\bsoy|콩|대두|大豆|黄豆/,["콩","soy","大豆","大豆"]],
+ [/sesame|참깨|ごま|芝麻/,["참깨","sesame","ごま","芝麻"]]];
+const ALLERGY_NOT_FOOD=/pollen|hay ?fever|dust|\bcats?\b|\bdogs?\b|penicillin|medicine|drug|꽃가루|먼지|고양이|강아지|약물|花粉|ほこり|猫|犬|薬|灰尘|尘螨|狗|药/;
+const ALLERGY_T={
+ko:{left:(a,l)=>`⚠️ ${a} 알레르기를 말씀해 주셨네요. ${l} 위주의 가게는 뺐지만, 모든 재료를 알 수는 없어요. 주문 전에 가게에 꼭 물어보세요!`,ask:a=>`⚠️ ${a} 알레르기를 말씀해 주셨네요. 어느 가게에서 쓰는지는 저도 알 수 없어요. 주문 전에 가게에 꼭 물어보세요!`,food:"음식",it:"그 음식",show:"",short:a=>`⚠️ ${a} 알레르기! 재료를 다 알 수는 없으니 주문 전에 꼭 물어보세요.`,more:"자세히 보기"},
+en:{left:(a,l)=>`⚠️ Allergy noted: ${a}. I left out places known for ${l}, but I can't check every ingredient. Please ask the staff before you order!`,ask:a=>`⚠️ Allergy noted: ${a}. I can't tell which places use it, so please ask the staff before you order!`,food:"food",it:"it",show:"Show this to the staff",short:a=>`⚠️ Allergy: ${a}. I can't check it all, so ask before you order!`,more:"Show staff in Korean"},
+ja:{left:(a,l)=>`⚠️ ${a}のアレルギーですね。${l}が中心のお店は外しましたが、すべての材料は確認できません。ご注文の前に必ずお店の人に確認してください！`,ask:a=>`⚠️ ${a}のアレルギーですね。どのお店で使われているかは分かりません。ご注文の前に必ずお店の人に確認してください！`,food:"食べ物",it:"その食材",show:"お店の人に見せてください",short:a=>`⚠️ ${a}アレルギー：材料をすべては確認できません。注文前にお店で確認を！`,more:"韓国語で見せる"},
+zh:{left:(a,l)=>`⚠️ 已了解您的过敏情况：${a}。我已排除以${l}为主的店，但无法确认所有食材。点餐前请务必询问店员！`,ask:a=>`⚠️ 已了解您的过敏情况：${a}。我无法确认哪些店会使用，点餐前请务必询问店员！`,food:"食物",it:"此",show:"请给店员看这句话",short:a=>`⚠️ ${a}过敏：我无法确认所有食材，点餐前请先问店员！`,more:"给店员看韩语"}};
+// 글 → {txt: 안내, short: 말풍선에 쓰는 짧은 안내, card: 직원에게 보여 줄 한국어(한국어 화면은 ""), left: 가게를 뺐는지}. 음식 알레르기 말이 없으면 null
+function allergyNote(raw){
+  const parts=allergyParts(raw).filter(p=>!ALLERGY_NOT_FOOD.test(p));if(!parts.length)return null;
+  const L=ALLERGY_T[state.lang]?state.lang:"en",T=ALLERGY_T[L],i=["ko","en","ja","zh"].indexOf(L);
+  const cut=allergyTags(raw).map(k=>ALLERGY_NAME[k]).filter(Boolean),all=[...cut,...ALLERGY_FOOD.filter(([re])=>parts.some(p=>re.test(p))).map(x=>x[1])];
+  const nm=(l,j)=>l.map(x=>x[j]).join(j>1?"、":", "),a=all.length?nm(all,i):T.food;
+  return {txt:cut.length?T.left(a,cut.length===all.length?T.it:nm(cut,i)):T.ask(a),left:!!cut.length,short:T.short(a),
+    card:L==="ko"?"":all.length?nm(all,0)+" 알레르기가 있어요. 육수나 양념에도 들어가나요?":"음식 알레르기가 있어요. 재료를 알려 주실 수 있나요?"};
+}
+// 질문 칸에 쓴 글의 알레르기 안내 (AI 버튼을 누른 그 글이 그대로 있을 때만)
+function allergyNow(){const m=state.aiMood;return m&&m.text&&m.text===(state.aiText||"").trim()?allergyNote(m.text):null}
+const allergyCard=c=>c?`<span class="ts-card"><small>${esc((ALLERGY_T[state.lang]||ALLERGY_T.en).show)}</small><b lang="ko">${esc(c)}</b></span>`:"";
+
 (function injectTeamCSS(){
   const st=document.createElement("style");st.id="team-css";
   st.textContent=`
@@ -64,6 +98,17 @@ const teamT=()=>TEAMT[state.lang]||TEAMT.en;
 .teamship.left.peek{transform:translateX(-60%)}
 .ts-tip{position:absolute;top:50%;right:calc(100% + 10px);transform:translateY(-50%);width:max-content;padding:9px 12px;border-radius:12px;background:var(--sea-deep);color:#fff;font:600 13px/1.45 var(--body);text-align:left;box-shadow:0 4px 14px rgba(11,35,80,.3);pointer-events:none}
 .teamship.tipr .ts-tip{right:auto;left:calc(100% + 10px)}
+.ts-say{position:fixed;z-index:42;box-sizing:border-box;padding:9px 34px 9px 12px;border:1.5px solid #f0b429;border-radius:14px;background:#fffbea;color:#3d2c00;font:500 13px/1.45 var(--body);box-shadow:0 4px 14px rgba(11,35,80,.22)}
+.ts-say::after{content:"";position:absolute;bottom:11px;right:-8px;width:11px;height:11px;border:solid #f0b429;border-width:1.5px 1.5px 0 0;background:#fffbea;transform:rotate(45deg)}
+.ts-say.tor::after{right:auto;left:-8px;transform:rotate(225deg)}
+.ts-say:lang(ja),.ts-say:lang(zh),.team-st:lang(ja),.team-st:lang(zh){word-break:normal;line-break:strict}
+.ts-card b,.team-st .ts-card b{font-size:16px;word-break:keep-all}
+.ts-say button{border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.ts-say .say-more{display:block;min-height:32px;padding:4px 0 2px;color:var(--sea);font-weight:700;text-decoration:underline;text-align:left}
+.ts-say .say-x{position:absolute;top:0;right:0;width:36px;height:36px;padding:0;font-size:15px;line-height:36px}
+.ts-say .say-x::before{content:"";position:absolute;inset:-6px -6px 0 0}
+.ts-card{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;background:#fff;color:#0b2350;border:1px solid #e6d9ae}
+.ts-card small{font-size:12px;color:#5d6b80}.ts-card b{line-height:1.45}
 @keyframes tsBob{0%,18%,100%{transform:none}3%,9%,15%{transform:translateY(-2px) rotate(-7deg)}6%,12%{transform:translateY(1px) rotate(7deg)}}
 @media (prefers-reduced-motion:reduce){.teamship,.teamship .ts-boat{animation:none;transition:none}}
 .pm-box.teambox{gap:12px;height:min(85vh,700px);overflow:hidden}
@@ -123,7 +168,7 @@ function teamDraw(){
   sel.value=tm.here;sel.disabled=tm.busy;
   log.innerHTML=tm.log.map((m,i)=>{
     if(m.me)return `<div class="team-me">${esc(m.me)}</div>`;
-    return m.steps.map(s=>`<div class="team-st${m.urgent?" urgent":""}"><b>${TEAM_IC[s.who]} ${esc(T.who[s.who])}${s.tag?` <small>· ${esc(s.tag)}</small>`:""}</b><span>${esc(s.txt)}</span></div>`).join("")
+    return m.steps.map(s=>`<div class="team-st${m.urgent?" urgent":""}"><b>${TEAM_IC[s.who]} ${esc(T.who[s.who])}${s.tag?` <small>· ${esc(s.tag)}</small>`:""}</b><span>${esc(s.txt)}</span>${allergyCard(s.card)}</div>`).join("")
       +(m.prop&&m.prop===tm.prop?teamPropHTML(m.prop,T):"")
       +(m.done&&i===tm.log.length-1?`<div class="team-act"><button type="button" class="btn ghost" data-team="undo">${esc(T.undo)}</button><button type="button" class="btn" data-team="see">${esc(T.see)}</button></div>`:"");
   }).join("")+(tm.busy?`<p class="muted">${esc(T.busy)}</p>`:"");
@@ -143,7 +188,10 @@ function teamOpen(){
     <div class="team-log" role="log" aria-live="polite" tabindex="0" aria-label="${esc(T.h)}"></div>
     <div class="team-chips">${T.chips.map(c=>`<button type="button" data-say="${esc(c)}">${esc(c)}</button>`).join("")}</div>
     <form class="team-in"><input maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="${esc(T.ph)}" aria-label="${esc(T.ph)}"><button class="btn" data-team="send">${esc(T.send)}</button></form></div>`;
-  document.body.appendChild(m);teamBox=m;
+  document.body.appendChild(m);teamBox=m;shipSayOff();
+  // 배가 말풍선으로 한 알레르기 안내를 대화창에도 남김 (한 번만)
+  const tm0=teamState(),al=allergyNow();
+  if(al&&tm0.alSaid!==state.aiMood.text){tm0.alSaid=state.aiMood.text;tm0.log.push({steps:[{who:"food",txt:al.txt,card:al.card}]})}
   const prevOv=document.body.style.overflow;document.body.style.overflow="hidden";
   const onKey=e=>{if(e.key==="Escape")teamClose()};
   document.addEventListener("keydown",onKey);
@@ -196,6 +244,7 @@ function shipPlace(){
   const roomy=p.out&&Math.min(ar.appL,ar.vw-ar.appR)>260;
   shipEl.classList.toggle("tipr",(shipAt.side==="r")===roomy);
   shipEl._out=p.out;
+  shipSayPlace();
 }
 function shipSave(){try{localStorage.setItem("yd-ship",JSON.stringify(shipAt))}catch(e){}}
 function shipTipOff(){clearTimeout(shipTipT);shipTipT=null;shipEl?.querySelector(".ts-tip")?.remove()}
@@ -212,6 +261,37 @@ function shipTip(){
   };
   shipTipT=setTimeout(go,1200);
 }
+/* 배가 하는 말 (알레르기 안내). 배 옆에 붙고, 배를 옮기면 따라옴 */
+const SAY_W=220;
+let sayEl=null,sayOk=null; // sayOk = 손님이 ✕를 누른 글
+// p = 배 자리(shipPos), h = 말풍선 높이. 앱 바깥에 자리가 넉넉하면 바깥쪽, 아니면 화면 안쪽. 화면 밖으로 나가지 않게
+function sayPos(p,side,ar,h){
+  const gap=12,room=side==="r"?ar.vw-(p.left+SHIP_SIZE):p.left,outer=p.out&&room>=SAY_W+gap+8;
+  const right=(side==="r")===outer; // 배의 오른쪽에 둠
+  const width=Math.min(SAY_W,(right?ar.vw-(p.left+SHIP_SIZE):p.left)-gap-8);
+  return {width,right,left:right?p.left+SHIP_SIZE+gap:p.left-gap-width,top:Math.max(8,p.top+SHIP_SIZE-h)};
+}
+function shipSayPlace(){
+  if(!sayEl||!shipEl)return;
+  const ar=shipArea(),p=shipPos(shipAt,ar),w=sayPos(p,shipAt.side,ar,0);
+  sayEl.style.width=w.width+"px";
+  const s=sayPos(p,shipAt.side,ar,sayEl.offsetHeight);
+  sayEl.style.left=s.left+"px";sayEl.style.top=s.top+"px";sayEl.classList.toggle("tor",s.right);
+}
+function shipSayHide(){sayEl?.remove();sayEl=null}
+function shipSayOff(){if(sayEl)sayOk=state.aiMood?.text||null;shipSayHide()}
+// 안내할 알레르기가 있고 아직 ✕를 안 눌렀으면 말풍선을 띄움. 띄웠으면 true
+function shipSay(){
+  shipSayHide();
+  const n=allergyNow();if(!n||teamBox||sayOk===state.aiMood.text)return false;
+  shipTipOff();shipEl.classList.remove("peek");
+  sayEl=document.createElement("div");sayEl.className="ts-say";sayEl.id="shipSay";sayEl.setAttribute("role","status");sayEl.lang=state.lang;
+  sayEl.innerHTML=`<span>${esc(n.short)}</span><button type="button" class="say-more">${esc((ALLERGY_T[state.lang]||ALLERGY_T.en).more)}</button><button type="button" class="say-x" aria-label="${esc(teamT().close)}">✕</button>`;
+  sayEl.querySelector(".say-x").onclick=()=>{shipSayOff();shipEl.focus({preventScroll:true})};
+  sayEl.querySelector(".say-more").onclick=()=>teamOpen(); // 대화창에 자세한 안내와 한국어 문장이 있음 (열면 말풍선은 닫힘)
+  document.body.appendChild(sayEl);shipSayPlace();
+  return true;
+}
 function shipMake(){
   const b=shipEl=document.createElement("button");
   b.type="button";b.id="teamFab";b.className="teamship";b.hidden=true;
@@ -222,7 +302,7 @@ function shipMake(){
     if(!d)return;
     const dx=e.clientX-d.x,dy=e.clientY-d.y;
     if(!moved&&Math.hypot(dx,dy)<7)return; // 살짝 흔들린 손가락은 누르기로 봄
-    if(!moved){moved=true;shipTipOff();b.classList.remove("peek");b.classList.add("drag")}
+    if(!moved){moved=true;shipTipOff();if(sayEl)sayEl.style.visibility="hidden";b.classList.remove("peek");b.classList.add("drag")}
     const ar=shipArea();
     b.style.left=Math.min(ar.vw-SHIP_SIZE,Math.max(0,d.l+dx))+"px";
     b.style.top=Math.min(ar.y1,Math.max(ar.y0,d.t+dy))+"px";
@@ -232,7 +312,7 @@ function shipMake(){
     // 놓으면 가까운 쪽 가장자리로
     const ar=shipArea(),r=b.getBoundingClientRect();
     shipAt={side:r.left+SHIP_SIZE/2<ar.vw/2?"l":"r",y:Math.min(1,Math.max(0,(r.top-ar.y0)/Math.max(1,ar.y1-ar.y0)))};
-    b.classList.remove("drag");shipSave();shipPlace();
+    b.classList.remove("drag");shipSave();shipPlace();if(sayEl)sayEl.style.visibility="";
   };
   b.onclick=e=>{if(moved&&e.detail){moved=false;return}shipTipOff();b.classList.remove("peek");teamOpen()}; // 끌어 옮긴 뒤에는 열지 않음
   b.onkeydown=e=>{
@@ -247,20 +327,20 @@ function shipMake(){
   // 스크롤 막대가 생기거나 없어져 폭이 바뀔 때도 (창 크기는 그대로라 resize가 안 옴)
   if(typeof ResizeObserver==="function")new ResizeObserver(()=>{if(!d)shipPlace()}).observe(document.documentElement);
   addEventListener("scroll",()=>{
-    if(b.hidden||b._out||d||teamBox||b.querySelector(".ts-tip"))return;
+    if(b.hidden||b._out||d||teamBox||sayEl||b.querySelector(".ts-tip"))return;
     b.classList.add("peek");clearTimeout(shipPeekT);shipPeekT=setTimeout(()=>b.classList.remove("peek"),450);
   },{passive:true});
 }
 {
   const rr=renderResult,rh=renderHome,rq=renderQ;
-  const hide=()=>{if(shipEl){shipTipOff();shipEl.hidden=true}};
+  const hide=()=>{if(shipEl){shipTipOff();shipSayHide();shipEl.hidden=true}};
   renderResult=function(s,a){
     rr(s,a);
     if(!shipEl)shipMake();
     shipEl.setAttribute("aria-label",teamT().fabAria);shipEl.title=teamT().fabAria;
-    shipEl.hidden=false;shipPlace();shipTip();
+    shipEl.hidden=false;shipPlace();if(!shipSay())shipTip();
   };
   renderQ=function(s,a){hide();rq(s,a)};
   // 처음 화면으로 돌아가면 대화를 지움
-  renderHome=function(s,a){hide();state.team=null;state.teamPin=null;rh(s,a)};
+  renderHome=function(s,a){hide();sayOk=null;state.team=null;state.teamPin=null;rh(s,a)};
 }
