@@ -16,7 +16,7 @@
 // 상황 태그
 // 술: soju 소주 · beer 맥주(수제맥주 포함) · wine 와인 · cocktail 칵테일·위스키 · trad 전통주·증류주(화요·복분자·백세주 등)
 //     그냥 "술·한잔"이라고 하면 다섯 다
-// sea 회·해산물 · soup 국밥·해장 · spicy 매운 것 · meat 고기 · noodle 면 · vegan 비건 · cheap 가볍고 저렴
+// sea 해산물 · raw 회(사시미) — 2026-12-08: "회"를 해산물로만 읽어서 복국·짬뽕집이 횟집 대신 나왔음. 횟집·수산·해녀촌·사시미 이자카야에 붙임 · soup 국밥·해장 · spicy 매운 것 · meat 고기 · noodle 면 · vegan 비건 · cheap 가볍고 저렴
 // dessert 디저트·빵 · view 바다·전망
 // stew 매운탕·해물탕·지리 (생선·해물 탕. 김치찌개·된장찌개·전골은 한식 korean) (2026-12-03 사용자 요청: "얼큰한 매운탕"에 짬뽕집이 나옴)
 //   횟집·복국집은 매운탕·지리를 같이 파는 게 보통이라 업종으로 추정해 붙임
@@ -32,7 +32,7 @@
 // 횟집·고깃집·국밥집·이자카야의 소주·맥주는 업종으로 추정
 const MOOD_TAG={
   // 코스 장소 (음식·카페 칸)
-  samjin:["sea","cheap","snack"],haenyeo:["sea","view","soju","~beer"],namhang:["sea","cheap","korean","snack"],gamji:["sea","view","soju","~beer"],bongnae:["cheap","korean","snack"],
+  samjin:["sea","cheap","snack"],haenyeo:["sea","raw","view","soju","~beer"],namhang:["sea","cheap","korean","snack"],gamji:["sea","view","soju","~beer"],bongnae:["cheap","korean","snack"],
   peak:["view","dessert"],momos:[],heilleu:["view"],
   // 맛집 목록 (js/11-food.js FOOD 이름)
   "카페 385":["view"],
@@ -50,15 +50,15 @@ const MOOD_TAG={
   "리스보아":["view","dessert"],
   "선생조고매":["dessert"],
   "아델라베일리 부산":["view","beer","wine","cocktail"],
-  "영도해녀촌":["sea","view","soju","~beer","~snack"],
+  "영도해녀촌":["sea","raw","view","soju","~beer","~snack"],
   "아트센트":[],
   "제주복국":["sea","soup","stew","~soju"],
-  "청해수산":["sea","stew","soju","~beer"],
-  "태종대짬뽕":["noodle","spicy","sea"],
+  "청해수산":["sea","raw","stew","soju","~beer"],
+  "태종대짬뽕":["noodle","spicy","~sea"], // 해물 짬뽕이라 해산물은 약하게 (2026-12-08: "회 먹고 싶어요"에 횟집 대신 나왔음)
   "목장원":["view","soju","beer"],
   "화목정따로국밥":["soup","cheap","~soju"],
   "선인장식당 영도본점":["meat"],
-  "사카나":["sea","beer","~soju"],
+  "사카나":["sea","raw","beer","~soju"],
   "빨간등대 영도본점":["sea","view","soju","~beer"],
   "무명일기":[],
   "토로":["meat","wine","beer","italian"],
@@ -67,12 +67,12 @@ const MOOD_TAG={
   "금영돼지국밥":["soup","cheap","~soju"],
   "비엘르":["view","dessert"],
   "라운지비":["view"],
-  "작은시장횟집":["sea","stew","soju","~beer"],
+  "작은시장횟집":["sea","raw","stew","soju","~beer"],
   "도요":["dessert"],
-  "영도횟집":["sea","stew","soju","~beer"],
+  "영도횟집":["sea","raw","stew","soju","~beer"],
   "화복반점":["noodle","spicy"]
 };
-const MOOD_FOOD=["drink","soju","beer","wine","cocktail","trad","sea","soup","stew","spicy","meat","noodle","vegan","cheap","view",
+const MOOD_FOOD=["drink","soju","beer","wine","cocktail","trad","sea","raw","soup","stew","spicy","meat","noodle","vegan","cheap","view",
   "western","italian","japanese","chinese","korean","snack","chicken"];
 // 맛집 분류(js/11-food.js FCAT_ORDER) → 저절로 붙는 태그
 const MOOD_CAT={west:["western"],jp:["japanese"],cn:["chinese"],kr:["korean"],mil:["korean","noodle"],
@@ -83,13 +83,14 @@ const MOOD_CAFE=["dessert","view"];
 
 // 질문 칸 글에서 찾을 말 (소문자로 비교). 다른 낱말 속에 들어가기 쉬운 한 글자(술·회)는 정규식으로 (예술·기술, 기회 등은 빼려고)
 const MOOD_KW={
-  drink:[/(^|[^기미수예마학무외입요])술/,"한잔","한 잔","안주","이자카야","drink","alcohol","izakaya",/\bpubs?\b/,"お酒","飲み","居酒屋","喝酒","喝一杯"],
+  drink:[/(^|[^기미수예마학무외입요])술/,/(?<!(?:커피|차|라떼|티|음료|coffee|tea)\s?)한 ?잔/,"안주","이자카야","drink","alcohol","izakaya",/\bpubs?\b/,"お酒","飲み","居酒屋","喝酒","喝一杯"],
   soju:["소주","soju","焼酎","烧酒"],
   beer:["맥주","생맥","치맥","수제맥주","beer","ビール","啤酒","精酿"],
   trad:["전통주","증류주",/화요(?!일)/,"복분자","백세주","천년약속","막걸리","traditional liquor","korean liquor","makgeolli","伝統酒","マッコリ","传统酒","米酒"],
   wine:["와인","wine","ワイン","葡萄酒","红酒"],
   cocktail:["칵테일","위스키","하이볼","cocktail","whisky","whiskey","highball","カクテル","ウイスキー","ハイボール","鸡尾酒","威士忌"],
-  sea:["해산물","횟집","생선","조개","사시미","물회","모둠회","생선회","회 먹","회먹",/(^|[\s,.])회(\s|$|[,.]|랑|에|나|도 먹)/,"seafood","sashimi","raw fish","clam","海鮮","刺身","海鲜","生鱼片"],
+  sea:["해산물","횟집","생선","조개","seafood","clam","海鮮","海鲜"],
+  raw:["횟집","사시미","물회","모둠회","생선회","회 먹","회먹",/(^|[\s,.])회(\s|$|[,.]|랑|를|에|나|도 먹)/,"sashimi","raw fish","刺身","生鱼片"],
   soup:["국밥","해장","국물","뜨끈","soup","hangover","gukbap","スープ","クッパ","二日酔い","汤饭","解酒","热汤"],
   stew:["매운탕","해물탕","알탕","대구탕","생선탕","지리탕","복지리","대구지리","fish stew","seafood stew","maeuntang","メウンタン","炖鱼","辣鱼汤","鱼汤"],
   spicy:["매운","맵게","얼큰","칼칼","spicy","辛い","激辛","辣"],
@@ -97,7 +98,7 @@ const MOOD_KW={
   noodle:["국수","짬뽕","짜장","냉면","칼국수","밀면","면 요리","면요리","noodle","ramen","麺","ラーメン","面条","拉面","炸酱面"],
   vegan:["비건","채식","vegan","vegetarian","plant-based","ヴィーガン","ベジタリアン","素食","纯素"],
   cheap:["저렴","가성비","간단히","가볍게","cheap","budget","affordable","安い","手軽","便宜","实惠"],
-  dessert:["디저트","케이크","베이커리","빵","달달","dessert","cake","bakery","pastry","sweets","スイーツ","ケーキ","甜点","蛋糕","面包"],
+  dessert:["디저트","케이크","베이커리","빵","달달","dessert",/(?<!fish ?)cake/,"bakery","pastry","sweets","スイーツ","ケーキ","甜点","蛋糕","面包"],
   view:["바다","전망","오션뷰","바다뷰","경치","ocean","sea view","views","海が見え","景色","海景","景观"],
   western:["양식","서양","경양식","western","洋食","西餐","西式"],
   italian:["파스타","스파게티","이탈리안","이태리","리조또","뇨끼","피자","pasta","spaghetti","italian","risotto","pizza","パスタ","イタリアン","ピザ","意面","意大利","披萨"],
@@ -145,7 +146,7 @@ const MOOD_NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|&)[^.,!?;\n。！？
 /* 채식 (2026-12-03 사용자 요청: "vegetarian"이라고 했는데 어묵·해산물 식당이 코스에 나옴)
    - 비건·채식(vegan)을 원하면 아래 태그는 "안 먹는 것"으로 봄 → 그런 가게·코스 장소(해녀촌·어묵·횟집·고깃집·국밥집 등)는 코스와 TOP 5에서 빠짐
    - 같은 글에서 따로 원한다고 한 것은 남김 (예: "채식인데 해산물은 먹어요" → 회·해산물은 그대로) */
-const VEGAN_NEG=["sea","meat","stew","soup","chicken"];
+const VEGAN_NEG=["sea","raw","meat","stew","soup","chicken"];
 const MOOD_MILD=/(순한|안 ?매운|덜 ?매운|맵지 ?않|안 ?맵|mild|not spicy|non-spicy|辛くない|辛くな|不辣|不吃辣|不能吃辣)/;
 // 이건 "안 먹는 것"이라고 해도 가게를 빼지는 않음 (원하는 것으로 읽지만 않음): 바다 전망·저렴, 술 ("술 말고 밥" → 소주도 파는 국밥집까지 빼면 안 되니까)
 const MOOD_NO_NEG=["view","cheap","drink","soju","beer","wine","cocktail","trad"];
@@ -168,10 +169,10 @@ function moodScan(raw){
   return {pos:[...pos],neg:[...neg]};
 }
 const MOODT={
-  ko:{drink:"술 한잔",soju:"소주",beer:"맥주",wine:"와인",cocktail:"칵테일·위스키",trad:"전통주·증류주",sea:"회·해산물",soup:"국밥·해장",stew:"매운탕·해물탕",spicy:"매운 것",meat:"고기",noodle:"면",vegan:"비건",cheap:"가볍고 저렴",dessert:"디저트·빵",view:"바다 전망",western:"양식",italian:"파스타·이탈리안",japanese:"일식",chinese:"중식",korean:"한식",snack:"분식",chicken:"치킨·피자",ai:"AI 추천",fit:l=>`${l}에 맞춘 곳`},
-  en:{drink:"Drinks",soju:"Soju",beer:"Beer",wine:"Wine",cocktail:"Cocktails & whisky",trad:"Korean traditional liquor",sea:"Sashimi & seafood",soup:"Hot soup",stew:"Spicy fish stew",spicy:"Spicy",meat:"Meat",noodle:"Noodles",vegan:"Vegan",cheap:"Cheap & quick",dessert:"Desserts",view:"Sea view",western:"Western",italian:"Pasta & Italian",japanese:"Japanese",chinese:"Chinese",korean:"Korean",snack:"Street food",chicken:"Chicken & pizza",ai:"AI pick",fit:l=>`Picks for: ${l}`},
-  ja:{drink:"お酒",soju:"焼酎",beer:"ビール",wine:"ワイン",cocktail:"カクテル・ウイスキー",trad:"韓国の伝統酒",sea:"刺身・海鮮",soup:"スープ・クッパ",stew:"メウンタン",spicy:"辛いもの",meat:"肉",noodle:"麺",vegan:"ヴィーガン",cheap:"手軽",dessert:"スイーツ",view:"海の眺め",western:"洋食",italian:"パスタ・イタリアン",japanese:"和食",chinese:"中華",korean:"韓国料理",snack:"粉食",chicken:"チキン・ピザ",ai:"AIおすすめ",fit:l=>`${l}に合うお店`},
-  zh:{drink:"喝一杯",soju:"烧酒",beer:"啤酒",wine:"葡萄酒",cocktail:"鸡尾酒·威士忌",trad:"韩国传统酒",sea:"生鱼片·海鲜",soup:"热汤",stew:"辣鱼汤",spicy:"辣",meat:"肉",noodle:"面食",vegan:"素食",cheap:"实惠",dessert:"甜点",view:"海景",western:"西餐",italian:"意面·意大利菜",japanese:"日料",chinese:"中餐",korean:"韩餐",snack:"小吃",chicken:"炸鸡·披萨",ai:"AI推荐",fit:l=>`适合${l}的店`}
+  ko:{drink:"술 한잔",soju:"소주",beer:"맥주",wine:"와인",cocktail:"칵테일·위스키",trad:"전통주·증류주",sea:"해산물",raw:"회",soup:"국밥·해장",stew:"매운탕·해물탕",spicy:"매운 것",meat:"고기",noodle:"면",vegan:"비건",cheap:"가볍고 저렴",dessert:"디저트·빵",view:"바다 전망",western:"양식",italian:"파스타·이탈리안",japanese:"일식",chinese:"중식",korean:"한식",snack:"분식",chicken:"치킨·피자",ai:"AI 추천",fit:l=>`${l}에 맞춘 곳`},
+  en:{drink:"Drinks",soju:"Soju",beer:"Beer",wine:"Wine",cocktail:"Cocktails & whisky",trad:"Korean traditional liquor",sea:"Seafood",raw:"Sashimi",soup:"Hot soup",stew:"Spicy fish stew",spicy:"Spicy",meat:"Meat",noodle:"Noodles",vegan:"Vegan",cheap:"Cheap & quick",dessert:"Desserts",view:"Sea view",western:"Western",italian:"Pasta & Italian",japanese:"Japanese",chinese:"Chinese",korean:"Korean",snack:"Street food",chicken:"Chicken & pizza",ai:"AI pick",fit:l=>`Picks for: ${l}`},
+  ja:{drink:"お酒",soju:"焼酎",beer:"ビール",wine:"ワイン",cocktail:"カクテル・ウイスキー",trad:"韓国の伝統酒",sea:"海鮮",raw:"刺身",soup:"スープ・クッパ",stew:"メウンタン",spicy:"辛いもの",meat:"肉",noodle:"麺",vegan:"ヴィーガン",cheap:"手軽",dessert:"スイーツ",view:"海の眺め",western:"洋食",italian:"パスタ・イタリアン",japanese:"和食",chinese:"中華",korean:"韓国料理",snack:"粉食",chicken:"チキン・ピザ",ai:"AIおすすめ",fit:l=>`${l}に合うお店`},
+  zh:{drink:"喝一杯",soju:"烧酒",beer:"啤酒",wine:"葡萄酒",cocktail:"鸡尾酒·威士忌",trad:"韩国传统酒",sea:"海鲜",raw:"生鱼片",soup:"热汤",stew:"辣鱼汤",spicy:"辣",meat:"肉",noodle:"面食",vegan:"素食",cheap:"实惠",dessert:"甜点",view:"海景",western:"西餐",italian:"意面·意大利菜",japanese:"日料",chinese:"中餐",korean:"韩餐",snack:"小吃",chicken:"炸鸡·披萨",ai:"AI推荐",fit:l=>`适合${l}的店`}
 };
 const moodT=()=>MOODT[state.lang]||MOODT.en;
 
