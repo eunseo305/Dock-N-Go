@@ -29,14 +29,22 @@ function mapStickyResize(area){
   nmapObj.setSize(new naver.maps.Size(area.clientWidth||360,area.clientHeight||320));
   nmapObj.setCenter(c);
 }
+// 지도의 원래 높이. 줄어드는·되돌아오는 도중(style.height가 있음)에는 처음에 적어 둔 값을 씀
+const mapStickyFull=(box,area)=>area.style.height&&+box.dataset.h0||area.offsetHeight;
+/* 지도를 다 줄였을 때 목록이 보일 자리(px)
+   2026-12-08 고침: 줄어드는 도중의 높이로 재서 "자리가 모자람 → 되돌리기 → 자리가 남음 → 줄이기"를 화면을 그릴 때마다 되풀이했음
+   (창 높이 약 700px에서 스크롤하면 지도와 목록이 떨렸음) → 지금 높이(areaH)가 얼마든 다 줄인 높이로 셈 */
+function mapStickyRoom({barTop,top,boxH,areaH,fullH,subH}){
+  return barTop-(top+boxH-areaH+Math.round(fullH*MAP_STICKY_SCALE)+subH);
+}
 // 지도 줄이기(on=true)·되돌리기
 function mapStickyShrink(box,area,on){
   if(!area||on===box.classList.contains("stuck"))return;
   clearTimeout(box._msT);
   if(on){
-    const h0=area.offsetHeight,h1=Math.round(h0*MAP_STICKY_SCALE);
+    const h0=mapStickyFull(box,area),h1=Math.round(h0*MAP_STICKY_SCALE);
     box.dataset.h0=h0;
-    area.style.height=h0+"px";void area.offsetHeight; // 지금 높이에서 출발해야 부드럽게 줄어듦
+    if(!area.style.height){area.style.height=h0+"px";void area.offsetHeight} // 지금 높이에서 출발해야 부드럽게 줄어듦
     box.classList.add("stuck");
     area.style.height=h1+"px";
     box.style.marginBottom=(h0-h1)+"px";
@@ -61,8 +69,7 @@ function mapStickyCheck(){
   if(mapStickyRO){for(const el of [box,tabs])if(el&&!el._msRO){mapStickyRO.observe(el);el._msRO=1}}
   // 목록이 보일 자리 = 아래 고정 버튼 줄(.bar) 위쪽 - (탭 줄 + 줄어든 지도 + 목록 탭)
   const bar=document.querySelector(".bar"),barTop=bar&&getComputedStyle(bar).position==="fixed"?bar.getBoundingClientRect().top:innerHeight;
-  const stuck=box.classList.contains("stuck"),cut=!stuck&&area?area.offsetHeight*(1-MAP_STICKY_SCALE):0;
-  const room=barTop-(top+box.offsetHeight-cut+(sub?sub.offsetHeight:0));
+  const room=mapStickyRoom({barTop,top,boxH:box.offsetHeight,areaH:area?area.offsetHeight:0,fullH:area?mapStickyFull(box,area):0,subH:sub?sub.offsetHeight:0});
   const ok=room>=MAP_STICKY_MIN_ROOM&&!state.mapFull;
   panel.classList.toggle("map-pin",ok);
   box.style.top=ok?top+"px":"";

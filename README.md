@@ -22,6 +22,8 @@
 | `js/11-food.js` | 맛집 목록, `foods.json` 불러오기 | ④ 데이터·운영 |
 | `js/12-result.js` | 결과 화면 | ② 화면 |
 | `js/13d-stats.js` | 이용 기록(접속·코스·후기)을 Worker로 보내기 | ④ 데이터·운영 |
+| `js/18-team.js` | AI 기항지 팀: 여행 중에 한 말로 남은 일정을 다시 짜서 제안 (내 컴퓨터에서 AI까지 보려면 `worker` 폴더에서 `npx wrangler dev --port 8788`) | ③ AI·동선 |
+| `js/18b-team-chat.js` | AI 기항지 팀 문구와 대화 화면 | ② 화면 |
 | `js/14-start.js` | 앱 시작 | ② 화면 |
 | `admin/` | 관리자 화면 (관리자 전용 Worker가 내보냄, GitHub 로그인) | ④ 데이터·운영 |
 | `admin-worker/` | 관리자 전용 Worker (GitHub 팀원 확인, 1시간 자동 로그아웃, 통계 API) | ④ 데이터·운영 |

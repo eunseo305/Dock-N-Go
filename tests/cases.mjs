@@ -10,6 +10,11 @@ const names = (r) => r.stops.map((s) => s.name);
 const has = (r, re) => r.stops.some((s) => re.test(s.name));
 const idx = (r, re) => r.stops.findIndex((s) => re.test(s.name));
 
+// AI 기항지 팀 테스트 준비: 흰여울 → 이송도 → 남항시장 → 깡깡이 일정. say(말, 지금 있는 곳) = 팀 회의 결과
+const TEAM_SET = `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.a={...blankA(),comp:"friends",interests:["view"]};
+  const IDS=["huinnyeoul","isongdo","namhang","kkangkkangi"];state.route=IDS.slice();lastR=plan();
+  const say=(txt,here)=>{const tm=teamState();tm.here=here;teamAnswer(tm,teamRead(txt),false);return tm.log.at(-1)};`;
+
 export const CASES = [
   // ---------- 글 읽기 (누구랑·관심사·콕 집은 곳) ----------
   {
@@ -157,5 +162,67 @@ export const CASES = [
     src: "커밋 b0062c7",
     code: `JSON.stringify(foodHours("평일 17:00~23:30, 토 13:00~22:30, 일 12:30~22:00", new Date("2027-01-06T00:00")))`,
     expect: `{"open":1020,"close":1410}`,
+  },
+
+  // ---------- 화면 ----------
+  {
+    name: "지도 탭 스크롤: 지도가 줄어드는 도중에도 고정 판단이 바뀌지 않음 (떨림 방지)",
+    src: "2026-12-08 사용자 제보 '스크롤 내릴 때 렉 걸리는 것처럼' (js/12d-map-sticky.js)",
+    code: `JSON.stringify([...new Set([320,300,260,230].map(h=>mapStickyRoom({barTop:620,top:60,boxH:100+h,areaH:h,fullH:320,subH:50})))])`,
+    expect: `[180]`,
+  },
+
+  // ---------- AI 기항지 팀 (js/18-team.js) ----------
+  {
+    name: "팀: '비 오고 다리 아파요' → 야외·계단은 빼고 쉴 곳을 넣고 기한 안에 복귀, 다녀온 곳은 그대로",
+    src: "2026-12-08 사용자 요청",
+    code: `(()=>{${TEAM_SET}
+      const p=say("비 오고 다리 아파요","huinnyeoul").prop;if(!p)return "제안 없음";
+      if(!teamApply(p))return "적용 실패";
+      const r=plan(),ids=r.chosen.map(x=>x.id);
+      if(ids[0]!=="huinnyeoul")return "다녀온 곳이 바뀜 "+ids;
+      if(r.chosen.slice(1).some(x=>teamEnv(x)==="out"||x.stairs))return "야외·계단이 남음 "+ids;
+      if(!p.rows[0].isNew)return "쉴 곳이 바로 다음이 아님";
+      if(r.sim.end!==p.end)return "제안한 시각과 일정 시각이 다름 "+p.end+" "+r.sim.end;
+      if(r.over)return "기한을 넘김";
+      teamUndo();return plan().chosen.map(x=>x.id).join()===IDS.join()?"ok":"되돌리기 실패"})()`,
+    expect: "ok",
+  },
+  {
+    name: "팀: 크루즈 당일 여행 중이면 지금 있는 곳에서 지금 떠나는 것으로 계산",
+    src: "2026-12-08 (엔진은 다녀온 곳까지 지금부터 다시 도는 것으로 계산함)",
+    code: `(()=>{${TEAM_SET}
+      nowMinOfCruiseDay=()=>15*60;lastR=plan();
+      const b=say("다리 아파요","huinnyeoul");if(!b.prop||!teamApply(b.prop))return "제안 없음";
+      const s=plan().sim.stops;
+      return s[0].at+s[0].dw===900&&s[1].at>=900&&s[1].at<960?"ok":JSON.stringify(s.map(x=>[x.p.id,x.at,x.dw]))})()`,
+    expect: "ok",
+  },
+  {
+    name: "팀: 바로 돌아가도 늦는 시각이면 새 장소를 권하지 않고 복귀시킴",
+    src: "2026-12-08",
+    code: `(()=>{${TEAM_SET}
+      nowMinOfCruiseDay=()=>lastR.allAboard+10;
+      const b=say("배고파요","huinnyeoul");return JSON.stringify([!!b.urgent,b.prop.ids.join()])})()`,
+    expect: `[true,"huinnyeoul"]`,
+  },
+  {
+    name: "팀: '일찍 돌아가고 싶어요' → 1시간 이상 당김",
+    src: "2026-12-08",
+    code: `(()=>{${TEAM_SET} const e=lastR.sim.end,b=say("일찍 돌아가고 싶어요","huinnyeoul");return String(b.prop.end<=e-60)})()`,
+    expect: "true",
+  },
+  {
+    name: "팀: 말 읽기 (비싸다≠비, 영도 다리≠다리 아픔, 비 그침, 빼기, 넣기, 지금 있는 곳)",
+    src: "2026-12-08",
+    code: `JSON.stringify([teamRead("여기 너무 비싸요").wx,teamRead("준비 오래 걸려요").wx,teamRead("영도 다리 보여요").tired,teamRead("비 그쳤어요").wx,
+      teamRead("태종대 빼줘").remove,teamRead("태종대 넣어줘").add,teamRead("흰여울마을인데 비 와요").here,teamRead("It's raining and my legs hurt").tired])`,
+    expect: `[null,null,false,"sun",["taejongdae"],["taejongdae"],"huinnyeoul",true]`,
+  },
+  {
+    name: "팀: 예시 버튼 문구를 4개 언어 모두 단어 찾기만으로 읽음",
+    src: "2026-12-08",
+    code: `JSON.stringify(Object.keys(TEAMT).filter(L=>{const [a,b,c,d]=TEAMT[L].chips.map(teamRead);return !(a.wx==="rain"&&a.tired&&b.need==="food"&&c.hurry&&d.ask&&!d.hurry)}))`,
+    expect: `[]`,
   },
 ];
