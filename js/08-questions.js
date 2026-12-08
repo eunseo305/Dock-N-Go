@@ -100,7 +100,7 @@ function shipOptsHTML(){
     <button type="button" class="ship" id="ship-${c.id}" data-v="${c.id}" aria-pressed="${state.ship===c.id}">
       ${SHIP_THUMB}
       <span class="ship-main">
-        <span class="row"><strong>${esc(c.name)}</strong><span class="pill ${cr}">${x.crowd[cr]}</span></span>
+        <span class="row"><strong>${esc(c.name)}</strong>${c.demo?`<span class="pill demo">${C.demoTag}</span>`:`<span class="pill ${cr}">${x.crowd[cr]}</span>`}</span>
         ${c.date?`<span class="ship-date">${c.date}</span>`:""}
         <span class="row times">
           <span class="ship-t"><span>${svgI('<circle cx="12" cy="5" r="2"/><path d="M12 7v14M5 12H3a9 9 0 0 0 18 0h-2M8 10h8"/>',17)}${x.arr} ${hmD(c.arr)}</span><i></i><span>${svgI('<path d="M12 3v14M12 4l7 11h-7M11 6L5 15h6M3 18h18l-2 3H5z"/>',17)}${x.dep} ${hmD(c.dep)}</span></span>
