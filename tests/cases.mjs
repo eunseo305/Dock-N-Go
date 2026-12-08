@@ -6,6 +6,8 @@
 //
 // 모든 경우에 자동으로 확인하는 것 (run.mjs): 승선 마감 전에 터미널로 돌아오는지, 문 열기 전에 도착하는 곳이 없는지
 
+import { readFileSync, readdirSync } from "node:fs";
+
 const names = (r) => r.stops.map((s) => s.name);
 const has = (r, re) => r.stops.some((s) => re.test(s.name));
 const idx = (r, re) => r.stops.findIndex((s) => re.test(s.name));
@@ -15,7 +17,29 @@ const TEAM_SET = `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.a={
   const IDS=["huinnyeoul","isongdo","namhang","kkangkkangi"];state.route=IDS.slice();lastR=plan();
   const say=(txt,here)=>{const tm=teamState();tm.here=here;teamAnswer(tm,teamRead(txt),false);return tm.log.at(-1)};`;
 
+// 오래된 아이폰(iOS 16.3 이하)은 정규식의 뒤보기 문법을 못 읽어 파일 전체가 멈춤 → js 파일에 쓰인 곳 찾기 (// 설명 줄은 뺌)
+const LOOKBEHIND = readdirSync(new URL("../js/", import.meta.url)).filter((f) => f.endsWith(".js")).flatMap((f) =>
+  readFileSync(new URL("../js/" + f, import.meta.url), "utf8").split(/\r?\n/).flatMap((l, n) => (!/^\s*\/\//.test(l) && /\(\?<[!=]/.test(l) ? [f + ":" + (n + 1)] : [])));
+
 export const CASES = [
+  {
+    name: "오래된 아이폰이 못 읽는 정규식 문법(뒤보기)을 쓰지 않음",
+    src: "2026-12-08 fix-report 스킬로 발견, 사용자 요청 (js/16c-custom-mood.js KW_NOT_BEFORE)",
+    code: JSON.stringify(LOOKBEHIND.join(", ")),
+    expect: "",
+  },
+  {
+    name: "커피 한잔은 술이 아님, fish cake는 디저트가 아님, 쫄우동은 일식이 아님 (뒤보기 문법 없이)",
+    src: "2026-12-08 (js/16c-custom-mood.js KW_NOT_BEFORE)",
+    code: `JSON.stringify([["커피 한잔","drink"],["차 한 잔","drink"],["술 한잔","drink"],["바다 보며 한잔","drink"],["fish cake","dessert"],["I want cake","dessert"],["쫄우동","japanese"],["우동","japanese"]].map(([x,k])=>+moodScan(x).pos.includes(k)))`,
+    expect: "[0,0,1,1,0,1,0,1]",
+  },
+  {
+    name: "영어 girlfriend·boyfriend → 커플, friend·girlfriends(여자 친구들) → 친구",
+    src: "2026-12-08 fix-report 스킬로 발견, 사용자 요청 (js/07-ai.js EN_WORD)",
+    code: `JSON.stringify(["with my girlfriend","With my boyfriend, we love seafood","my girlfriend's birthday","with a friend","with my friends","with my girlfriends","friendly people"].map(x=>parseLocal(x).a.comp).concat(compWho("my girlfriend uses a wheelchair")))`,
+    expect: `["couple","couple","couple","friends","friends","friends",null,"couple"]`,
+  },
   // ---------- 글 읽기 (누구랑·관심사·콕 집은 곳) ----------
   {
     name: "해산물만 말하면 풍경은 고르지 않음",

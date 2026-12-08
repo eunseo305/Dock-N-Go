@@ -84,7 +84,7 @@ const MOOD_CAFE=["dessert","view"];
 
 // 질문 칸 글에서 찾을 말 (소문자로 비교). 다른 낱말 속에 들어가기 쉬운 한 글자(술·회)는 정규식으로 (예술·기술, 기회 등은 빼려고)
 const MOOD_KW={
-  drink:[/(^|[^기미수예마학무외입요])술/,/(?<!(?:커피|차|라떼|티|음료|coffee|tea)\s?)한 ?잔/,"안주","이자카야","drink","alcohol","izakaya",/\bpubs?\b/,"お酒","飲み","居酒屋","喝酒","喝一杯"],
+  drink:[/(^|[^기미수예마학무외입요])술/,"한잔","한 잔","안주","이자카야","drink","alcohol","izakaya",/\bpubs?\b/,"お酒","飲み","居酒屋","喝酒","喝一杯"],
   soju:["소주","soju","焼酎","烧酒"],
   beer:["맥주","생맥","치맥","수제맥주","beer","ビール","啤酒","精酿"],
   trad:["전통주","증류주",/화요(?!일)/,"복분자","백세주","천년약속","막걸리","traditional liquor","korean liquor","makgeolli","伝統酒","マッコリ","传统酒","米酒"],
@@ -99,11 +99,11 @@ const MOOD_KW={
   noodle:["국수","짬뽕","짜장","냉면","칼국수","밀면","면 요리","면요리","noodle","ramen","麺","ラーメン","面条","拉面","炸酱面"],
   vegan:["비건","채식","vegan","vegetarian","plant-based","ヴィーガン","ベジタリアン","素食","纯素"],
   cheap:["저렴","가성비","간단히","가볍게","cheap","budget","affordable","安い","手軽","便宜","实惠"],
-  dessert:["디저트","케이크","베이커리","빵","달달","dessert",/(?<!fish ?)cake/,"bakery","pastry","sweets","スイーツ","ケーキ","甜点","蛋糕","面包"],
+  dessert:["디저트","케이크","베이커리","빵","달달","dessert","cake","bakery","pastry","sweets","スイーツ","ケーキ","甜点","蛋糕","面包"],
   view:["바다","전망","오션뷰","바다뷰","경치","ocean","sea view","views","海が見え","景色","海景","景观"],
   western:["양식","서양","경양식","western","洋食","西餐","西式"],
   italian:["파스타","스파게티","이탈리안","이태리","리조또","뇨끼","피자","pasta","spaghetti","italian","risotto","pizza","パスタ","イタリアン","ピザ","意面","意大利","披萨"],
-  japanese:["일식","일본 음식","일본음식","초밥","스시","오마카세","돈카츠","돈까스",/(?<!쫄)우동/,"라멘","japanese","sushi","omakase","tonkatsu","udon","ramen","和食","寿司","日本料理","日料","日餐"],
+  japanese:["일식","일본 음식","일본음식","초밥","스시","오마카세","돈카츠","돈까스",/(^|[^쫄])우동/,"라멘","japanese","sushi","omakase","tonkatsu","udon","ramen","和食","寿司","日本料理","日料","日餐"],
   chinese:["중식","중국집","중국 음식","중국음식","중화","짜장","짬뽕","탕수육","마라","chinese","jjajang","jjamppong","中華","中国料理","中餐","中国菜","炸酱面"],
   korean:["한식","한정식","돼지국밥","국밥","백반","밥집","집밥","korean food","korean cuisine","korean meal","韓国料理","韓食","韩餐","韩国菜","韩食"],
   snack:["분식","떡볶이","김밥","순대","어묵","tteokbokki","street food","fish cake","トッポッキ","粉食","屋台","炒年糕","小吃","鱼糕"],
@@ -151,10 +151,13 @@ const VEGAN_NEG=["sea","raw","meat","stew","soup","chicken"];
 const MOOD_MILD=/(순한|안 ?매운|덜 ?매운|맵지 ?않|안 ?맵|mild|not spicy|non-spicy|辛くない|辛くな|不辣|不吃辣|不能吃辣)/;
 // 이건 "안 먹는 것"이라고 해도 가게를 빼지는 않음 (원하는 것으로 읽지만 않음): 바다 전망·저렴, 술 ("술 말고 밥" → 소주도 파는 국밥집까지 빼면 안 되니까)
 const MOOD_NO_NEG=["view","cheap","drink","soju","beer","wine","cocktail","trad"];
+// 바로 앞에 이 말이 있으면 그 낱말로 치지 않음: "커피 한잔"은 술이 아님, "fish cake"는 케이크가 아님
+// 정규식의 뒤보기 문법은 오래된 아이폰(iOS 16.3 이하)이 못 읽어 이 파일 전체가 멈추므로 쓰지 않음 (2026-12-08, tests/cases.mjs가 확인)
+const KW_NOT_BEFORE={"한잔":/(?:커피|차|라떼|티|음료|coffee|tea)\s?$/,"한 잔":/(?:커피|차|라떼|티|음료|coffee|tea)\s?$/,cake:/fish ?$/};
 function kwHits(txt,w){
   const out=[];
   if(w instanceof RegExp){const re=new RegExp(w.source,w.flags.includes("g")?w.flags:w.flags+"g");let m;while((m=re.exec(txt))){out.push([m.index,m.index+m[0].length]);if(!m[0].length)re.lastIndex++}}
-  else{const k=w.toLowerCase();let i=txt.indexOf(k);while(i>=0){out.push([i,i+k.length]);i=txt.indexOf(k,i+1)}}
+  else{const k=w.toLowerCase();let i=txt.indexOf(k);while(i>=0){if(!KW_NOT_BEFORE[k]?.test(txt.slice(Math.max(0,i-10),i)))out.push([i,i+k.length]);i=txt.indexOf(k,i+1)}}
   return out;
 }
 // 글 → {pos: 원하는 것, neg: 안 먹는 것}

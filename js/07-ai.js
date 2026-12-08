@@ -15,7 +15,7 @@ const KW={
  // care(노약자): AI가 노약자라고 답해도 글에 이 말 중 하나가 없으면 믿지 않음 (askAI). "엄마·아빠"는 아이와 온 부모도 쓰는 말이라 넣지 않음
  comp:{care:["노약자","부모님","어르신","할머니","할아버지","할머님","할아버님","노인","못 걸","무릎","휠체어","거동","장애","어머니","아버지","노모","노부모","시부모","장모","지팡이","임신","임산부","유모차","다리가 불편","다리 불편","걷기 힘","걷기 어려","걷는 게 힘","걷는게 힘","parents","elderly","senior","grandparent","grandma","grandpa","can't walk","cannot walk","wheelchair","mobility","disab","walking stick","cane","pregnan","stroller","grandmother","grandfather","両親","高齢","歩けな","車椅子","障害","祖母","祖父","おばあ","おじい","杖","足が悪","父母","老人","长辈","走不","轮椅","残疾","行动不便","爷爷","奶奶","外公","外婆","拐杖","腿脚不便","妊娠","妊婦","ベビーカー","怀孕","孕妇","婴儿车"],
   family:["아이","애기","아들","딸","유아","kid","child","son","daughter","toddler","baby","infant","子ども","子供","孩子","小孩","赤ちゃん","幼児","宝宝","婴儿"],
-  couple:["남편","아내","와이프","여자친구","남자친구","부부","커플","husband","wife","partner","couple","夫","妻","彼氏","彼女","夫妻","老公","老婆","情侣"],
+  couple:["남편","아내","와이프","여자친구","남자친구","부부","커플","husband","wife","girlfriend","boyfriend","partner","couple","夫","妻","彼氏","彼女","夫妻","老公","老婆","情侣"],
   friends:["친구","friend","buddy","buddies","友","朋友"],fam:["가족","family","家族","家人",
    // 아빠·엄마랑 (2026-12-04 사용자 요청: "아빠랑 …"인데 가족이 안 골라졌음). 노약자(배려)로는 보지 않음 — 아버지·어머니·부모님은 위 care
    // 영어 mom·dad는 moment 등에 섞여 잡혀서 "with/my …"로만
@@ -68,7 +68,8 @@ const EN_WORD={
  son:/(?:^|[^a-z])(?:grand|step)?sons?(?![a-z])/,
  sea:/(?:^|[^a-z])sea(?!son|t|rch|l|m|r|food)/,
  art:/(?:^|[^a-z])art(?:s|e|sy|ist[a-z]*|works?)?(?![a-z])/,
- friend:/friend(?!ly)/,
+ friend:/(?:^|[^a-z]|(?:girl|boy)(?=friends))friend(?!ly)/, // girlfriend·boyfriend는 커플. 여럿(girlfriends)은 친구들
+ girlfriend:/girlfriend(?!s)/,boyfriend:/boyfriend(?!s)/,
  // 2026-12-08: cane ≠ hurricane, baby ≠ baby octopus(산낙지), father·mother ≠ grandfather·grandmother
  cane:/(?:^|[^a-z])canes?(?![a-z])/,
  baby:/(?:^|[^a-z])bab(?:y|ies)(?![a-z])(?! (?:octopus|squid|shrimp|clams?|crabs?))/,
@@ -303,7 +304,7 @@ async function askAI(){
     if(nameOnly.length){
       res.a.interests=res.a.interests.filter(k=>!nameOnly.includes(k));
       // 카페 이름만 말했으면 AI가 붙인 디저트도 뺌. 글에 디저트 말(케이크·빵 등)이 따로 있으면 그대로 (js/16c-custom-mood.js MOOD_KW)
-      const dessertWord=typeof MOOD_KW!=="undefined"&&MOOD_KW.dessert.some(w=>w instanceof RegExp?w.test(stripShopNames(txt.toLowerCase())):stripShopNames(txt.toLowerCase()).includes(String(w).toLowerCase()));
+      const dessertWord=typeof MOOD_KW!=="undefined"&&MOOD_KW.dessert.some(w=>kwHits(stripShopNames(txt.toLowerCase()),w).length);
       if(nameOnly.includes("cafe")&&!dessertWord)res.moods=res.moods.filter(k=>k!=="dessert");
     }
     // 관심 없다고 한 관심사는 AI가 골라도 뺌 (2026-12-08: "not into coffee", "Anything but museums")
