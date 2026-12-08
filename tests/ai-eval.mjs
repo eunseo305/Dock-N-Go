@@ -10,6 +10,7 @@
 //   --only 회        글에 "회"가 들어간 문장만
 //   --lang en        영어 문장만
 //   --save           결과를 tests/ai-eval-results/날짜-시각.json으로 저장 (다음에 바뀐 점과 비교하려고)
+//   --url http://localhost:8787/   AI 서버 주소를 바꿔 부름 (worker/에서 npx wrangler dev로 띄운 고친 프롬프트를 배포 전에 채점)
 import { mkdirSync, writeFileSync } from "node:fs";
 import { loadApp } from "./env.mjs";
 import { AI_CASES } from "./ai-cases.mjs";
@@ -17,17 +18,18 @@ import { AI_CASES } from "./ai-cases.mjs";
 const DATE = "2027-01-01";
 const GAP_MS = 1500; // 서버 제한(1분에 60번)보다 넉넉하게
 const arg = (k) => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1] ?? ""; };
-const only = arg("--only"), lang = arg("--lang"), save = process.argv.includes("--save");
+const only = arg("--only"), lang = arg("--lang"), save = process.argv.includes("--save"), aiUrl = arg("--url");
 
 const cases = AI_CASES.filter((c) => (!only || c.text.includes(only)) && (!lang || c.lang === lang));
 if (!cases.length) { console.log("고른 문장이 없어요"); process.exit(1); }
-console.log(`AI 채점: 문장 ${cases.length}개 (AI 서버를 ${cases.length}번 불러요)\n`);
+console.log(`AI 채점: 문장 ${cases.length}개 (AI 서버를 ${cases.length}번 불러요)${aiUrl ? ` → ${aiUrl}` : ""}\n`);
 
 // 진짜 fetch. 서버는 Origin이 허용 목록·localhost일 때만 받음 → 로컬 테스트와 같은 localhost로 보냄
 let lastStatus = null;
 const netFetch = async (url, opt = {}) => {
   const ctl = new AbortController(), tm = globalThis.setTimeout(() => ctl.abort(), 30000);
   try {
+    if (aiUrl && /workers\.dev\/?$/.test(String(url))) url = aiUrl; // 앱의 AI_PROXY 대신 --url로
     const r = await fetch(url, { ...opt, signal: ctl.signal, headers: { ...(opt.headers || {}), Origin: "http://localhost" } });
     lastStatus = r.status;
     return r;

@@ -48,10 +48,16 @@ Only fill what they actually said or clearly implied; do not guess (use null or 
 - interests: array from ${INTERESTS.join(", ")} (beauty = shopping, cosmetics, Daiso, Olive Young, department store; activity = zipline, Danubi train, fishing village experience)
 - ship: one of ${ships.length ? ships.map(s => `${s.id} (${s.name})`).join(", ") : "(none)"}, or null if not named
 - moods: array of what they want to eat or drink, from: ${MOODS_DESC}. Map any dish, menu or cuisine they name, in any language, to the closest ones. [] if they say nothing about food or drink
-- picks: up to 5 restaurant names, copied exactly from the restaurant list at the end, best match first, where they can eat or drink what they asked for. Use common knowledge of what such a place usually serves (e.g. a raw fish restaurant or a blowfish soup restaurant usually also serves spicy fish stew maeuntang). Match the dish itself, not one shared word: jjamppong is not maeuntang even though both are spicy. [] if they say nothing about food or drink
+- picks: up to 5 restaurant names, copied exactly from the restaurant list at the end, best match first, where they can eat or drink what they asked for. Use common knowledge of what such a place usually serves (e.g. a raw fish restaurant or a blowfish soup restaurant usually also serves spicy fish stew maeuntang). Match the dish itself, not one shared word: jjamppong is not maeuntang even though both are spicy. Put first the places whose kind or description names that dish or a place type known for it (for maeuntang: 횟집, 수산, 복국 places before a general seafood place). [] if they say nothing about food or drink
 - note: one warm sentence in ${LANG_NAME[lang] || "English"}, under 30 words, saying what you understood they want for today. No place names.${lang === "ko" ? " Write it in natural Korean using Hangul only (no Chinese characters)." : ""}
 Rules:
 - interests: include only interests the text actually mentions. Do not add any that are not mentioned.
+- If they want to eat or drink anything (moods is not empty, including alcohol, a hangover meal or a restaurant request), interests must include food. Coffee, tea, cafes and desserts mean cafe.
+- drink and the other alcohol moods are for alcohol only. "커피 한잔", "a cup of tea" and other non-alcoholic drinks are not drink: leave them out of moods and use interests cafe.
+- beauty only when they mention shopping or cosmetics. Asking for a kind of restaurant (vegan, halal, etc.) is food, never beauty.
+- comp: if the text does not say who they are with, comp = null. Wanting a dish, a place or a view says nothing about companions.
+- The example answer below is only an example of the format. Never copy its values; read only the passenger's own text.
+- If the text has no clear meaning (only laughter like ㅋㅋ or ㅎㅎ, random letters, emoji), return nat null, comp null, interests [], ship null, moods [], picks [] and note "".
 - A market (시장, 市場, 市场) means food, not culture or beauty.
 - Mentioning parents, grandparents, elderly people, or not being able to walk much means comp = care (or both if children also come).
 - The value "family" means children only. The word family (가족, 家族, 家人) alone does not mean children: if no children, kids, son or daughter are mentioned, use fam (or care if older adults are mentioned).
@@ -62,10 +68,14 @@ ${foods.length ? foods.map(f => `${f.n} | ${f.c} | ${f.d}`).join("\n") : "(none)
   const exUser = "부모님이랑 왔어요. 해산물 좋아하고 많이 못 걸어요.";
   const exPicks = foods.filter(f => /해산물|회|sea/i.test(f.c)).slice(0, 2).map(f => f.n);
   const exAnswer = JSON.stringify({ nat: null, comp: "care", interests: ["food"], ship: null, moods: ["sea"], picks: exPicks, note: lang === "ko" ? "부모님과 무리 없이 다니며 맛있는 해산물을 즐기는 하루를 원하시는군요." : "You'd like an easy day with your parents enjoying seafood." });
+  // 예시 둘째: 뜻 없는 글 → 전부 비움 (2026-12-08 AI 채점: "ㅋㅋㅋㅋ"에 첫 예시 답(노약자+해산물)을 그대로 따라 했음)
+  const exEmpty = JSON.stringify({ nat: null, comp: null, interests: [], ship: null, moods: [], picks: [], note: "" });
   return [
     { role: "system", content: system },
     { role: "user", content: exUser },
     { role: "assistant", content: exAnswer },
+    { role: "user", content: "ㅎㅎㅎ" },
+    { role: "assistant", content: exEmpty },
     { role: "user", content: text },
   ];
 }

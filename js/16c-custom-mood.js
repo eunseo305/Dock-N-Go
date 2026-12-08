@@ -208,7 +208,11 @@ function moodMergeAI(raw,ai,picks){
     m.neg=[...new Set([...(m.neg||[]),...VEGAN_NEG.filter(k=>!m.moods.includes(k))])];
   }
   // AI가 안 먹는다고 한 것까지 원하는 것으로 읽었으면 버림 ("짬뽕 말고" → chinese를 넣는 경우)
-  let ms=[...new Set([...m.moods,...(Array.isArray(ai)?ai:[]).filter(k=>MOOD_KW[k]&&!(m.neg||[]).includes(k))])];
+  let aiMoods=(Array.isArray(ai)?ai:[]).filter(k=>MOOD_KW[k]&&!(m.neg||[]).includes(k));
+  // AI가 "커피 한잔"을 술(drink)로 읽는 일이 있음 (2026-12-08 AI 채점) → 커피·차 말만 있고 술 말이 없으면 AI의 술은 버림
+  if(/커피|coffee|カフェ|コーヒー|咖啡|라떼|latte|차 ?한|tea|お茶|茶/i.test(raw)&&!m.moods.some(k=>k==="drink"||MOOD_DRINKS.includes(k)))
+    aiMoods=aiMoods.filter(k=>k!=="drink"&&!MOOD_DRINKS.includes(k));
+  let ms=[...new Set([...m.moods,...aiMoods])];
   if(MOOD_DRINKS.some(k=>ms.includes(k)))ms=ms.filter(k=>k!=="drink");
   m.moods=ms;
   const names=new Set(FOOD.map(f=>f.n));
