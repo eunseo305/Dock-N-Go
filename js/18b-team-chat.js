@@ -59,11 +59,11 @@ const teamT=()=>TEAMT[state.lang]||TEAMT.en;
 }
 @media (max-width:719px){
 #teamFab .tf-l{display:none}#teamFab .tf-ic{font-size:inherit}
-.bar-inner:has(#teamFab){gap:8px}
-#actions .btn.teambar{padding:12px 10px;font-size:15px;white-space:nowrap}
-#actions #againBtn.teambar{flex:0 0 auto;background:#fff;color:var(--sea-deep);box-shadow:var(--shadow)}
+.bar-inner:has(#teamFab){gap:8px;padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+#actions .btn.teambar{flex:1 1 auto;min-height:44px;padding:8px 10px;font-size:14px;border-radius:13px;white-space:nowrap}
+#actions #againBtn.teambar{background:#fff;color:var(--sea-deep);box-shadow:var(--shadow)}
 }
-@media (max-width:400px){.bar-inner:has(#teamFab){gap:5px;padding-left:10px;padding-right:10px}#actions .btn.teambar{padding:12px 6px;font-size:13.5px;letter-spacing:-.5px}}
+@media (max-width:400px){.bar-inner:has(#teamFab){gap:5px;padding-left:10px;padding-right:10px}#actions .btn.teambar{padding:8px 6px;font-size:13px;letter-spacing:-.5px}}
 .pm-box.teambox{gap:12px;height:min(85vh,700px);overflow:hidden}
 .teambox h2{font-size:20px;margin:0}
 .team-sub{margin:0}.team-sub[hidden]{display:none}
