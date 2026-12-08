@@ -4,10 +4,11 @@
 /* ---------- AI: read free text into the same answers the questions collect ---------- */
 // " eat"은 앞에 빈칸이 있어야 잡힘 → great·weather·theater 속 "eat"은 음식이 아님 (2026-12-08). 찾는 글 앞에는 빈칸을 붙여 줌
 const KW={
- interests:{food:["해산물","음식","맛집","시장","먹","횟집","회에","회를","회랑","소주","맥주","막걸리","한잔","soju","beer","sashimi","刺身","ビール","焼酎","啤酒","烧酒","seafood","food"," eat","meat","market","海鮮","グルメ","食","海鲜","美食","吃"],
+ // "한잔"은 뺌: "커피 한잔"도 음식으로 읽었음 (2026-12-08). 술 한잔은 MOOD_KW.drink가 잡아 moodMergeAI가 음식을 더함
+ interests:{food:["해산물","음식","맛집","시장","먹","횟집","회에","회를","회랑","소주","맥주","막걸리","soju","beer","sashimi","刺身","ビール","焼酎","啤酒","烧酒","seafood","food"," eat","meat","market","海鮮","グルメ","食","海鲜","美食","吃"],
   cafe:["카페","커피","cafe","café","coffee","カフェ","咖啡"],
   photo:["사진","인스타","photo","picture","instagram","写真","映え","拍照","打卡"],
-  view:["바다","풍경","경치","등대","sea","ocean","view","coast","海","景色","绝景","海景"],
+  view:["바다","풍경","경치","등대","산책","탁 트인","확 트인","탁트인","sea","ocean","view","coast","stroll","海","景色","绝景","海景","散歩","散步"],
   culture:["박물관","예술","문화","벽화","museum","art","culture","博物館","アート","文化","艺术","博物馆"],
   activity:["액티비티","체험","짚라인","다누비","열차","낚시","어촌","activity","activities","zipline","zip line","train","fishing","アクティビティ","体験","ジップライン","釣り","活动","体验","滑索","钓鱼"],
   beauty:["쇼핑","화장품","뷰티","다이소","올리브영","올영","백화점","롯데","lotte","department store","百貨店","百货","daiso","olive young","shopping","cosmetic","beauty","ショッピング","コスメ","買い物","购物","美妆","化妆品"]},
@@ -18,7 +19,7 @@ const KW={
   friends:["친구","friend","友","朋友"],fam:["가족","family","家族","家人",
    // 아빠·엄마랑 (2026-12-04 사용자 요청: "아빠랑 …"인데 가족이 안 골라졌음). 노약자(배려)로는 보지 않음 — 아버지·어머니·부모님은 위 care
    // 영어 mom·dad는 moment 등에 섞여 잡혀서 "with/my …"로만
-   "아빠","엄마","아버님","어머님","with dad","with mom","with my dad","with my mom","my father","my mother","お父さん","お母さん","父親","母親","パパ","ママ","爸爸","妈妈","老爸","老妈"],solo:["혼자","alone","solo","myself","ひとり","一人","独自","自己"]},
+   "아빠","엄마","아버님","어머님","with dad","with mom","with my dad","with my mom","my father","my mother","お父さん","お母さん","父親","母親","パパ","ママ","爸爸","妈妈","老爸","老妈"],solo:["혼자","alone","solo","myself","ひとり","一人","独自","自己","一个人","一個人"]},
  nat:{ja:["일본","japan","日本"],zh:["중국","china","中国"],tw:["대만","taiwan","台湾"],us:["미국","america","usa"],kr:["한국","korea","韓国","韩国"]}
 };
 // 손님이 콕 집어 말한 곳: 이 말이 있으면 그 장소를 코스에 꼭 넣으려고 점수를 크게 올림 (09-engine.js score의 want)

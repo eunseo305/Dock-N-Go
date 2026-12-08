@@ -53,6 +53,23 @@ node tests/run.mjs
 - 경우 추가: `tests/cases.mjs`에 `{ name, src(출처), text(손님 글), check }` 한 덩어리. 아직 못 고친 버그는 `known`을 붙이면 ⚠로만 보여요
 - PR마다 자동 실행: `.github/workflows/tests.yml`
 
+## AI 채점
+
+진짜 AI 서버(`worker/`)에 손님 글을 보내 AI가 얼마나 맞게 읽는지 점수를 내요. 프롬프트나 단어 목록을 고친 뒤 전후를 비교할 때 써요.
+
+```
+node tests/ai-eval.mjs            # 전체 (문장 23개 = AI 23번)
+node tests/ai-eval.mjs --only 회  # 글에 "회"가 들어간 문장만
+node tests/ai-eval.mjs --lang en  # 영어 문장만
+node tests/ai-eval.mjs --save     # 결과를 tests/ai-eval-results/에 저장 (git에는 안 올라감)
+```
+
+- "AI 답"(서버가 준 그대로)과 "최종"(앱이 단어 찾기로 고친 뒤 화면에 쓰는 값)을 따로 채점해요
+- 항목: 누구랑, 관심사, 먹고 싶은 것, AI가 고른 가게(태그로 확인)
+- 같은 문장도 돌릴 때마다 AI 답이 조금씩 달라요. 한 번 결과보다 여러 번의 흐름을 보세요
+- AI 무료 한도(하루 10,000 Neurons)를 써요. PR마다 자동으로 돌리지 않고, 발표·시연 날에는 돌리지 않아요
+- 문장 추가: `tests/ai-cases.mjs`에 `{ text, lang, comp, int, moods, pick }` 한 덩어리
+
 ## 관리자 페이지 처음 설정
 
 관리자 주소: `https://yeongdo-admin.yeongdoroot.workers.dev/` (예전 주소 `…vercel.app/admin/` 으로 들어가도 이쪽으로 넘어가요)
