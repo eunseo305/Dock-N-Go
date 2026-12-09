@@ -33,12 +33,12 @@ const RAT={
 ko:{times:(lv,ab)=>`터미널로 출발 <strong>${lv}</strong> · 승선 마감 <strong>${ab}</strong>`,btn:"🔔 출발 알림 받기",test:"알림 시험",testT:"🔔 알림이 이렇게 와요",testB:"출발 30분 전과 출발 시각에 이렇게 알려 드려요.",testOk:"알림을 보냈어요. 안 보이면 휴대폰 설정에서 이 브라우저의 알림을 켜 주세요. 무음 모드에서는 소리·진동이 나지 않아요.",testFail:"알림을 띄우지 못했어요. 브라우저나 휴대폰 설정에서 이 사이트의 알림을 허용해 주세요.",on:"🔔 출발 알림 켜짐",off:"알림 끄기",
   note:"이 페이지를 열어 두면 출발 30분 전과 출발 시각에 알려 드려요. 지금 위치에서 터미널까지 걸리는 시간도 반영해요. 탭을 닫으면 울리지 않아요.",
   denied:"브라우저 알림이 꺼져 있어요. 화면 위 띠로만 알려 드려요.",
-  soonT:"30분 뒤 터미널로 출발해요",goT:"지금 터미널로 출발하세요",lateT:"서둘러 주세요! 바로 택시를 타세요",pastT:"승선 마감이 지났어요",
+  soonT:"30분 뒤 터미널로 출발해요",goT:"지금 터미널로 출발하세요",lateT:"택시로 터미널에 가는 걸 권해요",pastT:"승선 마감이 지났어요",
   body:(lv,ab,how)=>`${lv}에 출발하면 승선 마감 ${ab} 전에 도착해요${how?` · 지금 위치에서 ${how}`:""}`,
   goB:(left,ab,how)=>`승선 마감 ${ab}까지 ${left}분 남았어요${how?` · 지금 위치에서 ${how}`:""}`,
   lateB:(ab,how,dep)=>`승선 마감 ${ab}${how?` · 지금 위치에서 ${how}`:""} · 출항 ${dep}`,
   pastB:dep=>`출항 ${dep} 전에 바로 터미널로 가서 직원에게 알려 주세요`,
-  bar:(m,lv)=>`⏰ 터미널로 출발까지 ${m}분 (${lv})`,barGo:"⏰ 지금 터미널로 출발하세요",barLate:"⏰ 늦었어요! 바로 택시를 타세요",
+  bar:(m,lv)=>`⏰ 터미널로 출발까지 ${m}분 (${lv})`,barGo:"⏰ 지금 터미널로 출발하세요",barLate:"⏰ 택시로 터미널에 가는 걸 권해요",
   cal:"📅 캘린더에 넣기",gcal:"구글 캘린더",calNote:"캘린더에 넣으면 이 페이지를 닫아도 휴대폰이 출발 30분 전과 출발 시각에 알려 줘요. 코스를 바꾸면 다시 넣어 주세요.",
   evT:ship=>`🚢 크루즈 터미널로 출발 (${ship})`,evD:(ab,dep)=>`승선 마감 ${ab} · 출항 ${dep}. 늦을 것 같으면 바로 택시를 타세요.`,loc:"부산항국제크루즈터미널 (영도)",
   gps:"지금 위치 기준",
@@ -49,12 +49,12 @@ ko:{times:(lv,ab)=>`터미널로 출발 <strong>${lv}</strong> · 승선 마감 
 en:{times:(lv,ab)=>`Head back at <strong>${lv}</strong> · All aboard <strong>${ab}</strong>`,btn:"🔔 Remind me to head back",test:"Test",testT:"🔔 This is how reminders look",testB:"We'll remind you like this 30 minutes before and when it's time to head back.",testOk:"Sent. If you don't see it, turn on notifications for this browser in your phone settings. Silent mode mutes sound and vibration.",testFail:"Couldn't show a notification. Allow notifications for this site in your browser or phone settings.",on:"🔔 Reminders on",off:"Turn off",
   note:"Keep this page open and we'll remind you 30 minutes before and when it's time to head back, based on how far you are from the terminal. Closing the tab stops reminders.",
   denied:"Browser notifications are blocked. We'll remind you with the bar at the top of the screen.",
-  soonT:"Head back to the terminal in 30 min",goT:"Time to head back to the terminal",lateT:"Hurry! Take a taxi now",pastT:"All-aboard time has passed",
+  soonT:"Head back to the terminal in 30 min",goT:"Time to head back to the terminal",lateT:"We suggest a taxi to the terminal",pastT:"All-aboard time has passed",
   body:(lv,ab,how)=>`Leave at ${lv} to be back before all-aboard at ${ab}${how?` · ${how} from where you are`:""}`,
   goB:(left,ab,how)=>`${left} min left until all-aboard at ${ab}${how?` · ${how} from where you are`:""}`,
   lateB:(ab,how,dep)=>`All-aboard ${ab}${how?` · ${how} from where you are`:""} · Departs ${dep}`,
   pastB:dep=>`Go straight to the terminal and tell the staff before departure at ${dep}`,
-  bar:(m,lv)=>`⏰ Head back in ${m} min (${lv})`,barGo:"⏰ Time to head back to the terminal",barLate:"⏰ You're late! Take a taxi now",
+  bar:(m,lv)=>`⏰ Head back in ${m} min (${lv})`,barGo:"⏰ Time to head back to the terminal",barLate:"⏰ We suggest a taxi to the terminal",
   cal:"📅 Add to calendar",gcal:"Google Calendar",calNote:"Add it to your calendar and your phone will remind you 30 minutes before and when it's time to head back, even with this page closed. If you change the route, add it again.",
   evT:ship=>`🚢 Head back to the cruise terminal (${ship})`,evD:(ab,dep)=>`All aboard ${ab} · Departs ${dep}. If you're running late, take a taxi right away.`,loc:"Busan Port International Cruise Terminal (Yeongdo)",
   gps:"from where you are",
@@ -65,12 +65,12 @@ en:{times:(lv,ab)=>`Head back at <strong>${lv}</strong> · All aboard <strong>${
 ja:{times:(lv,ab)=>`ターミナルへ出発 <strong>${lv}</strong>・乗船締切 <strong>${ab}</strong>`,btn:"🔔 帰船の通知を受け取る",test:"通知テスト",testT:"🔔 通知はこのように届きます",testB:"出発30分前と出発時刻にこのようにお知らせします。",testOk:"通知を送りました。表示されない場合は、スマホの設定でこのブラウザの通知をオンにしてください。マナーモードでは音・振動は鳴りません。",testFail:"通知を表示できませんでした。ブラウザやスマホの設定でこのサイトの通知を許可してください。",on:"🔔 帰船の通知オン",off:"オフにする",
   note:"このページを開いておくと、出発30分前と出発時刻にお知らせします。現在地からターミナルまでの時間も反映します。タブを閉じると通知されません。",
   denied:"ブラウザの通知がオフです。画面上部の帯でお知らせします。",
-  soonT:"30分後にターミナルへ出発します",goT:"今すぐターミナルへ出発してください",lateT:"お急ぎください！すぐにタクシーへ",pastT:"乗船締切を過ぎました",
+  soonT:"30分後にターミナルへ出発します",goT:"今すぐターミナルへ出発してください",lateT:"ターミナルへはタクシーがおすすめです",pastT:"乗船締切を過ぎました",
   body:(lv,ab,how)=>`${lv}に出発すれば乗船締切${ab}までに着きます${how?`・現在地から${how}`:""}`,
   goB:(left,ab,how)=>`乗船締切${ab}まであと${left}分${how?`・現在地から${how}`:""}`,
   lateB:(ab,how,dep)=>`乗船締切${ab}${how?`・現在地から${how}`:""}・出港${dep}`,
   pastB:dep=>`出港${dep}の前に、すぐターミナルへ行き係員に伝えてください`,
-  bar:(m,lv)=>`⏰ ターミナルへ出発まで${m}分（${lv}）`,barGo:"⏰ 今すぐターミナルへ出発してください",barLate:"⏰ 遅れています！すぐにタクシーへ",
+  bar:(m,lv)=>`⏰ ターミナルへ出発まで${m}分（${lv}）`,barGo:"⏰ 今すぐターミナルへ出発してください",barLate:"⏰ ターミナルへはタクシーがおすすめです",
   cal:"📅 カレンダーに追加",gcal:"Googleカレンダー",calNote:"カレンダーに追加すると、このページを閉じても出発30分前と出発時刻にスマホがお知らせします。コースを変えたらもう一度追加してください。",
   evT:ship=>`🚢 クルーズターミナルへ出発（${ship}）`,evD:(ab,dep)=>`乗船締切${ab}・出港${dep}。遅れそうならすぐタクシーに乗ってください。`,loc:"釜山港国際クルーズターミナル（影島）",
   gps:"現在地基準",
@@ -81,12 +81,12 @@ ja:{times:(lv,ab)=>`ターミナルへ出発 <strong>${lv}</strong>・乗船締�
 zh:{times:(lv,ab)=>`出发回码头 <strong>${lv}</strong>·登船截止 <strong>${ab}</strong>`,btn:"🔔 接收返船提醒",test:"测试通知",testT:"🔔 提醒会这样显示",testB:"我们会在出发前30分钟和出发时这样提醒您。",testOk:"已发送。如果没有看到，请在手机设置中开启此浏览器的通知。静音模式下不会有声音和振动。",testFail:"无法显示通知。请在浏览器或手机设置中允许此网站的通知。",on:"🔔 返船提醒已开启",off:"关闭",
   note:"保持此页面打开，我们会在出发前30分钟和出发时提醒您，并按您当前位置到码头的时间计算。关闭标签页后不会提醒。",
   denied:"浏览器通知已关闭，将通过屏幕顶部的提示条提醒您。",
-  soonT:"30分钟后出发回码头",goT:"现在请出发回码头",lateT:"请抓紧！马上打车",pastT:"已过登船截止时间",
+  soonT:"30分钟后出发回码头",goT:"现在请出发回码头",lateT:"建议打车回码头",pastT:"已过登船截止时间",
   body:(lv,ab,how)=>`${lv}出发即可在登船截止${ab}前到达${how?`·从当前位置${how}`:""}`,
   goB:(left,ab,how)=>`距登船截止${ab}还有${left}分钟${how?`·从当前位置${how}`:""}`,
   lateB:(ab,how,dep)=>`登船截止${ab}${how?`·从当前位置${how}`:""}·离港${dep}`,
   pastB:dep=>`请在离港${dep}前立即前往码头并告知工作人员`,
-  bar:(m,lv)=>`⏰ 距出发回码头还有${m}分钟（${lv}）`,barGo:"⏰ 现在请出发回码头",barLate:"⏰ 已经晚了！马上打车",
+  bar:(m,lv)=>`⏰ 距出发回码头还有${m}分钟（${lv}）`,barGo:"⏰ 现在请出发回码头",barLate:"⏰ 建议打车回码头",
   cal:"📅 添加到日历",gcal:"Google日历",calNote:"添加到日历后，即使关闭此页面，手机也会在出发前30分钟和出发时提醒您。更改路线后请重新添加。",
   evT:ship=>`🚢 出发回邮轮码头（${ship}）`,evD:(ab,dep)=>`登船截止${ab}·离港${dep}。如果可能迟到，请马上打车。`,loc:"釜山港国际邮轮码头（影岛）",
   gps:"按当前位置",
@@ -198,7 +198,12 @@ function raAskGps(force){
 }
 function raHow(g){if(!g)return "";const x=t();return `${x.modes[g.mode]} ${g.min}${x.min}`}
 
-/* ---------- 알림 띄우기 ---------- */
+/* ---------- 알림 띄우기 ----------
+   덜 위협적으로 (2026-12-09 사용자 요청: 크롬이 "스팸일 수 있음"으로 알림을 숨김)
+   - 누를 때까지 화면에 붙어 있게 하던 requireInteraction을 뺌. 진동은 짧게 한 번(RA_VIB), 앱 아이콘을 붙임
+   - renotify는 남김: 30분 전 알림을 출발 시각 알림이 같은 tag로 바꿀 때 소리·진동 없이 조용히 바뀌지 않게
+   - sw.js(웹 푸시)도 같은 설정 */
+const RA_VIB=[200];
 // 띄웠으면 true. 못 띄웠으면 false → raTick이 "보냄"으로 적지 않고 다음 확인 때 다시 시도
 // (2026-12-08 제보 "아무것도 안 왔어": 권한을 묻기 전에 보내려다 실패해도 보냄으로 적었고,
 //  막 등록해서 아직 안 켜진 서비스 워커로 띄우다 실패하면 new Notification으로 넘어가지 않았음)
@@ -210,11 +215,10 @@ async function raNotify(title,body){
     const sw=navigator.serviceWorker;
     const reg=sw&&sw.ready&&await Promise.race([sw.ready,new Promise(ok=>setTimeout(()=>ok(null),3000))]);
     if(reg&&reg.active&&reg.showNotification){
-      await reg.showNotification(title,{body,tag:"yd-return",renotify:true,requireInteraction:true,vibrate:[300,150,300]});shown=true;
+      await reg.showNotification(title,{body,tag:"yd-return",renotify:true,vibrate:RA_VIB,icon:"img/icon-192.png"});shown=true;
     }
   }catch(e){}
-  if(!shown)try{new Notification(title,{body,tag:"yd-return"});shown=true}catch(e){}
-  try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
+  if(!shown)try{new Notification(title,{body,tag:"yd-return",icon:"img/icon-192.png"});shown=true}catch(e){}
   return shown;
 }
 function raText(s,r,g){
