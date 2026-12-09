@@ -1487,4 +1487,13 @@ export const CASES = [
         whereSpot(hw),whereSpot(far),line({spot:whereSpot(hw),km:"2.3"}),line({spot:null,km:"7.1"})])})()`,
     expect: `[true,true,null,null,"흰여울문화마을",null,"📍 지금 위치: 흰여울문화마을 근처 (일정 밖) · 위치로 찾음","📍 지금 위치: 일정 밖 · 터미널에서 약 7.1km · 위치로 찾음"]`,
   },
+  {
+    name: "스탬프(시연): 광고 가게 카드마다 'QR 찍고 혜택 받기' 버튼, 찍으면 '스탬프 받음', 직원 확인하면 '사용 완료'",
+    src: "2026-12-09 사용자 요청: 찍자마자 혜택 시연 화면 (js/16h-stamp.js)",
+    code: `(()=>{setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.a={...blankA(),comp:"couple",interests:["food"]};state.adsOn=true;state.foodCat="all";lastR=plan();
+      const n=()=>(foodHTML(lastR).match(/data-stamp="ad\\d"/g)||[]).length,txt=()=>foodHTML(lastR).match(/data-stamp="ad3">([^<]*)</)[1];
+      const a=[n(),txt()];stpSave({ad3:{at:0,code:stpCode("ad3",0),used:false}});a.push(txt());stpSave({ad3:{at:0,code:"x",used:true}});a.push(txt());stpSave({});
+      return JSON.stringify(a.concat(stpCode("ad3",1765260000000)))})()`,
+    expect: `[9,"📷 QR 찍고 혜택 받기","✓ 스탬프 받음 · 쿠폰 보기","✓ 혜택 사용 완료","DG-AD3-60000"]`,
+  },
 ];
