@@ -497,3 +497,14 @@ header.top .lang button{white-space:nowrap}
 .stpperk{font-size:22px;color:var(--sea);line-height:1.3}
 .stpcoupon.used .stpperk{color:#6b7684;text-decoration:line-through}
 .stpmeta{font-size:13px;color:var(--ink)}
+
+/* ⏰ 앱 화면 안 출발 알림 (js/19-return-alert.js) */
+.ra-box{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;border-radius:12px;padding:10px 14px;background:#eef5ff;border-left:4px solid var(--sea,#1d6fe8);font-size:14.5px}
+.ra-times strong{font-variant-numeric:tabular-nums}
+.ra-left{font-weight:700;font-size:13.5px}
+.ra-left:empty{display:none}
+.ra-box.ra-soon{background:#fbefd9;border-left-color:#d98a1c}
+.ra-box.ra-soon .ra-left{color:#6d4510}
+.ra-box.ra-go,.ra-box.ra-late,.ra-box.ra-past{background:#fdece8;border-left-color:#b23a24}
+.ra-box.ra-go .ra-left,.ra-box.ra-late .ra-left,.ra-box.ra-past .ra-left{color:#a7341f}
+.ra-pop.ra-go h2,.ra-pop.ra-late h2,.ra-pop.ra-past h2{color:#a7341f}

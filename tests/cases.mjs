@@ -1496,4 +1496,62 @@ export const CASES = [
       return JSON.stringify(a.concat(stpCode("ad3",1765260000000)))})()`,
     expect: `[9,"📷 QR 찍고 혜택 받기","✓ 스탬프 받음 · 쿠폰 보기","✓ 혜택 사용 완료","DG-AD3-60000"]`,
   },
+  // ---------- ⏰ 앱 화면 안 출발 알림 (js/19-return-alert.js) ----------
+  // 코스: 16:40(1000분)에 터미널로 출발, 승선 마감 18:00(1080분)
+  {
+    name: "출발 알림: 위치 모를 때 → 30분 전 예고·출발·10분 넘게 늦으면 서두르기·마감 지남",
+    src: "2026-12-09 사용자 요청 '앱 화면 안 출발 알림'",
+    code: `JSON.stringify([960,970,999,1000,1009,1010,1080].map(n=>returnStage(n,{leave:1000,allAboard:1080},null).stage))`,
+    expect: `["wait","soon","soon","go","go","late","past"]`,
+  },
+  {
+    name: "출발 알림: 코스보다 앞서 있어도 코스 출발 시각보다 늦게 알리지 않음",
+    src: "2026-12-09 사용자 요청",
+    code: `JSON.stringify((s=>[s.leave,s.byGps,s.stage])(returnStage(975,{leave:1000,allAboard:1080},{min:15,taxi:8})))`,
+    expect: `[1000,false,"soon"]`,
+  },
+  {
+    name: "출발 알림: 지금 위치에서 터미널이 멀면(도보 90분) 더 일찍 알림",
+    src: "2026-12-09 사용자 요청",
+    // 1080 − 90 − 여유 10 = 980분(16:20)에 출발해야 함 → 950부터 예고
+    code: `JSON.stringify([949,950,980].map(n=>(s=>[s.leave,s.byGps,s.stage])(returnStage(n,{leave:1000,allAboard:1080},{min:90,taxi:40}))))`,
+    expect: `[[980,true,"wait"],[980,true,"soon"],[980,true,"go"]]`,
+  },
+  {
+    name: "출발 알림: 택시로 가도 승선 마감에 빠듯하면 바로 '택시 권함'",
+    src: "2026-12-09 사용자 요청",
+    code: `returnStage(1040,{leave:1000,allAboard:1080},{min:90,taxi:40}).stage`,
+    expect: `late`,
+  },
+  {
+    name: "출발 알림: 지금 위치→터미널 시간 (터미널 바로 옆은 몇 분, 영도 밖이면 위치 무시)",
+    src: "2026-12-09 사용자 요청",
+    code: `JSON.stringify([(raLegFrom(COORD.T)||{}).min<=5,raLegFrom(COORD.taejongdae)!=null,raLegFrom([37.5665,126.978])])`,
+    expect: `[true,true,null]`,
+  },
+  {
+    name: "출발 알림 팝업: 단계마다 한 번만, 기다리는 중(wait)엔 안 띄움, 늦게 열면 지금 단계만",
+    src: "2026-12-09 사용자 요청",
+    code: `JSON.stringify([raPopupFor("wait",{}),raPopupFor("soon",{}),raPopupFor("soon",{soon:1}),raPopupFor("go",{soon:1}),raPopupFor("go",{})])`,
+    expect: `[null,"soon",null,"go","go"]`,
+  },
+  {
+    name: "출발 알림: 코스를 못 짠 날(승선 마감 직전)에도 쓰고, 출발 시각은 승선 마감을 넘지 않음, 배가 떠나면 숨김",
+    src: "2026-12-08 사용자 제보 'DEMO CRUISE에서 2시간 전에는 못 돌아온다고만 떠 있어'",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;JSON.stringify([19*60+55,22*60].map(n=>{const c=CRUISES[0];lastR={c,sim:{leave:n},allAboard:c.dep-120,none:true};const r=(nowMinOfCruiseDay=()=>n,raPlan());return r?[raLeave(r),returnStage(n,{leave:raLeave(r),allAboard:r.allAboard},null).stage]:null}))`,
+    expect: `[[1195,"go"],null]`,
+  },
+  {
+    name: "출발 알림: 남은 시간 글 (1시간 20분 / 25분, 4개 언어)",
+    src: "2026-12-09 사용자 요청",
+    code: `JSON.stringify(["ko","en","ja","zh"].map(l=>{state.lang=l;return [raDur(80),raDur(25)]}))`,
+    expect: `[["1시간 20분","25분"],["1 h 20 min","25 min"],["1時間20分","25分"],["1小时20分钟","25分钟"]]`,
+  },
+
+  {
+    name: "출발 알림 팝업: 늦게 열어 20분 남았으면 제목도 '20분 뒤' (늘 30분이 아님)",
+    src: "2026-12-09 화면 확인 중 발견",
+    code: `(()=>{state.lang="ko";const r={c:{dep:1200},allAboard:1080};return raText(returnStage(980,{leave:1000,allAboard:1080},null),r,null,980)[0]})()`,
+    expect: `⏰ 20분 뒤 터미널로 출발해요`,
+  },
 ];
