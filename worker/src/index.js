@@ -267,7 +267,8 @@ async function handleChat(req, env, origin) {
    - 앞 대화(최대 12개)를 같이 받아서 이어서 대화함
    - 글자가 나오는 대로 바로 보냄 (stream, text/event-stream) → ChatGPT처럼 답이 써지는 게 보임
    - 손님 일정·배 시간·영도 장소 목록을 같이 넣어서, 영도에 맞는 답을 하고 승선 시간을 넘기는 말은 하지 않게 */
-const ASK_MAX_MSGS = 12, ASK_MAX_LEN = 1000, ASK_MAX_TOKENS = 700;
+// ASK_MAX_TOKENS: 답 길이 상한. 무료 한도는 답(출력) 글자가 가장 많이 씀 → 700 → 400 (2026-12-09 사용자 요청: 무료 한도로 더 많이 답하기)
+const ASK_MAX_MSGS = 12, ASK_MAX_LEN = 1000, ASK_MAX_TOKENS = 400;
 function askSystem(lang, ctx) {
   const s = (v, n) => String(typeof v === "string" ? v : "").replace(/[\r\n]/g, " ").trim().slice(0, n);
   const list = (v, n, len) => (Array.isArray(v) ? v : []).slice(0, n).map(x => s(x, len)).filter(Boolean);
@@ -280,7 +281,7 @@ function askSystem(lang, ctx) {
 Help with anything a traveler might ask, like a general AI assistant (ChatGPT, Claude, Gemini): sights, food and menus, Korean culture and history, useful Korean phrases and translation, money and payment, transport and taxis, shopping, weather tips, etiquette, health and safety, or just chatting.
 Rules:
 - Reply in the language of the user's latest message. If unclear, use ${L}.
-- Be concise and practical (usually 2-6 short sentences or a short list). Use simple Markdown only: **bold** and "- " lists. No tables, no headings, no links.
+- Be concise and practical: usually 2-4 short sentences or a list of up to 4 items. Answer the question directly without long introductions or repeating it. Use simple Markdown only: **bold** and "- " lists. No tables, no headings, no links.
 - Always keep their ship time in mind. Never suggest anything that would make them late for all-aboard. If time is tight, say so clearly.
 - Do not invent opening hours, prices, phone numbers or addresses. If you are not sure, say so and suggest checking on site or on Naver Map / Kakao Map.
 - When they ask about opening hours (open, close, break time, days off), answer from the "Opening hours" list below only. If they don't name a place (e.g. "the cafe"), answer for the matching places in their plan (marked *) first. Compare with the current time and their plan: say whether it is open now and whether it is open when they arrive. "?" means the app does not know: say so and suggest Naver Map. Hours can change, so add one short line to check on site.
@@ -293,8 +294,8 @@ Context (Korea time):
 - Ship: ${s(c.ship, 60) || "unknown"}; all-aboard (must be back at the cruise terminal by): ${s(c.back, 20) || "unknown"}; departure: ${s(c.dep, 20) || "unknown"}
 - Their plan today: ${plan.length ? plan.join(" → ") : "(not set)"}
 - Where they are now: ${s(c.here, 60) || "unknown"}
-- Yeongdo places this app knows: ${places.join(", ") || "(none)"}
-- Restaurants and cafes this app knows (name | kind): ${foods.join("; ") || "(none)"}${hours.length ? `
+${hours.length ? "" : `- Yeongdo places this app knows: ${places.join(", ") || "(none)"}
+- Restaurants and cafes this app knows (name | kind): ${foods.join("; ") || "(none)"}`}${hours.length ? `
 - Opening hours this app knows (* = in their plan today):
 ${hours.join("\n")}` : ""}`;
 }

@@ -932,6 +932,18 @@ export const CASES = [
     check: (r) => { if (!has(r, /미피/) || !has(r, /바다상점/)) return `코스: ${names(r)}`; },
   })),
   {
+    name: "음식만 고르고 남은 시간이 짧을 때 바다상점이 예비 장소로 끼어들지 않음 (말했을 때만 넣음)",
+    src: "2026-12-09 제보 '테마 선호도 조사에서 음식을 선택했는데 바다가게가 떴어' (DEMO CRUISE 15:10쯤, js/09-engine.js score)",
+    code: `(()=>{setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;
+      const c=CRUISES[0];c.arr=850;c.dep=1080; // 15:10 출발, 16:00까지 복귀
+      state.a.interests=["food"];state.a.comp="solo";
+      const no=plan().chosen.some(p=>p.id==="badashop");
+      state.a.want=["badashop"];
+      const yes=plan().chosen.some(p=>p.id==="badashop");
+      return JSON.stringify([no,yes])})()`,
+    expect: "[false,true]",
+  },
+  {
     name: "부모님과 기념품 → 계단 없는 바다상점은 넣음",
     src: "2026-12-08 사용자 확인 '계단x' (js/02-places.js badashop)",
     text: "부모님이랑 왔어요. 기념품 사고 싶어요",
@@ -1485,5 +1497,15 @@ export const CASES = [
       return JSON.stringify(["카페 몇 시에 열어요?","흰여울 카페 몇 시까지 해요?","What time does the cafe open?","Is the museum closed today?","カフェは何時に開きますか？","咖啡店几点开门？","몇 시까지 돌아가야 해요?","승선 마감 몇 시예요?","What time must I be back?","카페 가고 싶어요"].map(f)
         .concat(hrs.length>10,hrs.some(x=>/^[*] /.test(x)),hrs.some(x=>/: [0-9]{2}:[0-9]{2}~/.test(x))))})()`,
     expect: `["HF","HF","HF","HF","HF","HF","Aguard","Aguard","Aguard","Nlead",true,true,true]`,
+  },
+  {
+    name: "팀: '지금 어디예요?'를 묻지 않고 위치로 찾음 (장소 가까이 → 그곳, 두 장소 사이 → 앞 장소, 부산 밖 → 안 씀, 크루즈 날 전 → 터미널)",
+    src: "2026-12-09 사용자 요청 (지금 어디에요 라는 질문 없이 그냥 위치 파악해줘)",
+    code: `(()=>{${TEAM_SET}
+      const c=lastR.chosen.map(p=>p.id),ll=id=>COORD[id],mid=(a,b)=>[(ll(a)[0]+ll(b)[0])/2,(ll(a)[1]+ll(b)[1])/2];
+      const near=[ll(c[0])[0]+0.001,ll(c[0])[1]];
+      return JSON.stringify([whereFromLL(near,lastR)===c[0],whereFromLL(mid(c[1],c[2]),lastR)===c[1],whereFromLL(mid("T",c[0]),lastR),
+        whereFromLL([37.5665,126.978],lastR),whereFromLL(ll("T"),lastR),whereFromTime(lastR)])})()`,
+    expect: `[true,true,"T",null,"T","T"]`,
   },
 ];

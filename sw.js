@@ -11,7 +11,7 @@ self.addEventListener("push", (e) => {
   e.waitUntil((async () => {
     // 아이폰은 푸시를 받으면 꼭 알림을 띄워야 함 (안 띄우면 푸시가 끊김) → 무엇보다 먼저
     await self.registration.showNotification(d.t || "Dock & Go", {
-      body: d.b || "", tag: "yd-return", renotify: true, requireInteraction: true, vibrate: [300, 150, 300], icon: "img/icon-192.png",
+      body: d.b || "", tag: "yd-return", renotify: true, vibrate: [200], icon: "img/icon-192.png", // 덜 위협적으로 (js/19-return-alert.js RA_VIB와 같게)
     });
     if (!d.k) return;
     try { await (await caches.open("yd-ra")).put("ra-fired?k=" + encodeURIComponent(d.k), new Response("1")); } catch (x) {}
