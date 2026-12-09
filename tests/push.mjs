@@ -3,6 +3,7 @@
 // - VAPID 서명이 공개 키로 맞는지 (RFC 8292)
 // - 페이지가 보낸 값 검사·알림 시각·문구
 import { encrypt, vapidAuth, b64u, pushRows, pushText, okEndpoint } from "../worker/src/push.js";
+import { coachClean, coachCtx, coachTip } from "../worker/src/coach.js";
 
 let fail = 0;
 const check = (name, ok, got) => { console.log(`${ok ? "✓" : "✗"} ${name}${ok ? "" : ` (실제: ${JSON.stringify(got)})`}`); if (!ok) fail++; };
@@ -61,6 +62,28 @@ const hkdf = async (salt, ikm, info, n) => new Uint8Array(await S.deriveBits({ n
 // 4) 문구
 check("문구: 30분 전", JSON.stringify(pushText("ko", "soon", 1000, 1080)) === JSON.stringify(["30분 뒤 터미널로 출발해요", "16:40에 출발하면 승선 마감 18:00 전에 도착해요"]), pushText("ko", "soon", 1000, 1080));
 check("문구: 출발 시각 (모르는 언어는 영어)", JSON.stringify(pushText("xx", "go", 1000, 1080)) === JSON.stringify(["Time to head back to the terminal", "80 min left until all-aboard at 18:00"]), pushText("xx", "go", 1000, 1080));
+
+// 5) AI 귀항 코치 (worker/src/coach.js): AI 문장 검사·실패 처리·상황 값
+{
+  const nums = ["16:40", "18:00", "20:00", "30", "12"];
+  check("코치: 좋은 문장은 그대로 (느낌표는 마침표로)", coachClean("비가 오니 택시로 12분이면 여유 있게 도착해요!", "ko", nums) === "비가 오니 택시로 12분이면 여유 있게 도착해요.", coachClean("비가 오니 택시로 12분이면 여유 있게 도착해요!", "ko", nums));
+  check("코치: 주어진 것 말고 다른 숫자(지어낸 시각)는 버림", coachClean("17:10까지 출발하세요", "ko", nums) === "" && coachClean("택시비는 8000원 정도예요", "ko", nums) === "", null);
+  check("코치: 다른 언어·주소·너무 긴 글은 버림", coachClean("Take a taxi back", "ko", nums) === "" && coachClean("택시를 타세요 https://x.kr", "ko", nums) === ""
+    && coachClean("가".repeat(200), "ko", nums) === "" && coachClean("タクシーで戻りましょう", "zh", nums) === "" && coachClean("请慢慢走回码头", "zh", nums) === "请慢慢走回码头", null);
+  check("코치: 여러 줄이면 첫 줄만, 따옴표는 뗌", coachClean('"Take a taxi from the village."\nSecond line', "en", nums) === "Take a taxi from the village.", coachClean('"Take a taxi from the village."\nSecond line', "en", nums));
+  const c = coachCtx({ place: "흰여울\n문화마을<script>", mode: "taxi", min: 12, comp: "fam", kids: true, care: "yes", wx: "storm", extra: 1 });
+  check("코치: 상황 값은 정해진 것만 (줄바꿈·태그 글자 지움)", JSON.stringify(c) === JSON.stringify({ place: "흰여울 문화마을 script", mode: "taxi", min: 12, comp: "fam", kids: true, care: false, wx: null }), c);
+  check("코치: 상황이 비어 있으면 null", coachCtx({}) === null && coachCtx("x") === null, null);
+  const ai = (resp, wait = 0) => ({ AI: { run: () => new Promise((ok, no) => resp instanceof Error ? no(resp) : setTimeout(() => ok({ response: resp }), wait)) } });
+  const q = { lang: "ko", stage: "soon", lv: 1000, ab: 1080, dep: 1200, ctx: c };
+  check("코치: AI 답이 검사를 통과하면 붙임", await coachTip(ai("아이와 함께니 택시로 12분이면 편하게 돌아가요."), q) === "아이와 함께니 택시로 12분이면 편하게 돌아가요.", null);
+  check("코치: AI 실패·없음·모르는 단계면 빈 문장 (원래 문구만 보냄)", await coachTip(ai(new Error("limit")), q) === "" && await coachTip({}, q) === "" && await coachTip(ai("좋아요"), { ...q, stage: "late" }) === "", null);
+  const t0 = Date.now(), slow = await coachTip(ai("늦은 답", 60000), q);
+  check("코치: AI가 6초 넘게 걸리면 기다리지 않음", slow === "" && Date.now() - t0 < 7000, Date.now() - t0);
+  const p256dh = b64u.enc(new Uint8Array(65).fill(4)), auth = b64u.enc(new Uint8Array(16));
+  const rows = pushRows({ id: "abcdefgh12", sub: { endpoint: "https://fcm.googleapis.com/fcm/send/a", keys: { p256dh, auth } }, l: "ko", d: "2027-01-01", lv: 1000, ab: 1080, dep: 1200, c: { place: "흰여울문화마을", mode: "walk", min: 20 } }, Date.UTC(2027, 0, 1));
+  check("코치: 푸시 줄에 상황(ctx)·출항(dep)을 저장", rows && rows[0].dep === 1200 && JSON.parse(rows[0].ctx).place === "흰여울문화마을", rows && rows[0]);
+}
 
 console.log(fail ? `\n${fail}개 실패` : "\n모두 통과");
 process.exit(fail ? 1 : 0);

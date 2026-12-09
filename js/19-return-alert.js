@@ -22,12 +22,18 @@
        .ics 파일(아이폰·삼성 캘린더·아웃룩) + 구글 캘린더 링크(알림은 구글 캘린더의 기본 알림 시간으로)
        크루즈 시각은 한국 시간이라 UTC로 바꿔 적음(raUtc) → 다른 나라 시간대 휴대폰에서도 맞는 시각에 울림
        오늘이 아니어도(미리 계획할 때) 넣을 수 있음. 코스를 바꾸면 다시 넣어야 함 (안내 문구)
-   - 계산은 returnStage·raIcs(아래, 화면 없이도 돌아감. tests/cases.mjs에서 확인) */
+   - 계산은 returnStage·raIcs(아래, 화면 없이도 돌아감. tests/cases.mjs에서 확인)
+   - AI 귀항 코치 (2026-12-09 사용자 요청: "알림 기능을 AI로"): 출발 30분 전·출발 시각 알림 본문 아래에
+     AI가 손님 상황(출발할 곳·가는 방법과 시간·동행·날씨, raCoachCtx)에 맞춰 쓴 조언 한 문장을 붙임
+       시각은 지금처럼 코드가 계산하고 AI는 문장만 씀. 검사·실패 처리는 worker/src/coach.js
+       페이지가 열려 있으면 POST /coach로 받아 붙임(raCoach), 탭을 닫았으면 Worker가 푸시를 보낼 때 붙임(raPushSync가 상황을 같이 보냄)
+       AI가 늦거나 실패하면 원래 문구만 → 알림은 늦어도 RA_COACH_WAIT 뒤에는 반드시 뜸 */
 
 const RA_SOON=30;   // 출발 몇 분 전에 미리 알릴지
 const RA_BUF=10;    // 위치 기준으로 계산할 때 더 잡는 여유(분): 택시 잡기·길 찾기
 const RA_FAR_KM=10; // 터미널에서 이보다 멀면(영도 밖) 위치는 무시
 const RA_GPS_EVERY=2*60e3; // 위치 다시 받는 간격 (출발 90분 전부터만)
+const RA_COACH_WAIT=7000;  // AI 귀항 코치 문장을 기다리는 최대 시간(ms). 서버(coach.js COACH_WAIT 6초)보다 조금 길게
 
 const RAT={
 ko:{times:(lv,ab)=>`터미널로 출발 <strong>${lv}</strong> · 승선 마감 <strong>${ab}</strong>`,btn:"🔔 출발 알림 받기",test:"알림 시험",testT:"🔔 알림이 이렇게 와요",testB:"출발 30분 전과 출발 시각에 이렇게 알려 드려요.",testOk:"알림을 보냈어요. 안 보이면 휴대폰 설정에서 이 브라우저의 알림을 켜 주세요. 무음 모드에서는 소리·진동이 나지 않아요.",testFail:"알림을 띄우지 못했어요. 브라우저나 휴대폰 설정에서 이 사이트의 알림을 허용해 주세요.",on:"🔔 출발 알림 켜짐",off:"알림 끄기",
@@ -261,7 +267,35 @@ function raTick(){
   if(raFired(r,s.stage)||raSending[s.stage])return;
   const txt=raText(s,r,raGps);if(!txt)return;
   raSending[s.stage]=true;
-  raNotify(txt[0],txt[1]).then(ok=>{if(ok){raMarkFired(r,s.stage);raPushDone(s.stage)}}).catch(()=>{}).then(()=>{delete raSending[s.stage]});
+  const stage=s.stage;
+  (async()=>{
+    // 30분 전·출발 시각이면 AI 귀항 코치 문장을 붙임 ("늦었어요"·"마감 지남"은 바로 띄움)
+    const tip=stage==="soon"||stage==="go"?await raCoach(r,stage,s.leave):"";
+    // 문장을 기다리는 동안 웹 푸시가 먼저 왔으면 두 번 띄우지 않음
+    await raSyncFired();if(raFired(r,stage))return;
+    if(await raNotify(txt[0],tip?txt[1]+"\n"+tip:txt[1])){raMarkFired(r,stage);raPushDone(stage)}
+  })().catch(()=>{}).then(()=>{delete raSending[stage]});
+}
+/* ---------- AI 귀항 코치 ---------- */
+// AI에게 줄 손님 상황: 코스 마지막 장소(여기서 터미널로 출발), 가는 방법·시간(위치를 받았으면 지금 위치 기준), 동행, 날씨
+function raCoachCtx(r){
+  const L=state.lang,st=(r&&r.sim&&r.sim.stops)||[],p=st.length?st[st.length-1].p:null;
+  const place=p?String(p.name&&typeof p.name==="object"?(p.name[L]||p.name.ko||""):(p.name||"")).split(" (")[0].split("（")[0]:"";
+  const g=raGps||(r&&r.sim&&r.sim.backLeg)||null,a=state.a||{};
+  return {place,mode:g&&g.mode||null,min:g&&Number.isInteger(g.min)?g.min:null,comp:a.comp||null,
+    kids:typeof hasKids==="function"&&!!hasKids(a.comp),care:typeof careOn==="function"&&!!careOn(),wx:a.weather||null};
+}
+// 조언 한 문장 → 못 받으면 ""
+async function raCoach(r,stage,leave){
+  if(typeof AI_PROXY!=="string"||!AI_PROXY||!r)return "";
+  const ctl=typeof AbortController!=="undefined"?new AbortController():null,tm=setTimeout(()=>ctl&&ctl.abort(),RA_COACH_WAIT);
+  try{
+    const res=await fetch(AI_PROXY.replace(/\/+$/,"")+"/coach",{method:"POST",headers:{"Content-Type":"application/json"},signal:ctl&&ctl.signal,
+      body:JSON.stringify({l:state.lang,stage,lv:leave,ab:r.allAboard,dep:r.c&&r.c.dep,c:raCoachCtx(r)})});
+    if(!res.ok)return "";
+    const j=await res.json();return j&&typeof j.tip==="string"?j.tip.slice(0,140):"";
+  }catch(e){return ""}
+  finally{clearTimeout(tm)}
 }
 const raSending={}; // 띄우는 중인 단계 (화면을 다시 그릴 때마다 raTick이 불려서 두 번 보내지 않게)
 
@@ -295,7 +329,7 @@ async function raPushSync(r,leave){
       const kr=await fetch(raPushUrl("/key"));if(!kr.ok)throw 0;
       sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raB64((await kr.json()).key)});
     }
-    const res=await raPost("",{id:raPushId(),sub:sub.toJSON(),l:state.lang,d:ds,lv:leave,ab:r.allAboard,k:raKey(r)});
+    const res=await raPost("",{id:raPushId(),sub:sub.toJSON(),l:state.lang,d:ds,lv:leave,ab:r.allAboard,dep:r.c&&r.c.dep,k:raKey(r),c:raCoachCtx(r)});
     if(!res.ok)throw 0;
     raPushSent=sig;
     if(!raPushOn()){try{localStorage.setItem("yd-push-on","1")}catch(e){}render()}
@@ -348,7 +382,9 @@ let raTestMsg="";
 async function raTestNow(){
   const T=raT();
   try{if(typeof Notification!=="undefined"&&Notification.permission==="default")await Notification.requestPermission()}catch(e){}
-  raTestMsg=await raNotify(T.testT,T.testB)?"ok":"fail";
+  // 시험 알림에도 AI 귀항 코치 문장을 붙여서, 실제 알림이 어떻게 오는지 보여 줌
+  const r=raPlan(),tip=r&&!r.none?await raCoach(r,"soon",raLeave(r)):"";
+  raTestMsg=await raNotify(T.testT,tip?T.testB+"\n"+tip:T.testB)?"ok":"fail";
   render();
 }
 async function raTurnOn(){

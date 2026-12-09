@@ -4,6 +4,7 @@
    Workers Free는 하루 무료 한도(10,000 Neurons)를 넘으면 요금 없이 실패만 함 → 페이지는 단어 찾기로 넘어감 */
 
 import { PUSH_SQL, handlePush, sendDue } from "./push.js";
+import { coachCtx, coachTip } from "./coach.js";
 
 const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"; // JSON 모드 지원 모델 중 가장 크고 다국어에 강함
 const MAX_TEXT = 500;   // 글 길이 제한
@@ -425,6 +426,17 @@ export default {
         await ensureSchema(env);
         const [body, status] = await handlePush(path, b, env);
         return reply(body, status, origin);
+      }
+      // AI 귀항 코치 (coach.js): 페이지가 열려 있을 때 띄우는 출발 알림·알림 시험에 붙일 조언 한 문장
+      if (path === "/coach" && req.method === "POST") {
+        if (await overLimit(env.AI_LIMITER, req)) return reply({ error: "rate_limited" }, 429, origin);
+        let b;
+        try { b = await req.json(); } catch { return reply({ error: "bad_json" }, 400, origin); }
+        const m = v => (Number.isInteger(v) && v >= 0 && v < 2880 ? v : null);
+        const lv = m(b && b.lv), ab = m(b && b.ab), dep = m(b && b.dep);
+        if (!b || !LANG_NAME[b.l] || !["soon", "go"].includes(b.stage) || lv == null || ab == null || lv > ab) return reply({ error: "bad" }, 400, origin);
+        const tip = await coachTip(env, { lang: b.l, stage: b.stage, lv, ab, dep: dep != null && dep >= ab ? dep : null, ctx: coachCtx(b.c) });
+        return reply({ tip }, 200, origin);
       }
       if (path === "/chat" && req.method === "POST") {
         if (await overLimit(env.AI_LIMITER, req)) return reply({ error: "rate_limited" }, 429, origin);

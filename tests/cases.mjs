@@ -1095,6 +1095,15 @@ export const CASES = [
   },
 
   // ---------- 크루즈로 돌아갈 시간 알림 (js/19-return-alert.js returnStage) ----------
+  {
+    name: "AI 귀항 코치: 코스 마지막 장소·터미널 가는 방법·동행·날씨를 AI에게 넘김",
+    src: "2026-12-09 사용자 요청 '알림 기능을 AI로' (js/19-return-alert.js raCoachCtx, worker/src/coach.js)",
+    code: `(()=>{setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.lang="ko";
+      state.a.interests=["food"];state.a.comp="family";state.a.weather="rain";
+      const r=plan(),c=raCoachCtx(r),last=r.sim.stops[r.sim.stops.length-1].p;
+      return JSON.stringify([c.place===last.name.ko.split(" (")[0],c.mode===r.sim.backLeg.mode,c.min===r.sim.backLeg.min,c.comp,c.kids,c.wx])})()`,
+    expect: `[true,true,true,"family",true,"rain"]`,
+  },
   // 코스: 16:40(1000분)에 터미널로 출발, 승선 마감 18:00(1080분)
   {
     name: "귀항 알림: 위치 모를 때 → 30분 전 예고·출발·10분 넘게 늦으면 서두르기·마감 지남",

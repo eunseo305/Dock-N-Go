@@ -5,7 +5,10 @@
    - 문구는 받지 않고 여기서 만듦 (아무 글이나 보내 주는 주소가 되지 않게). 문구는 페이지 RAT의 soonT·goT·body·goB와 같게 맞춤
    - 외부 라이브러리 없이 WebCrypto로 암호화(RFC 8291 aes128gcm)와 서명(RFC 8292 VAPID)을 함
    - 키: VAPID_PUBLIC·VAPID_PRIVATE (npx wrangler secret put, 만들기는 node scripts/vapid-keys.mjs)
-   - "늦었어요(late)" 알림은 실시간 위치가 있어야 해서 페이지가 열려 있을 때만 (여기서는 보내지 않음) */
+   - "늦었어요(late)" 알림은 실시간 위치가 있어야 해서 페이지가 열려 있을 때만 (여기서는 보내지 않음)
+   - AI 귀항 코치 (2026-12-09, coach.js): 페이지가 상황(c: 출발할 곳·가는 방법·동행·날씨)도 보내면 ctx로 저장해 두고,
+     보낼 때 AI가 쓴 조언 한 문장을 본문 아래에 붙임. AI가 실패하면 원래 문구만 */
+import { coachCtx, coachTip } from "./coach.js";
 
 const SOON = 30;              // 출발 몇 분 전에 먼저 알릴지 (페이지 RA_SOON과 같음)
 const SEND_WINDOW = 15 * 60e3; // 이보다 늦어진 알림은 보내지 않음 (휴대폰이 꺼져 있다 켜진 뒤 한참 지난 알림 방지)
@@ -97,6 +100,14 @@ export async function sendPush(env, row, payload) {
 }
 
 /* ---------- 받기 (페이지 → Worker) ---------- */
+// ctx·dep 칸은 나중에 더함 (이미 만든 표에는 ALTER로. 이미 있으면 오류가 나도 넘어감)
+let ctxReady = false;
+export async function ensurePushCtx(env) {
+  if (ctxReady) return;
+  for (const q of ["ALTER TABLE pushes ADD COLUMN ctx TEXT", "ALTER TABLE pushes ADD COLUMN dep INTEGER"])
+    try { await env.DB.prepare(q).run(); } catch {}
+  ctxReady = true;
+}
 export const PUSH_SQL = [
   `CREATE TABLE IF NOT EXISTS pushes (id TEXT, stage TEXT, endpoint TEXT, p256dh TEXT, auth TEXT, lang TEXT,
      lv INTEGER, ab INTEGER, rkey TEXT, at INTEGER, sent INTEGER DEFAULT 0, created INTEGER, PRIMARY KEY (id, stage))`,
@@ -110,7 +121,7 @@ export function okEndpoint(s) {
 const ID_RE = /^[a-z0-9_-]{8,40}$/i;
 const LANGS = Object.keys(TEXT);
 
-// b: {id, sub:{endpoint, keys:{p256dh, auth}}, l, d, lv, ab, k} → null(잘못됨) 또는 [soon 줄, go 줄]
+// b: {id, sub:{endpoint, keys:{p256dh, auth}}, l, d, lv, ab, dep, k, c} → null(잘못됨) 또는 [soon 줄, go 줄]
 export function pushRows(b, now) {
   const sub = b && b.sub, keys = sub && sub.keys;
   if (!b || !ID_RE.test(b.id || "") || !sub || !okEndpoint(sub.endpoint) || !keys) return null;
@@ -122,10 +133,12 @@ export function pushRows(b, now) {
   // 페이지 localStorage의 raKey (sw.js가 "보냄"으로 적어 같은 단계를 페이지가 다시 띄우지 않게). 그대로 되돌려 주기만 함
   const rkey = typeof b.k === "string" ? b.k.replace(/[^\w|:.-]/g, "").slice(0, 120) : "";
   const lang = LANGS.includes(b.l) ? b.l : "en";
+  const dep = int(b.dep) != null && b.dep >= ab ? b.dep : null;
+  const c = coachCtx(b.c), ctx = c ? JSON.stringify(c) : null;
   return [["soon", lv - SOON], ["go", lv]].map(([stage, min]) => {
     const at = atMs(ds, min);
     // 이미 지난 단계는 지금 열려 있는 페이지가 띄우므로 보냄으로 적어 둠 (두 번 오지 않게)
-    return { id: b.id, stage, endpoint: sub.endpoint, p256dh: keys.p256dh, auth: keys.auth, lang, lv, ab, rkey, at, sent: at <= now ? 1 : 0 };
+    return { id: b.id, stage, endpoint: sub.endpoint, p256dh: keys.p256dh, auth: keys.auth, lang, lv, ab, dep, ctx, rkey, at, sent: at <= now ? 1 : 0 };
   });
 }
 
@@ -141,26 +154,35 @@ export async function handlePush(path, b, env) {
     await env.DB.prepare("UPDATE pushes SET sent = 1 WHERE id = ? AND stage = ?").bind(b.id, b.stage).run();
     return [{ ok: true }, 200];
   }
+  await ensurePushCtx(env);
   const rows = pushRows(b, now);
   if (!rows) return [{ error: "bad" }, 400];
   // 시각이 바뀌면(위치 때문에 더 일찍 출발해야 함) 아직 안 보낸 줄만 고침. 다른 날·다른 배(rkey가 다름)면 처음부터 다시
-  await env.DB.batch(rows.map(r => env.DB.prepare(`INSERT INTO pushes (id, stage, endpoint, p256dh, auth, lang, lv, ab, rkey, at, sent, created)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  await env.DB.batch(rows.map(r => env.DB.prepare(`INSERT INTO pushes (id, stage, endpoint, p256dh, auth, lang, lv, ab, dep, ctx, rkey, at, sent, created)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id, stage) DO UPDATE SET endpoint=excluded.endpoint, p256dh=excluded.p256dh, auth=excluded.auth, lang=excluded.lang,
-        lv=excluded.lv, ab=excluded.ab, rkey=excluded.rkey, at=excluded.at, sent=excluded.sent, created=excluded.created
+        lv=excluded.lv, ab=excluded.ab, dep=excluded.dep, ctx=excluded.ctx, rkey=excluded.rkey, at=excluded.at, sent=excluded.sent, created=excluded.created
       WHERE pushes.sent = 0 OR pushes.rkey <> excluded.rkey`)
-    .bind(r.id, r.stage, r.endpoint, r.p256dh, r.auth, r.lang, r.lv, r.ab, r.rkey, r.at, r.sent, now)));
+    .bind(r.id, r.stage, r.endpoint, r.p256dh, r.auth, r.lang, r.lv, r.ab, r.dep, r.ctx, r.rkey, r.at, r.sent, now)));
   return [{ ok: true }, 200];
 }
 
 /* ---------- 보내기 (Cron, 1분마다) ---------- */
 export async function sendDue(env) {
   if (!env.DB || !env.VAPID_PUBLIC || !env.VAPID_PRIVATE) return;
+  await ensurePushCtx(env);
   const now = Date.now();
   const { results } = await env.DB.prepare("SELECT * FROM pushes WHERE sent = 0 AND at <= ? AND at > ? ORDER BY at LIMIT 50")
     .bind(now, now - SEND_WINDOW).all();
-  for (const r of results || []) {
-    const [t, b] = pushText(r.lang, r.stage, r.lv, r.ab);
+  // AI 귀항 코치: 보낼 알림마다 조언 한 문장을 한꺼번에 받음 (실패하면 "")
+  const tips = await Promise.all((results || []).map(r => {
+    let ctx = null;
+    try { ctx = r.ctx ? coachCtx(JSON.parse(r.ctx)) : null; } catch {}
+    return coachTip(env, { lang: r.lang, stage: r.stage, lv: r.lv, ab: r.ab, dep: r.dep ?? null, ctx });
+  }));
+  for (const [i, r] of (results || []).entries()) {
+    const [t, b0] = pushText(r.lang, r.stage, r.lv, r.ab);
+    const b = tips[i] ? `${b0}\n${tips[i]}` : b0;
     let status = 0;
     try { status = await sendPush(env, r, { t, b, k: r.rkey ? `${r.rkey}|${r.stage}` : "" }); } catch { status = 0; }
     if (status === 404 || status === 410) {
