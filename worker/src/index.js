@@ -3,8 +3,6 @@
    프롬프트는 여기서만 만듦 → 이 주소를 아무 AI 질문에나 쓰는 걸 막음.
    Workers Free는 하루 무료 한도(10,000 Neurons)를 넘으면 요금 없이 실패만 함 → 페이지는 단어 찾기로 넘어감 */
 
-import { PUSH_SQL, handlePush, sendDue } from "./push.js";
-import { coachCtx, coachTip } from "./coach.js";
 
 const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"; // JSON 모드 지원 모델 중 가장 크고 다국어에 강함
 const MAX_TEXT = 500;   // 글 길이 제한
@@ -124,7 +122,6 @@ const SCHEMA_SQL = [
   `CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, sid TEXT, lang TEXT, place TEXT, stars INTEGER, text TEXT, ts INTEGER)`,
   `CREATE INDEX IF NOT EXISTS visits_ts ON visits(ts)`,
   `CREATE INDEX IF NOT EXISTS plans_updated ON plans(updated)`,
-  ...PUSH_SQL, // 웹 푸시 알림 (push.js)
 ];
 let schemaReady = null;
 function ensureSchema(env) {
@@ -337,74 +334,10 @@ async function handleAsk(req, env, origin) {
   }
 }
 
-/* 📅 캘린더 파일 (GET /ics?l=ko&d=2027-01-01&lv=1000&ab=1080&dp=1200&s=배이름)
-   아이폰 사파리는 페이지 안의 data: 캘린더 파일을 열지 않음 → 이 주소가 text/calendar로 내려 주면 "캘린더에 추가" 창이 뜸 (2026-12-08 사용자 제보)
-   페이지 js/19-return-alert.js raCalHref가 이 주소를 만듦. 안드로이드·PC는 지금처럼 페이지가 직접 만든 파일(raIcs)을 씀
-   문구는 받지 않고 여기서 만듦 → 아무 일정이나 만들어 주는 주소가 되지 않게. 문구는 페이지 RAT의 evT·evD·loc와 같게 맞춤
-   시각(lv·ab·dp)은 크루즈 날짜 0시부터 분, 한국 시간 */
-const ICS_TEXT = {
-  ko: { t: s => `🚢 크루즈 터미널로 출발 (${s})`, d: (ab, dep) => `승선 마감 ${ab} · 출항 ${dep}. 늦을 것 같으면 바로 택시를 타세요.`, loc: "부산항국제크루즈터미널 (영도)" },
-  en: { t: s => `🚢 Head back to the cruise terminal (${s})`, d: (ab, dep) => `All aboard ${ab} · Departs ${dep}. If you're running late, take a taxi right away.`, loc: "Busan Port International Cruise Terminal (Yeongdo)" },
-  ja: { t: s => `🚢 クルーズターミナルへ出発（${s}）`, d: (ab, dep) => `乗船締切${ab}・出港${dep}。遅れそうならすぐタクシーに乗ってください。`, loc: "釜山港国際クルーズターミナル（影島）" },
-  zh: { t: s => `🚢 出发回邮轮码头（${s}）`, d: (ab, dep) => `登船截止${ab}·离港${dep}。如果可能迟到，请马上打车。`, loc: "釜山港国际邮轮码头（影岛）" },
-};
-const ICS_SOON = 30; // 출발 몇 분 전에 먼저 알릴지 (페이지 RA_SOON과 같음)
-const icsUtc = (ds, min) => new Date(Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10), 0, min - 9 * 60)).toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
-const icsEsc = x => String(x).replace(/\\/g, "\\\\").replace(/[;,]/g, m => "\\" + m).replace(/\r?\n/g, "\\n");
-const icsHm = m => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-// 한 줄 75바이트 넘으면 접기 (다음 줄은 빈칸으로 시작)
-function icsFold(line) {
-  const out = []; let cur = "", n = 0;
-  for (const ch of line) {
-    const c = ch.codePointAt(0), b = c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
-    if (n + b > (out.length ? 74 : 75)) { out.push(cur); cur = ""; n = 0; }
-    cur += ch; n += b;
-  }
-  out.push(cur); return out.join("\r\n ");
-}
-// 잘못된 값이면 null
-function buildIcs(params) {
-  const g = k => params.get(k) || "";
-  const ds = g("d"), T = ICS_TEXT[g("l")] || ICS_TEXT.en;
-  const mins = ["lv", "ab", "dp"].map(k => /^\d{1,4}$/.test(g(k)) ? +g(k) : NaN);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(ds) || mins.some(m => !(m >= 0 && m < 2880))) return null;
-  const [lv, ab, dp] = mins;
-  // 배 이름: 글자·숫자·빈칸·.-' 만 40자까지 (주소·기호를 넣어 다른 내용으로 쓰지 못하게)
-  const ship = g("s").replace(/[^\p{L}\p{N} .'\-]/gu, "").trim().slice(0, 40) || "Cruise";
-  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Dock and Go//Yeongdo//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
-    `UID:yd-return-${ds}-${lv}@yeongdoroot`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
-    `DTSTART:${icsUtc(ds, lv)}`, `DTEND:${icsUtc(ds, Math.max(ab, lv + 5))}`,
-    `SUMMARY:${icsEsc(T.t(ship))}`, `DESCRIPTION:${icsEsc(T.d(icsHm(ab), icsHm(dp)))}`, `LOCATION:${icsEsc(T.loc)}`];
-  for (const tr of [`-PT${ICS_SOON}M`, "PT0M"]) L.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsEsc(T.t(ship))}`, `TRIGGER:${tr}`, "END:VALARM");
-  L.push("END:VEVENT", "END:VCALENDAR");
-  return { ds, text: L.map(icsFold).join("\r\n") + "\r\n" };
-}
-async function handleIcs(req, env) {
-  if (await overLimit(env.LOG_LIMITER, req)) return new Response("Too many requests", { status: 429 });
-  const ics = buildIcs(new URL(req.url).searchParams);
-  if (!ics) return new Response("Bad request", { status: 400 });
-  return new Response(ics.text, {
-    headers: {
-      "Content-Type": "text/calendar; charset=utf-8",
-      // inline: 아이폰이 파일로 저장하지 않고 바로 "캘린더에 추가" 창을 띄움
-      "Content-Disposition": `inline; filename="dock-and-go-${ics.ds}.ics"`,
-      "Cache-Control": "no-store",
-    },
-  });
-}
-
 // 관리자 통계(/admin/stats)는 관리자 전용 Worker(admin-worker/)로 옮김: 이 Worker에는 관리자 기능이 없음
 
 export default {
-  // Cron (wrangler.jsonc triggers): 1분마다 보낼 때가 된 웹 푸시 알림을 보냄
-  async scheduled(event, env, ctx) {
-    if (!env.DB) return;
-    await ensureSchema(env);
-    await sendDue(env);
-  },
   async fetch(req, env) {
-    // 📅 캘린더 파일: 링크를 눌러 페이지가 바뀌는 요청이라 Origin이 없음 → Origin 확인 전에 받음
-    if (req.method === "GET" && new URL(req.url).pathname === "/ics") return await handleIcs(req, env);
     const origin = allowedOrigin(req, env);
     if (req.method === "OPTIONS") return reply({}, origin ? 204 : 403, origin);
     if (!origin) return reply({ error: "origin" }, 403, null);
@@ -413,30 +346,6 @@ export default {
       if (path === "/log" && req.method === "POST") {
         if (await overLimit(env.LOG_LIMITER, req)) return reply({ error: "rate_limited" }, 429, origin);
         return await handleLog(req, env, origin);
-      }
-      // 웹 푸시 (push.js): 공개 키 받기 · 알림 등록/고치기 · 끄기 · 페이지가 이미 띄움
-      if (path === "/push/key" && req.method === "GET") {
-        return env.VAPID_PUBLIC ? reply({ key: env.VAPID_PUBLIC }, 200, origin) : reply({ error: "no_push" }, 503, origin);
-      }
-      if (/^\/push(\/off|\/done)?$/.test(path) && req.method === "POST") {
-        if (await overLimit(env.LOG_LIMITER, req)) return reply({ error: "rate_limited" }, 429, origin);
-        if (!env.DB || !env.VAPID_PUBLIC) return reply({ error: "no_push" }, 503, origin);
-        let b;
-        try { b = JSON.parse(await req.text()); } catch { return reply({ error: "bad_json" }, 400, origin); }
-        await ensureSchema(env);
-        const [body, status] = await handlePush(path, b, env);
-        return reply(body, status, origin);
-      }
-      // AI 귀항 코치 (coach.js): 페이지가 열려 있을 때 띄우는 출발 알림·알림 시험에 붙일 조언 한 문장
-      if (path === "/coach" && req.method === "POST") {
-        if (await overLimit(env.AI_LIMITER, req)) return reply({ error: "rate_limited" }, 429, origin);
-        let b;
-        try { b = await req.json(); } catch { return reply({ error: "bad_json" }, 400, origin); }
-        const m = v => (Number.isInteger(v) && v >= 0 && v < 2880 ? v : null);
-        const lv = m(b && b.lv), ab = m(b && b.ab), dep = m(b && b.dep);
-        if (!b || !LANG_NAME[b.l] || !["soon", "go"].includes(b.stage) || lv == null || ab == null || lv > ab) return reply({ error: "bad" }, 400, origin);
-        const tip = await coachTip(env, { lang: b.l, stage: b.stage, lv, ab, dep: dep != null && dep >= ab ? dep : null, ctx: coachCtx(b.c) });
-        return reply({ tip }, 200, origin);
       }
       if (path === "/chat" && req.method === "POST") {
         if (await overLimit(env.AI_LIMITER, req)) return reply({ error: "rate_limited" }, 429, origin);
