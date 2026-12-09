@@ -1465,4 +1465,14 @@ export const CASES = [
       teamState().wx=null;return JSON.stringify([a,b,teamConds().map(x=>x[0])])})()`,
     expect: `[["wx"],["wx","mob","dep"],["mob","dep"]]`,
   },
+  {
+    name: "팀: 영업시간 질문('카페 몇 시에 열어요?')은 귀항 시간 답·카페 찾기가 아니라 AI 가이드로, 승선·귀항 시간 질문은 그대로 귀항 시간 답",
+    src: "2026-12-09 사용자 요청 (카페 몇 시에 열어요? → 정보를 찾아서 알려 주기)",
+    code: `(()=>{${TEAM_SET}
+      const f=t=>{const r=teamRead(t),tm=teamState();tm.log=[];const out=teamAnswer(tm,r,false);return (r.hoursQ?"H":"")+(r.ask?"A":"")+(r.need?"N":"")+(out==="free"?"F":"")+(tm.log.at(-1)?.steps?.[0]?.who||"")};
+      const hrs=askHours("카페 몇 시에 열어요?");
+      return JSON.stringify(["카페 몇 시에 열어요?","흰여울 카페 몇 시까지 해요?","What time does the cafe open?","Is the museum closed today?","カフェは何時に開きますか？","咖啡店几点开门？","몇 시까지 돌아가야 해요?","승선 마감 몇 시예요?","What time must I be back?","카페 가고 싶어요"].map(f)
+        .concat(hrs.length>10,hrs.some(x=>/^[*] /.test(x)),hrs.some(x=>/: [0-9]{2}:[0-9]{2}~/.test(x))))})()`,
+    expect: `["HF","HF","HF","HF","HF","HF","Aguard","Aguard","Aguard","Nlead",true,true,true]`,
+  },
 ];
