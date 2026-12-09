@@ -1545,4 +1545,12 @@ export const CASES = [
     code: `(()=>{state.lang="ko";const r={c:{dep:1200},allAboard:1080};return raText(returnStage(980,{leave:1000,allAboard:1080},null),r,null,980)[0]})()`,
     expect: `⏰ 20분 뒤 터미널로 출발해요`,
   },
+  {
+    name: "출발 알림: 승선 마감이 지나도 출항 전이면 '지금 바로 터미널로' (마감 지남 안내만 하지 않음), 택시 시간·출항까지 남은 시간",
+    src: "2026-12-09 사용자 지적 '19시 출항인데 17시 이후면 마감 지난 게 아니라 빨리 가야 하는 거 아냐?'",
+    code: `(()=>{state.lang="ko";state.cdate="";const r={c:{dep:1140},allAboard:1020,sim:{leave:1020}};const s=returnStage(1035,{leave:1020,allAboard:1020},null);
+      const p=raText(s,r,{min:20,taxi:12,mode:"bus"},1035);const st={s,today:true,now:1035};
+      return JSON.stringify([s.stage,p[0],/19:00에 떠나요/.test(p[1])&&/택시 12분/.test(p[1]),raLine(r,st),raTimes(r,st).replace(/<[^>]+>/g,"")])})()`,
+    expect: `["past","🚨 지금 바로 터미널로 가세요",true,"🚨 지금 바로 터미널로 가세요 · 출항까지 1시간 45분","승선 마감 17:00 지남 · 출항 19:00"]`,
+  },
 ];
