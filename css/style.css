@@ -485,19 +485,6 @@ header.top .lang button{white-space:nowrap}
   .pn-bell{width:32px;height:32px;font-size:15px}
 }
 
-/* 스탬프: 찍자마자 혜택 (js/16h-stamp.js, 시연용) */
-.fadd.stpbtn{background:var(--paper);color:var(--sea)}
-.fadd.stpbtn.on{background:#e5f4e4;border-color:#2e7d32;color:#2e7d32}
-.stpcam{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px;border-radius:16px;background:#0e2a33;color:#fff}
-.stpqr{border-radius:6px;outline:3px solid #ffd84d;outline-offset:8px}
-.stpdemo{font-size:13px;margin:0}
-.stpcoupon{display:flex;flex-direction:column;gap:6px;padding:18px;border:2px dashed var(--sea);border-radius:16px;background:#f3fafb;text-align:center}
-.stpcoupon.used{border-color:#9aa7ad;background:#f0efec;opacity:.85}
-.stpshop{font-weight:800;font-size:18px}
-.stpperk{font-size:22px;color:var(--sea);line-height:1.3}
-.stpcoupon.used .stpperk{color:#6b7684;text-decoration:line-through}
-.stpmeta{font-size:13px;color:var(--ink)}
-
 /* ⏰ 앱 화면 안 출발 알림 (js/19-return-alert.js) */
 .ra-box{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;border-radius:12px;padding:10px 14px;background:#eef5ff;border-left:4px solid var(--sea,#1d6fe8);font-size:14.5px}
 .ra-times strong{font-variant-numeric:tabular-nums}
