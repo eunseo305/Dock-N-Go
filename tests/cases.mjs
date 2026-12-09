@@ -1566,4 +1566,15 @@ export const CASES = [
         f("근처 카페 찾아줘","T",[35.0786,129.0446]),f("배고파요","T"),f("모모스커피 가고싶어","T")])})()`,
     expect: `["N5","N5","N5","N5","N5","N5g","0","0"]`,
   },
+  {
+    name: "팀: 위치 줄 — 일정 길에서 멀면 '○○ 근처 (일정 밖)'·'일정 밖 · 터미널에서 약 N km', 길 위·장소 앞은 그대로",
+    src: "2026-12-09 사용자 요청 (위치 줄 문제: 일정에 없는 곳·영도 밖 7km에서도 '○○ → ○○ 가는 길'로 나왔음)",
+    code: `(()=>{${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"museum","peak","taejongdae"`)}
+      const c=lastR.chosen.map(p=>p.id),ll=id=>COORD[id],mid=(a,b)=>[(ll(a)[0]+ll(b)[0])/2,(ll(a)[1]+ll(b)[1])/2];
+      const hw=[ll("huinnyeoul")[0]+0.0004,ll("huinnyeoul")[1]],far=[35.14,129.06];
+      const line=o=>{const tm=teamState();tm.hereOff=o;tm.hereBy="time";return whereLine(tm).replace(/<[^>]+>/g,"").replace(/다르면.*$/,"").trim()};
+      return JSON.stringify([whereFromLL(mid(c[1],c[2]),lastR)===c[1],whereFromLL(ll(c[0]),lastR)===c[0],whereFromLL(hw,lastR),whereFromLL(far,lastR),
+        whereSpot(hw),whereSpot(far),line({spot:whereSpot(hw),km:"2.3"}),line({spot:null,km:"7.1"})])})()`,
+    expect: `[true,true,null,null,"흰여울문화마을",null,"📍 지금 위치: 흰여울문화마을 근처 (일정 밖) · 위치로 찾음","📍 지금 위치: 일정 밖 · 터미널에서 약 7.1km · 위치로 찾음"]`,
+  },
 ];

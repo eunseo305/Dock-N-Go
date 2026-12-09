@@ -3,17 +3,20 @@
    tm.here = 일정에서 지금 있는(마지막으로 들른) 곳의 id, 출발 전이면 "T". 그 앞은 다녀온 곳으로 보고 건드리지 않음 (js/18-team.js)
    찾는 순서
    1) GPS (js/13c-myloc.js myGeo): 일정의 장소에서 WHERE_NEAR m 안이면 그곳.
-      아니면 두 장소 사이 중 가장 덜 돌아가는 구간을 걷는 중으로 보고 그 앞 장소 (터미널 → 1번 사이면 "T")
+      아니면 두 장소를 잇는 길에서 WHERE_WAY m 안이면 그 사이를 걷는 중으로 보고 그 앞 장소 (터미널 → 1번 사이면 "T")
+      둘 다 아니면 "일정 밖" (2026-12-09 사용자 요청: 일정에 없는 곳·영도 밖에서도 "○○ → ○○ 가는 길"로 나왔음)
+      → 아는 장소가 WHERE_SPOT m 안이면 "○○ 근처 (일정 밖)", 없으면 "일정 밖 · 터미널에서 약 N km".
+        어디까지 다녀왔는지는 2)·3)으로 정하고, 근처 카페·밥집 찾기는 GPS 좌표를 그대로 씀 (tm.hereLL)
       부산 밖(터미널에서 WHERE_FAR m 넘게)이면 GPS를 쓰지 않음 (시연·집에서 열었을 때)
    2) 손님이 말한 곳 ("흰여울마을인데요" → teamRead here). GPS가 없을 때 시간으로 덮어쓰지 않음
    3) 지금 시각과 일정표: 이미 도착 시각이 지난 마지막 장소. 크루즈 날이 아니거나 첫 장소 전이면 "T"
    대화창을 열 때와 말을 보낼 때마다 다시 찾음 */
-const WHERE_NEAR=300,WHERE_FAR=20000;
+const WHERE_NEAR=300,WHERE_WAY=400,WHERE_SPOT=500,WHERE_FAR=20000;
 const WHERE_T={
- ko:{h:"지금 위치",gps:"위치로 찾음",time:"일정 시간으로 짐작",said:"말씀하신 곳",finding:"위치 찾는 중…",way:(a,b)=>`${a} → ${b} 가는 길`,tip:"다르면 \"흰여울마을에 있어요\"처럼 말해 주세요."},
- en:{h:"You are at",gps:"from your location",time:"guessed from your schedule",said:"as you told us",finding:"Finding where you are…",way:(a,b)=>`on the way from ${a} to ${b}`,tip:"If that's wrong, just say e.g. \"I'm at Huinnyeoul Village\"."},
- ja:{h:"現在地",gps:"位置情報から",time:"日程の時間から推定",said:"お聞きした場所",finding:"現在地を確認中…",way:(a,b)=>`${a} → ${b} へ移動中`,tip:"違う場合は「白い波の村にいます」のように話してください。"},
- zh:{h:"当前位置",gps:"根据定位",time:"按行程时间推测",said:"您告诉我们的位置",finding:"正在确定位置…",way:(a,b)=>`${a} → ${b} 途中`,tip:"如果不对，请说“我在白浅滩文化村”之类的话。"}
+ ko:{h:"지금 위치",gps:"위치로 찾음",time:"일정 시간으로 짐작",said:"말씀하신 곳",finding:"위치 찾는 중…",way:(a,b)=>`${a} → ${b} 가는 길`,near:n=>`${n} 근처 (일정 밖)`,off:k=>`일정 밖 · 터미널에서 약 ${k}km`,tip:"다르면 \"흰여울마을에 있어요\"처럼 말해 주세요."},
+ en:{h:"You are at",gps:"from your location",time:"guessed from your schedule",said:"as you told us",finding:"Finding where you are…",way:(a,b)=>`on the way from ${a} to ${b}`,near:n=>`near ${n} (off your plan)`,off:k=>`off your plan · about ${k} km from the terminal`,tip:"If that's wrong, just say e.g. \"I'm at Huinnyeoul Village\"."},
+ ja:{h:"現在地",gps:"位置情報から",time:"日程の時間から推定",said:"お聞きした場所",finding:"現在地を確認中…",way:(a,b)=>`${a} → ${b} へ移動中`,near:n=>`${n}付近（日程外）`,off:k=>`日程外・ターミナルから約${k}km`,tip:"違う場合は「白い波の村にいます」のように話してください。"},
+ zh:{h:"当前位置",gps:"根据定位",time:"按行程时间推测",said:"您告诉我们的位置",finding:"正在确定位置…",way:(a,b)=>`${a} → ${b} 途中`,near:n=>`${n}附近（行程外）`,off:k=>`行程外·距码头约${k}公里`,tip:"如果不对，请说“我在白浅滩文化村”之类的话。"}
 };
 const whereT=()=>WHERE_T[state.lang]||WHERE_T.en;
 
@@ -28,7 +31,21 @@ function whereGps(){
     catch(e){end(null)}
   });
 }
-// 위치 → 일정에서 지금 있는 곳 id ("T" = 출발 전). 부산 밖이면 null
+// 점(ll)에서 선분(a-b)까지 거리(m). 짧은 거리라 위도·경도를 평면으로 봄
+function whereSegM(ll,a,b){
+  const k=Math.cos(ll[0]*Math.PI/180),P=q=>[(q[1]-ll[1])*k*111320,(q[0]-ll[0])*110540];
+  const [ax,ay]=P(a),[bx,by]=P(b),dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
+  const s=L?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L)):0;
+  return Math.hypot(ax+s*dx,ay+s*dy);
+}
+// 일정 밖일 때 보여 줄 가까운 장소 이름 (영도 장소·맛집 중 WHERE_SPOT m 안). 없으면 null
+function whereSpot(ll){
+  let best=null,bd=WHERE_SPOT;
+  for(const p of PLACES)if(!p.out&&COORD[p.id]){const d=distM(ll,COORD[p.id]);if(d<bd){bd=d;best=teamName(p)}}
+  for(const f of (typeof FOOD!=="undefined"?FOOD:[]))if(f.ll){const d=distM(ll,f.ll);if(d<bd){bd=d;best=foodNameL(f,state.lang)}}
+  return best;
+}
+// 위치 → 일정에서 지금 있는 곳 id ("T" = 출발 전). 부산 밖이거나 일정 밖이면 null
 function whereFromLL(ll,r){
   if(!ll||!COORD.T||distM(ll,COORD.T)>WHERE_FAR)return null;
   const ids=["T",...r.chosen.map(p=>p.id)].filter(id=>COORD[id]);
@@ -37,10 +54,11 @@ function whereFromLL(ll,r){
   for(const id of ids){const d=distM(ll,COORD[id]);if(d<bd){bd=d;best=id}}
   if(bd<=WHERE_NEAR)return best;
   // 두 장소 사이를 걷는 중: 앞 장소 → 나 → 다음 장소가 가장 덜 돌아가는 구간의 앞 장소 (마지막 장소 → 터미널도)
-  const path=[...ids,"T"];let at="T",bx=Infinity;
+  // 길에서 WHERE_WAY m 넘게 떨어져 있으면 일정 밖 (null)
+  const path=[...ids,"T"];let at=null,bx=WHERE_WAY;
   for(let i=0;i<path.length-1;i++){
-    const a=COORD[path[i]],b=COORD[path[i+1]],x=distM(a,ll)+distM(ll,b)-distM(a,b);
-    if(x<bx){bx=x;at=path[i]}
+    const x=whereSegM(ll,COORD[path[i]],COORD[path[i+1]]);
+    if(x<=bx){bx=x;at=path[i]}
   }
   return at;
 }
@@ -59,9 +77,10 @@ async function teamWhere(tm){
   const ll=await whereGps();
   tm.finding=false;
   if(state.team!==tm||lastR!==r)return;
-  const g=whereFromLL(ll,r);
+  const inArea=!!ll&&!!COORD.T&&distM(ll,COORD.T)<=WHERE_FAR,g=inArea?whereFromLL(ll,r):null;
   // way = 두 장소 사이를 걷는 중 (보여 주기만 함. 계산은 here 기준)
-  tm.hereLL=g?ll:null; // 근처 카페·밥집을 찾을 때 기준 좌표 (js/18g-team-near.js)
+  tm.hereLL=inArea?ll:null; // 근처 카페·밥집을 찾을 때 기준 좌표 (js/18g-team-near.js). 일정 밖이어도 씀
+  tm.hereOff=inArea&&!g?{spot:whereSpot(ll),km:(distM(ll,COORD.T)/1000).toFixed(1)}:null; // 일정 밖 (보여 주기만 함)
   if(g){tm.here=g;tm.hereBy="gps";tm.hereWay=COORD[g]&&distM(ll,COORD[g])>WHERE_NEAR;return}
   tm.hereWay=false;
   if(tm.hereBy==="said"&&(tm.here==="T"||r.chosen.some(p=>p.id===tm.here)))return; // 손님이 말한 곳은 시간으로 덮어쓰지 않음
@@ -71,6 +90,7 @@ async function teamWhere(tm){
 function whereLine(tm){
   const W=whereT(),T=teamT();
   if(tm.finding&&!tm.hereBy)return `📍 ${esc(W.finding)}`;
+  if(tm.hereOff)return `📍 ${esc(W.h)}: <b>${esc(tm.hereOff.spot?W.near(tm.hereOff.spot):W.off(tm.hereOff.km))}</b> <small>· ${esc(W.gps)}</small><span class="muted">${esc(W.tip)}</span>`; // 일정 밖
   const p=tm.here!=="T"&&lastR.chosen.find(x=>x.id===tm.here);
   const ids=lastR.chosen.map(x=>x.id),nx=tm.hereWay?lastR.chosen[tm.here==="T"?0:ids.indexOf(tm.here)+1]:null;
   const nm=id=>{const q=lastR.chosen.find(x=>x.id===id);return q?teamName(q):(TERM_NAME[state.lang]||T.term)};

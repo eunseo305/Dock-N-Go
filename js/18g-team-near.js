@@ -29,7 +29,7 @@ function nearNow(tm){
 }
 // kind = cafe · food → {list:[{p, min: 가는 시간, mode, m: 거리(m), at: 도착 시각}], where: 기준 위치 이름}
 function teamNearFind(tm,req,kind){
-  const T=teamT(),r=lastR,ll=tm.hereLL&&tm.hereBy==="gps"?tm.hereLL:null;
+  const T=teamT(),r=lastR,ll=tm.hereLL||null; // GPS 좌표 (일정 밖이어도, js/18d-team-where.js)
   const from=ll?"ME":tm.here;
   const here=tm.here!=="T"&&r.chosen.find(p=>p.id===tm.here);
   const where=ll?nearT().me:here?teamName(here):(typeof TERM_NAME!=="undefined"&&TERM_NAME[state.lang])||T.term; // GPS면 "지금 위치에서"
