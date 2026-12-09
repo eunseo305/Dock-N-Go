@@ -24,6 +24,7 @@
 | `js/13d-stats.js` | 이용 기록(접속·코스·후기)을 Worker로 보내기 | ④ 데이터·운영 |
 | `js/18-team.js` | AI 기항지 팀: 여행 중에 한 말로 남은 일정을 다시 짜서 제안 (내 컴퓨터에서 AI까지 보려면 `worker` 폴더에서 `npx wrangler dev --port 8788`) | ③ AI·동선 |
 | `js/18b-team-chat.js` | AI 기항지 팀 문구와 대화 화면 | ② 화면 |
+| `js/18d-team-where.js` | 📍 AI 기항지 팀이 지금 있는 곳을 묻지 않고 찾음 (GPS → 손님이 말한 곳 → 일정 시간) | ③ AI·동선 |
 | `js/18c-team-ask.js` | ✨ AI 가이드: 대화창에서 GPT처럼 아무거나 물어보기 (앞 대화 기억, 답이 써지는 게 바로 보임). Worker의 `/ask` | ③ AI·동선 |
 | `js/14-start.js` | 앱 시작 | ② 화면 |
 | `admin/` | 관리자 화면 (관리자 전용 Worker가 내보냄, GitHub 로그인) | ④ 데이터·운영 |

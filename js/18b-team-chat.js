@@ -116,12 +116,9 @@ const allergyCard=c=>c?`<span class="ts-card"><small>${esc((ALLERGY_T[state.lang
 .team-sub{margin:0}.team-sub[hidden]{display:none}
 .team-hd{display:flex;justify-content:space-between;align-items:center}
 .team-x{min-width:44px;min-height:44px;border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer}
-.team-here{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
 .team-cond{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .team-cond[hidden]{display:none}
 .team-cond button{border:1px solid var(--sea);background:#eef5fe;color:var(--sea);border-radius:999px;padding:4px 10px;font:600 13px var(--body);cursor:pointer;min-height:30px}
-.team-here span{flex:none}
-.team-here select{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--paper);color:var(--ink);font:500 15px var(--body)}
 .team-log{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px}
 .team-log>*{flex:none}
 .team-me{align-self:flex-end;max-width:85%;padding:10px 14px;border-radius:16px 16px 4px 16px;background:var(--sea);color:#fff}
@@ -177,7 +174,9 @@ async function teamSend(raw){
   if(!raw||tm.busy||!lastR)return;
   tm.prop=null;tm.busy=true;tm.log.push({me:raw});teamDraw();
   // 영업시간 질문은 일정 읽기 AI(/chat)를 부르지 않음: 답은 ✨ AI 가이드가 함 → AI 무료 한도를 아낌 (2026-12-09 사용자 요청)
-  const loc=teamRead(raw),ai=loc.sos||loc.hoursQ?null:await teamAI(raw,lastR.chosen);
+  const loc=teamRead(raw);
+  // 📍 지금 있는 곳을 다시 찾음 (js/18d-team-where.js). AI 읽기와 같이 기다림
+  const [ai]=await Promise.all([loc.sos||loc.hoursQ?null:teamAI(raw,lastR.chosen),typeof teamWhere==="function"?teamWhere(tm):null]);
   tm.busy=false;
   if(state.team!==tm)return; // 기다리는 동안 처음으로 돌아갔거나 배를 바꿈
   let free=false;
@@ -195,10 +194,10 @@ function teamPropHTML(p,T){
 }
 function teamDraw(){
   if(!teamBox)return;
-  const tm=teamState(),T=teamT(),log=teamBox.querySelector(".team-log"),sel=teamBox.querySelector("select");
+  const tm=teamState(),T=teamT(),log=teamBox.querySelector(".team-log");
   if(tm.here!=="T"&&!lastR.chosen.some(p=>p.id===tm.here))tm.here="T";
-  sel.innerHTML=`<option value="T">${esc(T.atT)}</option>`+lastR.chosen.map((p,i)=>`<option value="${p.id}">${i+1}. ${esc(teamName(p))}</option>`).join("");
-  sel.value=tm.here;sel.disabled=tm.busy;
+  // 지금 있는 곳은 묻지 않고 알아서 찾아 한 줄로 보여 줌 (js/18d-team-where.js, 2026-12-09 사용자 요청)
+  const wh=teamBox.querySelector(".team-where");if(wh&&typeof whereLine==="function")wh.innerHTML=whereLine(tm);
   const CT=TEAM_COND_T[state.lang]||TEAM_COND_T.en,conds=teamConds(),cbox=teamBox.querySelector(".team-cond");
   cbox.hidden=!conds.length;
   cbox.innerHTML=conds.length?`<span>${esc(CT.h)}:</span>`+conds.map(([k,n])=>`<button type="button" data-cond="${k}" aria-label="${esc(CT.aria(n))}"${tm.busy?" disabled":""}>${esc(n)} ✕</button>`).join(""):"";
@@ -220,7 +219,7 @@ function teamOpen(){
   m.innerHTML=`<div class="pm-box teambox" role="dialog" aria-modal="true" aria-labelledby="team-t">
     <div class="team-hd"><h2 id="team-t">${esc(T.h)}</h2><button type="button" class="team-x" data-team="close" aria-label="${esc(T.close)}">✕</button></div>
     <p class="muted team-sub">${esc(T.sub)}</p>
-    <label class="team-here"><span>📍 ${esc(T.here)}</span><select></select></label>
+    <p class="team-where" aria-live="polite"></p>
     <div class="team-cond" hidden></div>
     <div class="team-log" role="log" aria-live="polite" tabindex="0" aria-label="${esc(T.h)}"></div>
     <div class="team-chips">${T.chips.map(c=>`<button type="button" data-say="${esc(c)}">${esc(c)}</button>`).join("")}</div>
@@ -234,7 +233,7 @@ function teamOpen(){
   document.addEventListener("keydown",onKey);
   teamClose=()=>{document.removeEventListener("keydown",onKey);document.body.style.overflow=prevOv;m.remove();teamBox=teamClose=null;document.getElementById("teamFab")?.focus({preventScroll:true})};
   const inp=m.querySelector("input"),tell=txt=>{teamState().log.push({steps:[{who:"lead",txt}]});teamDraw()};
-  m.querySelector("select").onchange=e=>{const tm=teamState();tm.here=e.target.value;tm.prop=null;teamDraw()};
+  if(typeof teamWhere==="function")teamWhere(teamState()).then(()=>{if(teamBox===m)teamDraw()}); // 📍 지금 있는 곳 찾기
   m.querySelector("form").onsubmit=e=>{e.preventDefault();if(teamState().busy||!inp.value.trim())return;const v=inp.value;inp.value="";teamSend(v)};
   m.onclick=e=>{
     if(e.target===m)return teamClose();

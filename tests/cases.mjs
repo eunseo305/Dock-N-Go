@@ -1498,4 +1498,14 @@ export const CASES = [
         .concat(hrs.length>10,hrs.some(x=>/^[*] /.test(x)),hrs.some(x=>/: [0-9]{2}:[0-9]{2}~/.test(x))))})()`,
     expect: `["HF","HF","HF","HF","HF","HF","Aguard","Aguard","Aguard","Nlead",true,true,true]`,
   },
+  {
+    name: "팀: '지금 어디예요?'를 묻지 않고 위치로 찾음 (장소 가까이 → 그곳, 두 장소 사이 → 앞 장소, 부산 밖 → 안 씀, 크루즈 날 전 → 터미널)",
+    src: "2026-12-09 사용자 요청 (지금 어디에요 라는 질문 없이 그냥 위치 파악해줘)",
+    code: `(()=>{${TEAM_SET}
+      const c=lastR.chosen.map(p=>p.id),ll=id=>COORD[id],mid=(a,b)=>[(ll(a)[0]+ll(b)[0])/2,(ll(a)[1]+ll(b)[1])/2];
+      const near=[ll(c[0])[0]+0.001,ll(c[0])[1]];
+      return JSON.stringify([whereFromLL(near,lastR)===c[0],whereFromLL(mid(c[1],c[2]),lastR)===c[1],whereFromLL(mid("T",c[0]),lastR),
+        whereFromLL([37.5665,126.978],lastR),whereFromLL(ll("T"),lastR),whereFromTime(lastR)])})()`,
+    expect: `[true,true,"T",null,"T","T"]`,
+  },
 ];

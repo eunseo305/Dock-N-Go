@@ -482,7 +482,7 @@ function teamAnswer(tm,req,byAI){
   const T=teamT(),lead=txt=>({who:"lead",txt,tag:byAI?T.byAI:T.byWord});
   tm.prop=null;
   if(req.sos){tm.log.push({steps:[{who:"lead",txt:T.sos}],urgent:true});return}
-  if(req.here&&lastR.chosen.some(p=>p.id===req.here))tm.here=req.here;
+  if(req.here&&lastR.chosen.some(p=>p.id===req.here)){tm.here=req.here;tm.hereBy="said";tm.hereWay=false} // 말한 곳은 GPS가 없을 때 시간 짐작보다 먼저 (js/18d-team-where.js)
   // 날씨·몸 상태는 다음 말에도 기억함 ("비 와요" 다음에 "배고파요" → 비도 계속 반영)
   if(req.wx)tm.wx=req.wx==="sun"?null:req.wx;
   if(req.tired)tm.tired=true;else if(req.notTired)tm.tired=false;
