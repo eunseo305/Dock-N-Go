@@ -477,6 +477,11 @@ html.splash-on,html.splash-on body{overflow:hidden}
 .ra-btn{padding:6px 12px;font-size:14px}
 .ra-on{font-weight:700;color:var(--good)}
 .ra-note{flex-basis:100%;font-size:12.5px}
+/* 아이폰: 홈 화면에 추가하는 순서 (js/19-return-alert.js raIosHTML) */
+.ra-ios{flex-basis:100%;font-size:13px;background:#fff;border-radius:10px;padding:8px 12px}
+.ra-ios summary{cursor:pointer;font-weight:700;color:var(--navy,#0b2350)}
+.ra-ios ol{margin:8px 0 6px;padding-left:20px;line-height:1.55}
+.ra-ios .muted{font-size:12px}
 #raCal{text-decoration:none;display:inline-flex;align-items:center}
 .ra-gcal{font-size:13.5px}
 .ra-bar{position:fixed;top:0;left:0;right:0;z-index:2000;padding:10px 14px;text-align:center;font-weight:700;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.15)}

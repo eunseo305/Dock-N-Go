@@ -28,3 +28,5 @@ jobs:
           node-version: 22
       - name: 회귀 테스트
         run: node tests/run.mjs
+      - name: 웹 푸시 서버 코드 (암호화·서명)
+        run: node tests/push.mjs

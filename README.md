@@ -84,6 +84,20 @@ node tests/ai-eval.mjs --save     # 결과를 tests/ai-eval-results/에 저장 (
 - 이용 기록 저장(D1)은 내 컴퓨터에서는 임시 저장소를 써요. 실제 기록과 섞이지 않아요 `[확인 필요: wrangler 버전에 따라 다를 수 있음]`
 - 배포된 사이트는 `https://yeongdo-ai.yeongdoroot.workers.dev/`를 불러요(`js/07-ai.js` AI_PROXY)
 
+## 출발 알림 웹 푸시 처음 설정 (탭을 닫아도 오는 알림)
+
+크루즈로 돌아갈 시간 알림(`js/19-return-alert.js`)을 탭을 닫아도 받게 해요. 서버 코드는 `worker/src/push.js`이고, 1분마다 Cron이 보낼 때가 된 알림을 보내요.
+
+1. 키 만들기 (한 번만): 저장소 맨 위 폴더에서 `node scripts/vapid-keys.mjs` → `VAPID_PUBLIC`·`VAPID_PRIVATE` 두 값이 나와요 (`VAPID_PRIVATE`는 저장소·채팅에 올리지 마세요. 키를 바꾸면 이미 켠 알림은 다시 켜야 해요)
+2. `worker` 폴더에서:
+   - `npx wrangler secret put VAPID_PUBLIC` → 1번의 VAPID_PUBLIC 붙여넣기
+   - `npx wrangler secret put VAPID_PRIVATE` → 1번의 VAPID_PRIVATE 붙여넣기
+   - `npx wrangler deploy` (Cron `* * * * *`도 같이 올라가요)
+3. 확인: 안드로이드 크롬에서 결과 화면 → [🔔 출발 알림 받기] → 허용 → 안내 문구가 "탭을 닫거나 화면을 꺼도…"로 바뀌면 등록된 거예요
+- 키를 넣기 전에는 예전처럼 페이지가 열려 있을 때만 알려요 (오류 없음)
+- 아이폰은 사파리에서 **홈 화면에 추가**한 앱에서만 웹 푸시가 돼요 (iOS 16.4 이상). 사파리 탭에서는 알림 상자 밑에 추가하는 순서가 나와요
+- 테스트: `node tests/push.mjs` (암호화·서명·시각 계산)
+
 ## 관리자 페이지 처음 설정
 
 관리자 주소: `https://yeongdo-admin.yeongdoroot.workers.dev/` (예전 주소 `…vercel.app/admin/` 으로 들어가도 이쪽으로 넘어가요)

@@ -3,6 +3,8 @@
    프롬프트는 여기서만 만듦 → 이 주소를 아무 AI 질문에나 쓰는 걸 막음.
    Workers Free는 하루 무료 한도(10,000 Neurons)를 넘으면 요금 없이 실패만 함 → 페이지는 단어 찾기로 넘어감 */
 
+import { PUSH_SQL, handlePush, sendDue } from "./push.js";
+
 const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"; // JSON 모드 지원 모델 중 가장 크고 다국어에 강함
 const MAX_TEXT = 500;   // 글 길이 제한
 const MAX_SHIPS = 40;   // 크루즈 목록 길이 제한
@@ -121,6 +123,7 @@ const SCHEMA_SQL = [
   `CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, sid TEXT, lang TEXT, place TEXT, stars INTEGER, text TEXT, ts INTEGER)`,
   `CREATE INDEX IF NOT EXISTS visits_ts ON visits(ts)`,
   `CREATE INDEX IF NOT EXISTS plans_updated ON plans(updated)`,
+  ...PUSH_SQL, // 웹 푸시 알림 (push.js)
 ];
 let schemaReady = null;
 function ensureSchema(env) {
@@ -386,6 +389,12 @@ async function handleIcs(req, env) {
 // 관리자 통계(/admin/stats)는 관리자 전용 Worker(admin-worker/)로 옮김: 이 Worker에는 관리자 기능이 없음
 
 export default {
+  // Cron (wrangler.jsonc triggers): 1분마다 보낼 때가 된 웹 푸시 알림을 보냄
+  async scheduled(event, env, ctx) {
+    if (!env.DB) return;
+    await ensureSchema(env);
+    await sendDue(env);
+  },
   async fetch(req, env) {
     // 📅 캘린더 파일: 링크를 눌러 페이지가 바뀌는 요청이라 Origin이 없음 → Origin 확인 전에 받음
     if (req.method === "GET" && new URL(req.url).pathname === "/ics") return await handleIcs(req, env);
@@ -397,6 +406,19 @@ export default {
       if (path === "/log" && req.method === "POST") {
         if (await overLimit(env.LOG_LIMITER, req)) return reply({ error: "rate_limited" }, 429, origin);
         return await handleLog(req, env, origin);
+      }
+      // 웹 푸시 (push.js): 공개 키 받기 · 알림 등록/고치기 · 끄기 · 페이지가 이미 띄움
+      if (path === "/push/key" && req.method === "GET") {
+        return env.VAPID_PUBLIC ? reply({ key: env.VAPID_PUBLIC }, 200, origin) : reply({ error: "no_push" }, 503, origin);
+      }
+      if (/^\/push(\/off|\/done)?$/.test(path) && req.method === "POST") {
+        if (await overLimit(env.LOG_LIMITER, req)) return reply({ error: "rate_limited" }, 429, origin);
+        if (!env.DB || !env.VAPID_PUBLIC) return reply({ error: "no_push" }, 503, origin);
+        let b;
+        try { b = JSON.parse(await req.text()); } catch { return reply({ error: "bad_json" }, 400, origin); }
+        await ensureSchema(env);
+        const [body, status] = await handlePush(path, b, env);
+        return reply(body, status, origin);
       }
       if (path === "/chat" && req.method === "POST") {
         if (await overLimit(env.AI_LIMITER, req)) return reply({ error: "rate_limited" }, 429, origin);

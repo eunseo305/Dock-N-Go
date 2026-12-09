@@ -1152,6 +1152,17 @@ export const CASES = [
     expect: `["https://yeongdo-ai.yeongdoroot.workers.dev/ics?l=ko&d=2027-01-01&lv=1000&ab=1080&dp=1200&s=ADORA+MAGIC+CITY","",false,true,"dock-and-go-2027-01-01.ics",true]`,
   },
 
+  {
+    name: "출발 알림: 아이폰 사파리 탭에서만 '홈 화면에 추가' 순서를 보여 줌 (홈 화면 앱·안드로이드는 안 보임)",
+    src: "2026-12-09 사용자 요청 (웹 푸시는 아이폰 홈 화면 앱에서만 됨, js/19-return-alert.js raIosHTML)",
+    code: `(()=>{state.lang="ko";
+      navigator.userAgent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15";const tab=raIosHTML();
+      navigator.standalone=true;const app=raIosHTML();delete navigator.standalone;
+      navigator.userAgent="Mozilla/5.0 (Linux; Android 14) Chrome/130";const and=raIosHTML();
+      return JSON.stringify([(tab.match(/<li>/g)||[]).length,tab.includes("홈 화면에 추가"),app,and])})()`,
+    expect: `[5,true,"",""]`,
+  },
+
   // ---------- 영업시간 읽기 ----------
   {
     name: "영업시간 '17:00~다음 날 01:00' → 17:00~25:00",
