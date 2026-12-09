@@ -470,3 +470,17 @@ html.splash-on,html.splash-on body{overflow:hidden}
 /* 안내 팝업의 "그 가게까지 가는 코스 보기" 버튼 (js/12e-fill-popup.js, js/16c-custom-mood.js moodLateInfo) */
 .pm-box .late-alt{display:block;width:100%;margin-top:6px;padding:10px 14px;font-size:14px;min-height:44px;text-align:center}
 
+
+/* 🔔 알림 버튼과 창 (js/19-push.js) */
+header.top .lang{margin-left:auto}
+.pn-bell{flex:none;width:36px;height:36px;border-radius:999px;border:1px solid var(--line,rgba(255,255,255,.35));background:transparent;font-size:17px;line-height:1;cursor:pointer;padding:0}
+.pn-bell:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
+.pn-box .pn-note:empty{display:none}
+.pn-box .pn-diag{font-size:11px;margin:0;opacity:.6}
+header.top .lang button{white-space:nowrap}
+/* 갤럭시 기본 폭(360px)에서 🔔까지 한 줄에 들어가게: 간격·버튼을 조금 줄임 (줄이지 않으면 EN이 두 줄로 깨짐) */
+@media (max-width:400px){
+  header.top{gap:6px;padding-left:14px;padding-right:14px}
+  html[data-skin] header.top .lang button{padding:4px 8px}
+  .pn-bell{width:32px;height:32px;font-size:15px}
+}

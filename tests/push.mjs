@@ -1,0 +1,134 @@
+// 🔔 웹 푸시 서버 코드 확인 (worker/src/push.js): node tests/push.mjs
+// - 암호화한 본문을 브라우저처럼 풀어서 원래 글이 나오는지 (RFC 8291)
+// - VAPID 서명이 공개 키로 맞는지 (RFC 8292)
+// - 페이지가 보낸 구독 검사, /push/sub·test·off 흐름 (가짜 D1·가짜 푸시 회사)
+import { encrypt, vapidAuth, b64u, subRow, okEndpoint, handlePush, testText } from "../worker/src/push.js";
+
+let fail = 0;
+const check = (name, ok, got) => { console.log(`${ok ? "✓" : "✗"} ${name}${ok ? "" : ` (실제: ${JSON.stringify(got)})`}`); if (!ok) fail++; };
+const S = crypto.subtle, utf8 = (s) => new TextEncoder().encode(s);
+const cat = (...p) => { const o = new Uint8Array(p.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of p) { o.set(x, i); i += x.length; } return o; };
+const hkdf = async (salt, ikm, info, n) => new Uint8Array(await S.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, await S.importKey("raw", ikm, "HKDF", false, ["deriveBits"]), n * 8));
+
+// 브라우저처럼 푸시 본문 풀기
+async function decrypt(ua, uaPub, auth, body) {
+  const salt = body.slice(0, 16), rs = new DataView(body.buffer, body.byteOffset).getUint32(16), idlen = body[20];
+  const asPub = body.slice(21, 21 + idlen), sealed = body.slice(21 + idlen);
+  const shared = new Uint8Array(await S.deriveBits({ name: "ECDH", public: await S.importKey("raw", asPub, { name: "ECDH", namedCurve: "P-256" }, false, []) }, ua.privateKey, 256));
+  const ikm = await hkdf(auth, shared, cat(utf8("WebPush: info\0"), uaPub, asPub), 32);
+  const cek = await hkdf(salt, ikm, utf8("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, ikm, utf8("Content-Encoding: nonce\0"), 12);
+  const plain = new Uint8Array(await S.decrypt({ name: "AES-GCM", iv: nonce }, await S.importKey("raw", cek, "AES-GCM", false, ["decrypt"]), sealed));
+  return { rs, idlen, last: plain[plain.length - 1], text: new TextDecoder().decode(plain.slice(0, -1)) };
+}
+async function browserKeys() {
+  const ua = await S.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const uaPub = new Uint8Array(await S.exportKey("raw", ua.publicKey));
+  const auth = crypto.getRandomValues(new Uint8Array(16));
+  return { ua, uaPub, auth };
+}
+async function vapidEnv() {
+  const k = await S.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  return { k, env: { VAPID_PUBLIC: b64u.enc(await S.exportKey("raw", k.publicKey)), VAPID_PRIVATE: (await S.exportKey("jwk", k.privateKey)).d } };
+}
+
+// 1) 암호화
+{
+  const { ua, uaPub, auth } = await browserKeys();
+  const text = JSON.stringify({ t: "🔔 알림 테스트", b: "알림이 잘 와요!" });
+  const d = await decrypt(ua, uaPub, auth, await encrypt(uaPub, auth, text));
+  check("암호화 머리: 레코드 크기 4096, 키 길이 65", d.rs === 4096 && d.idlen === 65, [d.rs, d.idlen]);
+  check("마지막 레코드 표시(0x02)", d.last === 2, d.last);
+  check("풀면 원래 글", d.text === text, d.text);
+}
+
+// 2) VAPID 서명
+{
+  const { k, env } = await vapidEnv();
+  const h = await vapidAuth("https://web.push.apple.com/QAbc", env);
+  const m = h.match(/^vapid t=([^.]+)\.([^.]+)\.([^,]+), k=(.+)$/);
+  const claims = m && JSON.parse(new TextDecoder().decode(b64u.dec(m[2])));
+  const ok = m && await S.verify({ name: "ECDSA", hash: "SHA-256" }, k.publicKey, b64u.dec(m[3]), utf8(`${m[1]}.${m[2]}`));
+  check("VAPID 서명이 공개 키로 맞음", !!ok, h);
+  check("VAPID aud = 푸시 회사 주소, sub = https:/mailto: (애플 필수)", claims && claims.aud === "https://web.push.apple.com" && m[4] === env.VAPID_PUBLIC && /^https:|^mailto:/.test(claims.sub), claims);
+}
+
+// 3) 페이지가 보낸 구독
+{
+  const p256dh = b64u.enc(new Uint8Array(65).fill(4)), auth = b64u.enc(new Uint8Array(16));
+  const ok = { id: "abcdefgh12", sub: { endpoint: "https://web.push.apple.com/QAbc", keys: { p256dh, auth } }, l: "ko" };
+  check("좋은 구독은 받음 (모르는 언어는 영어)", subRow(ok)?.lang === "ko" && subRow({ ...ok, l: "xx" })?.lang === "en", subRow(ok));
+  check("푸시 회사가 아닌 주소는 거절", subRow({ ...ok, sub: { ...ok.sub, endpoint: "https://evil.example.com/x" } }) === null
+    && !okEndpoint("http://fcm.googleapis.com/x") && okEndpoint("https://fcm.googleapis.com/fcm/send/a") && okEndpoint("https://wns2-par02p.notify.windows.com/w/?token=1"), null);
+  check("잘못된 키 길이·id는 거절", [
+    { ...ok, sub: { ...ok.sub, keys: { p256dh: auth, auth } } }, { ...ok, sub: { ...ok.sub, keys: { p256dh, auth: p256dh } } },
+    { ...ok, id: "x" }, { ...ok, id: "a b c d e f g h" }, { ...ok, sub: null }, null,
+  ].every(b => subRow(b) === null), null);
+}
+
+// 4) /push/sub → /push/test → /push/off (가짜 D1 + 가짜 푸시 회사)
+{
+  const rows = new Map(); // id → 줄
+  const DB = {
+    prepare(q) {
+      const st = { args: [], bind(...a) { st.args = a; return st; },
+        async run() { return exec(q, st.args); }, async first() { return exec(q, st.args); } };
+      return st;
+    },
+    async batch(list) { for (const s of list) await s.run(); },
+  };
+  function exec(q, a) {
+    if (q.startsWith("DELETE FROM push_subs WHERE endpoint = ? AND id <> ?")) { for (const [k, r] of rows) if (r.endpoint === a[0] && k !== a[1]) rows.delete(k); return; }
+    if (q.startsWith("DELETE FROM push_subs WHERE endpoint = ?")) { for (const [k, r] of rows) if (r.endpoint === a[0]) rows.delete(k); return; }
+    if (q.startsWith("DELETE FROM push_subs WHERE id = ?")) { rows.delete(a[0]); return; }
+    if (q.startsWith("INSERT INTO push_subs")) {
+      const [id, endpoint, p256dh, auth, lang, created, updated] = a, old = rows.get(id);
+      rows.set(id, { ...(old || { created, tested: 0 }), id, endpoint, p256dh, auth, lang, updated }); return;
+    }
+    if (q.startsWith("SELECT * FROM push_subs WHERE id = ?")) return rows.get(a[0]) || null;
+    if (q.startsWith("UPDATE push_subs SET tested")) { const r = rows.get(a[1]); if (r) r.tested = a[0]; return; }
+    throw new Error("모르는 SQL: " + q);
+  }
+  const { env: v } = await vapidEnv();
+  const env = { ...v, DB };
+  const { ua, uaPub, auth } = await browserKeys();
+  const endpoint = "https://fcm.googleapis.com/fcm/send/dev1";
+  const sub = { endpoint, keys: { p256dh: b64u.enc(uaPub), auth: b64u.enc(auth) } };
+
+  let pushStatus = 201, got = null;
+  globalThis.fetch = async (url, init) => { got = { url, init }; return new Response(null, { status: pushStatus }); };
+
+  let [b, s] = await handlePush("/push/sub", { id: "device0001", sub, l: "ko" }, env);
+  check("/push/sub 저장", s === 200 && rows.get("device0001")?.endpoint === endpoint, [b, s]);
+  [b, s] = await handlePush("/push/sub", { id: "device0002", sub, l: "en" }, env);
+  check("같은 기기가 새 id로 오면 예전 줄을 지움 (한 기기 한 줄)", rows.size === 1 && rows.has("device0002"), [...rows.keys()]);
+
+  [b, s] = await handlePush("/push/test", { id: "device0002", l: "ko" }, env);
+  const d = got && await decrypt(ua, uaPub, auth, new Uint8Array(got.init.body));
+  const payload = d && JSON.parse(d.text);
+  check("/push/test: 그 기기의 푸시 주소로 보냄", s === 200 && got.url === endpoint && got.init.headers["Content-Encoding"] === "aes128gcm" && /^vapid t=/.test(got.init.headers.Authorization), [b, s]);
+  check("/push/test: 문구는 서버가 정함 (페이지 언어)", payload && payload.t === testText("ko").t && payload.b === testText("ko").b && payload.url === "./", payload);
+
+  [b, s] = await handlePush("/push/test", { id: "device0002" }, env);
+  check("/push/test: 10초 안에 또 누르면 429", s === 429, [b, s]);
+
+  rows.get("device0002").tested = 0; pushStatus = 410;
+  [b, s] = await handlePush("/push/test", { id: "device0002" }, env);
+  check("구독이 사라졌으면(410) 줄을 지우고 410 → 페이지가 다시 구독", s === 410 && rows.size === 0, [b, s, rows.size]);
+
+  [b, s] = await handlePush("/push/test", { id: "device0002" }, env);
+  check("구독이 없으면 404", s === 404, [b, s]);
+
+  pushStatus = 500;
+  await handlePush("/push/sub", { id: "device0003", sub, l: "ja" }, env);
+  [b, s] = await handlePush("/push/test", { id: "device0003" }, env);
+  check("푸시 회사 오류(500)면 502, 줄은 남김", s === 502 && rows.has("device0003"), [b, s]);
+
+  [b, s] = await handlePush("/push/off", { id: "device0003" }, env);
+  check("/push/off: 지움", s === 200 && rows.size === 0, [b, s]);
+  [b, s] = await handlePush("/push/off", { id: "x" }, env);
+  check("/push/off·test: 잘못된 id는 400", s === 400, [b, s]);
+}
+
+console.log(fail ? `\n${fail}개 실패` : "\n모두 통과");
+process.exit(fail ? 1 : 0);
