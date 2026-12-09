@@ -40,7 +40,7 @@ const TEAM_RE={
   food:/배(가|도)? ?고[파프픈]|출출|밥|식사|식당|맛집|먹고 ?싶|먹을|hungry|starving|restaurant|\blunch|\bdinner|something to eat|want to eat|お腹|おなか|ご飯|食べたい|食事|饿|吃饭|想吃|餐厅/i,
   hurry:/(일찍|빨리|얼른|지금|바로|그만|이제) ?(배로|배에|터미널로)? ?(돌아가고|돌아갈래|돌아가자|돌아갈게|복귀할|복귀하)|(go|get|head|return) back (early|earlier|now|sooner)|return early|早く(船に)?(戻|帰)|もう(戻|帰)|早(点|些)(儿)?(回|返)|(现在|马上)(回|返)/i,
   ask:/몇 ?시|언제(까지)?|시간.{0,6}(남|괜찮|충분)|늦지 ?않|what time|\bwhen\b|how (long|much time)|in time|何時|いつ|間に合|几点|什么时候|来得及/i,
-  add:/넣어|넣고|넣을|추가|가고 ?싶|가 ?보고 ?싶|갈래|가자|들르|들를|들렀다|\badd\b|want to (go|visit|see)|行きたい|追加|入れて|想去|加(入|上)|添加/i,
+  add:/넣어|넣고|넣을|추가|가고 ?싶|가 ?보고 ?싶|갈래|가자|가 ?볼래|가 ?볼까|가 ?보자|들러 ?볼|行ってみたい|去看看|들르|들를|들렀다|\badd\b|want to (go|visit|see)|行きたい|追加|入れて|想去|加(入|上)|添加/i,
   sos:/다쳤|다침|응급|쓰러졌|숨(을|이)? ?(못|안) ?쉬|구급차|emergency|ambulance|injured|救急|怪我|けが|ケガ|受伤|急救|救护/i
 };
 // 맛집 이름·장소 id → 동선 장소 id
@@ -522,6 +522,8 @@ function teamAnswer(tm,req,byAI){
     tm.log.push({steps:[req.ask?{who:"guard",txt:T.time(hmD(lim-lastR.sim.back),hmD(lim))}:lead(T.huh)]});
     return;
   }
+  // "○○ 가고 싶어" 한 곳만이면 정보 + "추가할까요?" (js/18f-team-addask.js, 2026-12-09 사용자 요청)
+  if(!depSteps.length&&!al&&typeof teamAddAsk==="function"&&teamAddAsk(tm,req))return;
   const b=teamBuild(req,tm.here);
   tm.prop=b.prop;
   tm.log.push({steps:teamShort([...depSteps,...b.steps,...alStep]),urgent:b.urgent||!!req.dep,prop:b.prop});

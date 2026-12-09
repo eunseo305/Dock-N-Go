@@ -207,7 +207,7 @@ function teamDraw(){
     // 파트 이름(총괄·현장 상황·맛집·쉼터·귀항 지킴이)은 보이지 않음: 짧은 답 하나로 (2026-12-09 사용자 요청). AI 가이드 답만 표시
     return m.steps.map(s=>`<div class="team-st${m.urgent?" urgent":""}${s.who==="ai"?" ai":""}">${s.who==="ai"?`<b>${TEAM_IC.ai} ${esc(T.who.ai)}</b>`:""}<span>${s.html!=null?s.html:esc(s.txt)}</span>${allergyCard(s.card)}</div>`).join("")
       +(typeof spareCardsHTML==="function"?spareCardsHTML(m):"") // ⏰ 남은 시간에 다녀올 곳 카드 (js/18e-team-spare.js)
-      +(m.prop&&m.prop===tm.prop?teamPropHTML(m.prop,T):"")
+      +(m.prop&&m.prop===tm.prop?(m.ask&&typeof addAskHTML==="function"?addAskHTML():teamPropHTML(m.prop,T)):"") // 한 곳 넣기는 "추가할까요?" 버튼만 (js/18f-team-addask.js)
       +(m.done&&i===tm.log.length-1?`<div class="team-act"><button type="button" class="btn ghost" data-team="undo">${esc(T.undo)}</button><button type="button" class="btn" data-team="see">${esc(T.see)}</button></div>`:"");
   }).join("")+(tm.busy&&!tm.streaming?`<p class="muted">${esc(T.busy)}</p>`:""); // ✨ AI 가이드가 답을 쓰는 동안은 그 글이 보이므로 숨김 (js/18c-team-ask.js)
   teamBox.querySelectorAll("[data-say],[data-team=send]").forEach(b=>{b.disabled=tm.busy});

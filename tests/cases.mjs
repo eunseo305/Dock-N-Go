@@ -1519,4 +1519,14 @@ export const CASES = [
       return JSON.stringify(["1시간 남았는데 뭐 하지?","30분 정도 남았어요 뭐 할까요?","We have 2 hours, what should we do?","時間が余ったので何をしよう？","还有一个小时，做什么好？","몇 시까지 돌아가야 해요?"].map(f).concat(cap,teamRead("카페 추천해줘").need,teamRead("비 오는데 뭐 하지?").wx))})()`,
     expect: `["SF3","SF1","SF3","SF3","SF3","A-",true,"cafe","rain"]`,
   },
+  {
+    name: "팀: '모모스커피 가고싶어' → 영업시간·소개·도착 시각을 알려 주고 '추가할까요?' (이미 있는 곳은 있다고만, 다른 부탁이 섞이면 원래대로)",
+    src: "2026-12-09 사용자 요청 (모모스커피 가고싶어 하면 영업시간이랑 정보 알려주고 추가할까요? 형식으로)",
+    code: `(()=>{${TEAM_SET}
+      const f=x=>{state.team=null;const tm=teamState();tm.here="T";teamAnswer(tm,teamRead(x),false);const m=tm.log.at(-1),s=m.steps.map(q=>q.txt).join();
+        return (m.ask?"Q":m.prop?"P":"-")+(/08:00~18:00/.test(s)?"h":"")+(s.includes(addT().ask)?"a":"")+(s.includes("이미 일정에")?"i":"")};
+      const yes=(()=>{state.team=null;const tm=teamState();tm.here="T";teamAnswer(tm,teamRead("모모스커피 가고싶어"),false);return teamApply(tm.prop)&&state.route.includes("momos")})();
+      return JSON.stringify(["모모스커피 가고싶어","I want to go to Momos Coffee","삼진어묵 가볼래","흰여울 가고싶어","비 오는데 피아크 가고 싶어"].map(f).concat(yes))})()`,
+    expect: `["Qha","Qha","Qa","-i","P",true]`,
+  },
 ];
