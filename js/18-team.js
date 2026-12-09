@@ -24,6 +24,11 @@ function teamState(){
 }
 
 /* ---------- 🧭 총괄: 손님 말 읽기 ---------- */
+/* 영업시간을 묻는 말 (2026-12-09 사용자 요청: "카페 몇 시에 열어요?"에 귀항 시간을 답했음)
+   → 귀항 시간 질문(ask)·카페 찾기(need)로 읽지 않고, ✨ AI 가이드가 앱의 영업시간 정보로 답함 (js/18c-team-ask.js)
+   배·승선·터미널·돌아가는 말이 같이 있으면 귀항 시간 질문 ("승선 마감 몇 시예요?", "몇 시까지 돌아가야 해요?") */
+const TEAM_HOURS_Q=/영업|몇 ?시에? ?(?:문을? ?)?(?:열|닫|오픈)|몇 ?시까지 ?(?:해|하나|하는|하죠|열|영업|오픈)|열어요|여나요|여는 ?(?:시간|날)|열려 ?있|열었|문 ?(?:을 ?)?(?:열|닫)|닫아요|닫나요|닫는 ?시간|브레이크 ?타임|휴무|휴관|휴일|쉬는 ?날|오픈 ?(?:시간|했)|\bopen(?:s|ing| now| today| yet)?\b(?! air)|\bclos(?:es|ing|ed)\b|\bclose (?:at|today|on)\b|(?:does|do|did|will|when|time)\b[^.?!]{0,25}\bclose\b|business hours|営業|開店|閉店|定休|休業|休館|開いて|閉ま|何時に?(?:開|閉)|营业|开门|关门|几点开|几点关|休息日|休馆|开着/i;
+const TEAM_RETURN_W=/(?:^|[^가-힣])배(?!고|가 ?고|도 ?고)|승선|터미널|돌아가|돌아와|복귀|귀항|출항|\bship\b|\bboard|\bterminal|\bback\b|\breturn|船|乗船|帰|戻|码头|回去|回来|登船|开船/i;
 const TEAM_RE={
   dry:/비(가|는|도)? ?(그쳤|그친|그침|멈|안 ?와|안 ?오)|날씨(가|는)? ?(좋|괜찮|갰|풀)|stopped raining|no rain|not raining|雨(が|は)?(やん|止)|晴れ(て|た)|雨停|不下雨|没下雨|放晴/i,
   rain:/(^|[\s,.!?])비(가|는|도)? ?(와|오|옴|온|왔|내리|맞|쏟|많이)|소나기|폭우|우산|\brain|\bumbrella|雨/i,
@@ -84,6 +89,14 @@ function teamRead(raw){
     here:at?.id||null,names:all.map(x=>x.id),dep:teamDepart(raw),
     mob:TEAM_MOB.test(raw)||STAIR_HARD.some(re=>re.test(String(raw).toLowerCase())),noKinds:teamNoKinds(raw).filter(k=>k!=="cafe")}; // 카페는 noCafe가 맡음
 }
+// 영업시간 질문이면 귀항 시간·장소 찾기·넣기로 읽지 않음 (위 TEAM_HOURS_Q). 날씨·몸 상태·빼기 등 다른 말은 그대로
+const teamReadWords=teamRead;
+teamRead=function(raw){
+  const o=teamReadWords(raw);
+  o.hoursQ=TEAM_HOURS_Q.test(raw)&&!TEAM_RETURN_W.test(raw);
+  if(o.hoursQ){o.ask=false;o.need=null;o.sayCafe=false;o.sights=[];o.play=null;o.add=[]}
+  return o;
+};
 /* ---------- 체험·액티비티 (2026-12-08 제보: "액티비티", "체험존"을 모르는 말이라고 함) ----------
    play = {ids: 콕 집은 체험(짚라인·다누비열차·낚시), indoor: 실내 체험을 원함, kid: 아이·가족과 함께, high: 높은 곳이 무서움}, 체험을 찾는 말이 아니면 null
    싫다·말고·이미 했다는 말과 장소 이름 속 "체험"(동삼어촌체험마을)은 세지 않음 */
@@ -224,9 +237,9 @@ function teamMerge(loc,ai,raw){
   const o={...loc};
   if(!o.wx&&["rain","cold","hot","sun"].includes(ai.weather))o.wx=ai.weather;
   if(!o.notTired&&ai.tired===true)o.tired=true;
-  if(!o.need&&!o.play&&!o.sights?.length&&["cafe","food"].includes(ai.need)&&!(ai.need==="cafe"&&(o.noCafe||o.remove.some(id=>teamIsCafe(findPlace(id)||{id})))))o.need=ai.need;
+  if(!o.hoursQ&&!o.need&&!o.play&&!o.sights?.length&&["cafe","food"].includes(ai.need)&&!(ai.need==="cafe"&&(o.noCafe||o.remove.some(id=>teamIsCafe(findPlace(id)||{id})))))o.need=ai.need;
   if(ai.hurry===true&&!o.ask)o.hurry=true; // "몇 시까지 돌아가야 해요?"를 일찍 가고 싶다는 말로 읽지 않게
-  if(ai.ask_time===true)o.ask=true;
+  if(ai.ask_time===true&&!o.hoursQ)o.ask=true; // 영업시간 질문은 귀항 시간 질문이 아님
   if(o.need==="food"&&Array.isArray(ai.moods)&&teamDishOk(raw,ai.dish))o.moods=[...new Set([...o.moods,...ai.moods.filter(k=>MOOD_KW[k]&&!o.neg.includes(k)&&k!=="view"&&k!=="cheap")])];
   // AI가 빼자고 한 곳은 손님이 그 이름을 말했고, 넣어 달라거나 거기 있다는 뜻이 아닐 때만
   if(Array.isArray(ai.remove))o.remove=[...new Set([...o.remove,...ai.remove.filter(id=>o.names.includes(id)&&!o.add.includes(id)&&id!==o.here)])];
@@ -492,10 +505,13 @@ function teamAnswer(tm,req,byAI){
   if(!got.length&&al){tm.log.push({steps:alStep});return}
   if(!got.length){
     const lim=teamLimit();
+    // 일정과 관계없는 말(질문·번역·메뉴 등)은 ✨ AI 가이드가 자유롭게 답함 (js/18c-team-ask.js, 2026-12-09 사용자 요청). 못 하면 아래 안내
+    if(!req.ask&&typeof teamFree==="function")return "free";
     tm.log.push({steps:[req.ask?{who:"guard",txt:T.time(hmD(lim-lastR.sim.back),hmD(lim))}:lead(T.huh)]});
     return;
   }
   const b=teamBuild(req,tm.here);
   tm.prop=b.prop;
   tm.log.push({steps:[lead(T.read(got)),...depSteps,...b.steps,...alStep],urgent:b.urgent||!!req.dep,prop:b.prop});
+  if(req.hoursQ&&typeof teamFree==="function")return "free"; // 일정도 바꾸고, 물어본 영업시간은 ✨ AI 가이드가 이어서 답함
 }

@@ -179,9 +179,11 @@ async function teamSend(raw){
   const loc=teamRead(raw),ai=loc.sos?null:await teamAI(raw,lastR.chosen);
   tm.busy=false;
   if(state.team!==tm)return; // 기다리는 동안 처음으로 돌아갔거나 배를 바꿈
-  try{teamAnswer(tm,teamMerge(loc,ai,raw),!!ai)}
+  let free=false;
+  try{free=teamAnswer(tm,teamMerge(loc,ai,raw),!!ai)==="free"}
   catch(e){console.error("[team]",e);tm.log.push({steps:[{who:"lead",txt:teamT().huh}]})}
   teamDraw();
+  if(free)await teamFree(tm,raw); // ✨ AI 가이드 (js/18c-team-ask.js)
 }
 
 function teamPropHTML(p,T){
@@ -201,10 +203,10 @@ function teamDraw(){
   cbox.innerHTML=conds.length?`<span>${esc(CT.h)}:</span>`+conds.map(([k,n])=>`<button type="button" data-cond="${k}" aria-label="${esc(CT.aria(n))}"${tm.busy?" disabled":""}>${esc(n)} ✕</button>`).join(""):"";
   log.innerHTML=tm.log.map((m,i)=>{
     if(m.me)return `<div class="team-me">${esc(m.me)}</div>`;
-    return m.steps.map(s=>`<div class="team-st${m.urgent?" urgent":""}"><b>${TEAM_IC[s.who]} ${esc(T.who[s.who])}${s.tag?` <small>· ${esc(s.tag)}</small>`:""}</b><span>${esc(s.txt)}</span>${allergyCard(s.card)}</div>`).join("")
+    return m.steps.map(s=>`<div class="team-st${m.urgent?" urgent":""}${s.who==="ai"?" ai":""}"><b>${TEAM_IC[s.who]} ${esc(T.who[s.who])}${s.tag?` <small>· ${esc(s.tag)}</small>`:""}</b><span>${s.html!=null?s.html:esc(s.txt)}</span>${allergyCard(s.card)}</div>`).join("")
       +(m.prop&&m.prop===tm.prop?teamPropHTML(m.prop,T):"")
       +(m.done&&i===tm.log.length-1?`<div class="team-act"><button type="button" class="btn ghost" data-team="undo">${esc(T.undo)}</button><button type="button" class="btn" data-team="see">${esc(T.see)}</button></div>`:"");
-  }).join("")+(tm.busy?`<p class="muted">${esc(T.busy)}</p>`:"");
+  }).join("")+(tm.busy&&!tm.streaming?`<p class="muted">${esc(T.busy)}</p>`:""); // ✨ AI 가이드가 답을 쓰는 동안은 그 글이 보이므로 숨김 (js/18c-team-ask.js)
   teamBox.querySelectorAll("[data-say],[data-team=send]").forEach(b=>{b.disabled=tm.busy});
   // 팀이 의논한 답은 손님 말부터 차례로 읽게, 짧은 답은 맨 아래로
   const me=[...log.querySelectorAll(".team-me")].pop(),end=tm.log[tm.log.length-1];

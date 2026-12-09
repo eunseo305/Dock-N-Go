@@ -7,8 +7,13 @@
        위치 기준 = 승선 마감(r.allAboard) − 지금 위치→터미널 이동 시간(leg, js/05-travel.js) − 여유 RA_BUF분
        → 코스보다 뒤처져 있으면 더 일찍 알려 줌. 앞서 있어도 코스보다 늦게 알려 주지는 않음
        위치를 못 받거나 영도에서 RA_FAR_KM 넘게 떨어져 있으면 코스 시각만 씀
-   - 사이트가 열려 있는 동안만 울림 (서비스 워커 sw.js는 알림을 띄우는 데만 씀. 푸시 서버 없음)
-     탭을 닫거나 휴대폰이 오래 잠기면 늦게 울리거나 안 울릴 수 있음 → 버튼 밑에 안내
+   - 사이트가 열려 있으면 페이지가 직접 띄움 (서비스 워커 sw.js의 showNotification)
+   - 웹 푸시 (2026-12-09 사용자 요청): 탭을 닫아도 Worker(worker/src/push.js)가 출발 30분 전·출발 시각에 푸시를 보냄
+       raPushSync가 구독 정보와 출발 시각을 POST /push로 보냄. 위치 때문에 출발 시각이 당겨지면 다시 보냄
+       페이지가 먼저 띄운 단계는 /push/done으로 알려서 두 번 오지 않게. 푸시로 온 단계는 sw.js가 캐시에 적고 raSyncFired가 읽음
+       "늦었어요(late)"는 실시간 위치가 필요해서 페이지가 열려 있을 때만
+       아이폰은 홈 화면에 추가한 앱에서만 웹 푸시가 됨(iOS 16.4+) → 사파리 탭이면 추가하는 순서를 보여 줌 (raIosHTML)
+       서버 키(VAPID)가 없거나 브라우저가 못 하면 예전처럼 페이지가 열려 있을 때만 울림
    - 화면 위 띠(#raBar): 출발 30분 전부터 남은 시간을 보여 줌. 알림을 안 켰어도 보임
    - 브라우저 알림·화면 위 띠는 크루즈 날짜(state.cdate)가 오늘일 때만 동작
    - 코스를 못 짠 날(r.none, 예: 승선 마감 직전에 앱을 염)에도 상자는 보여 줌: 그때 알림이 제일 필요해서 (2026-12-08 사용자 제보)
@@ -36,7 +41,11 @@ ko:{times:(lv,ab)=>`터미널로 출발 <strong>${lv}</strong> · 승선 마감 
   bar:(m,lv)=>`⏰ 터미널로 출발까지 ${m}분 (${lv})`,barGo:"⏰ 지금 터미널로 출발하세요",barLate:"⏰ 늦었어요! 바로 택시를 타세요",
   cal:"📅 캘린더에 넣기",gcal:"구글 캘린더",calNote:"캘린더에 넣으면 이 페이지를 닫아도 휴대폰이 출발 30분 전과 출발 시각에 알려 줘요. 코스를 바꾸면 다시 넣어 주세요.",
   evT:ship=>`🚢 크루즈 터미널로 출발 (${ship})`,evD:(ab,dep)=>`승선 마감 ${ab} · 출항 ${dep}. 늦을 것 같으면 바로 택시를 타세요.`,loc:"부산항국제크루즈터미널 (영도)",
-  gps:"지금 위치 기준"},
+  gps:"지금 위치 기준",
+  notePush:"탭을 닫거나 화면을 꺼도 출발 30분 전과 출발 시각에 알려 드려요. 지금 위치에 맞춘 시각 조정과 '늦었어요' 알림은 이 페이지가 열려 있을 때만 돼요.",
+  iosT:"📲 화면을 꺼도 알림을 받으려면: 홈 화면에 추가",
+  iosS:["사파리 아래쪽의 공유 버튼(□↑)을 눌러요. 안 보이면 ⋯ 버튼을 먼저 눌러요","목록에서 '홈 화면에 추가'를 눌러요 (안 보이면 아래로 내려요)","'웹 앱으로 열기'가 보이면 켜 둔 채로 오른쪽 위 '추가'를 눌러요","홈 화면에 생긴 Dock & Go 아이콘으로 열어요","배와 코스를 다시 고르고 '🔔 출발 알림 받기' → '허용'을 눌러요"],
+  iosN:"iOS 16.4 이상에서 돼요. 사파리 탭에서는 이 페이지를 열어 둔 동안만 알려 드려요."},
 en:{times:(lv,ab)=>`Head back at <strong>${lv}</strong> · All aboard <strong>${ab}</strong>`,btn:"🔔 Remind me to head back",test:"Test",testT:"🔔 This is how reminders look",testB:"We'll remind you like this 30 minutes before and when it's time to head back.",testOk:"Sent. If you don't see it, turn on notifications for this browser in your phone settings. Silent mode mutes sound and vibration.",testFail:"Couldn't show a notification. Allow notifications for this site in your browser or phone settings.",on:"🔔 Reminders on",off:"Turn off",
   note:"Keep this page open and we'll remind you 30 minutes before and when it's time to head back, based on how far you are from the terminal. Closing the tab stops reminders.",
   denied:"Browser notifications are blocked. We'll remind you with the bar at the top of the screen.",
@@ -48,7 +57,11 @@ en:{times:(lv,ab)=>`Head back at <strong>${lv}</strong> · All aboard <strong>${
   bar:(m,lv)=>`⏰ Head back in ${m} min (${lv})`,barGo:"⏰ Time to head back to the terminal",barLate:"⏰ You're late! Take a taxi now",
   cal:"📅 Add to calendar",gcal:"Google Calendar",calNote:"Add it to your calendar and your phone will remind you 30 minutes before and when it's time to head back, even with this page closed. If you change the route, add it again.",
   evT:ship=>`🚢 Head back to the cruise terminal (${ship})`,evD:(ab,dep)=>`All aboard ${ab} · Departs ${dep}. If you're running late, take a taxi right away.`,loc:"Busan Port International Cruise Terminal (Yeongdo)",
-  gps:"from where you are"},
+  gps:"from where you are",
+  notePush:"We'll remind you 30 minutes before and when it's time to head back, even if you close the tab or lock your phone. Adjusting for where you are and the \"you're late\" alert only work while this page is open.",
+  iosT:"📲 To get reminders with your screen off: add to Home Screen",
+  iosS:["Tap the Share button (□↑) at the bottom of Safari. If you don't see it, tap ⋯ first","Tap \"Add to Home Screen\" (scroll down if you don't see it)","If you see \"Open as Web App\", leave it on, then tap \"Add\" at the top right","Open Dock & Go from the new icon on your Home Screen","Pick your ship and route again, tap \"🔔 Remind me to head back\" and then \"Allow\""],
+  iosN:"Works on iOS 16.4 or later. In a Safari tab, reminders only work while this page is open."},
 ja:{times:(lv,ab)=>`ターミナルへ出発 <strong>${lv}</strong>・乗船締切 <strong>${ab}</strong>`,btn:"🔔 帰船の通知を受け取る",test:"通知テスト",testT:"🔔 通知はこのように届きます",testB:"出発30分前と出発時刻にこのようにお知らせします。",testOk:"通知を送りました。表示されない場合は、スマホの設定でこのブラウザの通知をオンにしてください。マナーモードでは音・振動は鳴りません。",testFail:"通知を表示できませんでした。ブラウザやスマホの設定でこのサイトの通知を許可してください。",on:"🔔 帰船の通知オン",off:"オフにする",
   note:"このページを開いておくと、出発30分前と出発時刻にお知らせします。現在地からターミナルまでの時間も反映します。タブを閉じると通知されません。",
   denied:"ブラウザの通知がオフです。画面上部の帯でお知らせします。",
@@ -60,7 +73,11 @@ ja:{times:(lv,ab)=>`ターミナルへ出発 <strong>${lv}</strong>・乗船締�
   bar:(m,lv)=>`⏰ ターミナルへ出発まで${m}分（${lv}）`,barGo:"⏰ 今すぐターミナルへ出発してください",barLate:"⏰ 遅れています！すぐにタクシーへ",
   cal:"📅 カレンダーに追加",gcal:"Googleカレンダー",calNote:"カレンダーに追加すると、このページを閉じても出発30分前と出発時刻にスマホがお知らせします。コースを変えたらもう一度追加してください。",
   evT:ship=>`🚢 クルーズターミナルへ出発（${ship}）`,evD:(ab,dep)=>`乗船締切${ab}・出港${dep}。遅れそうならすぐタクシーに乗ってください。`,loc:"釜山港国際クルーズターミナル（影島）",
-  gps:"現在地基準"},
+  gps:"現在地基準",
+  notePush:"タブを閉じても画面を消しても、出発30分前と出発時刻にお知らせします。現在地に合わせた時刻の調整と「遅れています」の通知は、このページを開いている間だけです。",
+  iosT:"📲 画面を消しても通知を受け取るには：ホーム画面に追加",
+  iosS:["Safari下部の共有ボタン（□↑）をタップ。見つからなければ先に⋯をタップ","「ホーム画面に追加」をタップ（見つからなければ下へスクロール）","「Webアプリとして開く」があればオンのまま、右上の「追加」をタップ","ホーム画面にできたDock & Goのアイコンから開く","船とコースを選び直し、「🔔 帰船の通知を受け取る」→「許可」をタップ"],
+  iosN:"iOS 16.4以降で使えます。Safariのタブでは、このページを開いている間だけお知らせします。"},
 zh:{times:(lv,ab)=>`出发回码头 <strong>${lv}</strong>·登船截止 <strong>${ab}</strong>`,btn:"🔔 接收返船提醒",test:"测试通知",testT:"🔔 提醒会这样显示",testB:"我们会在出发前30分钟和出发时这样提醒您。",testOk:"已发送。如果没有看到，请在手机设置中开启此浏览器的通知。静音模式下不会有声音和振动。",testFail:"无法显示通知。请在浏览器或手机设置中允许此网站的通知。",on:"🔔 返船提醒已开启",off:"关闭",
   note:"保持此页面打开，我们会在出发前30分钟和出发时提醒您，并按您当前位置到码头的时间计算。关闭标签页后不会提醒。",
   denied:"浏览器通知已关闭，将通过屏幕顶部的提示条提醒您。",
@@ -72,7 +89,11 @@ zh:{times:(lv,ab)=>`出发回码头 <strong>${lv}</strong>·登船截止 <strong
   bar:(m,lv)=>`⏰ 距出发回码头还有${m}分钟（${lv}）`,barGo:"⏰ 现在请出发回码头",barLate:"⏰ 已经晚了！马上打车",
   cal:"📅 添加到日历",gcal:"Google日历",calNote:"添加到日历后，即使关闭此页面，手机也会在出发前30分钟和出发时提醒您。更改路线后请重新添加。",
   evT:ship=>`🚢 出发回邮轮码头（${ship}）`,evD:(ab,dep)=>`登船截止${ab}·离港${dep}。如果可能迟到，请马上打车。`,loc:"釜山港国际邮轮码头（影岛）",
-  gps:"按当前位置"}};
+  gps:"按当前位置",
+  notePush:"即使关闭标签页或锁屏，我们也会在出发前30分钟和出发时提醒您。按当前位置调整时间和\"已经晚了\"提醒只在此页面打开时有效。",
+  iosT:"📲 想在锁屏时也收到提醒：添加到主屏幕",
+  iosS:["点按Safari底部的共享按钮（□↑）。如果看不到，请先点按⋯","点按\"添加到主屏幕\"（看不到请向下滑动）","如果看到\"作为网页App打开\"，保持开启，然后点按右上角的\"添加\"","从主屏幕上的Dock & Go图标打开","重新选择邮轮和路线，点按\"🔔 接收返船提醒\"→\"允许\""],
+  iosN:"需要iOS 16.4或更高版本。在Safari标签页中，只有此页面打开时才会提醒。"}};
 const raT=()=>RAT[state.lang]||RAT.en;
 
 /* ---------- 계산 (화면 없이) ----------
@@ -229,15 +250,74 @@ function raTick(){
   if(raOn()&&now>=raLeave(r)-90&&now<r.allAboard)raAskGps(false);
   const s=returnStage(now,{leave:raLeave(r),allAboard:r.allAboard},raGps);
   raBar(s);
+  if(raOn())raPushSync(r,s.leave);
   if(!raOn()||s.stage==="wait")return;
   // 한 단계는 한 번만. 늦게 앱을 열어 soon을 건너뛰고 go부터여도 go만 알림
   // 실제로 띄웠을 때만 "보냄"으로 적음 (권한을 아직 안 줬거나 실패하면 다음 확인 때 다시)
   if(raFired(r,s.stage)||raSending[s.stage])return;
   const txt=raText(s,r,raGps);if(!txt)return;
   raSending[s.stage]=true;
-  raNotify(txt[0],txt[1]).then(ok=>{if(ok)raMarkFired(r,s.stage)}).catch(()=>{}).then(()=>{delete raSending[s.stage]});
+  raNotify(txt[0],txt[1]).then(ok=>{if(ok){raMarkFired(r,s.stage);raPushDone(s.stage)}}).catch(()=>{}).then(()=>{delete raSending[s.stage]});
 }
 const raSending={}; // 띄우는 중인 단계 (화면을 다시 그릴 때마다 raTick이 불려서 두 번 보내지 않게)
+
+/* ---------- 웹 푸시 (2026-12-09) ---------- */
+const raPushUrl=p=>typeof AI_PROXY==="string"&&AI_PROXY?AI_PROXY.replace(/\/+$/,"")+"/push"+p:"";
+const raPushCan=()=>!!raPushUrl("")&&typeof navigator!=="undefined"&&!!navigator.serviceWorker&&typeof PushManager!=="undefined"
+  &&typeof Notification!=="undefined"&&Notification.permission==="granted";
+const raPushOn=()=>{try{return localStorage.getItem("yd-push-on")==="1"}catch(e){return false}};
+// 기기마다 무작위 번호 (서버가 이 기기의 알림 줄을 찾는 데만 씀)
+function raPushId(){
+  try{
+    let v=localStorage.getItem("yd-push-id");
+    if(!/^[a-z0-9]{16,40}$/.test(v||"")){v=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(36).padStart(2,"0")).join("");localStorage.setItem("yd-push-id",v)}
+    return v;
+  }catch(e){return ""}
+}
+const raB64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
+const raPost=(p,b)=>fetch(raPushUrl(p),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b),keepalive:true});
+let raPushSent="",raPushBusy=false,raPushFailAt=0;
+// 구독하고 출발 시각을 서버에 보냄. 같은 내용이면 다시 안 보냄. 실패하면 2분 뒤 다시
+async function raPushSync(r,leave){
+  if(!raPushCan()||raPushBusy||Date.now()-raPushFailAt<RA_GPS_EVERY)return;
+  const ds=state.cdate||ymdOf(new Date()),sig=[ds,r.c.id,leave,r.allAboard,state.lang].join("|");
+  if(sig===raPushSent)return;
+  raPushBusy=true;
+  try{
+    const reg=await Promise.race([navigator.serviceWorker.ready,new Promise(ok=>setTimeout(()=>ok(null),5000))]);
+    if(!reg||!reg.pushManager)throw 0;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub){
+      const kr=await fetch(raPushUrl("/key"));if(!kr.ok)throw 0;
+      sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raB64((await kr.json()).key)});
+    }
+    const res=await raPost("",{id:raPushId(),sub:sub.toJSON(),l:state.lang,d:ds,lv:leave,ab:r.allAboard,k:raKey(r)});
+    if(!res.ok)throw 0;
+    raPushSent=sig;
+    if(!raPushOn()){try{localStorage.setItem("yd-push-on","1")}catch(e){}render()}
+  }catch(e){raPushFailAt=Date.now()}
+  finally{raPushBusy=false}
+}
+function raPushDone(stage){if(raPushOn()&&(stage==="soon"||stage==="go"))raPost("/done",{id:raPushId(),stage}).catch(()=>{})}
+function raPushOff(){
+  if(raPushOn())raPost("/off",{id:raPushId()}).catch(()=>{});
+  raPushSent="";try{localStorage.removeItem("yd-push-on")}catch(e){}
+}
+// 푸시로 이미 온 단계를 "보냄"으로 (sw.js가 캐시 yd-ra에 적어 둠)
+async function raSyncFired(){
+  try{
+    if(typeof caches==="undefined")return;
+    const c=await caches.open("yd-ra");
+    for(const q of await c.keys()){const k=new URL(q.url).searchParams.get("k");if(k)try{localStorage.setItem(k,"1")}catch(e){};await c.delete(q)}
+  }catch(e){}
+}
+// 아이폰 사파리 탭(홈 화면 앱이 아님)이면 홈 화면에 추가하는 순서
+const raStandalone=()=>{try{return navigator.standalone===true||matchMedia("(display-mode: standalone)").matches}catch(e){return false}};
+function raIosHTML(){
+  if(!raIsIOS()||raStandalone())return "";
+  const T=raT();
+  return `<details class="ra-ios"><summary>${T.iosT}</summary><ol>${T.iosS.map(x=>`<li>${esc(x)}</li>`).join("")}</ol><span class="muted">${T.iosN}</span></details>`;
+}
 
 /* ---------- 버튼 ---------- */
 function raBoxHTML(){
@@ -257,7 +337,7 @@ function raBoxHTML(){
     ${h.gcal?`<a class="link ra-gcal" href="${esc(h.gcal)}" target="_blank" rel="noopener">${T.gcal}</a>`:""}`;
   }
   return `<div class="ra-box" role="note"><span class="ra-times">${T.times(hmD(s.leave),hmD(r.allAboard))}</span>${notify}${cal}
-    ${today?`<span class="muted ra-note">${on&&denied?T.denied:T.note}</span>`:""}${cal?`<span class="muted ra-note">${T.calNote}</span>`:""}</div>`;
+    ${today?`<span class="muted ra-note">${on&&denied?T.denied:on&&raPushOn()?T.notePush:T.note}</span>`:""}${today?raIosHTML():""}${cal?`<span class="muted ra-note">${T.calNote}</span>`:""}</div>`;
 }
 // 알림 시험: 지금 바로 하나 띄워 봄. 결과를 버튼 밑에 보여 줌
 let raTestMsg="";
@@ -286,7 +366,7 @@ if(typeof renderResult==="function"){
       if(at&&at.insertAdjacentHTML&&raPlan()){
         at.insertAdjacentHTML("beforebegin",raBoxHTML());
         const b=s.querySelector("#raBtn");if(b)b.onclick=raTurnOn;
-        const o=s.querySelector("#raOff");if(o)o.onclick=()=>{raSetOn(false);raTestMsg="";render()};
+        const o=s.querySelector("#raOff");if(o)o.onclick=()=>{raSetOn(false);raPushOff();raTestMsg="";render()};
         const ts=s.querySelector("#raTest");if(ts)ts.onclick=raTestNow;
       }
       raTick();
@@ -298,4 +378,7 @@ setInterval(raTick,20e3);
 // 알림을 켜 둔 채로 다시 열었으면 서비스 워커를 미리 켜 둠 (등록은 한 번이면 되지만, 지워졌을 때를 위해)
 try{if(raOn()&&navigator.serviceWorker&&navigator.serviceWorker.register)navigator.serviceWorker.register("sw.js").then(r=>{raSw=r},()=>{})}catch(e){}
 // 휴대폰을 다시 켜거나 탭으로 돌아오면 바로 확인 (멈춰 있던 동안 지난 알림)
-try{document.addEventListener("visibilitychange",()=>{if(!document.hidden)raTick()})}catch(e){}
+try{document.addEventListener("visibilitychange",()=>{if(!document.hidden)raSyncFired().then(raTick)})}catch(e){}
+// 푸시가 왔을 때 페이지가 열려 있으면 sw.js가 바로 알려 줌
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener&&navigator.serviceWorker.addEventListener("message",e=>{const d=e.data||{};if(d.type==="yd-ra-fired"&&d.k)try{localStorage.setItem(d.k,"1")}catch(x){}})}catch(e){}
+raSyncFired();

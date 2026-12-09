@@ -1152,6 +1152,17 @@ export const CASES = [
     expect: `["https://yeongdo-ai.yeongdoroot.workers.dev/ics?l=ko&d=2027-01-01&lv=1000&ab=1080&dp=1200&s=ADORA+MAGIC+CITY","",false,true,"dock-and-go-2027-01-01.ics",true]`,
   },
 
+  {
+    name: "출발 알림: 아이폰 사파리 탭에서만 '홈 화면에 추가' 순서를 보여 줌 (홈 화면 앱·안드로이드는 안 보임)",
+    src: "2026-12-09 사용자 요청 (웹 푸시는 아이폰 홈 화면 앱에서만 됨, js/19-return-alert.js raIosHTML)",
+    code: `(()=>{state.lang="ko";
+      navigator.userAgent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15";const tab=raIosHTML();
+      navigator.standalone=true;const app=raIosHTML();delete navigator.standalone;
+      navigator.userAgent="Mozilla/5.0 (Linux; Android 14) Chrome/130";const and=raIosHTML();
+      return JSON.stringify([(tab.match(/<li>/g)||[]).length,tab.includes("홈 화면에 추가"),app,and])})()`,
+    expect: `[5,true,"",""]`,
+  },
+
   // ---------- 영업시간 읽기 ----------
   {
     name: "영업시간 '17:00~다음 날 01:00' → 17:00~25:00",
@@ -1464,5 +1475,15 @@ export const CASES = [
     code: `(()=>{${TEAM_SET} say("下雨了","T");const a=teamConds().map(x=>x[0]);say("船下午三点半开，我妈坐轮椅","T");const b=teamConds().map(x=>x[0]);
       teamState().wx=null;return JSON.stringify([a,b,teamConds().map(x=>x[0])])})()`,
     expect: `[["wx"],["wx","mob","dep"],["mob","dep"]]`,
+  },
+  {
+    name: "팀: 영업시간 질문('카페 몇 시에 열어요?')은 귀항 시간 답·카페 찾기가 아니라 AI 가이드로, 승선·귀항 시간 질문은 그대로 귀항 시간 답",
+    src: "2026-12-09 사용자 요청 (카페 몇 시에 열어요? → 정보를 찾아서 알려 주기)",
+    code: `(()=>{${TEAM_SET}
+      const f=t=>{const r=teamRead(t),tm=teamState();tm.log=[];const out=teamAnswer(tm,r,false);return (r.hoursQ?"H":"")+(r.ask?"A":"")+(r.need?"N":"")+(out==="free"?"F":"")+(tm.log.at(-1)?.steps?.[0]?.who||"")};
+      const hrs=askHours("카페 몇 시에 열어요?");
+      return JSON.stringify(["카페 몇 시에 열어요?","흰여울 카페 몇 시까지 해요?","What time does the cafe open?","Is the museum closed today?","カフェは何時に開きますか？","咖啡店几点开门？","몇 시까지 돌아가야 해요?","승선 마감 몇 시예요?","What time must I be back?","카페 가고 싶어요"].map(f)
+        .concat(hrs.length>10,hrs.some(x=>/^[*] /.test(x)),hrs.some(x=>/: [0-9]{2}:[0-9]{2}~/.test(x))))})()`,
+    expect: `["HF","HF","HF","HF","HF","HF","Aguard","Aguard","Aguard","Nlead",true,true,true]`,
   },
 ];

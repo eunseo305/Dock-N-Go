@@ -24,6 +24,7 @@
 | `js/13d-stats.js` | 이용 기록(접속·코스·후기)을 Worker로 보내기 | ④ 데이터·운영 |
 | `js/18-team.js` | AI 기항지 팀: 여행 중에 한 말로 남은 일정을 다시 짜서 제안 (내 컴퓨터에서 AI까지 보려면 `worker` 폴더에서 `npx wrangler dev --port 8788`) | ③ AI·동선 |
 | `js/18b-team-chat.js` | AI 기항지 팀 문구와 대화 화면 | ② 화면 |
+| `js/18c-team-ask.js` | ✨ AI 가이드: 대화창에서 GPT처럼 아무거나 물어보기 (앞 대화 기억, 답이 써지는 게 바로 보임). Worker의 `/ask` | ③ AI·동선 |
 | `js/14-start.js` | 앱 시작 | ② 화면 |
 | `admin/` | 관리자 화면 (관리자 전용 Worker가 내보냄, GitHub 로그인) | ④ 데이터·운영 |
 | `admin-worker/` | 관리자 전용 Worker (GitHub 팀원 확인, 1시간 자동 로그아웃, 통계 API) | ④ 데이터·운영 |
@@ -82,6 +83,20 @@ node tests/ai-eval.mjs --save     # 결과를 tests/ai-eval-results/에 저장 (
 - 따로 넣을 환경변수는 없어요. 허용 주소(`ALLOWED_ORIGINS`)는 `worker/wrangler.jsonc`에 있고, `localhost`·`127.0.0.1`은 코드에서 따로 허용해요 (`worker/src/index.js`)
 - 이용 기록 저장(D1)은 내 컴퓨터에서는 임시 저장소를 써요. 실제 기록과 섞이지 않아요 `[확인 필요: wrangler 버전에 따라 다를 수 있음]`
 - 배포된 사이트는 `https://yeongdo-ai.yeongdoroot.workers.dev/`를 불러요(`js/07-ai.js` AI_PROXY)
+
+## 출발 알림 웹 푸시 처음 설정 (탭을 닫아도 오는 알림)
+
+크루즈로 돌아갈 시간 알림(`js/19-return-alert.js`)을 탭을 닫아도 받게 해요. 서버 코드는 `worker/src/push.js`이고, 1분마다 Cron이 보낼 때가 된 알림을 보내요.
+
+1. 키 만들기 (한 번만): 저장소 맨 위 폴더에서 `node scripts/vapid-keys.mjs` → `VAPID_PUBLIC`·`VAPID_PRIVATE` 두 값이 나와요 (`VAPID_PRIVATE`는 저장소·채팅에 올리지 마세요. 키를 바꾸면 이미 켠 알림은 다시 켜야 해요)
+2. `worker` 폴더에서:
+   - `npx wrangler secret put VAPID_PUBLIC` → 1번의 VAPID_PUBLIC 붙여넣기
+   - `npx wrangler secret put VAPID_PRIVATE` → 1번의 VAPID_PRIVATE 붙여넣기
+   - `npx wrangler deploy` (Cron `* * * * *`도 같이 올라가요)
+3. 확인: 안드로이드 크롬에서 결과 화면 → [🔔 출발 알림 받기] → 허용 → 안내 문구가 "탭을 닫거나 화면을 꺼도…"로 바뀌면 등록된 거예요
+- 키를 넣기 전에는 예전처럼 페이지가 열려 있을 때만 알려요 (오류 없음)
+- 아이폰은 사파리에서 **홈 화면에 추가**한 앱에서만 웹 푸시가 돼요 (iOS 16.4 이상). 사파리 탭에서는 알림 상자 밑에 추가하는 순서가 나와요
+- 테스트: `node tests/push.mjs` (암호화·서명·시각 계산)
 
 ## 관리자 페이지 처음 설정
 
