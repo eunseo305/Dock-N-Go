@@ -1538,4 +1538,20 @@ export const CASES = [
       return JSON.stringify(["모모스커피 가고싶어","I want to go to Momos Coffee","삼진어묵 가볼래","흰여울 가고싶어","비 오는데 피아크 가고 싶어"].map(f).concat(yes))})()`,
     expect: `["Qha","Qha","Qa","-i","P",true]`,
   },
+  {
+    name: "버스 시간: 계산해 둔 값(걷기·기다림 포함)과 노선 번호를 쓰고, 바로 가는 버스가 없으면 버스를 못 고름, 없는 구간만 어림셈",
+    src: "2026-12-09 사용자 요청: 부산버스정보시스템으로 버스 시간 넣기 (js/05-travel.js busLeg, bus-times.json)",
+    code: `(()=>{const sv=BUST,pk=([la,ln])=>la.toFixed(4)+","+ln.toFixed(4),ka=pk(COORD.haenyeo),kb=pk(COORD.taejongdae),k=ka<kb?ka+"|"+kb:kb+"|"+ka;
+      state.a={...blankA(),comp:"couple",weather:"clear"};const f=()=>{const l=leg("haenyeo","taejongdae");return [l.bus,l.busNo,l.mode]};
+      BUST={[k]:[44,"3003",4]};const a=f();BUST={[k]:0};const b=f();BUST={};const c=f();BUST=sv;
+      return JSON.stringify([a,b,typeof c[0],c[1]])})()`,
+    expect: `[[44,"3003","taxi"],[null,null,"taxi"],"number",null]`,
+  },
+  {
+    name: "짚라인: 09:15~17:15, 휴게 11:30~12:30에 걸리면 끝날 때까지 기다림 (관광지 휴게시간)",
+    src: "2026-12-09 사용자 제보: 네이버 지도 영업시간 (js/02-places.js zipline bk, js/09-engine.js simulate)",
+    code: `(()=>{const z=findPlace("zipline"),d=new Date("2027-01-01T00:00");
+      return JSON.stringify([z.open,z.close,foodBreakWait(z,700,40,d),foodBreakWait(z,660,40,d),foodBreakWait(z,760,40,d),placeHoursLine(z,"ko")])})()`,
+    expect: `[555,1035,750,750,760,"영업 09:15~17:15 · 브레이크 11:30~12:30"]`,
+  },
 ];

@@ -36,11 +36,16 @@ jobs:
           TMAP_APP_KEY: ${{ secrets.TMAP_APP_KEY }}
         run: node scripts/fetch-routes.mjs
 
+      # 버스망(bus-network.json)은 저장소에 있는 걸 씀. 키가 필요 없고 API도 부르지 않음
+      # 버스 노선이 바뀌면 손으로: node scripts/fetch-bus.mjs (.env.local 의 BUSAN_BUS_KEY) → 커밋
+      - name: 버스 시간 다시 계산 (새 구간 포함)
+        run: node scripts/compute-bus.mjs
+
       - name: 바뀌었으면 저장
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
-          git add routes.json route-dist.json
+          git add routes.json route-dist.json bus-times.json
           if git diff --cached --quiet; then
             echo "변경 없음"
             exit 0

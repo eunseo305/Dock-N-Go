@@ -256,7 +256,8 @@ function askModal({title,body,no,yes},done){
 function legHTML(lg,x){
   const E=EDT[state.lang]||EDT.en;
   // 도보·택시·버스를 눌러서 고를 수 있음 (버스가 없는 구간은 못 누름)
-  const m=k=>{const v=lg[k];const on=lg.mode===k,txt=`${x.modes[k]} ${v===null?"—":v+x.min}`;
+  // 버스는 노선 번호도 같이: "버스(17) 15분"
+  const m=k=>{const v=lg[k];const on=lg.mode===k,txt=`${x.modes[k]}${k==="bus"&&v!==null&&lg.busNo?`(${esc(lg.busNo)})`:""} ${v===null?"—":v+x.min}`;
     return `<button type="button" class="mode modebtn${on?" on":""}" data-leg="${lg.key}" data-mode="${k}" aria-pressed="${on}" ${v===null?"disabled":""}>${txt}</button>`};
   const mv=lg.why==="user"?`<b>${E.picked} ${x.modes[lg.mode]}</b>`:`<b>${x.recLbl} ${x.modes[lg.mode]}</b> · ${x.why[lg.why]}`;
   return `<div class="leg"><div class="modes" role="group" aria-label="${E.modeAria}">${m("walk")}${m("taxi")}${m("bus")}</div><span class="move">${mv}</span></div>`;

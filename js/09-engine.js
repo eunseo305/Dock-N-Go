@@ -65,8 +65,8 @@ function simulate(route,start,okWait){
     if(p.open&&tm<p.open){if(p.courseFood&&!state.route&&p.open-tm>FOOD_WAIT_MAX&&!okWait?.has(p))late=true;tm=p.open}
     // 경로를 직접 고친 경우엔 사용자가 바꾼 머무는 시간을 씀
     const dw=(state.route&&state.dwell?.[p.id])||p.dwell;
-    // 맛집 브레이크타임에 걸리면 끝날 때까지 기다렸다 들어감 (js/11c-food-break.js)
-    if(p.food)tm=foodBreakWait(p,tm,dw);
+    // 맛집·관광지(bk) 브레이크타임에 걸리면 끝날 때까지 기다렸다 들어감 (js/11c-food-break.js)
+    if(p.food||p.bk)tm=foodBreakWait(p,tm,dw);
     // 닫기 전에 다 보고 나올 수 없거나, 더운 날 한낮에 야외 체험이면 이 순서는 못 씀
     if(p.close&&tm+dw>p.close)late=true;
     if(hot&&HOT_NOON.includes(p.id)&&tm<900&&tm+dw>720)late=true;

@@ -6,6 +6,7 @@
 // open/close = 여는·닫는 시각(자정부터 분, 예: 10:00 = 600). close 전에 다 보고 나와야 동선에 넣어요
 //   시간을 못 찾은 곳은 open/close를 비워 둠 (시간 제한 없이 계산). 찾으면 채워 주세요
 // closed = 쉬는 요일 (0=일, 1=월 … 6=토). 고른 크루즈 날짜가 이 요일이면 빼요
+// bk = 휴게시간 (예: "11:30~12:30"). 걸리면 끝날 때까지 기다렸다 들어감 (js/11c-food-break.js, 맛집과 같은 계산)
 //
 // 영업시간 출처 (2026-11-25 인터넷 검색, 바뀔 수 있으니 가끔 다시 확인)
 //   삼진어묵 본점   09:00~19:00 연중무휴        삼진어묵 공식몰·비짓부산
@@ -21,7 +22,7 @@
 //   올리브영 영도점 10:30~22:00                한국관광공사 정보 (2026-09 기준)
 //   바다상점        매일 09:00~18:00, 흰여울길 273 1층, 계단 없음  팀 확인 2026-12-08 (머무는 시간 20분은 어림)
 //   롯데 광복점     10:30~20:00 (식당가 21:00), 휴점일은 공식 사이트 확인  롯데백화점 공식
-//   짚라인          매일 09:00~18:00 (요금 2만 원)  팀 확인 2026-11-27
+//   짚라인          매일 09:15~17:15, 휴게 11:30~12:30 (요금 2만 원)  네이버 지도 2026-12-09 (12/9 하루 휴무)
 //   다누비열차      09:20~17:30, 월요일 휴무    부산시 보도자료(2017)·관광 안내
 //   동삼어촌체험마을 시간·예약 방법 못 찾음
 // alt:true = 예비 장소. 추천 목록(alt 없는 곳)만으로 코스를 못 짤 때만 써요
@@ -85,9 +86,9 @@ const PLACES=[
  d:{ko:"흰여울마을의 소품 가게 · 흰여울길 273, 1층 · 09:00~18:00",en:"Small gift shop in Huinnyeoul Village · 273 Huinnyeoul-gil, 1F · 09:00–18:00",ja:"白瀬文化村の雑貨店・フィンヨウルギル273、1階・09:00～18:00",zh:"白滩文化村的杂货小店 · Huinnyeoul-gil 273号1楼 · 09:00–18:00"}},
 
 /* ---------- 액티비티 ---------- */
-{id:"zipline",zone:"E",seq:5,dwell:40,tags:["activity","view"],stairs:false,meal:false,open:540,close:1080,
+{id:"zipline",zone:"E",seq:5,dwell:40,tags:["activity","view"],stairs:false,meal:false,open:555,close:1035,bk:"11:30~12:30",
  name:{ko:"태종대 오션 플라잉 (짚라인)",en:"Taejongdae Ocean Flying (zipline)",ja:"太宗台オーシャンフライング（ジップライン）",zh:"太宗台海洋飞翔（滑索）"},
- d:{ko:"바다 위를 나는 짚라인 · 체중 30~100kg만 탑승 가능 · 야외, 비·강풍엔 운영 중단 · 매일 09:00~18:00",en:"Zipline over the sea · riders must weigh 30–100 kg · outdoor, closed in rain or strong wind · open daily 09:00–18:00",ja:"海の上を飛ぶジップライン・体重30〜100kgの方のみ・屋外、雨・強風時は休止・毎日09:00〜18:00",zh:"海上滑索 · 仅限体重30~100公斤 · 户外，雨天大风停运 · 每天09:00~18:00"}},
+ d:{ko:"바다 위를 나는 짚라인 · 체중 30~100kg만 탑승 가능 · 야외, 비·강풍엔 운영 중단 · 매일 09:15~17:15 (휴게 11:30~12:30)",en:"Zipline over the sea · riders must weigh 30–100 kg · outdoor, closed in rain or strong wind · open daily 09:15–17:15 (break 11:30–12:30)",ja:"海の上を飛ぶジップライン・体重30〜100kgの方のみ・屋外、雨・強風時は休止・毎日09:15〜17:15（休憩11:30〜12:30）",zh:"海上滑索 · 仅限体重30~100公斤 · 户外，雨天大风停运 · 每天09:15~17:15（休息11:30~12:30）"}},
 {id:"taejongdae",zone:"E",seq:6,dwell:90,tags:["view","photo","activity"],stairs:false,meal:false,open:560,close:1050,closed:[1],
  name:{ko:"태종대 다누비열차 (영도등대)",en:"Taejongdae Danubi train (lighthouse)",ja:"太宗台 ダヌビ列車（影島灯台）",zh:"太宗台 Danubi小火车（影岛灯塔）"},
  d:{ko:"열차로 절벽 해안과 전망대를 편하게 · 내리면 야외 · 월요일 운휴",en:"Ride the train past sea cliffs to the lookout · outdoor stops · no trains Mondays",ja:"列車で断崖と展望台へ・降りると屋外・月曜運休",zh:"乘小火车游览海崖和观景台 · 下车后为户外 · 周一停运"}},

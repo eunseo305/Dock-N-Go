@@ -25,8 +25,12 @@ function km(a,b){const R=6371,r=Math.PI/180,[la1,lo1]=COORD[a],[la2,lo2]=COORD[b
    추천 전에 다 받아 둬야 해서 앱이 열리자마자 받기 시작하고, 결과 화면은 받을 때까지 기다림(js/06-app.js render).
    RDIST: undefined = 아직 받는 중, null = 못 받음(그때는 예전처럼 직선거리로 계산)
    값은 [미터, 초] (초 = TMAP 예상 시간, 없으면 null). 예전 파일처럼 미터 숫자 하나여도 읽음 */
-let RDIST,rdistP=null;
-function loadDist(){return rdistP||(rdistP=fetch("route-dist.json?v=3").then(r=>r.ok?r.json():null).catch(()=>null).then(j=>(RDIST=j)))}
+/* 버스 시간 (bus-times.json — scripts/compute-bus.mjs 가 부산버스정보시스템 노선으로 계산)
+   { t:{쌍 키:[분, "노선 번호", 정거장 수] 또는 0} }. 분 = 정류장까지 걷기 + 기다림 + 버스 + 내려서 걷기.
+   0 = 바로 가는 버스 없음. 키가 없으면(새 장소·내 위치) 예전처럼 어림셈. route-dist.json 과 같이 받음 */
+let RDIST,BUST=null,rdistP=null;
+const getJson=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
+function loadDist(){return rdistP||(rdistP=Promise.all([getJson("route-dist.json?v=3"),getJson("bus-times.json?v=1")]).then(([d,b])=>{BUST=b?.t||null;return RDIST=d}))}
 loadDist();
 // 실제 길 {km, min}. min = TMAP 예상 시간(분), 없으면 null.
 // 경로가 없거나 직선보다 5배 넘게 돌아가면(엉뚱한 길) null → 직선거리로 (지도 legPath와 같은 기준)
@@ -38,6 +42,12 @@ function realLeg(a,b,kind){
   return m&&m<=km(a,b)/1.35*1000*5?{km:m/1000,min:sec!=null?sec/60:null}:null;
 }
 function realKm(a,b,kind){return realLeg(a,b,kind)?.km??null}
+// 버스: [분, 노선 번호, 정거장 수], 바로 가는 버스 없음 = 0, 계산해 둔 게 없음 = undefined
+function busLeg(a,b){
+  const A=COORD[a],B=COORD[b];if(!BUST||!A||!B)return undefined;
+  const pk=([la,ln])=>la.toFixed(4)+","+ln.toFixed(4),ka=pk(A),kb=pk(B);
+  return BUST[ka<kb?ka+"|"+kb:kb+"|"+ka];
+}
 function leg(a,b){
   const {comp,weather}=state.a;
   const slow=careOn();
@@ -50,8 +60,11 @@ function leg(a,b){
   const walk=Math.max(2,Math.round(slow?walkRaw*4.2/3.2:walkRaw));
   const taxiRaw=rc?.min!=null?rc.min:d/22*60;
   const taxi=Math.max(3,Math.round(taxiRaw));
-  // 버스는 TMAP 시간이 없어서 택시(자동차) 시간 × 22/15 (예전 속도 비율). 막히는 길이면 버스도 같이 늘어남
-  const bus=d<1.2?null:Math.round(taxiRaw*22/15);
+  // 버스: 부산버스정보시스템으로 계산해 둔 시간(걷기·기다림 포함, bus-times.json). 바로 가는 버스가 없으면 null.
+  // 계산해 둔 게 없는 구간만 예전 어림셈(택시 시간 × 22/15). 1.2km 안쪽은 버스 안 탐
+  const bl=busLeg(a,b);
+  const bus=d<1.2?null:bl===undefined?Math.round(taxiRaw*22/15):bl?bl[0]:null;
+  const busNo=d>=1.2&&bl?bl[1]:null;
   const lim=(slow||weather==="rain"||weather==="hot")?10:15;
   let mode,why;
   if(walk<=lim){mode="walk";why="near"}
@@ -60,5 +73,5 @@ function leg(a,b){
   // 택시와 5분 이내 차이면 저렴한 버스 (약 1.2~3.9km). 더 멀면 택시
   else if(bus!==null&&bus-taxi<=5){mode="bus";why="cheap"}
   else{mode="taxi";why="fast"}
-  return {d,walk,taxi,bus,mode,why,min:{walk,taxi,bus}[mode]};
+  return {d,walk,taxi,bus,busNo,mode,why,min:{walk,taxi,bus}[mode]};
 }
