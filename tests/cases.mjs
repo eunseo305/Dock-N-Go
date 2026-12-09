@@ -932,6 +932,18 @@ export const CASES = [
     check: (r) => { if (!has(r, /미피/) || !has(r, /바다상점/)) return `코스: ${names(r)}`; },
   })),
   {
+    name: "음식만 고르고 남은 시간이 짧을 때 바다상점이 예비 장소로 끼어들지 않음 (말했을 때만 넣음)",
+    src: "2026-12-09 제보 '테마 선호도 조사에서 음식을 선택했는데 바다가게가 떴어' (DEMO CRUISE 15:10쯤, js/09-engine.js score)",
+    code: `(()=>{setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;
+      const c=CRUISES[0];c.arr=850;c.dep=1080; // 15:10 출발, 16:00까지 복귀
+      state.a.interests=["food"];state.a.comp="solo";
+      const no=plan().chosen.some(p=>p.id==="badashop");
+      state.a.want=["badashop"];
+      const yes=plan().chosen.some(p=>p.id==="badashop");
+      return JSON.stringify([no,yes])})()`,
+    expect: "[false,true]",
+  },
+  {
     name: "부모님과 기념품 → 계단 없는 바다상점은 넣음",
     src: "2026-12-08 사용자 확인 '계단x' (js/02-places.js badashop)",
     text: "부모님이랑 왔어요. 기념품 사고 싶어요",

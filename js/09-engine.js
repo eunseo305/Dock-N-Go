@@ -18,6 +18,8 @@ function score(p){
   const {comp,nat,interests,weather}=state.a;
   if((p.out||p.shop)&&!interests.includes("beauty"))return -1;
   if(p.shop)return 12;
+  // 손님이 말했을 때만 넣는 곳(js/02-places.js askOnly, 바다상점): 말하지 않았으면 예비 장소·빈 시간 채우기로도 넣지 않음
+  if(p.askOnly&&!state.a.want?.includes(p.id))return -1;
   // 날씨: 위험하거나 운영을 멈추는 곳은 아예 뺌
   if(WX_BLOCK[weather]?.includes(p.id))return -1;
   // 고른 크루즈 날짜에 쉬는 곳은 뺌 (날짜를 안 골랐으면 오늘 기준)
