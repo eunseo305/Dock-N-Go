@@ -54,15 +54,18 @@ function spareCardsHTML(m){
   return m.spare?.length?`<div class="team-spare">${m.spare.map(x=>`<div class="sp-card"><div><b>${esc(x.name)}</b><span class="muted">${esc(x.row)}</span>${x.d?`<small>${esc(x.d)}</small>`:""}</div><button type="button" data-spare="${esc(x.id)}"${teamState().busy?" disabled":""}>${esc(S.add)}</button></div>`).join("")}</div>`:"";
 }
 // "일정에 넣기": 그곳을 넣은 일정을 팀이 제안함 (손님이 "○○ 넣어줘"라고 한 것과 같게)
+// 2026-12-09: 정보 + "추가할까요?" 형식으로 이어짐 (js/18f-team-addask.js). 맛집(근처 카페·밥집 카드, js/18g-team-near.js)도
 function teamSpareAdd(id){
   const tm=teamState();if(tm.busy||!lastR)return;
-  const p=findPlace(id);if(!p)return;
-  const name=teamName(p),T=teamT();
+  const p=findPlace(id),f=typeof foodById==="function"?foodById(id):null;if(!p&&!f)return;
+  const name=typeof addInfo==="function"?addInfo(id)[0]:p?teamName(p):foodNameL(f,state.lang);
   tm.log.push({me:spareT().pick(name)});
   const req={...teamRead(""),add:[id]};
-  const b=teamBuild(req,tm.here);
-  tm.prop=b.prop;
-  tm.log.push({steps:teamShort(b.steps),prop:b.prop}); // 짧은 답 하나로 (js/18-team.js teamShort)
+  if(!(typeof teamAddAsk==="function"&&teamAddAsk(tm,req))){
+    const b=teamBuild(req,tm.here);
+    tm.prop=b.prop;
+    tm.log.push({steps:teamShort(b.steps),prop:b.prop}); // 짧은 답 하나로 (js/18-team.js teamShort)
+  }
   teamDraw();
 }
 

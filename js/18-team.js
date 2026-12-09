@@ -98,6 +98,9 @@ teamRead=function(raw){
   // 남는 시간에 할 것을 묻는 말 ("1시간 남았는데 뭐 하지?") → 귀항 시간 질문이 아니라 남은 시간 맞춤 추천 (js/18e-team-spare.js)
   o.raw=raw;o.spare=!o.hoursQ&&typeof TEAM_SPARE_Q!=="undefined"&&TEAM_SPARE_Q.test(raw);
   if(o.spare)o.ask=false;
+  // "근처 카페 찾아줘" → 가까운 순 5곳 (js/18g-team-near.js). 카페·먹을 곳을 찾는 말일 때만
+  o.near=!!o.need&&!o.hoursQ&&typeof TEAM_NEAR_Q!=="undefined"&&TEAM_NEAR_Q.test(raw);
+  if(o.near)o.spare=false;
   return o;
 };
 /* ---------- 체험·액티비티 (2026-12-08 제보: "액티비티", "체험존"을 모르는 말이라고 함) ----------
@@ -524,6 +527,8 @@ function teamAnswer(tm,req,byAI){
   }
   // "○○ 가고 싶어" 한 곳만이면 정보 + "추가할까요?" (js/18f-team-addask.js, 2026-12-09 사용자 요청)
   if(!depSteps.length&&!al&&typeof teamAddAsk==="function"&&teamAddAsk(tm,req))return;
+  // "근처 카페·밥집" → 가까운 순 5곳 카드 (js/18g-team-near.js, 2026-12-09 사용자 요청). 콕 집은 곳·뺄 곳이 같이 있으면 팀이 원래대로
+  if(req.near&&!req.add.length&&!req.remove.length&&!depSteps.length&&typeof teamNearLog==="function"){if(al)tm.log.push({steps:alStep});teamNearLog(tm,req);return}
   const b=teamBuild(req,tm.here);
   tm.prop=b.prop;
   tm.log.push({steps:teamShort([...depSteps,...b.steps,...alStep]),urgent:b.urgent||!!req.dep,prop:b.prop});

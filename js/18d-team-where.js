@@ -61,6 +61,7 @@ async function teamWhere(tm){
   if(state.team!==tm||lastR!==r)return;
   const g=whereFromLL(ll,r);
   // way = 두 장소 사이를 걷는 중 (보여 주기만 함. 계산은 here 기준)
+  tm.hereLL=g?ll:null; // 근처 카페·밥집을 찾을 때 기준 좌표 (js/18g-team-near.js)
   if(g){tm.here=g;tm.hereBy="gps";tm.hereWay=COORD[g]&&distM(ll,COORD[g])>WHERE_NEAR;return}
   tm.hereWay=false;
   if(tm.hereBy==="said"&&(tm.here==="T"||r.chosen.some(p=>p.id===tm.here)))return; // 손님이 말한 곳은 시간으로 덮어쓰지 않음
