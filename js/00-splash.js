@@ -11,10 +11,10 @@
   if(seen){el.remove();return}
   const SPLASH_MIN=3000,SPLASH_MAX=10000;
   const T={
-    ko:{t:"출항 전까지, 영도를 알차게",p:"크루즈 손님을 위한 영도 여행 도우미",f:["🚢 배 출항 시간에 맞춘 여행 코스 추천","✋ 맞춤 탭에서 원하는 장소 수정 가능"],l:"준비하고 있어요…",skip:"눌러서 바로 시작"},
-    en:{t:"Make the most of Yeongdo before you sail",p:"A Yeongdo trip helper for cruise passengers",f:["🚢 Routes recommended around your ship's departure","✋ Change places as you like in the My pick tab"],l:"Getting ready…",skip:"Tap to start now"},
-    ja:{t:"出航まで、影島をたっぷり",p:"クルーズ旅行者のための影島旅行ガイド",f:["🚢 出航時刻に合わせた観光コースをおすすめ","✋ カスタムタブで行きたい場所を変更できます"],l:"準備しています…",skip:"タップしてすぐ開始"},
-    zh:{t:"开船前，玩转影岛",p:"专为邮轮游客打造的影岛旅行助手",f:["🚢 按开船时间推荐游览路线","✋ 在“自选”页面自由修改想去的地点"],l:"正在准备…",skip:"点击立即开始"}
+    ko:{t:"출항 전까지, 영도를 알차게",p:"크루즈 손님을 위한 영도 여행 도우미",f:["🚢 배 출항 시간에 맞춘 여행 코스 추천","🍜 맛집 탭에서 가게를 골라 일정 만들기"],l:"준비하고 있어요…",skip:"눌러서 바로 시작"},
+    en:{t:"Make the most of Yeongdo before you sail",p:"A Yeongdo trip helper for cruise passengers",f:["🚢 Routes recommended around your ship's departure","🍜 Pick places in the Food tab to build your schedule"],l:"Getting ready…",skip:"Tap to start now"},
+    ja:{t:"出航まで、影島をたっぷり",p:"クルーズ旅行者のための影島旅行ガイド",f:["🚢 出航時刻に合わせた観光コースをおすすめ","🍜 グルメタブでお店を選んで日程を作れます"],l:"準備しています…",skip:"タップしてすぐ開始"},
+    zh:{t:"开船前，玩转影岛",p:"专为邮轮游客打造的影岛旅行助手",f:["🚢 按开船时间推荐游览路线","🍜 在“美食”页面挑选店铺生成行程"],l:"正在准备…",skip:"点击立即开始"}
   };
   // 주소 끝 ?lang=ko > 이 기기에서 마지막으로 고른 언어 > 한국어
   let L=(location.search.match(/[?&]lang=(ko|en|ja|zh)\b/)||[])[1];

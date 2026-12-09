@@ -57,16 +57,17 @@ function wireTabs(){
 // 광고 가게 표시: 노란 별 (지도 아래 설명 줄의 ★ 와 같은 모양)
 const AD_STAR="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6-4.9-4.6 6.6-.8z";
 const ADS=[
- {id:"ad1",fc:"sea",cat:"seafood",ll:[35.0588,129.0812],name:{ko:"등대 활어회센터",en:"Lighthouse Sashimi"},promo:"drink",menu:{ko:"모둠회",en:"Assorted sashimi"},price:"35,000~"},
- {id:"ad2",fc:"kr",cat:"food",ll:[35.0628,129.0788],name:{ko:"태종대 돼지국밥",en:"Taejongdae Pork Soup"},promo:"pct10",menu:{ko:"돼지국밥",en:"Pork rice soup"},price:"10,000"},
- {id:"ad3",fc:"cafe",cat:"cafe",ll:[35.0793,129.0455],name:{ko:"파도소리 카페",en:"Wave Sound Café"},promo:"dessert",menu:{ko:"바다 라떼",en:"Sea latte"},price:"6,500"},
- {id:"ad4",fc:"sea",cat:"seafood",ll:[35.0768,129.0482],name:{ko:"흰여울 해물칼국수",en:"Huinnyeoul Seafood Noodles"},promo:"pct10",menu:{ko:"해물칼국수",en:"Seafood noodles"},price:"11,000"},
- {id:"ad5",fc:"snack",cat:"food",ll:[35.0896,129.0418],name:{ko:"봉래 손만두",en:"Bongnae Dumplings"},promo:"menu",menu:{ko:"찐만두",en:"Steamed dumplings"},price:"7,000"},
- {id:"ad6",fc:"cafe",cat:"cafe",ll:[35.0925,129.0368],name:{ko:"깡깡이 로스터리",en:"Kkangkkangi Roastery"},promo:"pct10",menu:{ko:"핸드드립",en:"Hand drip"},price:"6,000"},
- {id:"ad7",fc:"mil",cat:"food",ll:[35.0806,129.0772],name:{ko:"동삼 밀면",en:"Dongsam Milmyeon"},promo:"drink",menu:{ko:"물밀면",en:"Cold wheat noodles"},price:"9,000"},
- {id:"ad8",fc:"bakery",cat:"cafe",ll:[35.0772,129.0826],name:{ko:"오션뷰 베이커리",en:"Ocean View Bakery"},promo:"dessert",menu:{ko:"소금빵",en:"Salt bread"},price:"3,500"},
- {id:"ad9",fc:"sea",cat:"seafood",ll:[35.0618,129.0662],name:{ko:"중리 조개구이",en:"Jungni Clam Grill"},promo:"menu",menu:{ko:"조개구이 세트",en:"Grilled clam set"},price:"40,000~"}
+ {id:"ad1",fc:"sea",cat:"seafood",ll:[35.0588,129.0812],name:{ko:"등대 활어회센터",en:"Lighthouse Sashimi",ja:"灯台 活魚刺身センター",zh:"灯塔活鱼生鱼片中心"},promo:"drink",menu:{ko:"모둠회",en:"Assorted sashimi",ja:"刺身盛り合わせ",zh:"生鱼片拼盘"},price:"35,000~"},
+ {id:"ad2",fc:"kr",cat:"food",ll:[35.0628,129.0788],name:{ko:"태종대 돼지국밥",en:"Taejongdae Pork Soup",ja:"太宗台 テジクッパ",zh:"太宗台猪肉汤饭"},promo:"pct10",menu:{ko:"돼지국밥",en:"Pork rice soup",ja:"テジクッパ（豚肉スープご飯）",zh:"猪肉汤饭"},price:"10,000"},
+ {id:"ad3",fc:"cafe",cat:"cafe",ll:[35.0793,129.0455],name:{ko:"파도소리 카페",en:"Wave Sound Café",ja:"波音カフェ",zh:"浪声咖啡馆"},promo:"dessert",menu:{ko:"바다 라떼",en:"Sea latte",ja:"シーラテ",zh:"海洋拿铁"},price:"6,500"},
+ {id:"ad4",fc:"sea",cat:"seafood",ll:[35.0768,129.0482],name:{ko:"흰여울 해물칼국수",en:"Huinnyeoul Seafood Noodles",ja:"白瀬 海鮮カルグクス",zh:"白滩海鲜刀切面"},promo:"pct10",menu:{ko:"해물칼국수",en:"Seafood noodles",ja:"海鮮カルグクス",zh:"海鲜刀切面"},price:"11,000"},
+ {id:"ad5",fc:"snack",cat:"food",ll:[35.0896,129.0418],name:{ko:"봉래 손만두",en:"Bongnae Dumplings",ja:"蓬莱 手作り餃子",zh:"蓬莱手工饺子"},promo:"menu",menu:{ko:"찐만두",en:"Steamed dumplings",ja:"蒸し餃子",zh:"蒸饺"},price:"7,000"},
+ {id:"ad6",fc:"cafe",cat:"cafe",ll:[35.0925,129.0368],name:{ko:"깡깡이 로스터리",en:"Kkangkkangi Roastery",ja:"カンカンイ・ロースタリー",zh:"Kkangkkangi烘焙咖啡馆"},promo:"pct10",menu:{ko:"핸드드립",en:"Hand drip",ja:"ハンドドリップ",zh:"手冲咖啡"},price:"6,000"},
+ {id:"ad7",fc:"mil",cat:"food",ll:[35.0806,129.0772],name:{ko:"동삼 밀면",en:"Dongsam Milmyeon",ja:"東三 ミルミョン",zh:"东三小麦冷面"},promo:"drink",menu:{ko:"물밀면",en:"Cold wheat noodles",ja:"ムルミルミョン（冷たい小麦麺）",zh:"汤小麦冷面"},price:"9,000"},
+ {id:"ad8",fc:"bakery",cat:"cafe",ll:[35.0772,129.0826],name:{ko:"오션뷰 베이커리",en:"Ocean View Bakery",ja:"オーシャンビュー・ベーカリー",zh:"海景面包店"},promo:"dessert",menu:{ko:"소금빵",en:"Salt bread",ja:"塩パン",zh:"盐面包"},price:"3,500"},
+ {id:"ad9",fc:"sea",cat:"seafood",ll:[35.0618,129.0662],name:{ko:"중리 조개구이",en:"Jungni Clam Grill",ja:"中里 焼き貝",zh:"中里烤贝"},promo:"menu",menu:{ko:"조개구이 세트",en:"Grilled clam set",ja:"焼き貝セット",zh:"烤贝套餐"},price:"40,000~"}
 ];
+// 일본어·중국어 이름·메뉴는 2026-12-09 사용자 요청으로 더함 (시연용 가상 가게라 실제 간판 이름은 없음)
 const ADT={
 ko:{toggle:"광고 식당",listH:"광고(제휴) 가게",onMap:"지도에서 보기",ad:"광고",nearOf:s=>`${s} 근처`,walkN:n=>`도보 ${n}분`,nearStop:"근처 광고 식당",near:"동선 근처 광고 식당 (장소별)",from:s=>`${s}에서 도보 약`,walk:"분",cat:{food:"식당",seafood:"해산물",cafe:"카페"},promo:{drink:"크루즈 승객 음료 1잔 무료",pct10:"크루즈 승객 10% 할인",dessert:"주문 시 디저트 서비스",menu:"외국어 메뉴판·해외카드 결제"},tap:"지도에서 아이콘을 눌러 보세요.",show:"크루즈 탑승권을 보여주세요",sample:"가게 정보는 시연용 예시입니다."},
 en:{toggle:"Sponsored",listH:"Sponsored places",onMap:"Show on map",ad:"Ad",nearOf:s=>`Near ${s}`,walkN:n=>`${n} min walk`,nearStop:"Sponsored nearby",near:"Sponsored places near your route",from:s=>`${s} →`,walk:" min walk",cat:{food:"Restaurant",seafood:"Seafood",cafe:"Café"},promo:{drink:"Free drink for cruise guests",pct10:"10% off for cruise guests",dessert:"Free dessert with order",menu:"English menu, foreign cards OK"},tap:"Tap an icon on the map.",show:"Show your cruise card",sample:"Shop details are sample data."},
@@ -76,7 +77,9 @@ const ICON={
  food:'<path d="M8 4v6.5M6 4v4.5a2 2 0 0 0 4 0V4M8 11v9M16.5 4c-1.8 0-2.8 2.6-2.8 5.4 0 2 .9 3.4 2.8 3.6V20" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
  seafood:'<path d="M3.5 12c2.8-3.8 7.6-4.8 11.4-2.6L19.5 6.5v11l-4.6-2.9C11.1 16.8 6.3 15.8 3.5 12z" fill="#fff"/><circle cx="8" cy="11.2" r="1.1" fill="#e0442d"/>',
  cafe:'<path d="M5 8.5h10.5v4.2A4.8 4.8 0 0 1 10.7 17.5h-.9A4.8 4.8 0 0 1 5 12.7z" fill="#fff"/><path d="M15.5 10h1.6a2.1 2.1 0 0 1 0 4.2h-1.6" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M4 20h13" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>'};
-const adName=(a,L)=>L==="ko"?a.name.ko:a.name.en;
+// 화면 언어 이름이 있으면 그걸, 없으면 영어 (2026-12-09: 전에는 한국어가 아니면 모두 영어였음)
+const adName=(a,L)=>a.name[L]||a.name.en;
+const adMenu=(a,L)=>a.menu[L]||a.menu.en;
 function distM([a1,b1],[a2,b2]){const r=Math.PI/180,x=(b2-b1)*r*Math.cos((a1+a2)/2*r),y=(a2-a1)*r;return Math.sqrt(x*x+y*y)*6371000}
 function nearAds(r){
   const stops=r.sim.stops.map((st,i)=>({p:st.p,i,ll:COORD[st.p.id]}));
@@ -89,7 +92,7 @@ function adCardHTML(id,r){
   const where=n?`<span class="muted">${A.from(esc(n.p.name[L].split(" (")[0].split("（")[0]))} ${Math.max(1,Math.round(n.d*1.3/70))}${A.walk}</span>`:"";
   return `<div class="adcard" role="region" aria-label="${esc(adName(a,L))}">
     <div class="top"><strong>${esc(adName(a,L))}</strong><span class="lbl">${A.ad}</span></div>
-    <span class="muted">${A.cat[a.cat]} · ${esc(L==="ko"?a.menu.ko:a.menu.en)} ₩${a.price}</span>
+    <span class="muted">${A.cat[a.cat]} · ${esc(adMenu(a,L))} ₩${a.price}</span>
     <span class="promo">${A.promo[a.promo]}</span>
     <span class="muted">${A.show}</span>${where}</div>`;
 }

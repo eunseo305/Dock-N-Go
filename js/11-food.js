@@ -137,7 +137,7 @@ function foodAdsHTML(r){
   if(!list.length)return "";
   const card=({a,nr})=>{const walk=nr?Math.max(1,Math.round(nr.d*1.3/70)):0,near=nr&&nr.d<=800;return `<li class="fd fdad">
     <span class="nm"><span class="adst" aria-hidden="true">★</span><strong>${esc(adName(a,L))}</strong>${L!=="ko"?` <small class="fko" lang="ko">${esc(a.name.ko)}</small>`:""}<span class="adlbl">${A.ad}</span>${near?`<span class="nearb"><span class="num">${nr.i+1}</span>${esc(A.nearOf(nr.p.name[L].split(" (")[0].split("（")[0]))} · ${A.walkN(walk)}</span>`:""}</span>
-    <span class="meta"><span>${F.cat[a.fc]||A.cat[a.cat]}</span><span>${esc(L==="ko"?a.menu.ko:a.menu.en)} ₩${a.price}</span></span>
+    <span class="meta"><span>${F.cat[a.fc]||A.cat[a.cat]}</span><span>${esc(adMenu(a,L))} ₩${a.price}</span></span>
     <span class="adpromo">${A.promo[a.promo]}</span>
     <span class="maps"><button type="button" class="fadd" data-adgo="${a.id}">${A.onMap}</button></span></li>`};
   return `<section class="fads" aria-label="${esc(A.listH)}"><h3><span class="adst" aria-hidden="true">★</span>${A.listH}</h3>
