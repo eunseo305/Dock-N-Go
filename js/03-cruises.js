@@ -23,10 +23,10 @@ function parseIso(v){const d=new Date(v);return isNaN(d)?null:d}
 const midnight=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
 // 크루즈 일정 전체를 받아 두고, 고른 날짜(state.cdate)에 영도에 머무는 배만 보여줌
 /* 시연용 임시 배 (2026-12-08 사용자 요청: 12/5~12/31에 실제 입항이 없어 시연·테스트 때 고를 배가 없었음)
-   - from~to 사이, 실제 배가 하나도 머물지 않는 날에만 하루 한 척 넣음. 10:00 입항, 19:40 출항 (2026-12-08 사용자 요청: 22시 → 19시 → 19시 10분 → 19시 30분 → 19시 40분) (실제 배가 있는 날은 건드리지 않음)
+   - from~to 사이, 실제 배가 하나도 머물지 않는 날에만 하루 한 척 넣음. 10:00 입항, 18:00 출항 (2026-12-08 사용자 요청: 22시 → 19시 → 19시 10분 → 19시 30분 → 19시 40분, 2026-12-09: 18시 · 웹 푸시 시험용) (실제 배가 있는 날은 건드리지 않음)
    - 화면에 "시연용" 표시와 "실제 입항 일정이 아니에요" 안내가 붙음 (js/08-questions.js shipOptsHTML)
    - cruises.json은 GitHub Actions가 매일 덮어쓰므로 여기에 둠. 기간이 지나면 이 줄을 지워도 됨 */
-const DEMO_CRUISE={from:"2026-12-08",to:"2026-12-21",name:"DEMO CRUISE",arr:"10:00",dep:"19:40",pax:3000};
+const DEMO_CRUISE={from:"2026-12-08",to:"2026-12-21",name:"DEMO CRUISE",arr:"10:00",dep:"18:00",pax:3000};
 function addDemoCruises(list){
   const out=list.slice(),D=DEMO_CRUISE;
   for(let d=new Date(D.from+"T00:00");ymdOf(d)<=D.to;d=new Date(+d+864e5)){
