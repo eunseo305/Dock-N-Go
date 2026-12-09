@@ -95,6 +95,9 @@ teamRead=function(raw){
   const o=teamReadWords(raw);
   o.hoursQ=TEAM_HOURS_Q.test(raw)&&!TEAM_RETURN_W.test(raw);
   if(o.hoursQ){o.ask=false;o.need=null;o.sayCafe=false;o.sights=[];o.play=null;o.add=[]}
+  // 남는 시간에 할 것을 묻는 말 ("1시간 남았는데 뭐 하지?") → 귀항 시간 질문이 아니라 남은 시간 맞춤 추천 (js/18e-team-spare.js)
+  o.raw=raw;o.spare=!o.hoursQ&&typeof TEAM_SPARE_Q!=="undefined"&&TEAM_SPARE_Q.test(raw);
+  if(o.spare)o.ask=false;
   return o;
 };
 /* ---------- 체험·액티비티 (2026-12-08 제보: "액티비티", "체험존"을 모르는 말이라고 함) ----------
@@ -478,6 +481,14 @@ function teamUndo(){
 }
 
 // 읽은 말(req)에 답해서 대화(tm.log)에 넣음
+/* 팀 답을 짧게 (2026-12-09 사용자 요청: "총괄·귀항 지킴이·맛집·쉼터처럼 파트를 나눠 대답해서 길다, 원하는 대답만")
+   - "이렇게 이해했어요"·"피해야 할 곳은 없어요"는 뺌 (바뀌는 일정은 제안 카드에 나옴)
+   - 나머지 글은 말풍선 하나로 합침. 알레르기 카드가 붙은 단계만 따로 둠
+   - 앞 대화를 AI 가이드에 보낼 때도 이 짧은 글이 가서 AI 한도를 덜 씀 (js/18c-team-ask.js askHistory) */
+function teamShort(steps){
+  const T=teamT(),txt=steps.filter(s=>!s.card&&s.txt&&s.txt!==T.keep).map(s=>s.txt);
+  return [...(txt.length?[{who:"lead",txt:txt.join("\n")}]:[]),...steps.filter(s=>s.card)];
+}
 function teamAnswer(tm,req,byAI){
   const T=teamT(),lead=txt=>({who:"lead",txt,tag:byAI?T.byAI:T.byWord});
   tm.prop=null;
@@ -506,12 +517,13 @@ function teamAnswer(tm,req,byAI){
   if(!got.length){
     const lim=teamLimit();
     // 일정과 관계없는 말(질문·번역·메뉴 등)은 ✨ AI 가이드가 자유롭게 답함 (js/18c-team-ask.js, 2026-12-09 사용자 요청). 못 하면 아래 안내
+    if(req.spare&&typeof teamSpareLog==="function"){teamSpareLog(tm,req.raw);return typeof teamFree==="function"?"free":undefined} // ⏰ 남은 시간 맞춤 추천 + AI 설명
     if(!req.ask&&typeof teamFree==="function")return "free";
     tm.log.push({steps:[req.ask?{who:"guard",txt:T.time(hmD(lim-lastR.sim.back),hmD(lim))}:lead(T.huh)]});
     return;
   }
   const b=teamBuild(req,tm.here);
   tm.prop=b.prop;
-  tm.log.push({steps:[lead(T.read(got)),...depSteps,...b.steps,...alStep],urgent:b.urgent||!!req.dep,prop:b.prop});
+  tm.log.push({steps:teamShort([...depSteps,...b.steps,...alStep]),urgent:b.urgent||!!req.dep,prop:b.prop});
   if(req.hoursQ&&typeof teamFree==="function")return "free"; // 일정도 바꾸고, 물어본 영업시간은 ✨ AI 가이드가 이어서 답함
 }

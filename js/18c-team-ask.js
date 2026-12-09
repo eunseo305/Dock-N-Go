@@ -44,7 +44,8 @@ function askHistory(tm){
   const out=[];
   for(const m of tm.log){
     if(m.me){out.push({role:"user",content:m.me});continue}
-    const txt=(m.steps||[]).map(s=>s.txt).filter(Boolean).join("\n");
+    // 앞 답은 300자까지만 (AI 한도를 아낌, 2026-12-09)
+    const txt=(m.steps||[]).map(s=>s.txt).filter(Boolean).join("\n").slice(0,300);
     if(!txt)continue;
     const last=out[out.length-1];
     if(last&&last.role==="assistant")last.content+="\n"+txt;else out.push({role:"assistant",content:txt});
@@ -89,6 +90,7 @@ function askCtx(tm,raw){
     }
     ctx.places=PLACES.filter(p=>!p.out).map(teamName).filter(Boolean);
     if(state.cdate){const d=new Date(state.cdate+"T00:00");if(!isNaN(d))ctx.today=`${state.cdate} (${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()]})`}
+    if(tm.spareAsk)ctx.spare=tm.spareAsk; // ⏰ 남은 시간에 다녀올 수 있는 곳 (js/18e-team-spare.js)
     if(typeof TEAM_HOURS_Q!=="undefined"&&TEAM_HOURS_Q.test(raw||""))ctx.hours=askHours(raw); // 영업시간 질문일 때만
     ctx.foods=FOOD.slice(0,50).map(f=>`${foodNameL(f,L)} | ${(FT[L]||FT.en||FT.ko).cat[f.c]||f.c}`);
   }catch(e){console.warn("[ask] 상황을 다 모으지 못함",e)}
@@ -117,17 +119,22 @@ async function askStream(body,onText){
   finally{clearTimeout(tmr)}
 }
 async function teamFree(tm,raw){
+  const spare=!!tm.spareAsk; // ⏰ 남은 시간 추천: AI가 안 되면 카드만 남기고 "모르는 말" 안내는 하지 않음
   const T=teamT(),st={who:"ai",txt:"",html:'<span class="ask-dots" aria-label="…"><i></i><i></i><i></i></span>'};
-  tm.log.push({steps:[st]});tm.busy=true;tm.streaming=true;teamDraw();
+  // 남은 시간 추천이면 AI 설명을 카드 위(같은 덩어리)에 넣음 (js/18e-team-spare.js)
+  const host=spare?[...tm.log].reverse().find(m=>m.spare):null;
+  if(host)host.steps.push(st);else tm.log.push({steps:[st]});
+  tm.busy=true;tm.streaming=true;teamDraw();
   let drawT=0;
   const txt=await askStream({messages:askHistory(tm),lang:state.lang,ctx:askCtx(tm,raw)},t=>{
     st.txt=t;st.html=askHTML(t);
     if(!drawT)drawT=requestAnimationFrame(()=>{drawT=0;if(state.team===tm)teamDraw()}); // 글자마다 다시 그리지 않게 한 화면에 한 번
   });
   if(drawT)cancelAnimationFrame(drawT);
-  tm.busy=false;tm.streaming=false;
+  tm.busy=false;tm.streaming=false;tm.spareAsk=null;
   if(state.team!==tm)return; // 기다리는 동안 처음으로 돌아갔거나 배를 바꿈
   if(txt){st.txt=txt;st.html=askHTML(txt)}
+  else if(spare){if(host)host.steps=host.steps.filter(x=>x!==st);else{const i=tm.log.findIndex(m=>m.steps?.includes(st));if(i>=0)tm.log.splice(i,1)}}
   else{st.who="lead";st.txt=T.huh;st.html=null} // AI 가이드가 안 되면 예전 안내
   teamDraw();
 }

@@ -1460,7 +1460,7 @@ export const CASES = [
     name: "팀: '짚라인 빼줘' → 짚라인만 빼고 다른 체험은 남김, '체험 빼줘'는 모두 뺌",
     src: "2026-12-08 사용자 요청 (js/18-team.js teamNoKinds·teamNoPlay)",
     code: `(()=>{${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"dongsam","zipline","taejongdae"`)}
-      const gone=t=>{state.team=null;const b=say(t,"T"),ids=b.prop?b.prop.ids:b.steps.length>1&&teamRead(t).noKinds.includes("activity")?[]:IDS;return IDS.filter(x=>!ids.includes(x)).join()};
+      const gone=t=>{state.team=null;const b=say(t,"T"),ids=b.prop?b.prop.ids:b.steps.some(x=>x.txt.includes(teamT().empty))?[]:IDS;return IDS.filter(x=>!ids.includes(x)).join()};
       return JSON.stringify(["짚라인 빼줘","짚라인은 싫어요","skip the zipline","ジップラインはいらない","不要滑索","낚시는 빼줘","어촌체험 빼줘","동삼어촌체험마을 빼줘","다누비열차 빼줘","no zipline or fishing","짚라인 말고 다른 체험 하고 싶어","체험은 빼줘","no activities please"].map(gone))})()`,
     expect: `["zipline","zipline","zipline","zipline","zipline","dongsam","dongsam","dongsam","taejongdae","dongsam,zipline","zipline","dongsam,zipline,taejongdae","dongsam,zipline,taejongdae"]`,
   },
@@ -1507,5 +1507,16 @@ export const CASES = [
       return JSON.stringify([whereFromLL(near,lastR)===c[0],whereFromLL(mid(c[1],c[2]),lastR)===c[1],whereFromLL(mid("T",c[0]),lastR),
         whereFromLL([37.5665,126.978],lastR),whereFromLL(ll("T"),lastR),whereFromTime(lastR)])})()`,
     expect: `[true,true,"T",null,"T","T"]`,
+  },
+  {
+    name: "팀: '1시간 남았는데 뭐 하지?' → 승선 기한·말한 시간 안에 다녀올 곳 카드(최대 3곳), 귀항 시간 질문·카페·비는 원래대로",
+    src: "2026-12-09 사용자 요청 (AI 챗봇 기능: 남은 시간 맞춤 추천)",
+    code: `(()=>{${TEAM_SET}
+      const f=txt=>{const tm=teamState();tm.log=[];tm.here="T";const r=teamRead(txt),o=teamAnswer(tm,r,false),m=tm.log.at(-1)||{};
+        const lim=teamLimit(),ok=(m.spare||[]).every(x=>!lastR.chosen.some(p=>p.id===x.id));
+        return (r.spare?"S":"")+(r.ask?"A":"")+(o==="free"?"F":"")+(m.spare?m.spare.length:"-")+(ok?"":"!")};
+      const cap=(()=>{const tm=teamState();tm.here="T";const a=teamSpareFind(tm,30);return a.list.every(x=>x.extra<=30&&x.end<=a.limit)})();
+      return JSON.stringify(["1시간 남았는데 뭐 하지?","30분 정도 남았어요 뭐 할까요?","We have 2 hours, what should we do?","時間が余ったので何をしよう？","还有一个小时，做什么好？","몇 시까지 돌아가야 해요?"].map(f).concat(cap,teamRead("카페 추천해줘").need,teamRead("비 오는데 뭐 하지?").wx))})()`,
+    expect: `["SF3","SF1","SF3","SF3","SF3","A-",true,"cafe","rain"]`,
   },
 ];

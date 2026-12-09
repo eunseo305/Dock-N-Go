@@ -9,7 +9,7 @@ ko:{fabAria:"AI 팀에게 말하기",tip:"비 오거나 힘들면<br>저를 눌�
  why:{user:"요청",rain:"비",cold:"추위·바람",hot:"한낮 더위",stairs:"계단",time:"시간 부족",hours:"영업시간",early:"일찍 복귀"},
  drop:l=>`빼는 게 좋은 곳: ${l}`,keep:"남은 일정에 피해야 할 곳은 없어요.",no:l=>`지금 넣기 어려운 곳: ${l}`,
  found:(n,w)=>`여기 어때요? ${n} · ${w}`,way:(m,n)=>`${m} 약 ${n}분`,moved:n=>`일정에 있는 ${n}부터 먼저 가요.`,none:"조건에 맞는 곳을 찾지 못했어요.",
- cut:l=>`시간을 맞추려고 함께 빼는 곳: ${l}`,ok:(e,b,s)=>`${e}에 터미널 도착. 기한 ${b}까지 ${s} 남아서 괜찮아요.`,over:(e,b)=>`바로 돌아가도 ${e}에 도착해요. 기한은 ${b}이에요. 지금 터미널로 출발하세요!`,
+ cut:l=>`시간을 맞추려고 함께 빼는 곳: ${l}`,ok:(e,b,s)=>`터미널 ${e} 도착 (기한 ${b}, ${s} 여유)`,over:(e,b)=>`바로 돌아가도 ${e}에 도착해요. 기한은 ${b}이에요. 지금 터미널로 출발하세요!`,
  ask:"이렇게 바꿀까요?",yes:"이렇게 바꿀게요",nope:"그대로 둘게요",isNew:"새로",gone:"빠지는 곳",term:"크루즈터미널",
  done:"일정과 지도를 바꿨어요.",see:"일정 보기",undo:"되돌리기",undone:"이전 일정으로 되돌렸어요.",kept:"일정을 그대로 뒀어요.",same:"지금 일정 그대로 가도 좋아요. 바꾸지 않을게요.",
  stale:"그사이 일정이나 시간이 바뀌었어요. 한 번 더 말해 주세요.",huh:"아직 잘 모르는 말이에요. 날씨, 몸 상태, 먹고 싶은 것, 빼거나 넣을 곳을 말해 주세요.",time:(l,b)=>`마지막 장소에서 늦어도 ${l}에는 출발해서 ${b}까지 터미널에 돌아와야 해요.`,empty:"지금 갈 만한 곳이 남지 않아서 일정을 바꾸지 않았어요.",sos:"다쳤거나 위급하면 바로 119에 전화하세요. 통역이 필요하면 관광통역안내 1330에서 도와줘요."},
@@ -20,7 +20,7 @@ en:{fabAria:"Talk to the AI team",tip:"Raining or tired?<br>Tap me and tell us!"
  why:{user:"your request",rain:"rain",cold:"cold/wind",hot:"midday heat",stairs:"stairs",time:"not enough time",hours:"opening hours",early:"earlier return"},
  drop:l=>`Better to skip: ${l}`,keep:"Nothing left in your plan needs avoiding.",no:l=>`Can't add right now: ${l}`,
  found:(n,w)=>`How about ${n}? ${w}`,way:(m,n)=>`${m}, about ${n} min`,moved:n=>`Go to ${n} first; it's already in your plan.`,none:"I couldn't find a place that fits.",
- cut:l=>`Also skipped to stay on time: ${l}`,ok:(e,b,s)=>`Back at the terminal at ${e}, ${s} before the ${b} deadline. You're fine.`,over:(e,b)=>`Even going straight back, you'd arrive at ${e}. The deadline is ${b}. Leave for the terminal now!`,
+ cut:l=>`Also skipped to stay on time: ${l}`,ok:(e,b,s)=>`Back at the terminal at ${e} (deadline ${b}, ${s} to spare)`,over:(e,b)=>`Even going straight back, you'd arrive at ${e}. The deadline is ${b}. Leave for the terminal now!`,
  ask:"Change it like this?",yes:"Yes, change it",nope:"Keep my plan",isNew:"New",gone:"Removed",term:"Cruise terminal",
  done:"Your schedule and map are updated.",see:"See schedule",undo:"Undo",undone:"Your previous plan is back.",kept:"Your plan is unchanged.",same:"Your current plan still works, so I'll leave it.",
  stale:"Your plan or the time has changed since then. Please tell me again.",huh:"I didn't get that. Tell me about the weather, how you feel, what you'd like to eat, or a place to add or remove.",time:(l,b)=>`Leave your last stop by ${l} at the latest, to be back at the terminal by ${b}.`,empty:"That leaves nowhere suitable to go, so I haven't changed your plan.",sos:"If you're hurt or it's an emergency, call 119 now. For interpretation, call the 1330 Korea Travel Helpline."},
@@ -31,7 +31,7 @@ ja:{fabAria:"AIチームに話す",tip:"雨や疲れたときは<br>私を押し
  why:{user:"ご希望",rain:"雨",cold:"寒さ・風",hot:"日中の暑さ",stairs:"階段",time:"時間不足",hours:"営業時間",early:"早めの帰着"},
  drop:l=>`外した方が良い場所：${l}`,keep:"残りの日程に避けるべき場所はありません。",no:l=>`今は入れにくい場所：${l}`,
  found:(n,w)=>`${n}はいかがですか？${w}`,way:(m,n)=>`${m} 約${n}分`,moved:n=>`日程にある${n}へ先に行きます。`,none:"条件に合う場所が見つかりませんでした。",
- cut:l=>`時間に合わせて一緒に外す場所：${l}`,ok:(e,b,s)=>`${e}にターミナル着。期限${b}まで${s}あるので大丈夫です。`,over:(e,b)=>`すぐ戻っても${e}着です。期限は${b}です。今すぐターミナルへ出発してください！`,
+ cut:l=>`時間に合わせて一緒に外す場所：${l}`,ok:(e,b,s)=>`ターミナル${e}着（期限${b}、余裕${s}）`,over:(e,b)=>`すぐ戻っても${e}着です。期限は${b}です。今すぐターミナルへ出発してください！`,
  ask:"このように変えますか？",yes:"変更する",nope:"そのままにする",isNew:"新規",gone:"外す場所",term:"クルーズターミナル",
  done:"日程と地図を変更しました。",see:"日程を見る",undo:"元に戻す",undone:"前の日程に戻しました。",kept:"日程はそのままです。",same:"今の日程のままで大丈夫です。変更しません。",
  stale:"その間に日程か時間が変わりました。もう一度話してください。",huh:"うまく理解できませんでした。天気、体調、食べたいもの、外したい・入れたい場所を教えてください。",time:(l,b)=>`最後の場所を遅くとも${l}に出発し、${b}までにターミナルへ戻ってください。`,empty:"行ける場所が残らないため、日程は変更していません。",sos:"けがや緊急の場合はすぐ119に電話してください。通訳が必要なら観光通訳案内1330へ。"},
@@ -42,7 +42,7 @@ zh:{fabAria:"告诉AI团队",tip:"下雨或累了？<br>点我告诉我们！",h
  why:{user:"您的要求",rain:"下雨",cold:"寒冷·大风",hot:"中午炎热",stairs:"台阶",time:"时间不足",hours:"营业时间",early:"提早返回"},
  drop:l=>`建议去掉：${l}`,keep:"剩余行程中没有需要避开的地方。",no:l=>`现在不便加入：${l}`,
  found:(n,w)=>`${n}怎么样？${w}`,way:(m,n)=>`${m}约${n}分钟`,moved:n=>`先去行程中的${n}。`,none:"没有找到符合条件的地方。",
- cut:l=>`为了赶上时间一并去掉：${l}`,ok:(e,b,s)=>`${e}回到码头，距期限${b}还有${s}，没问题。`,over:(e,b)=>`即使马上返回也要${e}才到，期限是${b}。请现在就出发回码头！`,
+ cut:l=>`为了赶上时间一并去掉：${l}`,ok:(e,b,s)=>`${e}回到码头（期限${b}，还剩${s}）`,over:(e,b)=>`即使马上返回也要${e}才到，期限是${b}。请现在就出发回码头！`,
  ask:"要这样修改吗？",yes:"就这样改",nope:"保持不变",isNew:"新增",gone:"去掉的地方",term:"邮轮码头",
  done:"行程和地图已更新。",see:"查看行程",undo:"撤销",undone:"已恢复之前的行程。",kept:"行程保持不变。",same:"目前的行程可以照常进行，不做修改。",
  stale:"行程或时间已有变化，请再说一次。",huh:"我没有听懂。请告诉我天气、身体状况、想吃的东西，或想加入、去掉的地方。",time:(l,b)=>`请最晚${l}离开最后一站，${b}前回到码头。`,empty:"这样就没有合适的地方可去了，行程没有修改。",sos:"如果受伤或有紧急情况，请立即拨打119。需要翻译请拨打旅游咨询热线1330。"}
@@ -124,6 +124,7 @@ const allergyCard=c=>c?`<span class="ts-card"><small>${esc((ALLERGY_T[state.lang
 .team-me{align-self:flex-end;max-width:85%;padding:10px 14px;border-radius:16px 16px 4px 16px;background:var(--sea);color:#fff}
 .team-st{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--tint);font-size:14.5px;line-height:1.5}
 .team-st b{font-size:13px}.team-st b small{font-weight:500;color:var(--muted)}
+.team-st:not(.ai) span{white-space:pre-line}
 .team-st.urgent{background:#fdecec;color:#a31515;font-weight:700}
 .team-prop{border:2px solid var(--sea);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:14.5px}
 .team-prop ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -203,7 +204,9 @@ function teamDraw(){
   cbox.innerHTML=conds.length?`<span>${esc(CT.h)}:</span>`+conds.map(([k,n])=>`<button type="button" data-cond="${k}" aria-label="${esc(CT.aria(n))}"${tm.busy?" disabled":""}>${esc(n)} ✕</button>`).join(""):"";
   log.innerHTML=tm.log.map((m,i)=>{
     if(m.me)return `<div class="team-me">${esc(m.me)}</div>`;
-    return m.steps.map(s=>`<div class="team-st${m.urgent?" urgent":""}${s.who==="ai"?" ai":""}"><b>${TEAM_IC[s.who]} ${esc(T.who[s.who])}${s.tag?` <small>· ${esc(s.tag)}</small>`:""}</b><span>${s.html!=null?s.html:esc(s.txt)}</span>${allergyCard(s.card)}</div>`).join("")
+    // 파트 이름(총괄·현장 상황·맛집·쉼터·귀항 지킴이)은 보이지 않음: 짧은 답 하나로 (2026-12-09 사용자 요청). AI 가이드 답만 표시
+    return m.steps.map(s=>`<div class="team-st${m.urgent?" urgent":""}${s.who==="ai"?" ai":""}">${s.who==="ai"?`<b>${TEAM_IC.ai} ${esc(T.who.ai)}</b>`:""}<span>${s.html!=null?s.html:esc(s.txt)}</span>${allergyCard(s.card)}</div>`).join("")
+      +(typeof spareCardsHTML==="function"?spareCardsHTML(m):"") // ⏰ 남은 시간에 다녀올 곳 카드 (js/18e-team-spare.js)
       +(m.prop&&m.prop===tm.prop?teamPropHTML(m.prop,T):"")
       +(m.done&&i===tm.log.length-1?`<div class="team-act"><button type="button" class="btn ghost" data-team="undo">${esc(T.undo)}</button><button type="button" class="btn" data-team="see">${esc(T.see)}</button></div>`:"");
   }).join("")+(tm.busy&&!tm.streaming?`<p class="muted">${esc(T.busy)}</p>`:""); // ✨ AI 가이드가 답을 쓰는 동안은 그 글이 보이므로 숨김 (js/18c-team-ask.js)
@@ -211,7 +214,7 @@ function teamDraw(){
   // 팀이 의논한 답은 손님 말부터 차례로 읽게, 짧은 답은 맨 아래로
   const me=[...log.querySelectorAll(".team-me")].pop(),end=tm.log[tm.log.length-1];
   teamBox.querySelector(".team-sub").hidden=!!tm.log.length; // 대화가 시작되면 설명을 접어 자리를 넓힘
-  log.scrollTop=me&&end?.steps?.length>1?me.offsetTop-log.offsetTop:log.scrollHeight;
+  log.scrollTop=me&&(end?.steps?.length>1||end?.spare?.length)?me.offsetTop-log.offsetTop:log.scrollHeight; // 남은 시간 카드도 손님 말부터
 }
 function teamOpen(){
   if(teamBox||!lastR||document.querySelector(".pmodal"))return;
@@ -238,6 +241,7 @@ function teamOpen(){
   m.onclick=e=>{
     if(e.target===m)return teamClose();
     const s=e.target.closest("[data-say]");if(s)return void teamSend(s.dataset.say);
+    const sp=e.target.closest("[data-spare]");if(sp&&typeof teamSpareAdd==="function")return void teamSpareAdd(sp.dataset.spare); // ⏰ 일정에 넣기
     const cd=e.target.closest("[data-cond]");
     if(cd){
       const tm=teamState(),k=cd.dataset.cond,n=(teamConds().find(x=>x[0]===k)||[])[1]||"";

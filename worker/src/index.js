@@ -276,6 +276,8 @@ function askSystem(lang, ctx) {
   const plan = list(c.plan, 12, 80), places = list(c.places, 40, 60), foods = list(c.foods, 50, 60);
   // 영업시간 목록: 손님이 영업시간을 물을 때만 페이지가 보냄 (js/18c-team-ask.js askHours). "*" = 오늘 일정에 있는 곳
   const hours = list(c.hours, 80, 160);
+  // 남은 시간에 다녀올 수 있는 곳: 손님이 "1시간 남았는데 뭐 하지?"처럼 물을 때 페이지 엔진이 계산해서 보냄 (js/18e-team-spare.js)
+  const spare = list(c.spare, 3, 240);
   const L = LANG_NAME[lang] || "English";
   return `You are the "Dock & Go" AI guide: a friendly, knowledgeable travel assistant for cruise passengers on a port day in Yeongdo, Busan, South Korea.
 Help with anything a traveler might ask, like a general AI assistant (ChatGPT, Claude, Gemini): sights, food and menus, Korean culture and history, useful Korean phrases and translation, money and payment, transport and taxis, shopping, weather tips, etiquette, health and safety, or just chatting.
@@ -284,6 +286,7 @@ Rules:
 - Be concise and practical: usually 2-4 short sentences or a list of up to 4 items. Answer the question directly without long introductions or repeating it. Use simple Markdown only: **bold** and "- " lists. No tables, no headings, no links.
 - Always keep their ship time in mind. Never suggest anything that would make them late for all-aboard. If time is tight, say so clearly.
 - Do not invent opening hours, prices, phone numbers or addresses. If you are not sure, say so and suggest checking on site or on Naver Map / Kakao Map.
+- If "Places that fit their time" is given below, they asked what to do with their spare time: recommend only those places (the app already checked travel time, opening hours and the all-aboard time). In 2-4 short sentences, say which one you'd pick for them and why, mentioning how long each adds. Don't list the times again in detail: the app shows each place as a card with an "Add to plan" button below your answer. If none are given, it means nothing fits: suggest relaxing near where they are.
 - When they ask about opening hours (open, close, break time, days off), answer from the "Opening hours" list below only. If they don't name a place (e.g. "the cafe"), answer for the matching places in their plan (marked *) first. Compare with the current time and their plan: say whether it is open now and whether it is open when they arrive. "?" means the app does not know: say so and suggest Naver Map. Hours can change, so add one short line to check on site.
 - Prefer places in Yeongdo and from the lists below when recommending. Places outside Yeongdo are fine only if they have time.
 - If they want to change their route (add or remove a stop, rain, tired, hungry, go back early), answer briefly and tell them they can also say it in this chat, like "add Taejongdae", and the shore team will rework the plan.
@@ -297,7 +300,9 @@ Context (Korea time):
 ${hours.length ? "" : `- Yeongdo places this app knows: ${places.join(", ") || "(none)"}
 - Restaurants and cafes this app knows (name | kind): ${foods.join("; ") || "(none)"}`}${hours.length ? `
 - Opening hours this app knows (* = in their plan today):
-${hours.join("\n")}` : ""}`;
+${hours.join("\n")}` : ""}${spare.length ? `
+- Places that fit their time (name | arrival, time it adds, back at terminal | description):
+${spare.join("\n")}` : ""}`;
 }
 async function handleAsk(req, env, origin) {
   let b;
