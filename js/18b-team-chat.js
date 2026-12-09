@@ -176,7 +176,8 @@ async function teamSend(raw){
   raw=String(raw||"").trim();const tm=teamState();
   if(!raw||tm.busy||!lastR)return;
   tm.prop=null;tm.busy=true;tm.log.push({me:raw});teamDraw();
-  const loc=teamRead(raw),ai=loc.sos?null:await teamAI(raw,lastR.chosen);
+  // 영업시간 질문은 일정 읽기 AI(/chat)를 부르지 않음: 답은 ✨ AI 가이드가 함 → AI 무료 한도를 아낌 (2026-12-09 사용자 요청)
+  const loc=teamRead(raw),ai=loc.sos||loc.hoursQ?null:await teamAI(raw,lastR.chosen);
   tm.busy=false;
   if(state.team!==tm)return; // 기다리는 동안 처음으로 돌아갔거나 배를 바꿈
   let free=false;
