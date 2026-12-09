@@ -34,7 +34,7 @@
 1. **JS 파일 순서를 바꾸지 마세요.** 뒤 파일이 앞 파일에서 만든 것을 씁니다. 새 파일은 `14-start.js` 바로 위에 넣어요.
 2. **모든 파일이 이름을 함께 씁니다.** 다른 파일에 이미 있는 이름(`state`, `t`, `esc`, `PLACES` 등)으로 새 `const`/`let`/`function`을 만들면 앱이 멈춰요. 새 이름을 만들 땐 `Ctrl+Shift+F`로 먼저 검색하세요.
 3. **공통 파일(`06-app.js`의 `state`, `01-text.js`의 문구 구조)을 바꿀 땐 팀에 먼저 알려주세요.** 여러 사람의 코드가 함께 쓰는 곳이에요.
-4. 각자 **자기 브랜치**에서 작업하고, Pull Request로 `main`에 합쳐요. `main`에 올라가면 Vercel(`yeongdoroot.vercel.app`)과 GitHub Pages가 자동으로 사이트를 업데이트해요.
+4. 각자 **자기 브랜치**에서 작업하고, Pull Request로 `main`에 합쳐요. `main`에 올라가면 Vercel(`dockngo.vercel.app`)과 GitHub Pages가 자동으로 사이트를 업데이트해요.
 5. 확인은 VS Code **Live Server**(`http://127.0.0.1:5500`)로 해요. 파일을 더블클릭해서 열면 `cruises.json`, `foods.json`과 지도가 동작하지 않아요.
 6. **제보를 고쳤으면 `tests/cases.mjs`에 그 문장을 한 줄 넣어요.** PR을 올리면 GitHub Actions가 회귀 테스트를 자동으로 돌려요.
 

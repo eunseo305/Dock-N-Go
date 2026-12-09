@@ -3,7 +3,7 @@
 
 /* ---------- 지도 ----------
    NAVER_KEY_ID: 네이버 클라우드 플랫폼(ncloud.com) 콘솔 → Maps → Application의 Client ID.
-   이 파일을 연 주소(예: https://yeongdoroot.vercel.app, http://127.0.0.1:5500)가
+   이 파일을 연 주소(예: https://dockngo.vercel.app, http://127.0.0.1:5500)가
    그 Application의 Web 서비스 URL에 등록되어 있어야 실제 네이버 지도 위에 동선이 그려집니다.
    키가 없거나 지도 SDK를 불러올 수 없는 곳(예: Claude 아티팩트)에서는 영도 약도(SVG)로 대신 그립니다. */
 const CONFIG={NAVER_KEY_ID:"yre6gldlbd"};
