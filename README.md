@@ -27,6 +27,7 @@
 | `js/18d-team-where.js` | 📍 AI 기항지 팀이 지금 있는 곳을 묻지 않고 찾음 (GPS → 손님이 말한 곳 → 일정 시간) | ③ AI·동선 |
 | `js/18e-team-spare.js` | ⏰ "1시간 남았는데 뭐 하지?" → 승선 시각 안에 다녀올 곳 카드 + 일정에 넣기 버튼, AI 가이드가 설명 | ③ AI·동선 |
 | `js/18f-team-addask.js` | 📌 "모모스커피 가고싶어" → 영업시간·소개·도착 시각 + "일정에 추가할까요?" 버튼 | ③ AI·동선 |
+| `js/18g-team-near.js` | 📍 "근처 카페·밥집 찾아줘" → 지금 위치에서 가까운 순 5곳 카드 + 일정에 넣기 | ③ AI·동선 |
 | `js/18c-team-ask.js` | ✨ AI 가이드: 대화창에서 GPT처럼 아무거나 물어보기 (앞 대화 기억, 답이 써지는 게 바로 보임). Worker의 `/ask` | ③ AI·동선 |
 | `js/14-start.js` | 앱 시작 | ② 화면 |
 | `admin/` | 관리자 화면 (관리자 전용 Worker가 내보냄, GitHub 로그인) | ④ 데이터·운영 |
@@ -57,22 +58,10 @@ node tests/run.mjs
 - 경우 추가: `tests/cases.mjs`에 `{ name, src(출처), text(손님 글), check }` 한 덩어리. 아직 못 고친 버그는 `known`을 붙이면 ⚠로만 보여요
 - PR마다 자동 실행: `.github/workflows/tests.yml`
 
-## AI 채점
+## AI 채점 (지움)
 
-진짜 AI 서버(`worker/`)에 손님 글을 보내 AI가 얼마나 맞게 읽는지 점수를 내요. 프롬프트나 단어 목록을 고친 뒤 전후를 비교할 때 써요.
-
-```
-node tests/ai-eval.mjs            # 전체 (문장 23개 = AI 23번)
-node tests/ai-eval.mjs --only 회  # 글에 "회"가 들어간 문장만
-node tests/ai-eval.mjs --lang en  # 영어 문장만
-node tests/ai-eval.mjs --save     # 결과를 tests/ai-eval-results/에 저장 (git에는 안 올라감)
-```
-
-- "AI 답"(서버가 준 그대로)과 "최종"(앱이 단어 찾기로 고친 뒤 화면에 쓰는 값)을 따로 채점해요
-- 항목: 누구랑, 관심사, 먹고 싶은 것, AI가 고른 가게(태그로 확인)
-- 같은 문장도 돌릴 때마다 AI 답이 조금씩 달라요. 한 번 결과보다 여러 번의 흐름을 보세요
-- AI 무료 한도(하루 10,000 Neurons)를 써요. PR마다 자동으로 돌리지 않고, 발표·시연 날에는 돌리지 않아요
-- 문장 추가: `tests/ai-cases.mjs`에 `{ text, lang, comp, int, moods, pick }` 한 덩어리
+2026-12-09에 AI 무료 한도를 쓰는 AI 채점(`tests/ai-eval.mjs`, `tests/ai-cases.mjs`)을 지웠어요. 한 번 돌릴 때마다 하루 한도의 약 4분의 1을 써서요.
+지금까지 채점으로 고친 프롬프트·단어 목록은 코드에 그대로 남아 있어요. 다시 필요하면 git 기록에서 되살릴 수 있어요.
 
 ## 내 컴퓨터에서 AI 서버 켜기 (AI 기항지 팀·AI에게 말로 물어보기)
 

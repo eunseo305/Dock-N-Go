@@ -1554,4 +1554,16 @@ export const CASES = [
       return JSON.stringify([z.open,z.close,foodBreakWait(z,700,40,d),foodBreakWait(z,660,40,d),foodBreakWait(z,760,40,d),placeHoursLine(z,"ko")])})()`,
     expect: `[555,1035,750,750,760,"영업 09:15~17:15 · 브레이크 11:30~12:30"]`,
   },
+  {
+    name: "팀: '근처 카페 찾아줘'·'가까운 밥집 추천해줘' → 가까운 순 5곳 카드 (일정에 있는 곳·닫은 곳은 빼고, GPS면 그 좌표 기준), '배고파요'·'모모스커피 가고싶어'는 원래대로",
+    src: "2026-12-09 사용자 요청 (근처 카페나 밥집을 찾아 달라고 하면 가장 가까운 순으로 top 5)",
+    code: `(()=>{${TEAM_SET}
+      const f=(x,here,ll)=>{state.team=null;const tm=teamState();tm.here=here;if(ll){tm.hereLL=ll;tm.hereBy="gps"}const r=teamRead(x);teamAnswer(tm,r,false);const m=tm.log.at(-1);
+        const ids=(m.spare||[]).map(c=>c.id),from=ll?ll:COORD[here],d=ids.map(id=>distM(from,COORD[id]));
+        const sorted=d.every((v,i)=>!i||v>=d[i-1]-1),inPlan=ids.some(id=>lastR.chosen.some(p=>p.id===id));
+        return (r.near?"N":"")+ids.length+(sorted?"":"!sort")+(inPlan?"!plan":"")+(ll&&m.steps[0].txt.startsWith("지금 위치")?"g":"")};
+      return JSON.stringify([f("근처 카페 찾아줘","T"),f("가까운 밥집 추천해줘","huinnyeoul"),f("nearby cafe please","T"),f("近くのカフェを探して","T"),f("附近有什么餐厅？","T"),
+        f("근처 카페 찾아줘","T",[35.0786,129.0446]),f("배고파요","T"),f("모모스커피 가고싶어","T")])})()`,
+    expect: `["N5","N5","N5","N5","N5","N5g","0","0"]`,
+  },
 ];

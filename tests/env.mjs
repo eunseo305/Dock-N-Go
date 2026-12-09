@@ -27,7 +27,7 @@ function stub(name = "stub") {
   return proxy;
 }
 
-// fetch: 진짜 네트워크를 쓰고 싶을 때만 넘김 (tests/ai-eval.mjs가 AI 서버를 부를 때). 안 넘기면 막힘
+// fetch: 진짜 네트워크를 쓰고 싶을 때만 넘김. 안 넘기면 막힘 (AI 서버를 부르지 않아 AI 한도를 쓰지 않음)
 export function loadApp({ date = "2027-01-01T09:00:00+09:00", fetch: realFetch = null } = {}) {
   const store = new Map();
   const errors = [];
