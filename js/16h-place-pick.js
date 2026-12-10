@@ -6,7 +6,9 @@
    - "전체" 버튼은 뺌 (2026-12-10 사용자 요청: 분류로 다 나눴으니까). 처음엔 분류 줄 첫 칸이 골라져 있음
    - 맛집 목록에 없는 음식·카페 장소는 맞는 맛집 분류 칸에 "📍 영도 장소"로 붙임 (PP_FOOD_CAT)
      감지해변 조개구이촌 → 해산물·회, 삼진어묵 → 분식, 모모스·헤일르 → 카페·디저트, 남항·봉래시장 → 전통시장(새 버튼)
-     · 피아크 카페·해녀촌은 맛집 목록에 이미 있어서(피아크 카페&베이커리, 영도해녀촌) 겹치지 않게 뺌 (PP_IN_FOOD)
+     · 맛집 목록에 같은 가게가 있는 장소는 겹치지 않게 뺌 (ppInFood): 30m 안에 맛집 목록 가게가 있고 둘 다 식당·카페일 때
+       지금은 피아크(3m)·모모스(4m)·해녀촌(27m). 조내기 고구마 역사공원 옆 카페(3m)처럼 관광지는 식당·카페가 아니라 안 합침
+       (js/11-food.js foodInRoute와 같은 30m 기준. 2026-12-10 사용자 제보: 모모스가 카페 칸에 두 번 나옴 — 이름을 손으로 적던 목록에서 빠졌었음)
    - 장소 카드는 맛집 카드와 같은 모양(li.fd + "＋ 고르기" data-fpick) → 고르기·"이 장소들로 일정 만들기"는 js/16e-food-pick.js가 그대로 처리
    - 크루즈 날짜에 쉬는 장소는 "이날 휴무"로 고를 수 없음
    - 탭 이름 "🍜 맛집" → "🍜 맛집·장소" (js/10-map.js TABT)
@@ -15,16 +17,21 @@
 TABT.ko.food="🍜 맛집·장소";TABT.en.food="🍜 Food & places";TABT.ja.food="🍜 グルメ・スポット";TABT.zh.food="🍜 美食·景点";
 
 const PP_CATS=["view","culture","activity","beauty","market"];
-const PP_IN_FOOD=["peak","haenyeo"];
+// 맛집 목록(FOOD)에 같은 가게가 있는 장소인지: 둘 다 식당·카페이고 30m 안
+const PP_SAME_M=30;
+function ppInFood(p){
+  const c=MY_CAT[p.id],ll=COORD[p.id];
+  return (c==="food"||c==="cafe")&&!!ll&&FOOD.some(f=>f.ll&&distM(f.ll,ll)<PP_SAME_M);
+}
 // 맛집 목록에 없는 음식·카페 장소가 들어갈 칸 (맛집 분류 키, 또는 "market" = 전통시장 버튼)
 const PP_FOOD_CAT={gamji:"sea",samjin:"snack",momos:"cafe",heilleu:"cafe",namhang:"market",bongnae:"market"};
 const PP_MARKET={ko:"전통시장",en:"Markets",ja:"市場",zh:"传统市场"};
 const ppCatName=(c,L)=>c==="market"?(PP_MARKET[L]||PP_MARKET.en):custT().cat[c];
 const PPT={ko:"📍 영도 장소",en:"📍 Yeongdo places",ja:"📍 影島のスポット",zh:"📍 影岛景点"};
-// 탭 제목: "영도 맛집 n곳" → "영도 장소 n곳" (맛집 목록 + 새로 넣은 장소. 피아크·해녀촌은 맛집 목록에 있어 한 번만 셈)
+// 탭 제목: "영도 맛집 n곳" → "영도 장소 n곳" (맛집 목록 + 새로 넣은 장소. 맛집 목록과 같은 곳(ppInFood)은 한 번만 셈)
 const PP_H={ko:n=>`영도 장소 ${n}곳`,en:n=>`${n} places in Yeongdo`,ja:n=>`影島のスポット${n}か所`,zh:n=>`影岛${n}个地点`};
 function ppTitle(){
-  const n=FOOD.length+PLACES.filter(p=>MY_CAT[p.id]&&!PP_IN_FOOD.includes(p.id)).length;
+  const n=FOOD.length+PLACES.filter(p=>MY_CAT[p.id]&&!ppInFood(p)).length;
   return (PP_H[state.lang]||PP_H.en)(n);
 }
 
@@ -33,7 +40,7 @@ function ppList(cat){
   cat=String(cat);
   if(cat==="p_market")return PLACES.filter(p=>PP_FOOD_CAT[p.id]==="market");
   if(cat.startsWith("p_")){const c=cat.slice(2);return PLACES.filter(p=>MY_CAT[p.id]===c)}
-  return PLACES.filter(p=>PP_FOOD_CAT[p.id]===cat);
+  return PLACES.filter(p=>PP_FOOD_CAT[p.id]===cat&&!ppInFood(p));
 }
 // 분류 줄에 있는 칸 (맛집 분류 → 장소 분류 순). 고른 칸이 없으면(처음 "all" 등) 첫 칸으로
 function ppCatKeys(){

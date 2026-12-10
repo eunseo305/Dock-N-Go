@@ -1120,7 +1120,15 @@ export const CASES = [
     src: "2026-12-10 사용자 제보 '이전 맞춤에 있었던 액티비티 등이 들어가지 않았다' (js/16h-place-pick.js)",
     code: `JSON.stringify([ppList("p_activity").map(p=>p.id).sort(),ppList("p_view").length,ppList("p_culture").length,ppList("p_beauty").length,
       ppList("p_market").map(p=>p.id).sort(),ppList("sea").map(p=>p.id),ppList("snack").map(p=>p.id),ppList("cafe").map(p=>p.id).sort(),ppList("kr").length,TABT.ko.food])`,
-    expect: `[["dongsam","taejongdae","zipline"],4,4,4,["bongnae","namhang"],["gamji"],["samjin"],["heilleu","momos"],0,"🍜 맛집·장소"]`,
+    expect: `[["dongsam","taejongdae","zipline"],4,4,4,["bongnae","namhang"],["gamji"],["samjin"],["heilleu"],0,"🍜 맛집·장소"]`,
+  },
+  {
+    name: "시연용 광고(제휴) 가게 9곳은 보이지 않음 (맛집·장소 탭 노란 칸, 지도 별 모두)",
+    src: "2026-12-10 사용자 요청 '시연 다 없애줘' → 광고 가게만 (js/10e-no-ads.js)",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.a={...blankA(),comp:"friends",interests:["view"]};state.myPick=[];state.lang="ko";state.foodCat="sea";
+      const r=plan(),h=foodHTML(r);
+      JSON.stringify([ADS.length,state.adsOn,h.includes("fdad"),h.includes("data-adgo"),adsSvg(r)])`,
+    expect: `[0,false,false,false,""]`,
   },
   {
     name: "맛집·장소 탭: '전체' 버튼 없음, 처음엔 첫 분류가 골라져 있음",
@@ -1133,9 +1141,17 @@ export const CASES = [
   {
     name: "맛집·장소 탭 제목: '영도 맛집 n곳' → '영도 장소 n곳' (맛집 + 장소, 겹치는 곳은 한 번만)",
     src: "2026-12-10 사용자 요청 (js/16h-place-pick.js ppTitle)",
-    code: `state.lang="ko";const n=FOOD.length+PLACES.filter(p=>MY_CAT[p.id]&&!PP_IN_FOOD.includes(p.id)).length;
-      JSON.stringify([ppTitle()===\`영도 장소 \${n}곳\`,n>FOOD.length])`,
-    expect: "[true,true]",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.a={...blankA(),comp:"friends",interests:["view"]};state.myPick=[];state.lang="ko";state.foodCat="cafe";
+      const h=foodHTML(plan()),sum=[...h.matchAll(/data-fc="[^"]+" aria-pressed="(?:true|false)">[^<]*?(\\d+)<\\/button>/g)].reduce((s,m)=>s+ +m[1],0);
+      const title=+(ppTitle().match(/\\d+/)||[0])[0];
+      JSON.stringify([title===sum,title>FOOD.length,(h.match(/<strong>[^<]*모모스/g)||[]).length])`,
+    expect: "[true,true,1]",
+  },
+  {
+    name: "맛집·장소 탭: 맛집 목록에 같은 가게가 있는 장소(30m 안, 둘 다 식당·카페)는 한 번만 — 피아크·모모스·해녀촌",
+    src: "2026-12-10 사용자 제보 '모모스가 카페 칸에 두 번' (js/16h-place-pick.js ppInFood)",
+    code: `JSON.stringify(PLACES.filter(ppInFood).map(p=>p.id).sort())`,
+    expect: `["haenyeo","momos","peak"]`,
   },
   {
     name: "리롤·경로 수정 뒤 관심사·동행을 바꾸면 고친 경로를 비우고 새로 짬, 안 바꾸면 그대로",
