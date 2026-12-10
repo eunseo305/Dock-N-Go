@@ -1515,6 +1515,23 @@ export const CASES = [
     expect: `[1000,1080,1320]`,
   },
   {
+    name: "📅 캘린더: 아이폰은 Worker /ics 주소(구글 캘린더 링크 없음), 안드로이드는 .ics 파일 + 구글 캘린더 링크",
+    src: "2026-12-10 사용자 요청 '아이폰은 홈 추가 말고 알림 오는 방법' → 캘린더에 넣기 (js/19b-calendar.js calHref)",
+    code: `(()=>{state.lang="ko";setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;lastR={c:CRUISES[0],sim:{leave:1000},allAboard:1080};const ev=calEvent();
+      navigator.userAgent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15";const ios=calHref(ev);
+      navigator.userAgent="Mozilla/5.0 (Linux; Android 14) Chrome/130";const and=calHref(ev);
+      return JSON.stringify([ios.href.replace(/^.*\\/ics\\?/,"/ics?"),ios.download,!!ios.gcal,and.href.startsWith("data:text/calendar"),and.download,and.gcal.startsWith("https://calendar.google.com/")])})()`,
+    expect: `["/ics?l=ko&d=2027-01-01&lv=1000&ab=1080&dp=1320&s=ADORA+MAGIC+CITY","",false,true,"dock-and-go-2027-01-01.ics",true]`,
+  },
+  {
+    name: "📅 캘린더 파일: 출발 16:40(한국) = 07:40Z, 알림 30분 전·출발 시각, '터미널 도착 기한' 문구, 75바이트 접기",
+    src: "2026-12-10 사용자 요청 (js/19b-calendar.js calIcs)",
+    code: `(()=>{state.lang="ko";const t=calIcs({ds:"2027-01-01",leave:1000,ab:1080,dep:1320,ship:"DEMO CRUISE 17:00"});const un=t.replace(/\\r\\n /g,"");
+      return JSON.stringify([/DTSTART:20270101T074000Z/.test(t),/DTEND:20270101T090000Z/.test(t),(t.match(/TRIGGER:/g)||[]).length,/TRIGGER:-PT30M/.test(t),
+        un.includes("터미널 도착 기한 18:00 · 출항 22:00"),t.split("\\r\\n").every(l=>new TextEncoder().encode(l).length<=75)])})()`,
+    expect: `[true,true,2,true,true,true]`,
+  },
+  {
     name: "출발 알림: 위치 모를 때 → 30분 전 예고·출발·10분 넘게 늦으면 서두르기·마감 지남",
     src: "2026-12-09 사용자 요청 '앱 화면 안 출발 알림'",
     code: `JSON.stringify([960,970,999,1000,1009,1010,1080].map(n=>returnStage(n,{leave:1000,allAboard:1080},null).stage))`,

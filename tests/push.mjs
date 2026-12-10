@@ -2,6 +2,7 @@
 // - 암호화한 본문을 브라우저처럼 풀어서 원래 글이 나오는지 (RFC 8291)
 // - VAPID 서명이 공개 키로 맞는지 (RFC 8292)
 // - 페이지가 보낸 구독 검사, /push/sub·test·off 흐름 (가짜 D1·가짜 푸시 회사)
+import { buildIcs, icsResponse } from "../worker/src/ics.js";
 import { encrypt, vapidAuth, b64u, subRow, okEndpoint, handlePush, testText, planDue, planText, planRow, runDue, cleanDue } from "../worker/src/push.js";
 
 let fail = 0;
@@ -197,6 +198,20 @@ async function vapidEnv() {
 
   await handlePush("/push/off", { id: "device0009" }, env);
   check("/push/off: 일정도 지움", !plans.has("device0009") && !subs.has("device0009"), null);
+}
+
+// 6) 📅 캘린더 파일 GET /ics (worker/src/ics.js, 2026-12-10 아이폰은 홈 화면 추가 없이 캘린더 알림으로)
+{
+  const q = (o) => new URLSearchParams({ l: "ko", d: "2027-01-01", lv: "1000", ab: "1080", dp: "1320", s: "DEMO CRUISE 17:00", ...o });
+  const ics = buildIcs(q({}), Date.UTC(2026, 11, 10));
+  const un = ics && ics.text.replace(/\r\n /g, "");
+  check("/ics: 한국 16:40 = 07:40Z, 알림 2개(30분 전·출발), 문구는 서버가 만듦", !!ics && /DTSTART:20270101T074000Z/.test(ics.text) && /DTEND:20270101T090000Z/.test(ics.text)
+    && (ics.text.match(/TRIGGER:/g) || []).length === 2 && un.includes("SUMMARY:🚢 크루즈 터미널로 출발 (DEMO CRUISE 17:00)") && un.includes("터미널 도착 기한 18:00 · 출항 22:00"), un);
+  check("/ics: 줄마다 75바이트 이하, CRLF", ics.text.split("\r\n").every(l => new TextEncoder().encode(l).length <= 75) && !/[^\r]\n/.test(ics.text), null);
+  check("/ics: 배 이름의 기호·줄바꿈은 지움 (다른 내용을 넣지 못하게)", !buildIcs(q({ s: "X\nBEGIN:VALARM<a>" })).text.includes("\nBEGIN:VALARM<"), null);
+  check("/ics: 잘못된 값은 거절 (날짜·분·순서)", [q({ d: "2027-1-1" }), q({ lv: "abc" }), q({ dp: "3000" }), q({ lv: "1100" })].every(x => buildIcs(x) === null), null);
+  const r = icsResponse("https://w.example/ics?" + q({}).toString());
+  check("/ics 응답: text/calendar, inline", r.status === 200 && r.headers.get("Content-Type").startsWith("text/calendar") && r.headers.get("Content-Disposition").startsWith("inline"), r.status);
 }
 
 console.log(fail ? `\n${fail}개 실패` : "\n모두 통과");
