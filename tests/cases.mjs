@@ -1116,6 +1116,28 @@ export const CASES = [
 
   // ---------- 화면 ----------
   {
+    name: "맛집·장소 탭: 맞춤 탭에 있던 장소(풍경·문화·액티비티·쇼핑, 맛집 목록에 없는 음식·카페)를 고를 수 있음",
+    src: "2026-12-10 사용자 제보 '이전 맞춤에 있었던 액티비티 등이 들어가지 않았다' (js/16h-place-pick.js)",
+    code: `JSON.stringify([ppList("p_activity").map(p=>p.id).sort(),ppList("p_view").length,ppList("p_culture").length,ppList("p_beauty").length,
+      ppList("p_market").map(p=>p.id).sort(),ppList("sea").map(p=>p.id),ppList("snack").map(p=>p.id),ppList("cafe").map(p=>p.id).sort(),ppList("kr").length,TABT.ko.food])`,
+    expect: `[["dongsam","taejongdae","zipline"],4,4,4,["bongnae","namhang"],["gamji"],["samjin"],["heilleu","momos"],0,"🍜 맛집·장소"]`,
+  },
+  {
+    name: "맛집·장소 탭: '전체' 버튼 없음, 처음엔 첫 분류가 골라져 있음",
+    src: "2026-12-10 사용자 요청 '전체 탭도 없애줘 카테고리로 다 나눠놨으니까' (js/16h-place-pick.js)",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.a={...blankA(),comp:"friends",interests:["view"]};state.myPick=[];state.lang="ko";state.foodCat="all";
+      const h=foodHTML(plan()),first=(h.match(/data-fc="([^"]+)"/)||[])[1];
+      JSON.stringify([h.includes('data-fc="all"'),state.foodCat===first,h.includes('data-fc="'+first+'" aria-pressed="true"')])`,
+    expect: "[false,true,true]",
+  },
+  {
+    name: "맛집·장소 탭 제목: '영도 맛집 n곳' → '영도 장소 n곳' (맛집 + 장소, 겹치는 곳은 한 번만)",
+    src: "2026-12-10 사용자 요청 (js/16h-place-pick.js ppTitle)",
+    code: `state.lang="ko";const n=FOOD.length+PLACES.filter(p=>MY_CAT[p.id]&&!PP_IN_FOOD.includes(p.id)).length;
+      JSON.stringify([ppTitle()===\`영도 장소 \${n}곳\`,n>FOOD.length])`,
+    expect: "[true,true]",
+  },
+  {
     name: "리롤·경로 수정 뒤 관심사·동행을 바꾸면 고친 경로를 비우고 새로 짬, 안 바꾸면 그대로",
     src: "2026-12-10 사용자 제보 '카테고리 동선을 바꿨는데 실시간 적용이 안되는거 같은데' (js/12g-reroll.js rerollPrefCheck)",
     code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.a={...blankA(),comp:"friends",interests:["view"]};

@@ -9,10 +9,10 @@
    - 누를 때마다 후보를 섞어서 다른 결과가 나옴. 바꾼 코스는 직접 고친 경로(state.route)로 저장됨 */
 
 const REROLLT={
-  ko:{btn:"🎲 다른 가게",aria:"같은 종류 안에서 다른 가게로 바꾸기",none:"지금 시간에 바꿀 수 있는 가게가 없어요",empty:"코스에 바꿀 수 있는 맛집·카페가 없어요"},
-  en:{btn:"🎲 Other shops",aria:"Swap to other places of the same kind",none:"No other places fit your time right now",empty:"No restaurants or cafés in your course to swap"},
-  ja:{btn:"🎲 別のお店",aria:"同じ種類の別のお店に入れ替える",none:"今の時間で入れ替えられるお店がありません",empty:"コースに入れ替えられる飲食店・カフェがありません"},
-  zh:{btn:"🎲 换一家",aria:"换成同类的其他店",none:"现在没有可替换的店",empty:"路线中没有可替换的餐厅或咖啡馆"}
+  ko:{btn:"🎲 다른 가게",aria:"같은 종류 안에서 다른 가게로 바꾸기",none:"지금 시간에 바꿀 수 있는 가게가 없어요"},
+  en:{btn:"🎲 Other shops",aria:"Swap to other places of the same kind",none:"No other places fit your time right now"},
+  ja:{btn:"🎲 別のお店",aria:"同じ種類の別のお店に入れ替える",none:"今の時間で入れ替えられるお店がありません"},
+  zh:{btn:"🎲 换一家",aria:"换成同类的其他店",none:"现在没有可替换的店"}
 };
 
 // 가게 종류: "cafe" / "meal" / null(관광지라 바꾸지 않음)
@@ -127,16 +127,16 @@ function rerollPrefCheck(){
     const b=document.createElement("button");
     b.className="btn ghost";b.type="button";b.id="rerollBtn";
     b.textContent=T.btn;b.setAttribute("aria-label",T.aria);
-    // 코스에 바꿀 맛집·카페가 없으면 흐리게. 눌러도 되지만(aria-disabled) 왜 안 되는지 알려 줌
+    // 코스에 바꿀 맛집·카페가 없으면 흐리게 하고 눌러도 아무 반응 없음 (2026-12-10 사용자 요청: 안내 문구가 지저분함)
     const has=rerollHas(lastR);
-    if(!has){b.setAttribute("aria-disabled","true");b.style.opacity=".45";b.title=T.empty}
+    if(!has){b.disabled=true;b.style.opacity=".45"}
     // 버튼 글자로 잠깐 알려 줌
     const say=msg=>{
       b.textContent=msg;b.setAttribute("aria-live","polite");b.disabled=true;
       setTimeout(()=>{if(b.isConnected){b.textContent=T.btn;b.disabled=false}},2500);
     };
     b.onclick=()=>{
-      if(!has)return say(T.empty);
+      if(!has)return;
       if(rerollRun()){renderResult(s,a);document.getElementById("rerollBtn")?.focus();return}
       say(T.none);
     };

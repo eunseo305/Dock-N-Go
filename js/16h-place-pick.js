@@ -1,0 +1,82 @@
+/* ---------- 맛집 탭 → "맛집·장소" 탭: 예전 맞춤 탭에 있던 영도 장소도 고를 수 있게 ----------
+   담당: ③ AI·동선 (2026-12-10 사용자 제보: "이전 맞춤에 있었던 액티비티 등이 들어가지 않았다")
+   - 원인: 맞춤 탭을 맛집 탭으로 합치면서(js/16e-food-pick.js) 맛집 목록(FOOD)에 있는 가게만 보이게 됐음
+     → 풍경·사진, 문화·예술, 액티비티, 쇼핑·뷰티 장소와 맛집 목록에 없는 음식·카페 장소를 고를 수 없었음
+   - 분류 줄 끝에 풍경·사진 · 문화·예술 · 액티비티 · 쇼핑·뷰티 버튼 (state.foodCat = "p_view" …, 분류는 js/16-custom.js MY_CAT)
+   - "전체" 버튼은 뺌 (2026-12-10 사용자 요청: 분류로 다 나눴으니까). 처음엔 분류 줄 첫 칸이 골라져 있음
+   - 맛집 목록에 없는 음식·카페 장소는 맞는 맛집 분류 칸에 "📍 영도 장소"로 붙임 (PP_FOOD_CAT)
+     감지해변 조개구이촌 → 해산물·회, 삼진어묵 → 분식, 모모스·헤일르 → 카페·디저트, 남항·봉래시장 → 전통시장(새 버튼)
+     · 피아크 카페·해녀촌은 맛집 목록에 이미 있어서(피아크 카페&베이커리, 영도해녀촌) 겹치지 않게 뺌 (PP_IN_FOOD)
+   - 장소 카드는 맛집 카드와 같은 모양(li.fd + "＋ 고르기" data-fpick) → 고르기·"이 장소들로 일정 만들기"는 js/16e-food-pick.js가 그대로 처리
+   - 크루즈 날짜에 쉬는 장소는 "이날 휴무"로 고를 수 없음
+   - 탭 이름 "🍜 맛집" → "🍜 맛집·장소" (js/10-map.js TABT)
+   - 기존 파일은 고치지 않고 foodHTML을 감쌈. js/16e-food-pick.js보다 뒤에 불러야 함 */
+
+TABT.ko.food="🍜 맛집·장소";TABT.en.food="🍜 Food & places";TABT.ja.food="🍜 グルメ・スポット";TABT.zh.food="🍜 美食·景点";
+
+const PP_CATS=["view","culture","activity","beauty","market"];
+const PP_IN_FOOD=["peak","haenyeo"];
+// 맛집 목록에 없는 음식·카페 장소가 들어갈 칸 (맛집 분류 키, 또는 "market" = 전통시장 버튼)
+const PP_FOOD_CAT={gamji:"sea",samjin:"snack",momos:"cafe",heilleu:"cafe",namhang:"market",bongnae:"market"};
+const PP_MARKET={ko:"전통시장",en:"Markets",ja:"市場",zh:"传统市场"};
+const ppCatName=(c,L)=>c==="market"?(PP_MARKET[L]||PP_MARKET.en):custT().cat[c];
+const PPT={ko:"📍 영도 장소",en:"📍 Yeongdo places",ja:"📍 影島のスポット",zh:"📍 影岛景点"};
+// 탭 제목: "영도 맛집 n곳" → "영도 장소 n곳" (맛집 목록 + 새로 넣은 장소. 피아크·해녀촌은 맛집 목록에 있어 한 번만 셈)
+const PP_H={ko:n=>`영도 장소 ${n}곳`,en:n=>`${n} places in Yeongdo`,ja:n=>`影島のスポット${n}か所`,zh:n=>`影岛${n}个地点`};
+function ppTitle(){
+  const n=FOOD.length+PLACES.filter(p=>MY_CAT[p.id]&&!PP_IN_FOOD.includes(p.id)).length;
+  return (PP_H[state.lang]||PP_H.en)(n);
+}
+
+// 고른 분류(foodCat)에 보여 줄 장소
+function ppList(cat){
+  cat=String(cat);
+  if(cat==="p_market")return PLACES.filter(p=>PP_FOOD_CAT[p.id]==="market");
+  if(cat.startsWith("p_")){const c=cat.slice(2);return PLACES.filter(p=>MY_CAT[p.id]===c)}
+  return PLACES.filter(p=>PP_FOOD_CAT[p.id]===cat);
+}
+// 분류 줄에 있는 칸 (맛집 분류 → 장소 분류 순). 고른 칸이 없으면(처음 "all" 등) 첫 칸으로
+function ppCatKeys(){
+  return FCAT_ORDER.filter(c=>FOOD.some(f=>fcatTab(f.c)===c)).concat(PP_CATS.map(c=>"p_"+c));
+}
+function ppItem(p,L){
+  const F=FT[L]||FT.en,P=fpickT(),nm=p.name[L]||p.name.en,k=typeof placeKind==="function"?placeKind(p,L):"";
+  const rt=typeof placeRating==="function"?placeRating(p.id):null,ds=p.d&&(p.d[L]||p.d.en)||"";
+  const on=state.myPick.includes(p.id),off=!!p.closed&&p.closed.includes(cruiseDow());
+  const q=encodeURIComponent((p.out?"부산 ":"부산 영도 ")+p.name.ko.replace(/ \(.*\)/,"")),nv=L==="ko"?"네이버 지도":"NAVER Map";
+  return `<li class="fd ppl">
+    <span class="nm"><strong>${esc(nm)}</strong></span>
+    <span class="meta">${k?`<span>${esc(k)}</span>`:""}${rt?`<span><span class="st">★ ${rt.avg}</span> (${F.rev} ${rt.n})</span>`:""}</span>
+    ${ds?`<span class="ds">${esc(ds)}</span>`:""}
+    <span class="maps">${off?`<button type="button" class="fadd" disabled>${F.hr.today}</button>`
+      :`<button type="button" class="fadd fpick" data-fpick="${p.id}" aria-pressed="${on}" aria-label="${esc(P.aria(nm))}">${on?P.on:P.pick}</button>`}<a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">${nv}</a></span></li>`;
+}
+
+const ppBaseHTML=foodHTML;
+foodHTML=function(r){
+  // "전체" 칸은 없으니, 고른 칸이 분류 줄에 없으면 첫 칸으로
+  const keys=ppCatKeys();
+  if(!keys.includes(state.foodCat)){state.foodCat=keys[0];state.foodMore=false}
+  let html=ppBaseHTML(r);
+  const L=state.lang,cat=state.foodCat;
+  // 제목(그리고 분류 줄 이름표)의 "영도 맛집 n곳"을 바꿈
+  const oldH=esc((FT[L]||FT.en).h(FOOD.length));
+  html=html.split(oldH).join(esc(ppTitle()));
+  // "전체" 버튼 빼기
+  html=html.replace(/<button type="button" id="fcat-all"[^>]*>[^<]*<\/button>/,"");
+  // 장소를 붙인 맛집 칸(해산물·회, 분식, 카페·디저트)은 버튼 숫자에 장소 수를 더함
+  html=html.replace(/(data-fc="([a-z]+)" aria-pressed="(?:true|false)">[^<]*?)(\d+)(<\/button>)/g,(m,a,c,n,b)=>a+(+n+ppList(c).length)+b);
+  // 분류 줄 끝에 장소 분류 버튼
+  const btns=PP_CATS.map(c=>`<button type="button" id="fcat-p_${c}" data-fc="p_${c}" aria-pressed="${cat==="p_"+c}">${esc(ppCatName(c,L))} ${ppList("p_"+c).length}</button>`).join("");
+  html=html.replace(/(<div class="fcats"[^>]*>[\s\S]*?)(<\/div>)/,(m,a,b)=>a+btns+b);
+  // 장소 카드: 출처 줄 바로 앞에
+  const list=ppList(cat);
+  if(list.length){
+    const isP=String(cat).startsWith("p_");
+    const sec=`<h3 class="pphead" style="margin:16px 0 6px;font-size:16px">${esc(isP?ppCatName(cat.slice(2),L):PPT[L]||PPT.en)}</h3><ol class="flist">${list.map(p=>ppItem(p,L)).join("")}</ol>`;
+    // 장소 분류에선 비어 있는 맛집 목록 칸은 지움
+    if(isP)html=html.replace(/<ol class="flist"><\/ol>/,"");
+    html=html.replace(/<p class="demo"/,m=>sec+m);
+  }
+  return html;
+};

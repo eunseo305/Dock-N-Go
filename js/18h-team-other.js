@@ -20,10 +20,10 @@ const TEAM_OTHER_RE=new RegExp([
 ].join("|"),"i");
 
 const TEAM_OTHER_T={
-  ko:"관심사를 바꾸거나 일정 또는 맛집 탭에 가서 일정을 변경할 수 있어요.",
-  en:"You can change your interests, or go to the Schedule or Food tab to change your plan.",
-  ja:"興味を変えるか、日程タブまたはグルメタブで日程を変更できます。",
-  zh:"您可以更改兴趣，或到行程、美食标签页修改行程。"
+  ko:"관심사를 바꾸거나 일정 또는 맛집·장소 탭에 가서 일정을 변경할 수 있어요.",
+  en:"You can change your interests, or go to the Schedule or Food & places tab to change your plan.",
+  ja:"興味を変えるか、日程タブまたはグルメ・スポットタブで日程を変更できます。",
+  zh:"您可以更改兴趣，或到行程、美食·景点标签页修改行程。"
 };
 
 {
