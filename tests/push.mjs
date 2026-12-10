@@ -2,7 +2,7 @@
 // - 암호화한 본문을 브라우저처럼 풀어서 원래 글이 나오는지 (RFC 8291)
 // - VAPID 서명이 공개 키로 맞는지 (RFC 8292)
 // - 페이지가 보낸 구독 검사, /push/sub·test·off 흐름 (가짜 D1·가짜 푸시 회사)
-import { encrypt, vapidAuth, b64u, subRow, okEndpoint, handlePush, testText } from "../worker/src/push.js";
+import { encrypt, vapidAuth, b64u, subRow, okEndpoint, handlePush, testText, planDue, planText, planRow, runDue, cleanDue } from "../worker/src/push.js";
 
 let fail = 0;
 const check = (name, ok, got) => { console.log(`${ok ? "✓" : "✗"} ${name}${ok ? "" : ` (실제: ${JSON.stringify(got)})`}`); if (!ok) fail++; };
@@ -81,6 +81,7 @@ async function vapidEnv() {
     if (q.startsWith("DELETE FROM push_subs WHERE endpoint = ? AND id <> ?")) { for (const [k, r] of rows) if (r.endpoint === a[0] && k !== a[1]) rows.delete(k); return; }
     if (q.startsWith("DELETE FROM push_subs WHERE endpoint = ?")) { for (const [k, r] of rows) if (r.endpoint === a[0]) rows.delete(k); return; }
     if (q.startsWith("DELETE FROM push_subs WHERE id = ?")) { rows.delete(a[0]); return; }
+    if (q.startsWith("DELETE FROM push_plans WHERE id = ?")) return;
     if (q.startsWith("INSERT INTO push_subs")) {
       const [id, endpoint, p256dh, auth, lang, created, updated] = a, old = rows.get(id);
       rows.set(id, { ...(old || { created, tested: 0 }), id, endpoint, p256dh, auth, lang, updated }); return;
@@ -128,6 +129,74 @@ async function vapidEnv() {
   check("/push/off: 지움", s === 200 && rows.size === 0, [b, s]);
   [b, s] = await handlePush("/push/off", { id: "x" }, env);
   check("/push/off·test: 잘못된 id는 400", s === 400, [b, s]);
+}
+
+// 5) 출발 알림: /push/plan → Cron(runDue)이 단계마다 한 번 (2026-12-10 "알림 받기 안 눌러도 자동으로")
+{
+  const M = 60e3, T0 = Date.UTC(2027, 0, 1, 7, 40); // 한국 16:40 = 출발
+  const plan = { leave: T0, ab: T0 + 80 * M, dep: T0 + 200 * M }; // 승선 마감 18:00, 출항 20:00
+  check("단계: 31분 전 없음 · 30분 전 soon · 출발 go · 마감 past · 출항 뒤 없음",
+    JSON.stringify([-31, -30, -1, 0, 79, 80, 199, 200].map(m => planDue(T0 + m * M, plan))) === JSON.stringify([null, "soon", "soon", "go", "go", "past", "past", null]),
+    [-31, -30, 0, 80, 200].map(m => planDue(T0 + m * M, plan)));
+  check("보낸 단계는 다시 안 보냄", planDue(T0 - 10 * M, { ...plan, sent: "soon" }) === null && planDue(T0, { ...plan, sent: "soon" }) === "go", null);
+  check("문구: 한국 시각·남은 분", JSON.stringify(planText("soon", T0 - 25 * M, plan, "ko")) === JSON.stringify({ t: "⏰ 25분 뒤 터미널로 출발해요", b: "16:40에 출발하면 도착 기한 18:00 전에 터미널에 도착해요." })
+    && planText("past", T0 + 90 * M, plan, "en").b.includes("departs at 20:00"), planText("soon", T0 - 25 * M, plan, "ko"));
+  const now = T0 - 60 * M;
+  check("잘못된 일정은 거절 (순서·지난 일정·너무 먼 날·숫자 아님)", [
+    { id: "device0009", ...plan, ab: T0 - M }, { id: "device0009", ...plan, dep: now - M, ab: now - 2 * M, leave: now - 3 * M },
+    { id: "device0009", leave: now + 70 * 86400e3, ab: now + 70 * 86400e3, dep: now + 70 * 86400e3 }, { id: "device0009", ...plan, leave: "1" }, { ...plan, id: "x" },
+  ].every(b => planRow(b, now) === null) && planRow({ id: "device0009", ...plan, l: "zz" }, now)?.lang === "en", null);
+
+  // 가짜 D1 (push_subs + push_plans)
+  const subs = new Map(), plans = new Map(); let cleaned = 0;
+  const DB = {
+    prepare(q) { const st = { args: [], bind(...a) { st.args = a; return st; }, run: async () => exec(q, st.args), first: async () => exec(q, st.args), all: async () => ({ results: exec(q, st.args) }) }; return st; },
+    async batch(list) { for (const s of list) await s.run(); },
+  };
+  function exec(q, a) {
+    if (q.startsWith("DELETE FROM push_subs WHERE id = ?")) { subs.delete(a[0]); return; }
+    if (q.startsWith("DELETE FROM push_subs WHERE endpoint = ?")) { for (const [k, r] of subs) if (r.endpoint === a[0]) subs.delete(k); return; }
+    if (q.startsWith("DELETE FROM push_plans WHERE id = ?")) { plans.delete(a[0]); return; }
+    if (q.startsWith("DELETE FROM push_plans WHERE dep <= ?")) { cleaned++; for (const [k, p] of plans) if (p.dep <= a[0]) plans.delete(k); return; }
+    if (q.startsWith("SELECT id FROM push_subs")) return subs.get(a[0]) || null;
+    if (q.startsWith("INSERT INTO push_plans")) { const [id, leave, ab, dep, lang, sent, updated] = a; plans.set(id, { id, leave, ab, dep, lang, sent, updated }); return; }
+    if (q.includes("FROM push_plans p JOIN push_subs s")) return [...plans.values()].filter(p => subs.has(p.id) && p.leave <= a[0] && p.dep > a[1]).map(p => ({ ...subs.get(p.id), ...p }));
+    if (q.startsWith("UPDATE push_plans SET sent")) { const p = plans.get(a[1]); if (!p || p.sent !== a[2]) return { meta: { changes: 0 } }; p.sent = a[0]; return { meta: { changes: 1 } }; }
+    throw new Error("모르는 SQL: " + q);
+  }
+  const { env: v } = await vapidEnv();
+  const env = { ...v, DB };
+  const { ua, uaPub, auth } = await browserKeys();
+  subs.set("device0009", { id: "device0009", endpoint: "https://fcm.googleapis.com/fcm/send/dev9", p256dh: b64u.enc(uaPub), auth: b64u.enc(auth), lang: "ko" });
+  const sent = [];
+  globalThis.fetch = async (url, init) => { sent.push(JSON.parse((await decrypt(ua, uaPub, auth, new Uint8Array(init.body))).text)); return new Response(null, { status: 201 }); };
+
+  let [b, s] = await handlePush("/push/plan", { id: "nosub0001", ...plan, l: "ko" }, env);
+  check("/push/plan: 구독이 없으면 404 (페이지가 다시 구독)", s === 404, [b, s]);
+
+  // Date.now()를 바꿔 가며
+  const realNow = Date.now;
+  const at = async (m, f) => { Date.now = () => T0 + m * M; try { return await f(); } finally { Date.now = realNow; } };
+  [b, s] = await at(-60, () => handlePush("/push/plan", { id: "device0009", ...plan, l: "ko" }, env));
+  check("/push/plan: 저장", s === 200 && plans.get("device0009")?.sent === "", [b, s, plans.get("device0009")]);
+  const n = [];
+  for (const m of [-40, -30, -29, -1, 0, 1, 80, 81, 150, 201]) n.push(await runDue(env, T0 + m * M));
+  check("Cron: 30분 전·출발·마감 지남에 한 번씩만", JSON.stringify(n) === JSON.stringify([0, 1, 0, 0, 1, 0, 1, 0, 0, 0]) && sent.map(p => p.tag).every(t => t === "yd-return"), n);
+  check("Cron 문구", sent[0]?.t === "⏰ 30분 뒤 터미널로 출발해요" && sent[1]?.t === "🚢 지금 터미널로 출발하세요" && sent[2]?.t === "🚨 지금 바로 터미널로 가세요", sent.map(p => p.t));
+  // 출항(11:00 UTC = n시 0분)이 지나도 바로는 안 지우고, 30분마다(정각·30분) 지움
+  const c0 = cleaned;
+  await runDue(env, plan.dep + M); const kept = plans.has("device0009") && cleaned === c0;
+  await runDue(env, plan.dep + 30 * M);
+  check("떠난 배 일정은 30분마다(정각·30분)만 지움", kept && cleaned === c0 + 1 && !plans.has("device0009") && cleanDue(Date.UTC(2027, 0, 1, 9, 30)) && !cleanDue(Date.UTC(2027, 0, 1, 9, 31)), [kept, cleaned - c0, [...plans.keys()]]);
+
+  // 앱이 열려 있을 때 일정을 보내면 이미 들어선 단계는 안 보냄 (화면 팝업이 알려 줌)
+  sent.length = 0;
+  await at(-10, () => handlePush("/push/plan", { id: "device0009", ...plan, l: "en" }, env));
+  const m2 = [await runDue(env, T0 - 9 * M), await runDue(env, T0)];
+  check("일정을 보낸 순간의 단계(soon)는 건너뛰고 다음 단계(go)부터", JSON.stringify(m2) === "[0,1]" && sent[0]?.t === "🚢 Time to head back to the terminal", [m2, sent]);
+
+  await handlePush("/push/off", { id: "device0009" }, env);
+  check("/push/off: 일정도 지움", !plans.has("device0009") && !subs.has("device0009"), null);
 }
 
 console.log(fail ? `\n${fail}개 실패` : "\n모두 통과");

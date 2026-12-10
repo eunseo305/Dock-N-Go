@@ -1,12 +1,15 @@
 /* 🔔 알림 1단계 뼈대 (2026-12-09): 알림 켜기 · 테스트 알림 · 끄기
-   - 머리글의 🔔 버튼 → 이 기기의 알림 상태와 할 일을 보여 주는 창
-   - 켜기: 권한 묻기(버튼을 누를 때만, 아이폰은 그때만 허락 창이 뜸) → 서비스 워커(sw.js) → 구독 → Worker POST /push/sub
+   - 결과 화면 "귀선 알림 받기" 버튼(js/19-return-alert.js) → 이 기기의 알림 상태와 할 일을 보여 주는 창
+   - 켜기: 권한 묻기(누를 때만, 아이폰은 그때만 허락 창이 뜸) → 서비스 워커(sw.js) → 구독 → Worker POST /push/sub
+   - 자동 (2026-12-10 사용자 요청 "알림 받기 안 눌러도"): 결과 화면이 뜨면 pnAuto
+       권한 전이면 → 지금 누른 직후면 바로, 아니면 다음에 화면을 누를 때 허락 창을 띄움 (하루 한 번. 끄기를 누른 기기는 안 물음)
+       허락돼 있으면 → 구독 + 출발 일정을 Worker POST /push/plan으로 보냄 → 앱을 닫아도 Worker Cron이 시각에 맞춰 알림
    - 테스트: Worker POST /push/test → 이 기기에만 정해진 문구로 바로 보냄
    - 아이폰은 홈 화면에 추가한 앱(iOS 16.4 이상)에서만 웹 푸시가 됨 → 사파리 탭이면 "홈 화면에 추가" 안내
    - 페이지를 열 때(pnBoot) 켜 둔 기기면 구독을 다시 보내 맞춤 (아이폰은 구독이 바뀌어도 알려 주지 않아서)
-   - 출발 시각에 맞춘 알림은 다음 단계 (Worker Cron이 push.js sendTo로 보냄) */
+   - 출발 시각 알림 문구·시각 계산은 worker/src/push.js runDue */
 const PN_API=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?"http://127.0.0.1:8788/":AI_PROXY;
-const PN_ON="yd-push-on",PN_ID="yd-push-id";
+const PN_ON="yd-push-on",PN_ID="yd-push-id",PN_OFF="yd-push-off",PN_ASKED="yd-push-asked";
 const PN_T={
   ko:{bell:"알림",h:"🔔 알림",on:"알림 켜기",test:"테스트 알림 보내기",off:"알림 끄기",close:"닫기",
     isOn:"이 기기에서 알림이 켜져 있어요.",isOff:"크루즈 출발 시간이 다가오면 휴대폰 알림으로 알려 드려요.",
@@ -131,7 +134,7 @@ function pnOpen(){
         // 권한 묻기는 누른 그 순간에 먼저 (중간에 다른 것을 기다리면 아이폰이 허락 창을 안 띄움)
         const perm=Notification.permission==="granted"?"granted":await Notification.requestPermission();
         if(perm!=="granted"){say(perm==="denied"?T.denied:"");render();return}
-        await pnSync();say("");
+        await pnSync();pnUnOff();pnPlanSend(true);say("");
       }else if(k==="test"){
         let r=await pnPost("push/test",{id:pnId(),l:state.lang});
         // 구독이 사라졌으면(앱을 지웠다 다시 추가 등) 다시 구독하고 한 번 더
@@ -142,7 +145,7 @@ function pnOpen(){
         const sub=reg&&await reg.pushManager.getSubscription();
         if(sub)await sub.unsubscribe().catch(()=>{});
         await pnPost("push/off",{id:pnId()}).catch(()=>{});
-        pnSetOn(false);say(T.offDone);
+        pnSetOn(false);pnPlanned=false;try{localStorage.setItem(PN_OFF,"1")}catch(e){}say(T.offDone);
       }
     }catch(err){say(T.fail);try{console.warn("[push]",err)}catch(x){}}
     finally{busy=false;if(k!=="test")render()}
@@ -161,9 +164,52 @@ function pnBell(){
   bar.insertAdjacentElement("afterend",b);
 }
 
+/* ---------- 자동: 허락 받기 + 출발 일정 보내기 ---------- */
+const pnUnOff=()=>{try{localStorage.removeItem(PN_OFF)}catch(e){}};
+const pnWasOff=()=>{try{return localStorage.getItem(PN_OFF)==="1"}catch(e){return false}};
+let pnPlanned=false,pnPlanLast="";
+// 출발 일정(js/19-return-alert.js raPushInfo)을 Worker에 보냄. 같은 일정은 다시 안 보냄(force면 보냄)
+async function pnPlanSend(force){
+  const p=typeof raPushInfo==="function"?raPushInfo():null;
+  if(!p||!pnIsOn())return;
+  const key=JSON.stringify(p);
+  if(!force&&key===pnPlanLast)return;
+  pnPlanLast=key;
+  try{
+    const body={id:pnId(),l:state.lang,...p};
+    let r=await pnPost("push/plan",body);
+    if(r.status===404){await pnSync();r=await pnPost("push/plan",body)} // 서버에 구독이 없으면 다시 구독
+    pnPlanned=r.ok;
+    if(!r.ok)pnPlanLast="";
+  }catch(e){pnPlanLast="";pnPlanned=false}
+}
+// 허락 창 (누른 직후에만 불러야 아이폰·크롬이 띄움)
+async function pnAsk(){
+  try{localStorage.setItem(PN_ASKED,ymdOf(new Date()))}catch(e){}
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm==="granted"){await pnSync();pnPlanSend(true)}
+  }catch(e){}
+}
+let pnWaitTap=false;
+function pnAuto(){
+  if(!pnSupported()||pnWasOff())return;
+  const perm=Notification.permission;
+  if(perm==="granted"){
+    (pnIsOn()?Promise.resolve():pnSync()).then(()=>pnPlanSend()).catch(()=>{});
+    return;
+  }
+  if(perm!=="default"||pnWaitTap)return;
+  try{if(localStorage.getItem(PN_ASKED)===ymdOf(new Date()))return}catch(e){}
+  if(navigator.userActivation&&navigator.userActivation.isActive){pnAsk();return}
+  pnWaitTap=true;
+  const once=()=>{document.removeEventListener("click",once,true);pnWaitTap=false;if(Notification.permission==="default")pnAsk()};
+  document.addEventListener("click",once,true);
+}
+
 // 페이지를 열 때: 켜 둔 기기면 구독을 다시 보내 맞춤 (권한은 이미 있으니 누르지 않아도 됨)
+// 머리글 🔔는 뺌 (2026-12-10 사용자 요청): 결과 화면 출발 상자의 "귀선 알림 받기" 버튼으로 엶 (js/19-return-alert.js)
 function pnBoot(){
-  pnBell();
   if(!pnSupported()||!pnIsOn())return;
   if(Notification.permission!=="granted"){pnSetOn(false);return}
   pnSync().catch(()=>{});

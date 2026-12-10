@@ -5,7 +5,7 @@
      · 언어: 화면 위 한·EN·日·中 (js/06-app.js renderLang)
      · 맛집 넣기: 🍜 맛집 탭 "＋ 경로에 추가" (js/11-food.js)
      · 머무는 시간: 🕒 일정 탭 "머무는 시간" 칸 (js/12-result.js)
-     · 알림: 화면 위 🔔 알림 → "알림 켜기" (js/19-push.js). 아이폰은 홈 화면에 추가한 앱에서만
+     · 알림: 결과 화면 출발 시간 상자 "🔔 귀선 알림 받기" → "알림 켜기" (js/19-return-alert.js, js/19-push.js). 아이폰은 홈 화면에 추가한 앱에서만
      · 화장실: 🗺️ 지도 탭 "🚻 화장실 표시" → 가까운 5곳 (js/13b-toilets.js)
      · 처음부터: 화면 아래 "처음부터" 버튼 (js/12-result.js)
    - 원래 대화 처리(js/18b-team-chat.js teamSend)는 그대로 두고, 그 앞에서 이 말만 먼저 가로챔 */
@@ -27,10 +27,10 @@ const TEAM_FAQ=[
       ja:"🕒 日程タブで、各場所の 滞在時間 欄に分数を入力してください。",
       zh:"在 🕒 行程 标签页，在每个地点的 停留时间 栏填写分钟数。"}},
   {k:"push",re:/알림|notification|通知/i,
-   a:{ko:"화면 위 🔔 알림 → 알림 켜기를 누르세요. 아이폰은 홈 화면에 추가한 앱에서만 돼요.",
-      en:"Tap 🔔 Notifications at the top → Turn on notifications. On iPhone, it only works in the Home Screen app.",
-      ja:"画面上の 🔔 通知 → 通知をオンにする を押してください。iPhoneはホーム画面に追加したアプリでのみ使えます。",
-      zh:"点屏幕上方 🔔 通知 → 开启通知。iPhone 需从主屏幕上的应用打开才可使用。"}},
+   a:{ko:"출발 시간 상자의 🔔 귀선 알림 받기 → 알림 켜기를 누르세요. 아이폰은 홈 화면에 추가한 앱에서만 돼요.",
+      en:"Tap 🔔 Get return alerts in the departure time box → Turn on notifications. On iPhone, it only works in the Home Screen app.",
+      ja:"出発時間の欄の 🔔 帰船通知を受け取る → 通知をオンにする を押してください。iPhoneはホーム画面に追加したアプリでのみ使えます。",
+      zh:"点出发时间框里的 🔔 接收回船提醒 → 开启通知。iPhone 需从主屏幕上的应用打开才可使用。"}},
   {k:"wc",re:/화장실|toilet|restroom|bathroom|washroom|トイレ|お手洗い|厕所|廁所|洗手间|洗手間|卫生间|衛生間/i,
    a:{ko:"🗺️ 지도 탭에서 🚻 화장실 표시를 누르면 가까운 화장실 5곳이 보여요.",
       en:"In the 🗺️ Map tab, tap 🚻 Show restrooms to see the 5 nearest.",

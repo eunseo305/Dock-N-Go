@@ -21,6 +21,7 @@
      (12-result.js 의 renderResult 를 감싸서 쓰므로 그보다 뒤에 있어야 함) */
 
 const WX_FILE="weather.json";
+const WX_RAW="https://raw.githubusercontent.com/eunseo305/Dock-N-Go/main/weather.json";
 const WX_STALE=12*3600e3; // 12시간 넘게 갱신 안 된 파일은 믿지 않음 (Actions가 멈춘 경우)
 // 동선용 날씨 분류 기준 (오늘 하루 예보 기준. 추움은 관광하는 낮 시간 09~18시만 봄)
 const WX_RULE={
@@ -103,7 +104,11 @@ async function loadWeather(){
   wxState="loading";
   try{
     const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);
-    const r=await fetch(WX_FILE+"?v="+Date.now(),{signal:ctl.signal});clearTimeout(tm);
+    // GitHub 원본을 먼저 읽음: 날씨 커밋은 Vercel 배포를 건너뛰므로(vercel.json ignoreCommand) 사이트의 weather.json은 오래됐을 수 있음.
+    // 원본은 5분 캐시라 ?v= 를 붙이지 않음. 실패하면 사이트에 있는 파일로
+    let r=await fetch(WX_RAW,{signal:ctl.signal}).catch(()=>null);
+    if(!r||!r.ok)r=await fetch(WX_FILE+"?v="+Date.now(),{signal:ctl.signal});
+    clearTimeout(tm);
     if(!r.ok)throw new Error("weather "+r.status);
     const j=await r.json();
     if(!j||!j.hourly||typeof j.hourly!=="object")throw new Error("weather format");

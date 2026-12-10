@@ -20,8 +20,8 @@
     { "name": "AI_LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },  // AI: IP당 1분 60번
     { "name": "LOG_LIMITER", "namespace_id": "1002", "simple": { "limit": 300, "period": 60 } } // 이용 기록: IP당 1분 300번
   ],
-  // Cron 없음: 웹 푸시 출발 알림을 지우면서 1분마다 돌던 Cron도 끔 (2026-12-09). 빈 목록이라야 배포할 때 기존 Cron이 지워짐
-  "triggers": { "crons": [] },
+  // 1분마다: 출발 알림 웹 푸시 보내기 (src/push.js runDue, 2026-12-10)
+  "triggers": { "crons": ["* * * * *"] },
   // 관리자 페이지는 admin-worker/ 가 따로 맡음 (이 Worker에는 관리자 비밀번호가 필요 없음)
   "vars": {
     // 이 주소에서 온 요청만 받음 (쉼표로 여러 개). 로컬 테스트 주소(localhost·127.0.0.1)는 코드에서 따로 허용
