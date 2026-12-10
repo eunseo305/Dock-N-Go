@@ -100,9 +100,23 @@ function rerollRun(){
   return true;
 }
 
+/* 관심사·동행 등 '내 선택'이 바뀌면 고친 경로(state.route)를 비워 새로 짬
+   (2026-12-10 사용자 제보 "카테고리 동선을 바꿨는데 실시간 적용이 안되는거 같은데")
+   - 리롤이나 경로 수정 뒤에는 엔진이 그 순서만 다시 계산하고 장소를 새로 고르지 않아서, 관심사를 바꿔도 코스가 그대로였음
+   - 머무는 시간 칩(js/12d-hours-chip.js)·크루즈 변경과 같은 방식. 바뀌었으면 true */
+let rerollPrefKey;
+function rerollPrefCheck(){
+  const A=state.a||{},k=JSON.stringify([A.nat,A.comp,!!A.care,(A.interests||[]).slice().sort(),A.weather]);
+  const changed=rerollPrefKey!==undefined&&k!==rerollPrefKey;
+  rerollPrefKey=k;
+  if(changed&&state.route){state.route=null;state.addAt=null;state.editing=false}
+  return changed;
+}
+
 {
   const rr=renderResult;
   renderResult=function(s,a){
+    rerollPrefCheck();
     rr(s,a);
     const old=document.getElementById("backBtn");if(!old)return;
     const T=REROLLT[state.lang]||REROLLT.en;

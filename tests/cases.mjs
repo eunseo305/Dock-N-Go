@@ -1116,6 +1116,17 @@ export const CASES = [
 
   // ---------- 화면 ----------
   {
+    name: "리롤·경로 수정 뒤 관심사·동행을 바꾸면 고친 경로를 비우고 새로 짬, 안 바꾸면 그대로",
+    src: "2026-12-10 사용자 제보 '카테고리 동선을 바꿨는데 실시간 적용이 안되는거 같은데' (js/12g-reroll.js rerollPrefCheck)",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.a={...blankA(),comp:"friends",interests:["view"]};
+      state.route=["huinnyeoul","isongdo"];rerollPrefCheck();
+      const same=rerollPrefCheck(),keep=!!state.route;
+      state.a.interests=["food"];const ch1=rerollPrefCheck(),gone1=state.route===null;
+      state.route=["huinnyeoul"];state.a.comp="couple";const ch2=rerollPrefCheck(),gone2=state.route===null;
+      JSON.stringify([same,keep,ch1,gone1,ch2,gone2])`,
+    expect: "[false,true,true,true,true,true]",
+  },
+  {
     name: "지도 탭 스크롤: 지도가 줄어드는 도중에도 고정 판단이 바뀌지 않음 (떨림 방지)",
     src: "2026-12-08 사용자 제보 '스크롤 내릴 때 렉 걸리는 것처럼' (js/12d-map-sticky.js)",
     code: `JSON.stringify([...new Set([320,300,260,230].map(h=>mapStickyRoom({barTop:620,top:60,boxH:100+h,areaH:h,fullH:320,subH:50})))])`,
