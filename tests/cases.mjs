@@ -1553,6 +1553,25 @@ export const CASES = [
     expect: `[1000,1080,1320]`,
   },
   {
+    name: "이어 보기: 결과 화면 상태를 저장 → 다시 열면 같은 배·답·고친 경로로 결과 화면 (아이폰이 페이지를 내렸다 다시 열어도)",
+    src: "2026-12-10 사용자 요청 '홈버튼 눌렀다가 다시 들어가면 처음 화면으로 되어 있어' (js/19d-resume.js)",
+    code: `(()=>{setCruiseDate("2027-01-01");const c=CRUISES[0];state.ship=c.id;state.a={...blankA(),comp:"couple",interests:["cafe"]};state.route=["huinnyeoul","momos"];state.dwell={momos:40};state.resTab="tl";state.screen="result";
+      rsSave();const saved=rsLoad();
+      state.screen="home";state.ship=null;state.a=blankA();state.route=null;state.dwell={};
+      const id=rsPick(saved);rsApply(saved,id);
+      return JSON.stringify([state.screen,state.ship===c.id,state.a.comp,state.a.interests,state.route,state.dwell.momos,state.resTab,state.cdate])})()`,
+    expect: `["result",true,"couple",["cafe"],["huinnyeoul","momos"],40,"tl","2027-01-01"]`,
+  },
+  {
+    name: "이어 보기 안 함: 24시간 지남 · 배가 떠남 · 배를 못 찾음, 순서가 바뀌어도 이름이 같은 배는 찾음",
+    src: "2026-12-10 사용자 요청 (js/19d-resume.js rsPick)",
+    code: `(()=>{setCruiseDate("2027-01-01");const c=CRUISES[0];const s={v:1,ts:Date.now(),cdate:"2027-01-01",ship:c.id,shipName:c.name,a:blankA()};
+      const old=rsPick({...s,ts:Date.now()-25*3600e3}),gone=rsPick({...s,shipName:"NO SUCH SHIP",ship:"x"}),moved=rsPick({...s,ship:"d20270101_9"});
+      const left=rsPick(s,Date.now())&&(()=>{const n=Date.now;Date.now=()=>new Date("2027-01-01T00:00").getTime()+(c.dep+1)*6e4;try{return rsPick({...s,ts:Date.now()})}finally{Date.now=n}})();
+      return JSON.stringify([old,gone,moved===c.id,left])})()`,
+    expect: `[null,null,true,null]`,
+  },
+  {
     name: "📅 캘린더: 아이폰은 Worker /ics 주소(구글 캘린더 링크 없음), 안드로이드는 .ics 파일 + 구글 캘린더 링크",
     src: "2026-12-10 사용자 요청 '아이폰은 홈 추가 말고 알림 오는 방법' → 캘린더에 넣기 (js/19b-calendar.js calHref)",
     code: `(()=>{state.lang="ko";setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;lastR={c:CRUISES[0],sim:{leave:1000},allAboard:1080};const ev=calEvent();
