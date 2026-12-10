@@ -3,7 +3,7 @@
    프롬프트는 여기서만 만듦 → 이 주소를 아무 AI 질문에나 쓰는 걸 막음.
    Workers Free는 하루 무료 한도(10,000 Neurons)를 넘으면 요금 없이 실패만 함 → 페이지는 단어 찾기로 넘어감 */
 
-import { PUSH_SQL, handlePush } from "./push.js";
+import { PUSH_SQL, handlePush, runDue } from "./push.js";
 
 const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"; // JSON 모드 지원 모델 중 가장 크고 다국어에 강함
 const MAX_TEXT = 500;   // 글 길이 제한
@@ -339,6 +339,12 @@ async function handleAsk(req, env, origin) {
 // 관리자 통계(/admin/stats)는 관리자 전용 Worker(admin-worker/)로 옮김: 이 Worker에는 관리자 기능이 없음
 
 export default {
+  // ⏰ 1분마다: 출발 알림 보내기 (push.js runDue)
+  async scheduled(ev, env, ctx) {
+    if (!env.DB || !env.VAPID_PUBLIC || !env.VAPID_PRIVATE) return;
+    // 정해진 시각(scheduledTime, 정확히 n분 0초)으로 셈 → 30분마다 지우기가 실행이 몇 초 늦어도 빠지지 않음
+    ctx.waitUntil(ensureSchema(env).then(() => runDue(env, ev.scheduledTime || Date.now())));
+  },
   async fetch(req, env) {
     const origin = allowedOrigin(req, env);
     if (req.method === "OPTIONS") return reply({}, origin ? 204 : 403, origin);
@@ -353,7 +359,7 @@ export default {
       if (path === "/push/key" && req.method === "GET") {
         return env.VAPID_PUBLIC ? reply({ key: env.VAPID_PUBLIC }, 200, origin) : reply({ error: "no_push" }, 503, origin);
       }
-      if (/^\/push\/(sub|off|test)$/.test(path) && req.method === "POST") {
+      if (/^\/push\/(sub|off|test|plan)$/.test(path) && req.method === "POST") {
         if (await overLimit(env.LOG_LIMITER, req)) return reply({ error: "rate_limited" }, 429, origin);
         if (!env.DB || !env.VAPID_PUBLIC || !env.VAPID_PRIVATE) return reply({ error: "no_push" }, 503, origin);
         let b;

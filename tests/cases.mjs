@@ -1490,6 +1490,12 @@ export const CASES = [
   // ---------- ⏰ 앱 화면 안 출발 알림 (js/19-return-alert.js) ----------
   // 코스: 16:40(1000분)에 터미널로 출발, 승선 마감 18:00(1080분)
   {
+    name: "출발 알림 서버 일정: 크루즈 날짜 0시 + 출발·승선 마감·출항 분을 밀리초 시각으로 (앱을 닫아도 오는 웹 푸시용)",
+    src: "2026-12-10 사용자 요청 '알림 받기 안 누르고 자동으로 알림'",
+    code: `(()=>{setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;lastR={c:CRUISES[0],sim:{leave:1000},allAboard:1080};const p=raPushInfo();const b=new Date("2027-01-01T00:00").getTime();return JSON.stringify([(p.leave-b)/6e4,(p.ab-b)/6e4,(p.dep-b)/6e4])})()`,
+    expect: `[1000,1080,1320]`,
+  },
+  {
     name: "출발 알림: 위치 모를 때 → 30분 전 예고·출발·10분 넘게 늦으면 서두르기·마감 지남",
     src: "2026-12-09 사용자 요청 '앱 화면 안 출발 알림'",
     code: `JSON.stringify([960,970,999,1000,1009,1010,1080].map(n=>returnStage(n,{leave:1000,allAboard:1080},null).stage))`,
@@ -1550,7 +1556,13 @@ export const CASES = [
     src: "2026-12-09 사용자 지적 '19시 출항인데 17시 이후면 마감 지난 게 아니라 빨리 가야 하는 거 아냐?'",
     code: `(()=>{state.lang="ko";state.cdate="";const r={c:{dep:1140},allAboard:1020,sim:{leave:1020}};const s=returnStage(1035,{leave:1020,allAboard:1020},null);
       const p=raText(s,r,{min:20,taxi:12,mode:"bus"},1035);const st={s,today:true,now:1035};
-      return JSON.stringify([s.stage,p[0],/19:00에 떠나요/.test(p[1])&&/택시 12분/.test(p[1]),raLine(r,st),raTimes(r,st).replace(/<[^>]+>/g,"")])})()`,
-    expect: `["past","🚨 지금 바로 터미널로 가세요",true,"🚨 지금 바로 터미널로 가세요 · 출항까지 1시간 45분","승선 마감 17:00 지남 · 출항 19:00"]`,
+      return JSON.stringify([s.stage,p[0],/19:00에 떠나요/.test(p[1])&&/택시 12분/.test(p[1]),raLine(r,st),raTimes(r,st).replace(/<br>/g," / ").replace(/<[^>]+>/g,"")])})()`,
+    expect: `["past","🚨 지금 바로 터미널로 가세요",true,"🚨 지금 바로 터미널로 가세요 · 출항까지 1시간 45분","터미널 도착 기한 17:00 지남 / 출항 19:00"]`,
+  },
+  {
+    name: "출발 알림 상자: 터미널로 출발 / 터미널 도착 기한을 한 줄씩 ('승선 마감'이라고 하지 않음)",
+    src: "2026-12-10 사용자 요청 '출항 2시간 전은 BPA 안내의 터미널 도착 시각이라 승선 마감이 아님'",
+    code: `(()=>{state.lang="ko";const r={c:{dep:1200},allAboard:1080};return raTimes(r,{s:{stage:"wait",leave:1000},today:true,now:900}).replace(/<br>/g," / ").replace(/<[^>]+>/g,"")})()`,
+    expect: `터미널로 출발 16:40 / 터미널 도착 기한 18:00`,
   },
 ];
