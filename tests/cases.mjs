@@ -1662,4 +1662,31 @@ export const CASES = [
     code: `(()=>{state.lang="ko";const r={c:{dep:1200},allAboard:1080};return raTimes(r,{s:{stage:"wait",leave:1000},today:true,now:900}).replace(/<br>/g," / ").replace(/<[^>]+>/g,"")})()`,
     expect: `터미널로 출발 16:40 / 터미널 도착 기한 18:00`,
   },
+  {
+    name: "스탬프: 장소 150m 안이면 찍힘(가장 가까운 곳, 같은 곳 두 번 안 됨 → 다음으로 가까운 곳), 멀면 안 찍힘, 3곳이면 완료(더 안 찍힘)",
+    src: "2026-12-10 사용자 요청 (스탬프 쿠폰 + 갈매기 엽서, js/20-stamp.js)",
+    code: `(()=>{${TEAM_SET}
+      const a=stampAt(COORD.huinnyeoul,10),b=stampAt(COORD.huinnyeoul,10),c=stampAt([35.14,129.06],10);
+      const d=stampAt(COORD.momos,10),e=stampAt(COORD.taejongdae,10);
+      return JSON.stringify([a&&a.id,!!b&&b.id!=="huinnyeoul"&&distM(COORD.huinnyeoul,COORD[b.id])<=150,c,d&&d.id,e,stampDone(),stampLoad().s.length])})()`,
+    expect: `["huinnyeoul",true,null,"momos",null,true,3]`,
+  },
+  {
+    name: "엽서: AI 스타일 답은 정해진 값만 남기고(이상한 값은 기본 도고), 갈매기 그림에 안경·모자·옷이 입혀짐",
+    src: "2026-12-10 사용자 요청 (사진 스타일을 갈매기에 입히기, js/20-stamp.js cleanStyle·gullSVG)",
+    code: `(()=>{const a=cleanStyle({top:"red",stripe:"yes",hat:"crown",hatC:"#12ab34",glasses:"sun",hair:"#000"});
+      const sv=gullSVG({top:"#3B82C4",stripe:true,hat:"none",hair:"#111111",glasses:"round"}),d=gullSVG(DOGO);
+      return JSON.stringify([a,sv.includes("dgClip")&&sv.includes("#3B82C4"),sv.includes('r="12.5"'),sv.includes('fill="#111111"'),d.includes("dgClip"),d.includes('r="4.5"')])})()`,
+    expect: `[{"top":"","stripe":false,"hat":"captain","hatC":"#12AB34","glasses":"sun","hair":""},true,true,true,false,true]`,
+  },
+  {
+    name: "여권: 회색 도장 딱 3칸(코스 앞쪽 3곳, 찍기 전엔 날짜 없음), 그 장소에서 찍으면 그 칸에 날짜·시각, 다른 곳에서 찍으면 뒤쪽 빈 칸을 바꿈, 4번째는 안 찍힘",
+    src: "2026-12-10 사용자 요청 (처음엔 회색 스탬프, 도착하면 색이 입혀지며 찍히고 날짜·시간 표시 · 스탬프는 최대 3개)",
+    code: `(()=>{${TEAM_SET}
+      const before=ppSlots().map(o=>o.x.id+(o.at?"+":"")).join(",");
+      stampAt(COORD.isongdo,5);stampAt(COORD.taejongdae,5);stampAt(COORD.huinnyeoul,5);const fourth=stampAt(COORD.momos,5);
+      const after=ppSlots(),is=after.find(o=>o.x.id==="isongdo"),w=ppWhen(is.at);
+      return JSON.stringify([before,after.map(o=>o.x.id+(o.at?"+":"")).join(","),/^\\d\\d\\.\\d\\d$/.test(w.day)&&/^\\d\\d:\\d\\d$/.test(w.time),ppInkSVG(is.x,0,is.at).includes(w.time),ppInkSVG({id:"a",name:{ko:"가"}},0,0).includes(PP_GREY),fourth])})()`,
+    expect: `["huinnyeoul,isongdo,namhang","huinnyeoul+,isongdo+,taejongdae+",true,true,true,null]`,
+  },
 ];

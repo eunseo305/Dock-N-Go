@@ -1,0 +1,344 @@
+/* 🐦 영도 스탬프 투어 + 갈매기 엽서 (2026-12-10 사용자 요청)
+   담당: ② 화면 · ③ AI·동선
+   - 결과 화면 아래 버튼 줄 '후기' 자리에 '🛂 스탬프' 버튼 → 여권이 열림. "스탬프 모으기 시작"을 누르면 GPS를 켜고,
+     영도 장소(코스 장소 + PLACES) STAMP_M(150m) 안에 들어가면 자동으로 스탬프가 찍힘. STAMP_N(3)곳이면 완료
+   - 완료하면 "엽서 만들기": 사진을 찍거나 올리면 Worker /style 이 AI로 옷 색·모자·안경·머리색만 읽고
+     팀 캐릭터 갈매기 '도고'에 입힘 → 마지막 스탬프 장소 사진을 배경으로 엽서(1200×800 PNG)를 만들어 저장·공유
+   - 사진은 이 기기에서 작게 줄여 AI가 읽는 데만 쓰고 저장하지 않음 (Worker도 저장 안 함). 엽서에는 손님 얼굴 대신 갈매기가 들어감
+   - AI가 실패하거나 사진 없이 하면 기본 도고 → 아래 버튼으로 옷 색·모자·안경을 직접 바꿀 수 있음
+   - 위치 시험: js/13c-myloc.js 의 MYLOC_TEST (myGeo)를 같이 씀
+   - 도고 그림: 팀 캐릭터 디자인(밤 포스터 색 네이비 #0E1A2B · 골드 #C9A96A · 아이보리 #F4EFE6)과 같은 모양 */
+const STAMP_N=3,STAMP_M=150;
+const STAMP_T={
+ko:{h:"영도 스탬프 투어",p:n=>`장소에 도착하면 회색 스탬프에 색이 입혀지며 찍혀요. ${n}곳을 모으면 나만의 갈매기 엽서를 드려요.`,start:"📍 스탬프 모으기 시작",on:m=>`위치를 확인하고 있어요 · 장소 ${m}m 안에 들어가면 찍혀요`,check:"지금 확인",got:n=>`📍 ${n} 스탬프를 찍었어요!`,none:"근처에 스탬프 장소가 없어요",fail:"위치를 확인할 수 없어요. 위치 권한을 켜 주세요",done:"🎉 스탬프를 다 모았어요!",make:"🐦 갈매기 엽서 만들기",empty:"아직",
+  pcH:"갈매기 엽서 만들기",pcP:"사진을 찍거나 올리면 AI가 옷 색·모자·안경을 읽고 갈매기 도고에게 입혀 줘요. 올린 사진은 엽서 배경이 돼요.",cam:"📷 사진 찍기",up:"🖼 사진 올리기",skip:"사진 없이 만들기",priv:"사진은 이 휴대폰 안에서 엽서를 만들고, AI에는 작게 줄인 사진을 스타일을 읽는 데만 보내요. 어디에도 저장하지 않아요.",busy:"AI가 스타일을 읽고 있어요…",aiFail:"AI가 사진을 읽지 못해서 기본 도고로 만들었어요. 아래에서 바꿀 수 있어요.",aiOk:"사진에서 읽은 스타일을 입혔어요. 아래에서 바꿀 수 있어요.",
+  top:"옷 색",stripe:"줄무늬",hat:"모자",gl:"안경",hats:{captain:"선장 모자",cap:"야구 모자",beanie:"비니",bucket:"벙거지",none:"없음"},gls:{none:"없음",round:"동그란 안경",sun:"선글라스"},plain:"없음",save:"엽서 저장",share:"공유",close:"닫기",again:"사진 다시 고르기",alt:n=>`${n} 배경에 갈매기 도고가 있는 엽서`,stamps:"스탬프"},
+en:{h:"Yeongdo Stamp Tour",p:n=>`When you arrive at a spot, its grey stamp fills with colour. Collect ${n} for your own seagull postcard.`,start:"📍 Start collecting stamps",on:m=>`Checking your location · stamps are added within ${m} m of a spot`,check:"Check now",got:n=>`📍 Stamp collected at ${n}!`,none:"No stamp spot nearby",fail:"Couldn't get your location. Please allow location access",done:"🎉 You collected every stamp!",make:"🐦 Make my seagull postcard",empty:"Not yet",
+  pcH:"Make a seagull postcard",pcP:"Take or upload a photo and AI will read your outfit colour, hat and glasses and dress Dogo the seagull in them. An uploaded photo becomes the postcard background.",cam:"📷 Take a photo",up:"🖼 Upload a photo",skip:"Make it without a photo",priv:"Your photo stays on this phone to make the postcard; only a small copy is sent to AI to read your style. Nothing is saved.",busy:"AI is reading your style…",aiFail:"AI couldn't read the photo, so here's the default Dogo. You can change it below.",aiOk:"Dogo is wearing your style. You can change it below.",
+  top:"Outfit colour",stripe:"Stripes",hat:"Hat",gl:"Glasses",hats:{captain:"Captain hat",cap:"Cap",beanie:"Beanie",bucket:"Bucket hat",none:"None"},gls:{none:"None",round:"Round glasses",sun:"Sunglasses"},plain:"None",save:"Save postcard",share:"Share",close:"Close",again:"Choose another photo",alt:n=>`Postcard of Dogo the seagull at ${n}`,stamps:"Stamps"},
+ja:{h:"影島スタンプツアー",p:n=>`スポットに着くと灰色のスタンプに色がついて押されます。${n}か所集めるとカモメのポストカードがもらえます。`,start:"📍 スタンプ集めを始める",on:m=>`現在地を確認中・スポットから${m}m以内でスタンプ`,check:"今すぐ確認",got:n=>`📍 ${n}のスタンプを押しました！`,none:"近くにスタンプスポットがありません",fail:"現在地を取得できません。位置情報をオンにしてください",done:"🎉 スタンプを全部集めました！",make:"🐦 カモメのポストカードを作る",empty:"まだ",
+  pcH:"カモメのポストカードを作る",pcP:"写真を撮るかアップロードすると、AIが服の色・帽子・メガネを読み取ってカモメのドゴに着せます。アップロードした写真はポストカードの背景になります。",cam:"📷 写真を撮る",up:"🖼 写真をアップロード",skip:"写真なしで作る",priv:"写真はこのスマホの中でポストカードを作るのに使い、AIには小さくした写真をスタイルを読むためだけに送ります。どこにも保存しません。",busy:"AIがスタイルを読み取っています…",aiFail:"AIが写真を読み取れなかったので、基本のドゴで作りました。下で変更できます。",aiOk:"写真から読み取ったスタイルを着せました。下で変更できます。",
+  top:"服の色",stripe:"ボーダー",hat:"帽子",gl:"メガネ",hats:{captain:"船長帽",cap:"キャップ",beanie:"ニット帽",bucket:"バケットハット",none:"なし"},gls:{none:"なし",round:"丸メガネ",sun:"サングラス"},plain:"なし",save:"ポストカードを保存",share:"共有",close:"閉じる",again:"写真を選び直す",alt:n=>`${n}を背景にしたカモメのドゴのポストカード`,stamps:"スタンプ"},
+zh:{h:"影岛集章之旅",p:n=>`到达地点后，灰色印章会染上颜色盖好。集满${n}个即可获得专属海鸥明信片。`,start:"📍 开始集章",on:m=>`正在确认位置 · 进入地点${m}米内自动盖章`,check:"立即确认",got:n=>`📍 已在${n}盖章！`,none:"附近没有集章地点",fail:"无法获取位置，请开启定位权限",done:"🎉 已集齐所有印章！",make:"🐦 制作海鸥明信片",empty:"未到",
+  pcH:"制作海鸥明信片",pcP:"拍照或上传照片，AI会读取衣服颜色、帽子和眼镜，穿到海鸥多高身上。上传的照片会成为明信片背景。",cam:"📷 拍照",up:"🖼 上传照片",skip:"不用照片直接制作",priv:"照片只在这部手机上用来制作明信片，只把缩小的照片发给AI读取风格，不会保存在任何地方。",busy:"AI正在读取风格…",aiFail:"AI未能读取照片，先用默认的多高制作。可在下方修改。",aiOk:"已为多高穿上照片中的风格。可在下方修改。",
+  top:"衣服颜色",stripe:"条纹",hat:"帽子",gl:"眼镜",hats:{captain:"船长帽",cap:"棒球帽",beanie:"毛线帽",bucket:"渔夫帽",none:"无"},gls:{none:"无",round:"圆框眼镜",sun:"墨镜"},plain:"无",save:"保存明信片",share:"分享",close:"关闭",again:"重新选择照片",alt:n=>`以${n}为背景的海鸥多高明信片`,stamps:"印章"}};
+const stT=()=>STAMP_T[state.lang]||STAMP_T.en;
+
+/* ---------- 스탬프 저장: 크루즈 날짜마다 따로. 장소 이름·사진 주소도 같이 적어 둠 (코스가 바뀌어도 엽서를 만들 수 있게) ---------- */
+const stDay=()=>state.cdate||ymdOf(new Date());
+let stampData=null,stampWatch=null,stampMsg="";
+function stampLoad(){
+  if(stampData&&stampData.d===stDay())return stampData;
+  let v=null;try{v=JSON.parse(localStorage.getItem("yd-stamp")||"null")}catch(e){}
+  stampData=v&&v.d===stDay()&&Array.isArray(v.s)?v:{d:stDay(),on:false,s:[]};
+  return stampData;
+}
+function stampSave(){try{localStorage.setItem("yd-stamp",JSON.stringify(stampData))}catch(e){}}
+const stampDone=()=>stampLoad().s.length>=STAMP_N;
+
+// 스탬프를 찍을 수 있는 곳: 지금 코스 장소(맛집 포함, 내가 찍은 장소는 뺌) + 영도 관광지 목록
+function stampSpots(){
+  const out=new Map(),r=typeof lastR!=="undefined"?lastR:null;
+  (r&&r.sim?r.sim.stops.map(s=>s.p):[]).concat(PLACES).forEach(p=>{if(p&&!p.custom&&!p.out&&COORD[p.id]&&!out.has(p.id))out.set(p.id,p)});
+  return [...out.values()];
+}
+/* 위치 ll=[위도,경도], acc=정확도(m)에서 가장 가까운 안 찍은 장소에 스탬프. 찍었으면 그 장소, 아니면 null */
+function stampAt(ll,acc){
+  const d=stampLoad();if(d.s.length>=STAMP_N||!ll)return null;
+  const room=STAMP_M+Math.min(+acc||0,100),got=new Set(d.s.map(x=>x.id));
+  let best=null,bd=Infinity;
+  stampSpots().forEach(p=>{if(got.has(p.id))return;const m=distM(ll,COORD[p.id]);if(m<=room&&m<bd){bd=m;best=p}});
+  if(!best)return null;
+  d.s.push({id:best.id,name:best.name,src:photoSrc(best),at:Date.now()});stampSave();
+  return best;
+}
+const stName=x=>{const n=x.name&&(x.name[state.lang]||x.name.en||x.name.ko)||x.id;return String(n).split(" (")[0].split("（")[0]};
+
+/* ---------- 🛂 스탬프 여권: 결과 화면 아래 버튼 줄의 '후기' 자리에 '스탬프' 버튼 (2026-12-10 사용자 요청)
+   누르면 여권 표지가 책처럼 천천히(2초) 열리고, 안쪽 페이지에 회색 도장 3칸(스탬프는 최대 3개). GPS로 도착하면 색이 입혀지며 찍히고 날짜·시각이 남음
+   (앱 후기는 버튼만 빠지고, 결과 화면을 오래 보면 저절로 뜨는 후기 팝업은 그대로 - js/12c-review-popup.js) ---------- */
+const STAMP_PP={
+ko:{tab:"🛂 스탬프",cover:"스탬프 여권",passport:"PASSPORT",close:"여권 닫기",here:"📍 여기서 스탬프 찍기",page:"영도 스탬프 투어"},
+en:{tab:"🛂 Stamps",cover:"Stamp Passport",passport:"PASSPORT",close:"Close passport",here:"📍 Stamp here",page:"Yeongdo Stamp Tour"},
+ja:{tab:"🛂 スタンプ",cover:"スタンプパスポート",passport:"PASSPORT",close:"パスポートを閉じる",here:"📍 ここでスタンプを押す",page:"影島スタンプツアー"},
+zh:{tab:"🛂 印章",cover:"集章护照",passport:"PASSPORT",close:"合上护照",here:"📍 在这里盖章",page:"影岛集章之旅"}};
+const ppT=()=>STAMP_PP[state.lang]||STAMP_PP.en;
+const PP_INK=["#B23A48","#1F4766","#2E7D5B","#7A5C26","#6A3D8F"],PP_TILT=[-12,8,-5,10,-8],PP_GREY="#9A958C";
+let ppNewId=""; // 방금 찍힌 장소 (회색 → 색이 입혀지며 찍히는 움직임을 한 번만)
+const pp2=n=>String(n).padStart(2,"0");
+const ppWhen=at=>{const d=new Date(at);return {day:`${pp2(d.getMonth()+1)}.${pp2(d.getDate())}`,time:`${pp2(d.getHours())}:${pp2(d.getMinutes())}`}};
+/* 도장 그림: 둥근 테두리 + 위쪽 둥글게 장소 이름 + 작은 배 + 찍은 날짜·시각 + 아래 YEONGDO
+   at이 없으면(아직 안 찍은 곳) 회색 도장, 날짜·시각 자리는 '· · ·' */
+function ppInkSVG(x,i,at){
+  const c=at?PP_INK[i%PP_INK.length]:PP_GREY,nm=esc(stName(x)),w=at?ppWhen(at):{day:"· · ·",time:""};
+  const fit=[...stName(x)].length>8?` textLength="118" lengthAdjust="spacingAndGlyphs"`:"";
+  return `<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="${c}"><circle cx="60" cy="60" r="55" stroke-width="3.5"/><circle cx="60" cy="60" r="42" stroke-width="1.5"/></g>
+<defs><path id="ppA${i}" d="M14 60 A46 46 0 0 1 106 60"/><path id="ppB${i}" d="M20 64 A40 40 0 0 0 100 64"/></defs>
+<text font-size="11.5" font-weight="700" fill="${c}" text-anchor="middle"><textPath href="#ppA${i}" startOffset="50%"${fit}>${nm}</textPath></text>
+<text font-size="8.5" letter-spacing="2" fill="${c}" text-anchor="middle"><textPath href="#ppB${i}" startOffset="50%">★ YEONGDO · BUSAN ★</textPath></text>
+<path d="M47 41 h26 l-4 6 H51 Z M51 41 v-5 h17 v5 M56 36 v-3 h7 v3" fill="none" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"/>
+<text x="60" y="65" font-size="12" font-weight="700" fill="${c}" text-anchor="middle">${w.day}</text>
+${w.time?`<text x="60" y="83" font-size="15" font-weight="800" fill="${c}" text-anchor="middle">${w.time}</text>`:""}</svg>`;
+}
+/* 여권 칸: 딱 STAMP_N(3)칸. 스탬프는 최대 3개만 찍음 (2026-12-10 사용자 요청)
+   처음엔 코스 앞쪽 장소 3곳이 회색 도장으로 놓임 (코스가 짧으면 이름 없는 회색 도장)
+   그 장소에서 찍으면 그 칸에 색이 입혀지고, 코스 밖·뒤쪽 장소에서 찍으면 뒤에서부터 빈 회색 칸을 그 장소 도장으로 바꿈 */
+function ppSlots(){
+  const d=stampLoad(),seen=new Set(),base=[],r=typeof lastR!=="undefined"?lastR:null;
+  (r&&r.sim?r.sim.stops.map(st=>st.p):[]).forEach(p=>{if(base.length<STAMP_N&&p&&!p.custom&&!p.out&&COORD[p.id]&&!seen.has(p.id)){seen.add(p.id);base.push({x:{id:p.id,name:p.name},at:0})}});
+  while(base.length<STAMP_N)base.push({x:{id:"yd",name:{ko:"YEONGDO",en:"YEONGDO",ja:"YEONGDO",zh:"YEONGDO"}},at:0});
+  d.s.slice(0,STAMP_N).forEach(x=>{
+    let k=base.findIndex(o=>o.x.id===x.id);
+    if(k<0)for(let j=base.length-1;j>=0;j--)if(!base[j].at){k=j;break}
+    if(k>=0)base[k]={x,at:x.at};
+  });
+  return base;
+}
+function ppPageHTML(){
+  const T=stT(),P=ppT(),d=stampLoad(),done=d.s.length>=STAMP_N;
+  const cells=ppSlots().map(({x,at},i)=>{const w=at?ppWhen(at):null,real=x.id!=="yd";
+    return `<li class="pp-slot${at?" on":""}${at&&x.id===ppNewId?" new":""}" style="--tilt:${PP_TILT[i%PP_TILT.length]}deg"><span class="pp-ink">${ppInkSVG(x,i,at)}</span>
+      <span class="pp-nm">${real?esc(stName(x)):""}<small>${w?`${w.day} ${w.time}`:T.empty}</small></span></li>`}).join("");
+  ppNewId="";
+  const act=done?`<button type="button" class="btn pp-make" id="stMake">${T.make}</button>`
+    :d.on?`<button type="button" class="btn pp-here" id="stCheck">${P.here}</button><span class="pp-on">${T.on(STAMP_M)}</span>`
+    :`<button type="button" class="btn pp-here" id="stStart">${T.start}</button>`;
+  return `<div class="pp-top"><span>${P.passport}</span><span>${d.s.length}/${STAMP_N}</span></div>
+    <h2 id="ppH">${P.page}</h2><p class="pp-lead">${done?T.done:T.p(STAMP_N)}</p>
+    <ol class="pp-grid" aria-label="${esc(T.stamps)}">${cells}</ol>
+    <div class="pp-act">${act}</div><p class="pp-msg" role="status">${esc(stampMsg)}</p>
+    <span class="pp-dogo" aria-hidden="true">${gullSVG(DOGO,{size:52})}</span>`;
+}
+function stampRefresh(){const pg=document.getElementById("ppPage");if(pg){pg.innerHTML=ppPageHTML();stampWire()}}
+function stampWire(){
+  const g=id=>document.getElementById(id);
+  if(g("stStart"))g("stStart").onclick=()=>{stampLoad().on=true;stampSave();stampMsg="";stampRefresh();stampGps(true)};
+  if(g("stCheck"))g("stCheck").onclick=()=>stampGps(true);
+  if(g("stMake"))g("stMake").onclick=()=>pcOpen(g("stMake"));
+}
+// 여권 열기: 표지(네이비·금색 도고)가 왼쪽으로 넘어가며 안쪽 스탬프 페이지가 보임
+function ppOpen(opener){
+  if(document.querySelector(".pp-modal"))return;
+  const P=ppT();
+  const m=document.createElement("div");m.className="pmodal pp-modal";
+  m.innerHTML=`<div class="pp-book" role="dialog" aria-modal="true" aria-labelledby="ppH">
+    <div class="pp-page" id="ppPage">${ppPageHTML()}</div>
+    <div class="pp-cover" aria-hidden="true"><div class="pp-cv-in"><span class="pp-cv-t">${P.passport}</span>
+      <span class="pp-cv-dogo">${gullSVG(DOGO,{size:110})}</span><span class="pp-cv-b">DOCK &amp; GO</span><span class="pp-cv-s">${esc(P.cover)} · YEONGDO</span></div></div>
+    <button type="button" class="pp-x" id="ppX" aria-label="${esc(P.close)}">✕</button></div>`;
+  document.body.appendChild(m);stampWire();
+  const prevOv=document.body.style.overflow;document.body.style.overflow="hidden";
+  const close=()=>{document.removeEventListener("keydown",onKey);document.body.style.overflow=prevOv;m.remove();if(opener&&opener.focus)opener.focus()};
+  const onKey=e=>{if(e.key==="Escape"&&!document.querySelector(".pc-modal"))close()};
+  document.addEventListener("keydown",onKey);
+  m.onclick=e=>{if(e.target===m)close()};
+  m.querySelector("#ppX").onclick=close;
+  setTimeout(()=>m.querySelector(".pp-book").classList.add("open"),120); // 표지가 잠깐 보인 뒤 넘어감
+  setTimeout(()=>{const f=m.querySelector("#ppPage .btn");if(f)f.focus({preventScroll:true})},2100); // 표지가 다 넘어간 뒤
+}
+// 위치 받기: 한 번 확인(once=true, 결과를 글로 알려 줌) + 계속 지켜보기(새 스탬프만 알려 줌)
+function stampOnPos(pos,tell){
+  const p=stampAt([pos.coords.latitude,pos.coords.longitude],pos.coords.accuracy),T=stT();
+  if(p){stampMsg=T.got(stopShort(p));ppNewId=p.id;try{navigator.vibrate&&navigator.vibrate([60,40,120])}catch(e){}}
+  else if(tell)stampMsg=T.none;else return;
+  if(stampDone())stampStop();
+  stampRefresh();ppBtnRefresh();
+}
+function stampGps(tell){
+  const geo=typeof myGeo==="function"?myGeo():navigator.geolocation;
+  if(!geo){stampMsg=stT().fail;stampRefresh();return}
+  const bad=()=>{if(tell){stampMsg=stT().fail;stampRefresh()}};
+  try{geo.getCurrentPosition(p=>stampOnPos(p,tell),bad,{enableHighAccuracy:true,timeout:15e3,maximumAge:3e4})}catch(e){bad()}
+  if(stampWatch===null&&!stampDone()){try{stampWatch=geo.watchPosition(p=>stampOnPos(p,false),()=>{},{enableHighAccuracy:true,maximumAge:3e4})}catch(e){}}
+}
+// 아래 버튼 줄의 스탬프 버튼 글자 (찍은 수)
+const ppBtnText=()=>`${ppT().tab} <small>${stampLoad().s.length}/${STAMP_N}</small>`;
+function ppBtnRefresh(){const b=document.getElementById("stampBtn");if(b)b.innerHTML=ppBtnText()}
+function stampStop(){if(stampWatch!==null){try{(typeof myGeo==="function"?myGeo():navigator.geolocation).clearWatch(stampWatch)}catch(e){}stampWatch=null}}
+
+/* ---------- 갈매기 도고 그림 (스타일을 입힐 수 있게) ----------
+   st = {top:옷 색 "#rrggbb"|"", stripe:줄무늬, hat:"captain|cap|beanie|bucket|none", hatC:모자 색, glasses:"none|round|sun", hair:머리색|""} */
+const DOGO={top:"",stripe:false,hat:"captain",hatC:"#0E1A2B",glasses:"none",hair:""};
+const ST_HATS=["captain","cap","beanie","bucket","none"],ST_GLS=["none","round","sun"];
+const ST_COLORS=["#0E1A2B","#1F4766","#3B82C4","#2E7D5B","#C0392B","#E67E22","#F2C94C","#F2A7C3","#7E57C2","#6D4C41","#9E9E9E","#FFFFFF","#111111"];
+const hexOk=v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v.trim());
+// AI 답이나 손님 선택을 믿지 않고 정해진 값만 남김
+function cleanStyle(j){
+  j=j&&typeof j==="object"?j:{};
+  return {top:hexOk(j.top)?j.top.trim().toUpperCase():"",stripe:j.stripe===true,
+    hat:ST_HATS.includes(j.hat)?j.hat:"captain",hatC:hexOk(j.hatC)?j.hatC.trim().toUpperCase():"#0E1A2B",
+    glasses:ST_GLS.includes(j.glasses)?j.glasses:"none",hair:hexOk(j.hair)?j.hair.trim().toUpperCase():""};
+}
+function gullSVG(st,o){
+  st=cleanStyle(st);o=o||{};
+  const N="#0E1A2B",G="#C9A96A",W="#FFFFFF",hc=st.hatC,sz=o.size?` width="${o.size}" height="${o.size}"`:"";
+  const BODY="M100 54 C142 54 158 92 156 130 C154 166 130 182 100 182 C70 182 46 166 44 130 C42 92 58 54 100 54 Z";
+  const ln=`stroke="${N}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`;
+  let shirt="";
+  if(st.top){
+    const stripes=st.stripe?[144,156,168,180].map(y=>`<rect x="30" y="${y}" width="140" height="5" fill="${st.top===W?"#1F4766":W}" opacity=".8"/>`).join(""):"";
+    shirt=`<clipPath id="dgClip"><path d="${BODY}"/></clipPath><g clip-path="url(#dgClip)"><path d="M30 136 Q100 124 170 136 V200 H30 Z" fill="${st.top}"/>${stripes}</g><path d="M50 136 Q100 124 150 136" fill="none" ${ln}/>`;
+  }
+  const HAT={
+    captain:`<path d="M78 58 Q76 34 100 32 Q124 34 122 58 Z" fill="${hc}" ${ln}/><path d="M70 60 Q100 51 130 60 Q100 65 70 60 Z" fill="${G}" ${ln}/><circle cx="100" cy="45" r="4.5" fill="none" stroke="${G}" stroke-width="2.4"/>`,
+    cap:`<path d="M118 58 Q142 55 152 64 Q134 69 118 63 Z" fill="${hc}" ${ln}/><path d="M72 62 Q72 32 100 32 Q128 32 128 62 Z" fill="${hc}" ${ln}/><circle cx="100" cy="32" r="3.2" fill="${hc}" ${ln}/>`,
+    beanie:`<circle cx="100" cy="24" r="7.5" fill="${hc}" ${ln}/><path d="M72 62 Q70 28 100 28 Q130 28 128 62 Z" fill="${hc}" ${ln}/><rect x="69" y="54" width="62" height="11" rx="5" fill="${hc}" ${ln}/>`,
+    bucket:`<path d="M80 58 L84 36 Q100 30 116 36 L120 58 Z" fill="${hc}" ${ln}/><path d="M62 62 Q100 50 138 62 Q100 72 62 62 Z" fill="${hc}" ${ln}/>`,
+    none:st.hair?`<path d="M88 60 Q90 40 100 50 Q104 36 112 58 Z" fill="${st.hair}" ${ln}/>`:`<path d="M96 56 Q100 44 106 54" fill="none" ${ln}/>`};
+  const GL={none:"",
+    round:`<g fill="#FFFFFF" fill-opacity=".18" stroke="${N}" stroke-width="3"><circle cx="82" cy="104" r="12.5"/><circle cx="118" cy="104" r="12.5"/></g><path d="M94.5 103 Q100 99 105.5 103" fill="none" stroke="${N}" stroke-width="3"/>`,
+    sun:`<g fill="#1B1F2A" stroke="${N}" stroke-width="2.6"><ellipse cx="81" cy="104" rx="14" ry="11.5"/><ellipse cx="119" cy="104" rx="14" ry="11.5"/></g><path d="M95 102 Q100 98 105 102" fill="none" stroke="${N}" stroke-width="3"/><path d="M74 99 l6 -3 M112 99 l6 -3" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>`};
+  const eyes=st.glasses==="sun"?"":`<ellipse cx="82" cy="104" rx="7" ry="8.5" fill="${N}"/><ellipse cx="118" cy="104" rx="7" ry="8.5" fill="${N}"/><circle cx="84.5" cy="100.5" r="2.6" fill="#FFFFFF"/><circle cx="120.5" cy="100.5" r="2.6" fill="#FFFFFF"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"${sz} aria-hidden="true">
+<ellipse cx="88" cy="182" rx="8" ry="4.5" fill="${G}" ${ln}/><ellipse cx="112" cy="182" rx="8" ry="4.5" fill="${G}" ${ln}/>
+<path d="M48 128 Q32 138 44 154 Q54 150 56 138 Z" fill="${W}" ${ln}/><path d="M152 122 Q170 104 164 90 Q150 98 146 114 Z" fill="${W}" ${ln}/>
+<path d="${BODY}" fill="${W}"/>${shirt}<path d="${BODY}" fill="none" ${ln}/>
+<g transform="rotate(-8 100 56)">${HAT[st.hat]}</g>
+<ellipse cx="70" cy="121" rx="8" ry="5" fill="#F2A7A0" opacity=".6"/><ellipse cx="130" cy="121" rx="8" ry="5" fill="#F2A7A0" opacity=".6"/>
+${eyes}${GL[st.glasses]}
+<path d="M91 114 Q100 109 109 114 Q105 125 100 125 Q95 125 91 114 Z" fill="${G}" ${ln}/>
+<path d="M90 140 L90 152 L100 146 Z M110 140 L110 152 L100 146 Z" fill="${G}" ${ln}/><circle cx="100" cy="146" r="2.6" fill="${G}"/>
+</svg>`;
+}
+
+/* ---------- 엽서 만들기 창 ---------- */
+let pcStyle=null,pcNote="",pcBusy=false,pcPng="",pcDrawN=0,pcBg=""; // pcBg: 사진 올리기로 고른 사진(엽서 배경, 이 기기 안에서만 씀)
+function pcSetBg(u){if(pcBg)try{URL.revokeObjectURL(pcBg)}catch(e){}pcBg=u||""}
+function pcOpen(opener){
+  const T=stT();
+  const m=document.createElement("div");m.className="pmodal pc-modal";
+  m.innerHTML=`<div class="pm-box pc-box" role="dialog" aria-modal="true" aria-labelledby="pcH"><div id="pcIn"></div></div>`;
+  document.body.appendChild(m);
+  const prevOv=document.body.style.overflow;document.body.style.overflow="hidden";
+  const close=()=>{document.removeEventListener("keydown",onKey);document.body.style.overflow=prevOv;m.remove();if(opener&&opener.focus)opener.focus()};
+  const onKey=e=>{if(e.key==="Escape")close()};
+  document.addEventListener("keydown",onKey);
+  m.onclick=e=>{if(e.target===m)close()};
+  const box=m.querySelector("#pcIn");
+  const pickView=()=>{
+    box.innerHTML=`<div class="qhead"><h2 id="pcH">${T.pcH}</h2><p class="muted">${T.pcP}</p></div>
+      ${pcBusy?`<p class="pc-busy" role="status">${T.busy}</p>`:`<div class="pc-pick">
+        <label class="btn pc-file">${T.cam}<input type="file" accept="image/*" capture="user" id="pcCam"></label>
+        <label class="btn ghost pc-file">${T.up}<input type="file" accept="image/*" id="pcUp"></label>
+        <button type="button" class="link" id="pcSkip">${T.skip}</button></div>`}
+      <p class="muted pc-priv">${T.priv}</p>
+      <div class="pm-act"><button type="button" class="btn ghost" id="pcClose">${T.close}</button></div>`;
+    box.querySelector("#pcClose").onclick=close;
+    if(pcBusy)return;
+    // 사진 올리기(asBg)는 그 사진을 엽서 배경으로도 씀. 사진 찍기는 스타일만 읽고 배경은 장소 사진 그대로
+    const onFile=async(inp,asBg)=>{const f=inp.files&&inp.files[0];if(!f)return;
+      pcSetBg(asBg?URL.createObjectURL(f):"");
+      pcBusy=true;pickView();
+      const st=await pcReadStyle(f);
+      pcBusy=false;pcStyle=st||{...DOGO};pcNote=st?T.aiOk:T.aiFail;cardView()};
+    box.querySelector("#pcCam").onchange=e=>onFile(e.target);
+    box.querySelector("#pcUp").onchange=e=>onFile(e.target,true);
+    box.querySelector("#pcSkip").onclick=()=>{pcSetBg("");pcStyle={...DOGO};pcNote="";cardView()};
+  };
+  const seg=(k,list,lab)=>`<div class="pc-seg" role="group" aria-label="${esc(lab)}"><span class="pc-lab">${lab}</span>${list.map(([v,txt])=>`<button type="button" class="chip" data-k="${k}" data-v="${esc(v)}" aria-pressed="${String(pcStyle[k])===String(v)}">${esc(txt)}</button>`).join("")}</div>`;
+  const cardView=async()=>{
+    const ss=stampLoad().s,last=ss[ss.length-1]||{id:"T",name:TERM_NAME,src:""};
+    box.innerHTML=`<div class="qhead"><h2 id="pcH">${T.pcH}</h2>${pcNote?`<p class="muted" role="status">${esc(pcNote)}</p>`:""}</div>
+      <div class="pc-prev"><img id="pcImg" alt="${esc(T.alt(stName(last)))}"></div>
+      <div class="pc-seg" role="group" aria-label="${esc(T.top)}"><span class="pc-lab">${T.top}</span>
+        <button type="button" class="chip" data-k="top" data-v="" aria-pressed="${!pcStyle.top}">${T.plain}</button>
+        ${ST_COLORS.map(c=>`<button type="button" class="pc-sw" data-k="top" data-v="${c}" style="background:${c}" aria-pressed="${pcStyle.top===c}" aria-label="${T.top} ${c}"></button>`).join("")}
+        <button type="button" class="chip" data-k="stripe" data-v="${!pcStyle.stripe}" aria-pressed="${pcStyle.stripe}">${T.stripe}</button></div>
+      ${seg("hat",ST_HATS.map(h=>[h,T.hats[h]]),T.hat)}
+      ${seg("glasses",ST_GLS.map(g=>[g,T.gls[g]]),T.gl)}
+      <div class="pm-act pc-act"><button type="button" class="link" id="pcAgain">${T.again}</button>
+        <a class="btn ghost" id="pcSave" download="dock-and-go-postcard.png" href="#">${T.save}</a>
+        ${navigator.share?`<button type="button" class="btn" id="pcShare">${T.share}</button>`:""}
+        <button type="button" class="btn ghost" id="pcClose">${T.close}</button></div>`;
+    box.querySelector("#pcClose").onclick=close;
+    box.querySelector("#pcAgain").onclick=()=>{pcNote="";pickView()};
+    box.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
+      const k=b.dataset.k,v=b.dataset.v;
+      pcStyle={...pcStyle,[k]:k==="stripe"?v==="true":v};
+      cardView();
+    });
+    const sh=box.querySelector("#pcShare");
+    if(sh)sh.onclick=async()=>{try{const b=await(await fetch(pcPng)).blob(),f=new File([b],"dock-and-go-postcard.png",{type:"image/png"});
+      if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:"Dock & Go"});else await navigator.share({title:"Dock & Go",text:T.alt(stName(last))})}catch(e){}};
+    // 버튼을 빨리 여러 번 누르면 그림이 늦게 끝난 예전 것으로 덮이지 않게, 마지막으로 시작한 그림만 씀
+    const my=++pcDrawN;
+    try{const png=await pcDraw(pcStyle,pcBg?{...last,src:pcBg}:last);if(my!==pcDrawN)return;pcPng=png;const im=box.querySelector("#pcImg"),sv=box.querySelector("#pcSave");if(im)im.src=png;if(sv)sv.href=png}catch(e){}
+  };
+  if(pcStyle)cardView();else pickView();
+}
+
+/* 사진 → 긴 변 384px JPEG로 줄여서 Worker /style 로 보냄. 실패하면 null (기본 도고) */
+async function pcReadStyle(file){
+  try{
+    const url=URL.createObjectURL(file),img=await pcImgLoad(url);
+    const k=Math.min(1,384/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");
+    c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    const data=c.toDataURL("image/jpeg",.8);
+    if(typeof AI_PROXY!=="string"||!AI_PROXY)return null;
+    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25e3);
+    const res=await fetch(AI_PROXY+"style",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({img:data}),signal:ctl.signal});
+    clearTimeout(tm);
+    if(!res.ok)return null;
+    const j=await res.json();
+    return j&&j.style?cleanStyle(j.style):null;
+  }catch(e){return null}
+}
+const pcImgLoad=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+
+/* 엽서 그리기 (1200×800): 마지막 스탬프 장소 사진 + 포스터 틀(네이비·골드) + 옷 입은 도고 + 스탬프 3개 → PNG 주소 */
+async function pcDraw(st,last){
+  const W=1200,H=800,c=document.createElement("canvas");c.width=W;c.height=H;
+  const g=c.getContext("2d"),N="#0E1A2B",G="#C9A96A",IV="#F4EFE6";
+  g.fillStyle=IV;g.fillRect(0,0,W,H);
+  const X=24,Y=24,PW=W-48,PH=H-48;
+  let ph=null;try{if(last.src)ph=await pcImgLoad(last.src)}catch(e){}
+  if(ph){const k=Math.max(PW/ph.naturalWidth,PH/ph.naturalHeight),w=ph.naturalWidth*k,h=ph.naturalHeight*k;
+    g.save();g.beginPath();g.rect(X,Y,PW,PH);g.clip();g.drawImage(ph,X+(PW-w)/2,Y+(PH-h)/2,w,h);g.restore()}
+  else{const sk=g.createLinearGradient(0,Y,0,Y+PH*.62);sk.addColorStop(0,"#9EC3DD");sk.addColorStop(1,"#F3EBDD");g.fillStyle=sk;g.fillRect(X,Y,PW,PH*.62);
+    g.fillStyle="#1F4766";g.fillRect(X,Y+PH*.62,PW,PH*.38);g.fillStyle="#FFF4DC";g.beginPath();g.arc(W-260,170,58,0,7);g.fill()}
+  const top=g.createLinearGradient(0,Y,0,Y+170);top.addColorStop(0,"rgba(14,26,43,.6)");top.addColorStop(1,"rgba(14,26,43,0)");g.fillStyle=top;g.fillRect(X,Y,PW,170);
+  const bot=g.createLinearGradient(0,H-360,0,H-Y);bot.addColorStop(0,"rgba(14,26,43,0)");bot.addColorStop(1,"rgba(14,26,43,.88)");g.fillStyle=bot;g.fillRect(X,H-360,PW,360-Y);
+  g.strokeStyle="rgba(201,169,106,.85)";g.lineWidth=1.5;g.strokeRect(44,44,W-88,H-88);
+  g.textBaseline="alphabetic";
+  g.fillStyle=IV;g.font='500 30px Georgia,"Times New Roman",serif';pcText(g,"DOCK",80,108,6);
+  let x=80+g.measureText("DOCK").width+6*4+16;g.fillStyle=G;g.font='italic 30px Georgia,serif';g.fillText("&",x,108);
+  x+=g.measureText("&").width+16;g.fillStyle=IV;g.font='500 30px Georgia,"Times New Roman",serif';pcText(g,"GO",x,108,6);
+  g.fillStyle=G;g.font='600 17px "Noto Sans KR",sans-serif';g.textAlign="right";pcText(g,"YEONGDO · BUSAN",W-80,104,4,true);g.textAlign="left";
+  const nm=stName(last);
+  g.fillStyle=G;g.fillRect(80,H-262,56,2);
+  g.fillStyle=IV;g.font='700 52px "Noto Sans KR",sans-serif';g.fillText(nm.length>14?nm.slice(0,13)+"…":nm,80,H-196);
+  g.fillStyle=G;g.font='italic 30px Georgia,serif';g.fillText("A short stay, a day that stays.",80,H-150);
+  const d=stampLoad();g.fillStyle=IV;g.font='400 19px "Noto Sans KR",sans-serif';g.fillText(`${stDay().replace(/-/g,". ")}  ·  ${stT().stamps} ${Math.min(d.s.length,STAMP_N)}/${STAMP_N}`,80,H-108);
+  // 스탬프 3개 (작은 금색 도장)
+  for(let i=0;i<STAMP_N;i++){const cx=96+i*46,cy=H-74;g.beginPath();g.arc(cx,cy,17,0,7);g.strokeStyle=G;g.lineWidth=2;g.stroke();
+    if(d.s[i]){g.fillStyle=G;g.beginPath();g.arc(cx,cy,11,0,7);g.fill();g.strokeStyle=N;g.lineWidth=2.6;g.beginPath();g.moveTo(cx-5,cy);g.lineTo(cx-1,cy+4);g.lineTo(cx+6,cy-4);g.stroke()}}
+  // 도고 (그림자 + 그림)
+  g.fillStyle="rgba(14,26,43,.35)";g.beginPath();g.ellipse(W-250,H-86,120,16,0,0,7);g.fill();
+  const svg=new Blob([gullSVG(st,{size:400})],{type:"image/svg+xml"}),su=URL.createObjectURL(svg);
+  try{const gi=await pcImgLoad(su);g.drawImage(gi,W-450,H-480,400,400)}finally{URL.revokeObjectURL(su)}
+  return c.toDataURL("image/png");
+}
+// 글자 사이 띄우기 (canvas letterSpacing을 못 쓰는 브라우저도 있어서 한 글자씩)
+function pcText(g,s,x,y,sp,right){
+  const chars=[...s],w=chars.reduce((a,ch)=>a+g.measureText(ch).width+sp,-sp);
+  const al=g.textAlign;g.textAlign="left";let cx=right?x-w:x;
+  chars.forEach(ch=>{g.fillText(ch,cx,y);cx+=g.measureText(ch).width+sp});g.textAlign=al;
+}
+
+/* 결과 화면 아래 버튼 줄: '후기' 버튼 자리에 '스탬프' 버튼 (후기 버튼이 없으면 맨 끝에) */
+if(typeof renderResult==="function"){
+  const rrST=renderResult;
+  renderResult=function(s,a){
+    const out=rrST(s,a);
+    try{
+      if(a&&a.querySelector&&lastR&&!lastR.none){
+        const b=document.createElement("button");b.type="button";b.className="btn ghost pp-tab";b.id="stampBtn";b.innerHTML=ppBtnText();
+        b.onclick=()=>ppOpen(b);
+        const rv=a.querySelector("#reviewBtn");if(rv)rv.replaceWith(b);else a.append(b);
+        if(stampLoad().on&&!stampDone()&&stampWatch===null)stampGps(false); // 전에 켜 둔 손님은 다시 열면 바로 지켜봄
+      }
+    }catch(e){}
+    return out;
+  };
+}
