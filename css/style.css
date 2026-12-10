@@ -505,3 +505,11 @@ header.top .lang button{white-space:nowrap}
 .ra-box.ra-go,.ra-box.ra-late,.ra-box.ra-past{background:#fdece8;border-left-color:#b23a24}
 .ra-box.ra-go .ra-left,.ra-box.ra-late .ra-left,.ra-box.ra-past .ra-left{color:#a7341f}
 .ra-pop.ra-go h2,.ra-pop.ra-late h2,.ra-pop.ra-past h2{color:#a7341f}
+
+/* 📅 캘린더에 넣기 (js/19b-calendar.js, "귀선 알림 받기" 창 안) */
+.pn-cal{display:flex;flex-direction:column;gap:6px}
+.pn-cal-btn{display:block;width:100%;min-height:44px;text-align:center;text-decoration:none;box-sizing:border-box}
+.pn-gcal{font-size:13px;text-align:center}
+.pn-cal-note{font-size:12.5px;margin:0;line-height:1.5}
+.pn-cal-top .pn-cal{margin:10px 0 12px;padding-bottom:12px;border-bottom:1px solid rgba(0,0,0,.08)}
+.pn-cal-end .pn-cal{margin-top:12px;padding-top:12px;border-top:1px solid rgba(0,0,0,.08)}

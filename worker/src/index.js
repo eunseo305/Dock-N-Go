@@ -4,6 +4,7 @@
    Workers Free는 하루 무료 한도(10,000 Neurons)를 넘으면 요금 없이 실패만 함 → 페이지는 단어 찾기로 넘어감 */
 
 import { PUSH_SQL, handlePush, runDue } from "./push.js";
+import { icsResponse } from "./ics.js";
 
 const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"; // JSON 모드 지원 모델 중 가장 크고 다국어에 강함
 const MAX_TEXT = 500;   // 글 길이 제한
@@ -346,6 +347,11 @@ export default {
     ctx.waitUntil(ensureSchema(env).then(() => runDue(env, ev.scheduledTime || Date.now())));
   },
   async fetch(req, env) {
+    // 📅 캘린더 파일 (ics.js): 링크를 눌러 페이지가 바뀌는 요청이라 Origin이 없음 → Origin 확인 전에 받음
+    if (req.method === "GET" && new URL(req.url).pathname === "/ics") {
+      if (await overLimit(env.LOG_LIMITER, req)) return new Response("Too many requests", { status: 429 });
+      return icsResponse(req.url);
+    }
     const origin = allowedOrigin(req, env);
     if (req.method === "OPTIONS") return reply({}, origin ? 204 : 403, origin);
     if (!origin) return reply({ error: "origin" }, 403, null);

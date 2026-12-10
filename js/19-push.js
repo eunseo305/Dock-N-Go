@@ -100,8 +100,9 @@ function pnOpen(){
   const T=pnT();
   const m=document.createElement("div");m.className="pmodal";
   m.innerHTML=`<div class="pm-box pn-box" role="dialog" aria-modal="true" aria-labelledby="pn-h">
-    <div class="qhead"><h2 id="pn-h">${esc(T.h)}</h2><p class="pn-msg"></p><p class="pn-note muted" aria-live="polite"></p></div>
+    <div class="qhead"><h2 id="pn-h">${esc(T.h)}</h2><div class="pn-cal-top"></div><p class="pn-msg"></p><p class="pn-note muted" aria-live="polite"></p></div>
     <div class="pm-act pn-act"></div>
+    <div class="pn-cal-end"></div>
     <p class="pn-diag muted"></p></div>`;
   document.body.appendChild(m);
   const prevOv=document.body.style.overflow;document.body.style.overflow="hidden";
@@ -109,6 +110,7 @@ function pnOpen(){
   const onKey=e=>{if(e.key==="Escape"){e.preventDefault();close()}};
   document.addEventListener("keydown",onKey);
   const msg=m.querySelector(".pn-msg"),note=m.querySelector(".pn-note"),act=m.querySelector(".pn-act"),diag=m.querySelector(".pn-diag");
+  const calTop=m.querySelector(".pn-cal-top"),calEnd=m.querySelector(".pn-cal-end");
   let busy=false;
   const say=s=>{note.textContent=s||""};
   const render=()=>{
@@ -116,6 +118,9 @@ function pnOpen(){
     msg.innerHTML=st==="on"?esc(T.isOn):st==="off"?esc(T.isOff):T[st]; // T[st]는 위에 적어 둔 문구(굵은 글씨 포함)
     const b=(k,cls)=>`<button class="btn ${cls||""}" type="button" data-pn="${k}">${esc(T[k])}</button>`;
     act.innerHTML=st==="on"?b("test")+b("off","ghost"):st==="off"||st==="denied"?b("on")+b("close","ghost"):b("close","ghost");
+    // 📅 캘린더에 넣기 (js/19b-calendar.js): 웹 푸시가 안 되는 기기(아이폰 사파리 등)는 맨 위, 되는 기기는 맨 아래에 함께
+    const cal=typeof calBlockHTML==="function"?calBlockHTML():"",noPush=st==="iosHome"||st==="iosOld"||st==="none";
+    calTop.innerHTML=noPush?cal:"";calEnd.innerHTML=noPush?"":cal;
     // 시험할 때 두 기기를 비교하려고: 아이폰/안드로이드 · 홈 화면 앱 여부 · 권한
     diag.textContent=[pnIOS()?"iOS":/Android/.test(navigator.userAgent)?"Android":"PC",pnStandalone()?"app":"browser",
       "perm:"+("Notification" in window?Notification.permission:"-"),"push:"+(pnSupported()?"y":"n")].join(" · ");
