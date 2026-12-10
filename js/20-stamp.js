@@ -3,7 +3,7 @@
    - 결과 화면 아래 버튼 줄 '후기' 자리에 '🛂 스탬프' 버튼 → 여권이 열림. "스탬프 모으기 시작"을 누르면 GPS를 켜고,
      영도 장소(코스 장소 + PLACES) STAMP_M(150m) 안에 들어가면 자동으로 스탬프가 찍힘. STAMP_N(3)곳이면 완료
    - 완료하면 "엽서 만들기": 사진을 찍거나 올리면 Worker /style 이 AI로 옷 색·모자·안경·머리색만 읽고
-     팀 캐릭터 갈매기 '도고'에 입힘 → 마지막 스탬프 장소 사진을 배경으로 엽서(1200×800 PNG)를 만들어 저장·공유
+     팀 캐릭터 갈매기 '도고'에 입힘 → 마지막 스탬프 장소 사진을 배경으로 엽서(휴대폰은 그 화면 비율 세로, PC는 1200×800 PNG)를 만들어 저장·공유
    - 사진은 이 기기에서 작게 줄여 AI가 읽는 데만 쓰고 저장하지 않음 (Worker도 저장 안 함). 엽서에는 손님 얼굴 대신 갈매기가 들어감
    - AI가 실패하거나 사진 없이 하면 기본 도고 → 아래 버튼으로 옷 색·모자·안경을 직접 바꿀 수 있음
    - 위치 시험: js/13c-myloc.js 의 MYLOC_TEST (myGeo)를 같이 씀
@@ -287,8 +287,17 @@ async function pcReadStyle(file){
 const pcImgLoad=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
 
 /* 엽서 그리기 (1200×800): 마지막 스탬프 장소 사진 + 포스터 틀(네이비·골드) + 옷 입은 도고 + 스탬프 3개 → PNG 주소 */
+/* 휴대폰이면 그 기종의 화면 비율(세로)로, PC면 1200×800 가로 (2026-12-10 사용자 요청 '휴대폰 기종에 맞춰서 화면비율')
+   예: 아이폰 15(393×852) → 1080×2341, 갤럭시 S24(360×780) → 1080×2340, 아이폰 SE(375×667) → 1080×1921 */
+function pcSize(){
+  const a=Math.min(screen.width||0,screen.height||0),b=Math.max(screen.width||0,screen.height||0);
+  const phone=a>0&&a<=820&&(matchMedia("(pointer:coarse)").matches||/Mobi|Android|iPhone/i.test(navigator.userAgent));
+  if(!phone)return {W:1200,H:800,P:false};
+  const r=Math.min(2.4,Math.max(1.5,b/a));
+  return {W:1080,H:Math.round(1080*r),P:true};
+}
 async function pcDraw(st,last){
-  const W=1200,H=800,c=document.createElement("canvas");c.width=W;c.height=H;
+  const {W,H,P}=pcSize(),c=document.createElement("canvas");c.width=W;c.height=H;
   const g=c.getContext("2d"),N="#0E1A2B",G="#C9A96A",IV="#F4EFE6";
   g.fillStyle=IV;g.fillRect(0,0,W,H);
   const X=24,Y=24,PW=W-48,PH=H-48;
@@ -298,7 +307,8 @@ async function pcDraw(st,last){
   else{const sk=g.createLinearGradient(0,Y,0,Y+PH*.62);sk.addColorStop(0,"#9EC3DD");sk.addColorStop(1,"#F3EBDD");g.fillStyle=sk;g.fillRect(X,Y,PW,PH*.62);
     g.fillStyle="#1F4766";g.fillRect(X,Y+PH*.62,PW,PH*.38);g.fillStyle="#FFF4DC";g.beginPath();g.arc(W-260,170,58,0,7);g.fill()}
   const top=g.createLinearGradient(0,Y,0,Y+170);top.addColorStop(0,"rgba(14,26,43,.6)");top.addColorStop(1,"rgba(14,26,43,0)");g.fillStyle=top;g.fillRect(X,Y,PW,170);
-  const bot=g.createLinearGradient(0,H-360,0,H-Y);bot.addColorStop(0,"rgba(14,26,43,0)");bot.addColorStop(1,"rgba(14,26,43,.88)");g.fillStyle=bot;g.fillRect(X,H-360,PW,360-Y);
+  const BH=P?620:360; // 세로 엽서는 도고가 글 위에 서므로 아래 어두운 부분을 더 높게
+  const bot=g.createLinearGradient(0,H-BH,0,H-Y);bot.addColorStop(0,"rgba(14,26,43,0)");bot.addColorStop(1,"rgba(14,26,43,.88)");g.fillStyle=bot;g.fillRect(X,H-BH,PW,BH-Y);
   g.strokeStyle="rgba(201,169,106,.85)";g.lineWidth=1.5;g.strokeRect(44,44,W-88,H-88);
   g.textBaseline="alphabetic";
   g.fillStyle=IV;g.font='500 30px Georgia,"Times New Roman",serif';pcText(g,"DOCK",80,108,6);
@@ -314,9 +324,11 @@ async function pcDraw(st,last){
   for(let i=0;i<STAMP_N;i++){const cx=96+i*46,cy=H-74;g.beginPath();g.arc(cx,cy,17,0,7);g.strokeStyle=G;g.lineWidth=2;g.stroke();
     if(d.s[i]){g.fillStyle=G;g.beginPath();g.arc(cx,cy,11,0,7);g.fill();g.strokeStyle=N;g.lineWidth=2.6;g.beginPath();g.moveTo(cx-5,cy);g.lineTo(cx-1,cy+4);g.lineTo(cx+6,cy-4);g.stroke()}}
   // 도고 (그림자 + 그림)
-  g.fillStyle="rgba(14,26,43,.35)";g.beginPath();g.ellipse(W-250,H-86,120,16,0,0,7);g.fill();
-  const svg=new Blob([gullSVG(st,{size:400})],{type:"image/svg+xml"}),su=URL.createObjectURL(svg);
-  try{const gi=await pcImgLoad(su);g.drawImage(gi,W-450,H-480,400,400)}finally{URL.revokeObjectURL(su)}
+  // 가로: 오른쪽 아래 / 세로(휴대폰): 글 바로 위 오른쪽에 크게 (글과 겹치지 않게)
+  const DS=P?460:400,DX=W-DS-(P?40:50),DY=P?H-300-DS:H-480,FY=DY+DS-(P?14:34);
+  g.fillStyle="rgba(14,26,43,.35)";g.beginPath();g.ellipse(DX+DS/2,FY,DS*.3,16,0,0,7);g.fill();
+  const svg=new Blob([gullSVG(st,{size:DS})],{type:"image/svg+xml"}),su=URL.createObjectURL(svg);
+  try{const gi=await pcImgLoad(su);g.drawImage(gi,DX,DY,DS,DS)}finally{URL.revokeObjectURL(su)}
   return c.toDataURL("image/png");
 }
 // 글자 사이 띄우기 (canvas letterSpacing을 못 쓰는 브라우저도 있어서 한 글자씩)

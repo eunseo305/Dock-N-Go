@@ -561,7 +561,7 @@ html[data-skin] .pp-page h2,.pp-lead{padding-right:58px}
 .pc-file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .pc-file:focus-within{outline:3px solid #C9A96A;outline-offset:2px}
 .pc-priv{font-size:12.5px}.pc-busy{font-weight:700;color:#1F4766}
-.pc-prev img{width:100%;aspect-ratio:3/2;border-radius:8px;background:#F4EFE6;display:block}
+.pc-prev img{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;margin:0 auto;border-radius:8px;background:#F4EFE6}
 .pc-seg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
 .pc-lab{flex-basis:100%;font-weight:700;font-size:14px}
 .pc-seg .chip[aria-pressed="true"]{background:#0E1A2B;color:#fff;border-color:#0E1A2B}
