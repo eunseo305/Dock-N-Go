@@ -1165,12 +1165,16 @@ export const CASES = [
     expect: "[false,true,true,true,true,true]",
   },
   {
-    name: "리롤 버튼: 코스에 바꿀 맛집·카페가 없으면 흐리게 (관광지·간식 가게·콕 집은 곳만 있을 때)",
-    src: "2026-12-10 사용자 요청 '지금 시간에 바꿀 수 있는 가게가 없다는게 무슨 말이야' (js/12g-reroll.js rerollHas)",
-    code: `state.a={...blankA(),want:["heilleu"]};const P=id=>PLACES.find(p=>p.id===id);
-      JSON.stringify([rerollHas({chosen:[P("isongdo"),P("samjin")]}),rerollHas({chosen:[P("isongdo"),P("heilleu")]}),
-        rerollHas({chosen:[P("isongdo"),P("namhang")]}),rerollHas({chosen:[]})])`,
-    expect: "[false,false,true,false]",
+    name: "리롤: 고른 관심사 안에서 관광지도 바꿈, 바뀐 관광지는 관심사와 맞음, 바꿀 곳이 하나도 없으면 흐리게",
+    src: "2026-12-10 사용자 요청 '카테고리 고른거 중에서 정 바꿀게 없다면 비활성화, 조금이라도 바꿀게 있다면 리롤' (js/12g-reroll.js rerollPlan·rerollHas)",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.myPick=[];
+      const SHOPK=["cafe","meal"],run=ints=>{state.a={...blankA(),comp:"friends",interests:ints};const r=plan(),out=[];
+        for(let k=0;k<6;k++){const x=rerollPlan(r);if(x)x.route.forEach((p,i)=>{if(p.id!==r.chosen[i].id&&!SHOPK.includes(rerollKind(p)))out.push(p)})}return {r,out}};
+      const v=run(["view"]),c=run(["culture"]);
+      const okInt=(o,ints)=>o.every(p=>p.tags.some(t=>ints.includes(t)));
+      state.myPick=v.r.chosen.map(p=>p.id);const lockedAll=rerollHas(v.r);state.myPick=[];
+      JSON.stringify([rerollHas(v.r),v.out.length>0,okInt(v.out,["view"]),okInt(c.out,["culture"]),lockedAll,rerollHas({chosen:[]})])`,
+    expect: "[true,true,true,true,false,false]",
   },
   {
     name: "지도 탭 스크롤: 지도가 줄어드는 도중에도 고정 판단이 바뀌지 않음 (떨림 방지)",
