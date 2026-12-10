@@ -337,6 +337,46 @@ async function handleAsk(req, env, origin) {
   }
 }
 
+/* 🐦 갈매기 엽서 (페이지 js/20-stamp.js): 손님 사진에서 옷 색·모자·안경·머리색만 읽어 JSON으로 줌
+   - 사진은 페이지가 긴 변 384px JPEG로 줄여서 보냄. 여기서도 저장하지 않고 AI에 한 번 보여 주기만 함
+   - 얼굴·나이·성별 같은 사람 정보는 묻지도 답하지도 않음. 답은 페이지 cleanStyle이 정해진 값만 남김
+   - 실패(무료 한도 초과 등)하면 502 → 페이지가 기본 도고로 만들고 손님이 직접 고름 */
+const STYLE_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"; // 사진을 읽을 수 있는 모델
+const STYLE_MAX = 300000; // 사진 data URL 길이 제한 (384px JPEG는 보통 30~60KB)
+const STYLE_SYSTEM = `You look at a photo of a traveler and describe ONLY their outfit style so a cartoon seagull can wear it.
+Reply with one JSON object and nothing else:
+{"top":"#RRGGBB main colour of the top clothing (shirt, jacket)","stripe":true or false (striped top),"hat":"none" | "cap" | "beanie" | "bucket" | "captain","hatC":"#RRGGBB hat colour","glasses":"none" | "round" | "sun","hair":"#RRGGBB hair colour"}
+Rules: use "cap" for baseball caps, "bucket" for bucket or sun hats, "captain" only for a captain or sailor hat. "sun" = sunglasses, "round" = any clear glasses.
+Never describe the face, age, gender, body, ethnicity or identity. If no person is visible, use {"top":"","stripe":false,"hat":"captain","hatC":"#0E1A2B","glasses":"none","hair":""}.`;
+async function handleStyle(req, env, origin) {
+  let b;
+  try { b = await req.json(); } catch { return reply({ error: "bad_json" }, 400, origin); }
+  const img = b && typeof b.img === "string" ? b.img : "";
+  if (!img || img.length > STYLE_MAX || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)) return reply({ error: "bad_img" }, 400, origin);
+  try {
+    const out = await env.AI.run(STYLE_MODEL, {
+      messages: [
+        { role: "system", content: STYLE_SYSTEM },
+        { role: "user", content: [{ type: "text", text: "Describe this traveler's outfit style as JSON." }, { type: "image_url", image_url: { url: img } }] },
+      ],
+      max_tokens: 120,
+      temperature: 0.2,
+    });
+    let j = out && out.response;
+    if (typeof j === "string") { const m = j.match(/\{[\s\S]*\}/); j = m ? JSON.parse(m[0]) : null; }
+    if (!j || typeof j !== "object") throw new Error("no json");
+    const hex = v => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v.trim()) ? v.trim().toUpperCase() : "");
+    const one = (v, list, d) => (list.includes(v) ? v : d);
+    return reply({ style: {
+      top: hex(j.top), stripe: j.stripe === true,
+      hat: one(j.hat, ["none", "cap", "beanie", "bucket", "captain"], "captain"), hatC: hex(j.hatC) || "#0E1A2B",
+      glasses: one(j.glasses, ["none", "round", "sun"], "none"), hair: hex(j.hair),
+    } }, 200, origin);
+  } catch (e) {
+    return reply({ error: "ai_failed", detail: String(e && e.message || e).slice(0, 200) }, 502, origin);
+  }
+}
+
 // 관리자 통계(/admin/stats)는 관리자 전용 Worker(admin-worker/)로 옮김: 이 Worker에는 관리자 기능이 없음
 
 export default {
@@ -377,6 +417,10 @@ export default {
       if (path === "/chat" && req.method === "POST") {
         if (await overLimit(env.AI_LIMITER, req)) return reply({ error: "rate_limited" }, 429, origin);
         return await handleChat(req, env, origin);
+      }
+      if (path === "/style" && req.method === "POST") {
+        if (await overLimit(env.AI_LIMITER, req)) return reply({ error: "rate_limited" }, 429, origin);
+        return await handleStyle(req, env, origin);
       }
       if (path === "/ask" && req.method === "POST") {
         if (await overLimit(env.AI_LIMITER, req)) return reply({ error: "rate_limited" }, 429, origin);
