@@ -9,6 +9,7 @@
 | `index.html` | 뼈대. CSS와 JS 파일을 순서대로 불러옴 | ② 화면 |
 | `css/style.css` | 기본 디자인 | ② 화면 |
 | `css/skin-a.css` | 디자인 A "클린 블루" 덮어쓰기 | ② 화면 |
+| `css/skin-cruise.css` | 디자인 "크루즈" (skin-a 위에 덮어씀: 색은 skin-a 그대로, 모양만 크루즈·탑승권 카드) | ② 화면 |
 | `js/01-text.js` | 화면 문구 (한·영·일·중) | ① 기획·콘텐츠 |
 | `js/02-places.js` | 영도 관광지 목록 | ① 기획·콘텐츠 |
 | `js/03-cruises.js` | 크루즈 입출항 일정, `cruises.json` 불러오기 | ④ 데이터·운영 |

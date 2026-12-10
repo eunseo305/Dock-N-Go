@@ -68,18 +68,32 @@ function renderHome(s,a){
     '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'];
   s.innerHTML=`
 <section class="hero">
+  <svg class="hero-art" viewBox="0 0 400 164" aria-hidden="true">
+    <path fill="#d9ebfc" d="M0 0h400v164H0z"/>
+    <path fill="#fff" d="M18 42a9 9 0 0 1 9-9 14 14 0 0 1 26-3 10 10 0 0 1 13 12zM340 34a7 7 0 0 1 7-7 11 11 0 0 1 20-2 8 8 0 0 1 11 9z"/>
+    <path fill="#a9cff8" d="M0 96c22-20 44-24 66-10s40 22 70 48H0z"/><path fill="#8fb7e4" d="M0 116c26-12 56-8 92 18H0z"/>
+    <path fill="#fff" d="M36 104l3-36h10l3 36z"/><path fill="#1d6fe8" d="M38 80l.7-8h10.6l.7 8zM36.700 96l.6-8h13.400l.6 8zM37 62l7-6 7 6z"/><path fill="#ffd23f" d="M39 62h10v6H39z"/>
+    <path d="M86 102L164 18q76 18 152 0l62 82" fill="none" stroke="#0b2350" stroke-width="1"/>
+    <path d="M164 18v46M316 18v46" stroke="#0b2350" stroke-width="2"/>
+    <!-- 국제 신호기 D O C K · G O -->
+    <g transform="translate(176 20.6)"><path fill="#ffd23f" d="M0 0h15v12H0z"/><path fill="#1559a6" d="M0 3h15v6H0z"/></g>
+    <g transform="translate(197 24.1)"><path fill="#ffd23f" d="M0 0h15v12H0z"/><path fill="#d23f27" d="M0 0h15v12z"/></g>
+    <g transform="translate(218 26.2)"><path fill="#1559a6" d="M0 0h15v12H0z"/><path fill="#fff" d="M0 2.4h15v7.2H0z"/><path fill="#d23f27" d="M0 4.8h15v2.4H0z"/></g>
+    <g transform="translate(239 27.0)"><path fill="#ffd23f" d="M0 0h7.5v12H0z"/><path fill="#1559a6" d="M7.5 0H15v12H7.5z"/></g>
+    <g transform="translate(267 25.9)"><path fill="#ffd23f" d="M0 0h15v12H0z"/><path fill="#1559a6" d="M2.5 0H5v12H2.5zM7.5 0H10v12H7.5zM12.5 0H15v12h-2.5z"/></g>
+    <g transform="translate(288 23.4)"><path fill="#ffd23f" d="M0 0h15v12H0z"/><path fill="#d23f27" d="M0 0h15v12z"/></g>
+    <path fill="#1d6fe8" d="M262 42h30l5 24h-35z"/><path fill="#0b2350" d="M262 42h30l1.500 7H262z"/>
+    <path fill="#fff" d="M150 62h186l6 14h8l5 14h8v14H112l10-14h10l8-14h5z"/>
+    <path d="M152 70h182M142 83h204" stroke="#2f7be8" stroke-width="4" stroke-dasharray="6 3"/>
+    <path d="M134 97h220" stroke="#f26b1d" stroke-width="5" stroke-linecap="round" stroke-dasharray="13 12"/>
+    <path fill="#0b2350" d="M82 102h300q2 24-10 46H118Q98 128 82 102z"/>
+    <path fill="#1d6fe8" d="M108 136h269l-5 14H121z"/>
+    <path d="M124 115h240" stroke="#d9ebfc" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 12"/>
+    <path fill="#7fb6f2" d="M0 134h74c14 0 18 8 34 8s20-4 36-4 20 5 36 5 20-5 36-5 20 5 36 5 20-5 36-5 20 5 36 5 20-5 36-5 24 4 40 4v22H0z"/>
+    <path d="M22 151h44M128 154h60M250 151h38M330 156h46" stroke="#e8f2ff" stroke-width="2" stroke-linecap="round"/>
+  </svg>
   <h1>${heroT}</h1>
   <p>${x.heroP}</p>
-  <svg class="hero-art" viewBox="0 0 400 110" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-    <path d="M284 34q4-4 8 0q4-4 8 0M300 22q3-3 6 0q3-3 6 0" fill="none" stroke="#33507a" stroke-width="2" stroke-linecap="round"/>
-    <path d="M318 62h82v48h-82z" fill="#8fb7e4"/>
-    <path d="M344 62V30l3-6h14l3 6v32z" fill="#fff" stroke="#c9d8ea"/><path d="M344 40h20M344 50h20" stroke="#2f7be8" stroke-width="3"/>
-    <rect x="347" y="14" width="14" height="10" rx="2" fill="#bfe0ff" stroke="#2f7be8" stroke-width="2"/><path d="M344 14l10-8 10 8z" fill="#2f7be8"/>
-    <path d="M300 100l10-12 10 6 8-10 12 10 10-8 12 12 18-6 20 8v10H300z" fill="#e9eef5" stroke="#d2dbe7"/>
-    <path d="M0 78c50-22 110-22 170 0s120 18 230-8v40H0z" fill="#d7e9fc"/>
-    <path d="M0 90c60-16 130-14 200 4s140 10 200-6v22H0z" fill="#a9cff8"/>
-    <path d="M0 100c70-10 150-8 210 2s130 4 190-4v12H0z" fill="#7fb6f2"/>
-  </svg>
   <div class="aibox">
   <h2><span class="ai-ic"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8zM18 2l.8 2.2L21 5l-2.2.8L18 8l-.8-2.2L15 5l2.2-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>${x.ai_h}</h2>
   <label for="aiText" class="muted" style="position:absolute;left:-9999px">${x.ai_h}</label>

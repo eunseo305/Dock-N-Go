@@ -80,14 +80,15 @@ const SHIP_ART=`<svg class="ship-art" viewBox="0 0 240 120" aria-hidden="true">
   <path d="M132 67h70M136 77h72" stroke="#3a5a80" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M128 84h80" stroke="#d64b3b" stroke-width="2"/>
   <path d="M0 96c40-8 80-8 120 0s80 8 120-2" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>
   <rect width="240" height="120" fill="url(#saFade)"/></svg>`;
-// 크루즈 카드 왼쪽 썸네일: 바다 위 크루즈선
-const SHIP_THUMB=`<svg class="ship-thumb" viewBox="0 0 90 64" aria-hidden="true">
-  <defs><linearGradient id="stSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe0ff"/><stop offset=".6" stop-color="#e9f4ff"/><stop offset=".6" stop-color="#3d8fe0"/><stop offset="1" stop-color="#1a5fbf"/></linearGradient></defs>
-  <rect width="90" height="64" fill="url(#stSky)"/>
-  <path d="M8 40h74l-7 9H16z" fill="#fff" stroke="#8ea3bb"/><path d="M14 40l5-8h50l6 8z" fill="#fff" stroke="#8ea3bb"/><path d="M24 32l4-6h32l4 6z" fill="#fff" stroke="#8ea3bb"/>
-  <rect x="52" y="20" width="6" height="6" fill="#d64b3b"/>
-  <path d="M18 36h54M14 44h64" stroke="#2c4a70" stroke-width="1.4" stroke-dasharray="1.6 1.6"/>
-  <path d="M0 54c15-3 30-3 45 0s30 3 45 0" stroke="#fff" stroke-opacity=".5" fill="none"/></svg>`;
+// 크루즈 카드(탑승권) 왼쪽 그림: 앞에서 본 크루즈선
+const SHIP_THUMB=`<svg class="ship-thumb" viewBox="0 0 84 128" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <path fill="#d9ebfc" d="M-40-40h164v208H-40z"/>
+  <path fill="#1d6fe8" d="M35 22h14v12H35z"/><path d="M42 12v22" stroke="#0b2350" stroke-width="2"/>
+  <path fill="#fff" d="M28 32h28l2 10h6l3 24H17l3-24h6z"/>
+  <path d="M30 39h24M24 49h36M22 58h40" stroke="#2f7be8" stroke-width="4" stroke-dasharray="5 2"/>
+  <path fill="#0b2350" d="M13 64q29 8 58 0-3 30-20 44H33Q16 94 13 64z"/><path d="M42 69v37" stroke="#3d5f94" stroke-width="1.5"/>
+  <path fill="#1d6fe8" d="M25 98h34q-3 6-8 10H33q-5-4-8-10z"/>
+  <path fill="#7fb6f2" d="M-40 104q10-4 20 0t20 0 21 0 21 0 21 0 21 0 20 0 20 0v64H-40z"/><path d="M8 116h18M50 120h22" stroke="#e8f2ff" stroke-width="2" stroke-linecap="round"/></svg>`;
 
 function shipOptsHTML(){
   const x=t();
@@ -103,7 +104,7 @@ function shipOptsHTML(){
         <span class="row"><strong>${esc(c.name)}</strong>${c.demo?`<span class="pill demo">${C.demoTag}</span>`:`<span class="pill ${cr}">${x.crowd[cr]}</span>`}</span>
         ${c.date?`<span class="ship-date">${c.date}</span>`:""}
         <span class="row times">
-          <span class="ship-t"><span>${svgI('<circle cx="12" cy="5" r="2"/><path d="M12 7v14M5 12H3a9 9 0 0 0 18 0h-2M8 10h8"/>',17)}${x.arr} ${hmD(c.arr)}</span><i></i><span>${svgI('<path d="M12 3v14M12 4l7 11h-7M11 6L5 15h6M3 18h18l-2 3H5z"/>',17)}${x.dep} ${hmD(c.dep)}</span></span>
+          <span class="ship-t"><span>${svgI('<circle cx="12" cy="5" r="2"/><path d="M12 7v14M5 12H3a9 9 0 0 0 18 0h-2M8 10h8"/>',17)}<small>${x.arr}</small> <b>${hmD(c.arr)}</b></span><i></i><span>${svgI('<path d="M12 3v14M12 4l7 11h-7M11 6L5 15h6M3 18h18l-2 3H5z"/>',17)}<small>${x.dep}</small> <b>${hmD(c.dep)}</b></span></span>
           <span class="ship-pax">${svgI('<path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.3c2 .8 3.5 2.8 3.5 5.7"/>',16)}${c.pax.toLocaleString()}${x.pax==="pax"?" pax":x.pax}</span>
         </span>
       </span>

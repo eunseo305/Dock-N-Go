@@ -1,0 +1,147 @@
+/* 디자인 "크루즈" (담당: ② 화면, 2026-12-10 사용자 요청: 크루즈 같으면서 외국인에게 친숙하게)
+   skin-a.css 위에 덮어씀. 색은 skin-a와 같음(사용자 요청): 흰색 · 하늘색 · 파랑 #1d6fe8 · 남색 #0b2350, 모양만 크루즈
+   - 배 고르기 카드 = 탑승권, 돌아올 시각 카드 = 승선 안내판, 첫 화면 그림의 깃발 = 국제 신호기 D·O·C·K·G·O
+   - 이 파일을 index.html에서 빼면 색·모양은 이전 디자인으로 돌아감 (그림은 js/06-app.js, 배 카드 글자는 js/08-questions.js) */
+html[data-skin="a"]{
+  --r:12px;--shadow:none;--shadow-blue:none;
+  --display:"Jost","Noto Sans KR","Hiragino Sans","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+html[data-skin="a"] h1,html[data-skin="a"] h2,html[data-skin="a"] .course-name,
+html[data-skin="a"] .qhead h2,html[data-skin="a"] .aibox h2,html[data-skin="a"] .hero h1{font-weight:700;letter-spacing:-.01em;line-height:1.2}
+html[data-skin="a"] .course-name{font-size:28px}
+
+/* 헤더: 흰 선체 + 파란 흘수선 */
+html[data-skin="a"] header.top{background:#fff;padding:11px 16px;border-bottom:4px solid var(--sea)}
+html[data-skin="a"] .top-wave{display:none}
+html[data-skin="a"] .brand,html[data-skin="a"] #brandText{color:var(--sea-deep)}
+html[data-skin="a"] #brandText,html[data-skin="a"] #brandText b{font-weight:700;letter-spacing:0}
+html[data-skin="a"] #brandText b{padding:0}
+html[data-skin="a"] #brandText b::after{display:none}
+html[data-skin="a"] .brand-txt small{color:var(--muted);opacity:1;letter-spacing:.2em}
+html[data-skin="a"]:is([lang="en"],[lang="zh-CN"]) .brand-txt small{display:none} /* 로고가 이미 영어라 같은 말이 두 번 나옴 */
+html[data-skin="a"] .lang{background:var(--tint);box-shadow:none;border-radius:8px;padding:3px}
+html[data-skin="a"] .lang button{color:#4a5870;border-radius:6px}
+html[data-skin="a"] .lang button+button::before{display:none}
+html[data-skin="a"] .lang button[aria-pressed="true"]{background:var(--sea);color:#fff;box-shadow:none}
+html[data-skin="a"] .pn-bell{background:var(--tint);border-color:transparent}
+
+/* 버튼 */
+html[data-skin="a"] .btn{background:var(--buoy);border-radius:10px;box-shadow:none;font-weight:700;letter-spacing:0}
+html[data-skin="a"] .btn:hover:not(:disabled){filter:brightness(.93)}
+html[data-skin="a"] .btn.sea{background:var(--sea-deep);box-shadow:none}
+html[data-skin="a"] .btn.ghost{background:#fff;border:1.5px solid #b5c6db;box-shadow:none}
+html[data-skin="a"] .btn:disabled{background:#dbe5f1;color:#5d6d7c}
+html[data-skin="a"] .bar-inner{background:#fff;border-top:1px solid var(--line);padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+/* 결과 화면은 버튼이 셋: 영어 "Start over"가 세로로 깨지지 않게 */
+html[data-skin="a"] .bar-inner:has(#againBtn){gap:8px}
+html[data-skin="a"] .bar-inner:has(#againBtn) .btn{flex:1 1 auto;min-width:max-content;padding:12px 8px;font-size:14.5px;white-space:nowrap}
+
+html[data-skin="a"] #againBtn{background:var(--sea-deep)} /* 처음부터 다시: 코스가 지워지는 버튼이라 파랑으로 강조하지 않음 */
+
+/* 카드: 그림자 대신 얇은 선 */
+html[data-skin="a"] .card,html[data-skin="a"] .timeline,html[data-skin="a"] .mapbox,html[data-skin="a"] .mysel,
+html[data-skin="a"] .steps-list{border:1px solid var(--line);border-radius:var(--r)}
+html[data-skin="a"] .chip{border-radius:8px}
+html[data-skin="a"] .mysel .chip{background:#fff;border:1.5px solid #b5c6db;color:var(--sea-deep)}
+html[data-skin="a"] .mysel .chip:hover{background:var(--tint)}
+
+/* 첫 화면: 그림은 화면 폭 가득, 그 아래 흰 바탕에 바로 글 */
+html[data-skin="a"] .app:has(.hero){background:#fff}
+html[data-skin="a"] main:has(> .hero){padding:0 0 96px}
+html[data-skin="a"] .hero{background:#fff;border-radius:0;padding:0 20px;gap:10px}
+html[data-skin="a"] .hero-art{position:static;width:calc(100% + 40px);max-width:none;height:auto;margin:0 -20px 8px;display:block}
+html[data-skin="a"] .hero h1{font-size:30px;color:var(--sea-deep)}
+html[data-skin="a"] .hero h1 em.hl{background:none}
+html[data-skin="a"] .hero h1 em.hl::after{display:none}
+html[data-skin="a"] .hero p{font-size:15px;line-height:1.5;color:var(--muted)}
+html[data-skin] .hero .aibox{border-top:0;padding-top:10px;margin:0;gap:12px}
+html[data-skin="a"] .aibox h2{font-size:20px}
+html[data-skin="a"] .ai-ic{display:none}
+html[data-skin="a"] .ai-field textarea{min-height:100px;border:1.5px solid #9db6d3;border-radius:10px;box-shadow:none;line-height:1.5;display:block}
+html[data-skin="a"] .ai-field textarea::placeholder{color:#5f7183}
+html[data-skin="a"] .ai-chips button{background:var(--tint);border-radius:8px;padding:8px 11px}
+html[data-skin="a"] .ai-chips button:hover{background:#dceafd}
+html[data-skin="a"] .ai-go{min-height:52px;font-size:17px;border-radius:10px}
+
+/* 질문 */
+html[data-skin="a"] .progress span{height:5px;background:#dbe5f1}
+html[data-skin="a"] .progress span.on{background:var(--buoy)}
+html[data-skin="a"] .qblock+.qblock{border-top-color:var(--line)}
+html[data-skin="a"] .qnum{color:var(--muted)}
+html[data-skin="a"] .qhead h2 em{color:inherit}
+/* 질문 아이콘 = 둥근 선창 */
+html[data-skin="a"] .q-ic{width:42px;height:42px;border-radius:50%;background:#fff;color:var(--sea-deep);border:3px solid var(--sea-deep);box-shadow:none}
+html[data-skin="a"] .q-ic svg{width:21px;height:21px}
+html[data-skin="a"] .ship-art{display:none}
+html[data-skin="a"] .q-ship .qhead{padding-right:0;min-height:0}
+html[data-skin="a"] .opt{border:1.5px solid #c3d3e6;border-radius:10px;box-shadow:none;justify-content:center}
+html[data-skin="a"] .opt[aria-pressed="true"]{border-color:var(--sea-deep);background:var(--tint);box-shadow:inset 0 0 0 1px var(--sea-deep)}
+html[data-skin="a"] .opt[aria-pressed="true"]::after,html[data-skin="a"] .ship[aria-pressed="true"]::after{background-color:var(--sea-deep)}
+html[data-skin="a"] .care-opt{border:1.5px solid #c3d3e6;border-radius:10px}
+html[data-skin="a"] .care-opt[aria-pressed="true"]{border-color:var(--sea-deep);background:var(--tint)}
+html[data-skin="a"] .dchips button{border:1.5px solid #c3d3e6;border-radius:10px;box-shadow:none;min-height:46px}
+html[data-skin="a"] .dchips button[aria-pressed="true"]{background:var(--sea-deep);border-color:var(--sea-deep);box-shadow:none}
+html[data-skin="a"] .dpick input{border:1.5px solid #c3d3e6;border-radius:10px;box-shadow:none}
+html[data-skin="a"] .srcbox{background:#edf2f9;border-radius:10px;color:var(--muted)}
+
+/* 배 고르기 = 탑승권: 왼쪽 그림 조각 + 뜯는 선 + 큰 입항·출항 시각 */
+html[data-skin="a"] .ship{--stub:84px;align-items:stretch;gap:0;padding:0;border:1.5px solid #c3d3e6;border-radius:12px;box-shadow:none}
+html[data-skin="a"] .ship-thumb{width:var(--stub);height:auto;min-height:100%;border-radius:0}
+html[data-skin="a"] .ship-main{padding:12px 14px;gap:8px;border-left:2px dashed #c3d3e6}
+html[data-skin="a"] .ship::before{left:calc(var(--stub) - 7px);right:auto;top:0;bottom:0;width:16px;height:auto;z-index:2;
+  background:radial-gradient(circle at 50% 0,var(--sand) 7px,transparent 7.5px),radial-gradient(circle at 50% 100%,var(--sand) 7px,transparent 7.5px)}
+html[data-skin="a"] .ship[aria-pressed="true"]{border:1.5px solid var(--sea-deep);background:var(--tint);box-shadow:0 0 0 1.5px var(--sea-deep)}
+html[data-skin="a"] .ship[aria-pressed="true"]::after{display:block;top:auto;bottom:12px;right:12px;z-index:2}
+html[data-skin="a"] .ship strong{font:700 17px/1.25 var(--display);letter-spacing:.01em}
+html[data-skin="a"] .ship .times{flex-direction:column;align-items:stretch;gap:6px}
+html[data-skin="a"] .ship-t{display:flex;flex-wrap:nowrap;gap:10px}
+html[data-skin="a"] .ship-t>span{flex-direction:column;align-items:flex-start;gap:0}
+html[data-skin="a"] .ship-t svg{display:none}
+html[data-skin="a"] .ship-t small{font-size:12.5px;color:var(--muted)}
+html[data-skin="a"] .ship-t b{font:600 24px/1.1 var(--display);color:var(--sea-deep)}
+html[data-skin="a"] .ship-t i{flex:1;width:auto;max-width:72px;height:0;background:none;border-top:2px dotted #8fb7e4;align-self:flex-end;margin-bottom:12px}
+html[data-skin="a"] .ship-pax{font-size:13px;font-weight:500;color:var(--muted)}
+html[data-skin="a"] .pill{border-radius:6px;padding:3px 8px;font-size:12.5px}
+
+/* 결과: 돌아올 시각 = 남색 승선 안내판 */
+html[data-skin="a"] #screen>.alert{background:var(--sea-deep);color:#fff;border-radius:var(--r);box-shadow:none;gap:6px}
+html[data-skin="a"] #screen>.alert strong{color:#bfe0ff;font:600 23px/1.2 var(--display)}
+html[data-skin="a"] #screen>.alert .muted{color:#c4d8e8}
+html[data-skin="a"] #screen>.alert .spare{color:#a5e6c1}
+html[data-skin="a"] #screen>.alert .over{color:#ffc2b5;margin-top:0}
+/* 출발 알림 상자(js/19-return-alert.js)도 안내판으로. 시간이 다 돼 가면(soon·go·late·past) 원래 경고색 그대로 */
+html[data-skin="a"] .ra-box{border-left:0;border-radius:var(--r);padding:14px 14px 14px 16px;align-items:center}
+html[data-skin="a"] .ra-box strong{font:600 23px/1.25 var(--display)}
+html[data-skin="a"] .ra-box:not(.ra-soon,.ra-go,.ra-late,.ra-past){background:var(--sea-deep);color:#fff}
+html[data-skin="a"] .ra-box:not(.ra-soon,.ra-go,.ra-late,.ra-past) strong{color:#bfe0ff}
+html[data-skin="a"] .ra-bell{border:0;border-radius:10px;box-shadow:none;color:var(--sea-deep)}
+/* 탭: 밑줄 탭 */
+html[data-skin="a"] .rtabs{gap:0;padding:0 4px;border-radius:var(--r)}
+html[data-skin="a"] .rtabs button{flex:1 0 auto;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;min-height:48px;padding:8px 10px;color:var(--muted);font-size:14.5px}
+html[data-skin="a"] .rtabs button[aria-selected="true"]{background:none;color:var(--sea-deep);border-bottom-color:var(--buoy)}
+html[data-skin="a"] .rtabs button:focus-visible{outline-offset:-3px}
+html[data-skin="a"] .subtabs button{border-radius:8px;min-height:40px}
+html[data-skin="a"] .subtabs button[aria-selected="true"]{background:var(--sea-deep);border-color:var(--sea-deep)}
+html[data-skin="a"] .tl .t{font:600 17px/1.4 var(--display)}
+html[data-skin="a"] .tl .dot{background:var(--buoy);box-shadow:none}
+html[data-skin="a"] .tl .dot.end{background:var(--sea-deep)}
+html[data-skin="a"] .stopcard{border-radius:10px;box-shadow:none}
+html[data-skin="a"] .addbtn{background:#fff;border-width:1.5px;border-radius:10px}
+html[data-skin="a"] .addbtn[aria-expanded="true"]{background:var(--sea)}
+html[data-skin="a"] .pm-box{border-radius:16px}
+
+/* 로딩 화면: 색은 그대로, 로고만 둥근 선창 */
+#splash .sp-logo{border-radius:50%;width:132px;height:132px;border:7px solid #0b2350;box-shadow:none;animation:none}
+#splash .sp-skip{color:#5d6b80}
+
+/* 좁은 휴대폰 (갤럭시 360px, 작은 폰 320px) */
+@media (max-width:380px){
+  html[data-skin="a"] .bar-inner:has(#againBtn){gap:6px}
+  html[data-skin="a"] .bar-inner:has(#againBtn) .btn{padding:12px 5px;font-size:13px}
+  html[data-skin="a"] .ai-field textarea{min-height:122px}
+}
+@media (max-width:340px){
+  html[data-skin="a"] .brand .logo{display:none}
+  html[data-skin="a"] .bar-inner:has(#againBtn){padding-left:8px;padding-right:8px;gap:4px}
+  html[data-skin="a"] .bar-inner:has(#againBtn) .btn{font-size:12.5px;padding:12px 3px}
+}
