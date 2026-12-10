@@ -3,7 +3,7 @@
    - index.html의 <div id="splash"> 바로 아래에서 불러옴 (다른 js보다 먼저 실행돼야 바로 보임)
    - 최소 SPLASH_MIN(3초) 동안 보여 주고, 페이지가 다 열리면 사라짐. 아무 데나 누르면 바로 넘어감
    - 같은 탭에서 새로고침할 때는 다시 띄우지 않음 (sessionStorage "yd-splash")
-   - 언어: 주소 끝 ?lang=ko > 이 기기에서 마지막으로 고른 언어 > 한국어 */
+   - 언어: 주소 끝 ?lang=ko > 이 기기에서 마지막으로 고른 언어 > 휴대폰(브라우저) 언어, 한·일·중이 아니면 영어 (js/06-app.js detectLang과 같은 규칙) */
 (function(){
   const el=document.getElementById("splash");
   if(!el)return;
@@ -11,20 +11,23 @@
   if(seen){el.remove();return}
   const SPLASH_MIN=3000,SPLASH_MAX=10000;
   const T={
-    ko:{t:"출항 전까지, 영도를 알차게",p:"크루즈 손님을 위한 영도 여행 도우미",f:["🚢 배 출항 시간에 맞춘 여행 코스 추천","🍜 맛집 탭에서 가게를 골라 일정 만들기"],l:"준비하고 있어요…",skip:"눌러서 바로 시작"},
-    en:{t:"Make the most of Yeongdo before you sail",p:"A Yeongdo trip helper for cruise passengers",f:["🚢 Routes recommended around your ship's departure","🍜 Pick places in the Food tab to build your schedule"],l:"Getting ready…",skip:"Tap to start now"},
-    ja:{t:"出航まで、影島をたっぷり",p:"クルーズ旅行者のための影島旅行ガイド",f:["🚢 出航時刻に合わせた観光コースをおすすめ","🍜 グルメタブでお店を選んで日程を作れます"],l:"準備しています…",skip:"タップしてすぐ開始"},
-    zh:{t:"开船前，玩转影岛",p:"专为邮轮游客打造的影岛旅行助手",f:["🚢 按开船时间推荐游览路线","🍜 在“美食”页面挑选店铺生成行程"],l:"正在准备…",skip:"点击立即开始"}
+    ko:{n:"도크 앤 고",t:"출항 전까지, 영도를 알차게",p:"크루즈 손님을 위한 영도 여행 도우미",f:["🚢 배 출항 시간에 맞춘 여행 코스 추천","🍜 맛집 탭에서 가게를 골라 일정 만들기"],l:"준비하고 있어요…",skip:"눌러서 바로 시작"},
+    en:{n:"Dock & Go",t:"Make the most of Yeongdo before you sail",p:"A Yeongdo trip helper for cruise passengers",f:["🚢 Routes recommended around your ship's departure","🍜 Pick places in the Food tab to build your schedule"],l:"Getting ready…",skip:"Tap to start now"},
+    ja:{n:"ドック＆ゴー",t:"出航まで、影島をたっぷり",p:"クルーズ旅行者のための影島旅行ガイド",f:["🚢 出航時刻に合わせた観光コースをおすすめ","🍜 グルメタブでお店を選んで日程を作れます"],l:"準備しています…",skip:"タップしてすぐ開始"},
+    zh:{n:"Dock & Go",t:"开船前，玩转影岛",p:"专为邮轮游客打造的影岛旅行助手",f:["🚢 按开船时间推荐游览路线","🍜 在“美食”页面挑选店铺生成行程"],l:"正在准备…",skip:"点击立即开始"}
   };
-  // 주소 끝 ?lang=ko > 이 기기에서 마지막으로 고른 언어 > 한국어
+  // 주소 끝 ?lang=ko > 이 기기에서 마지막으로 고른 언어 > 휴대폰 언어 (2026-12-10 사용자 요청, 전에는 한국어 고정)
   let L=(location.search.match(/[?&]lang=(ko|en|ja|zh)\b/)||[])[1];
   if(!L){try{const v=localStorage.getItem("yd-lang");if(/^(ko|en|ja|zh)$/.test(v||""))L=v}catch(e){}}
-  if(!L)L="ko"; // 지금은 한국어가 기본 (사용자 요청 2026-12-02). 브라우저 언어를 따르려면 js/06-app.js의 detectLang 규칙을 다시 넣을 것
+  if(!L){const n=(navigator.language||"ko").toLowerCase();L=["ja","zh","ko"].find(k=>n.startsWith(k))||"en"}
   const x=T[L];
   const set=(sel,v)=>{const n=el.querySelector(sel);if(n)n.textContent=v};
   set(".sp-t",x.t);set(".sp-p",x.p);set(".sp-l",x.l);set(".sp-skip",x.skip);
   el.querySelectorAll(".sp-f li").forEach((li,i)=>{if(x.f[i])li.textContent=x.f[i]});
-  el.setAttribute("lang",L);
+  // 앱 이름: 영어·중국어는 이름이 이미 "Dock & Go"라서 아래 작은 영어 이름을 뺌
+  const nm=el.querySelector(".sp-name");
+  if(nm){nm.firstChild.nodeValue=x.n;if(x.n==="Dock & Go")nm.querySelector("small")?.remove()}
+  el.setAttribute("lang",L==="zh"?"zh-CN":L);
 
   const t0=Date.now();let done=false;
   document.documentElement.classList.add("splash-on");

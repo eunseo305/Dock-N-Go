@@ -133,6 +133,8 @@ html[data-skin="a"] .pm-box{border-radius:16px}
 /* 로딩 화면: 색은 그대로, 로고만 둥근 선창 */
 #splash .sp-logo{border-radius:50%;width:132px;height:132px;border:7px solid #0b2350;box-shadow:none;animation:none}
 #splash .sp-skip{color:#5d6b80}
+#splash .sp-t{text-wrap:balance}
+#splash:lang(ja) .sp-f li,#splash:lang(zh) .sp-f li{word-break:normal;line-break:strict} /* 띄어쓰기가 없어 아이콘만 윗줄에 남던 것 */
 
 /* 좁은 휴대폰 (갤럭시 360px, 작은 폰 320px) */
 @media (max-width:380px){
