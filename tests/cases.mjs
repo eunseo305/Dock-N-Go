@@ -1165,16 +1165,26 @@ export const CASES = [
     expect: "[false,true,true,true,true,true]",
   },
   {
-    name: "리롤: 고른 관심사 안에서 관광지도 바꿈, 바뀐 관광지는 관심사와 맞음, 바꿀 곳이 하나도 없으면 흐리게",
-    src: "2026-12-10 사용자 요청 '카테고리 고른거 중에서 정 바꿀게 없다면 비활성화, 조금이라도 바꿀게 있다면 리롤' (js/12g-reroll.js rerollPlan·rerollHas)",
+    name: "리롤: 카테고리별로 바꿈(음식↔음식, 카페↔카페, 뷰티↔뷰티…), 식사는 한 번, 직접 고른 곳·빈 코스면 흐리게",
+    src: "2026-12-10 사용자 요청 '음식은 음식 따로 카페는 카페 따로 카테고리 별로 따로 해서 리롤' (js/12g-reroll.js rerollKind·rerollPlan)",
     code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.myPick=[];
-      const SHOPK=["cafe","meal"],run=ints=>{state.a={...blankA(),comp:"friends",interests:ints};const r=plan(),out=[];
-        for(let k=0;k<6;k++){const x=rerollPlan(r);if(x)x.route.forEach((p,i)=>{if(p.id!==r.chosen[i].id&&!SHOPK.includes(rerollKind(p)))out.push(p)})}return {r,out}};
-      const v=run(["view"]),c=run(["culture"]);
-      const okInt=(o,ints)=>o.every(p=>p.tags.some(t=>ints.includes(t)));
-      state.myPick=v.r.chosen.map(p=>p.id);const lockedAll=rerollHas(v.r);state.myPick=[];
-      JSON.stringify([rerollHas(v.r),v.out.length>0,okInt(v.out,["view"]),okInt(c.out,["culture"]),lockedAll,rerollHas({chosen:[]})])`,
+      state.a={...blankA(),comp:"solo",interests:["food","cafe","beauty","culture"]};const r=plan();
+      let same=true,meal1=true,changed=0;
+      for(let k=0;k<10;k++){const x=rerollPlan(r);if(!x)continue;
+        x.route.forEach((p,i)=>{if(p.id!==r.chosen[i].id){changed++;if(rerollKind(p)!==rerollKind(r.chosen[i]))same=false}});
+        if(x.route.filter(p=>p.meal).length>Math.max(1,r.chosen.filter(p=>p.meal).length))meal1=false}
+      state.myPick=r.chosen.map(p=>p.id);const lockedAll=rerollHas(r);state.myPick=[];
+      JSON.stringify([rerollHas(r),changed>0,same,meal1,lockedAll,rerollHas({chosen:[]})])`,
     expect: "[true,true,true,true,false,false]",
+  },
+  {
+    name: "리롤: 혼자·음식·카페·뷰티·문화인데 코스가 '이송도 전망대·다이소'뿐이어도 리롤됨 (풍경↔풍경, 뷰티↔뷰티)",
+    src: "2026-12-10 사용자 제보 '혼자 크루즈 8시간 음식, 카페, 뷰티, 문화를 골랐는데 리롤이 안되었는지' (js/12g-reroll.js)",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.myPick=[];
+      state.a={...blankA(),comp:"solo",interests:["food","cafe","beauty","culture"],hours:480};
+      state.route=["isongdo","daiso"];const r=plan();state.route=null;
+      JSON.stringify([rerollHas(r),rerollKind(PLACES.find(p=>p.id==="daiso")),rerollKind(PLACES.find(p=>p.id==="isongdo"))])`,
+    expect: `[true,"beauty","view"]`,
   },
   {
     name: "지도 탭 스크롤: 지도가 줄어드는 도중에도 고정 판단이 바뀌지 않음 (떨림 방지)",

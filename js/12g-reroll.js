@@ -1,11 +1,13 @@
 /* 리롤(다른 곳) 버튼: 결과 화면 아래 "이전" 버튼 자리에 "🎲 다른 곳" 버튼을 둠
    담당: ② 화면 (2026-12-10 사용자 요청: 이전 버튼을 없애고, 같은 종류 안에서 추천 장소를 바꾸는 버튼)
-   - 바꾸는 곳
-     · 가게: 카페 → 다른 카페, 식사 자리(맛집·시장·해녀촌 등) → 다른 식사 자리. 후보는 코스 장소 + 맛집 목록(FOOD)
-     · 관광지 (2026-12-10 사용자 요청 "카테고리 고른거 중에서"): 같은 분류(js/16-custom.js MY_CAT: 풍경·문화·액티비티 등)의
-       다른 관광지로. 단 손님이 고른 관심사(state.a.interests)와 맞는 곳(태그가 겹치는 곳)만 후보
-       비·추위·더위엔 실내 → 야외로는 바꾸지 않음. 쇼핑(shop)은 코스 끝 순서가 있어 바꾸지 않음
-     · 같은 구역(동쪽 E/서쪽 W)에서만 고름
+   - 바꾸는 곳: 카테고리별로 같은 카테고리의 다른 곳으로 (2026-12-10 사용자 요청 "음식은 음식 따로 카페는 카페 따로")
+     · 카테고리 = 음식·카페·풍경·문화·액티비티·뷰티 (코스 장소는 js/16-custom.js MY_CAT, 맛집 목록 가게는 카페/음식)
+     · 후보 = 그 카테고리의 영도 장소 전부 (코스 장소 + 맛집 목록 FOOD). 쇼핑도 뷰티끼리 바꿈
+     · 동네(동쪽/서쪽) 제한 없음. 원래 자리에서 가까운 곳부터 시도 (같은 거리대 안에서는 섞음)
+     · 식사 자리는 한 코스에 한 번(원래 코스보다 늘리지 않음). 맛집 목록과 같은 가게(30m 안)는 겹쳐 넣지 않음
+     · 비·추위·더위엔 실내 → 야외로는 바꾸지 않음
+     · 예전 규칙(같은 종류·같은 구역·관심사와 맞는 관광지만, 쇼핑 제외)은 후보가 거의 없어 리롤이 자주 막혔음
+       (2026-12-10 사용자 제보: 혼자·음식·카페·뷰티·문화, 20시 배 → 이송도 전망대·다이소 코스에서 리롤이 막힘)
    - 바꾸지 않는 곳: 손님이 이름을 콕 집어 말한 곳(want·wantBoost 8), 맛집·장소 탭에서 직접 고른 곳(myPick, zone "C")
    - 바꾼 뒤에도 지키는 것: 귀선 시간(출항 2시간 전 복귀)·손님이 말한 코스 길이/복귀 시각, 영업시간,
      문 열 때까지 FOOD_WAIT_MAX(60분)보다 오래 기다리지 않기. 못 지키면 그곳은 그대로 둠
@@ -20,14 +22,14 @@ const REROLLT={
   zh:{btn:"🎲 换个地方",aria:"在所选兴趣内换成其他地方"}
 };
 
-// 종류: "cafe" / "meal" / "t_view"·"t_culture"… (관광지, MY_CAT 분류) / null(바꾸지 않음)
+// 카테고리: "food"·"cafe"·"view"·"culture"·"activity"·"beauty" / null(모름 → 바꾸지 않음)
 function rerollKind(p){
   if(!p)return null;
-  if((p.tags||[]).includes("cafe"))return "cafe";
-  if(p.meal)return "meal";
-  if(p.shop||p.custom)return null;
   const c=typeof MY_CAT!=="undefined"&&MY_CAT[p.id];
-  return c?"t_"+c:null;
+  if(c)return c;
+  if((p.tags||[]).includes("cafe"))return "cafe";
+  if(p.food||p.meal||(p.tags||[]).includes("food"))return "food";
+  return null;
 }
 // 바꾸면 안 되는 곳
 function rerollLocked(p){
@@ -41,27 +43,28 @@ function rerollShuffle(arr){
   for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}
   return arr;
 }
-// 같은 종류·같은 구역의 후보 (지금 코스에 든 곳은 뺌)
-function rerollCands(kind,zone,used){
-  const out=[],tour=kind.startsWith("t_"),ints=state.a.interests||[];
+// 같은 카테고리의 후보 (지금 코스에 든 곳·그와 같은 가게는 뺌). 원래 자리(from)에서 가까운 거리대부터, 같은 거리대 안에서는 섞음
+const REROLL_BAND=1000; // m
+function rerollCands(kind,from,used,usedLL){
+  const out=[];
+  const near=ll=>usedLL.some(u=>distM(u,ll)<30); // 코스에 이미 있는 곳과 같은 가게 (맛집 목록 ↔ 코스 장소)
   for(const p of PLACES){
-    if(used.has(p.id)||p.zone!==zone||rerollKind(p)!==kind||p.shop)continue;
-    // 관광지는 손님이 고른 관심사와 맞는 곳만
-    if(tour&&!(p.tags||[]).some(t=>ints.includes(t)))continue;
-    if(score(p)>0)out.push({p});
+    if(used.has(p.id)||rerollKind(p)!==kind||!COORD[p.id])continue;
+    if(score(p)>0)out.push({p,ll:COORD[p.id]});
   }
-  if(!tour&&typeof FOOD!=="undefined"&&typeof courseFoodObj==="function"){
+  if((kind==="food"||kind==="cafe")&&typeof FOOD!=="undefined"&&typeof courseFoodObj==="function"){
     for(const f of FOOD){
-      if(!f.ll||(myIsCafeFood(f)?"cafe":"meal")!==kind)continue;
+      if(!f.ll||(myIsCafeFood(f)?"cafe":"food")!==kind||near(f.ll))continue;
       if(typeof myFoodOk==="function"&&!myFoodOk(f))continue;
       if(typeof isVisited==="function"&&isVisited(f.n))continue;
       if(typeof moodNegOf==="function"&&moodNegOf(f.n))continue;
-      if(typeof noIntNow==="function"&&noIntNow().includes(kind==="cafe"?"cafe":"food"))continue;
+      if(typeof noIntNow==="function"&&noIntNow().includes(kind))continue;
       const id=foodPid(f);if(used.has(id))continue;
-      out.push({f,id});
+      out.push({f,id,ll:f.ll});
     }
   }
-  return rerollShuffle(out);
+  const band=c=>from?Math.floor(distM(from,c.ll)/REROLL_BAND):0;
+  return rerollShuffle(out).sort((a,b)=>band(a)-band(b));
 }
 // 맛집 후보를 코스 장소 모양으로 (구역이 맞는지 보려면 먼저 만들어 봐야 함)
 function rerollFoodObj(c){
@@ -92,18 +95,21 @@ function rerollPlan(r){
   let route=r.chosen.slice();
   const used=new Set(route.map(p=>p.id)),swapped=new Set(),addFood=[];
   const wx=state.a.weather,isOut=x=>(ENV[x.id]||"out")==="out";
+  const usedLL=route.map(p=>COORD[p.id]||p.ll).filter(Boolean);
+  const mealMax=Math.max(1,route.filter(p=>p.meal).length); // 식사는 한 번 (원래 코스보다 늘리지 않음)
   for(let i=0;i<route.length;i++){
     const p=route[i],kind=rerollKind(p);
     if(!kind||rerollLocked(p))continue;
-    for(const c of rerollCands(kind,p.zone,used)){
+    for(const c of rerollCands(kind,COORD[p.id]||p.ll,used,usedLL)){
       const q=c.p||rerollFoodObj(c);
-      if(q.zone!==p.zone||used.has(q.id))continue;
+      if(used.has(q.id))continue;
       // 비·추위·더위엔 실내(지붕 있는 곳)를 야외로 바꾸지 않음
       if((wx==="rain"||wx==="cold"||wx==="hot")&&isOut(q)&&!isOut(p))continue;
       const trial=route.slice();trial[i]=q;
+      if(trial.filter(x=>x.meal).length>mealMax)continue;
       const sw=new Set(swapped);sw.add(q);
       if(!rerollFits(trial,r.start,endMax,baseLate,sw))continue;
-      route=trial;used.add(q.id);swapped.add(q);
+      route=trial;used.add(q.id);swapped.add(q);usedLL.push(c.ll);
       if(c.f)addFood.push(q);
       break;
     }
