@@ -1127,6 +1127,14 @@ export const CASES = [
     expect: "[false,true,true,true,true,true]",
   },
   {
+    name: "리롤 버튼: 코스에 바꿀 맛집·카페가 없으면 흐리게 (관광지·간식 가게·콕 집은 곳만 있을 때)",
+    src: "2026-12-10 사용자 요청 '지금 시간에 바꿀 수 있는 가게가 없다는게 무슨 말이야' (js/12g-reroll.js rerollHas)",
+    code: `state.a={...blankA(),want:["heilleu"]};const P=id=>PLACES.find(p=>p.id===id);
+      JSON.stringify([rerollHas({chosen:[P("isongdo"),P("samjin")]}),rerollHas({chosen:[P("isongdo"),P("heilleu")]}),
+        rerollHas({chosen:[P("isongdo"),P("namhang")]}),rerollHas({chosen:[]})])`,
+    expect: "[false,false,true,false]",
+  },
+  {
     name: "지도 탭 스크롤: 지도가 줄어드는 도중에도 고정 판단이 바뀌지 않음 (떨림 방지)",
     src: "2026-12-08 사용자 제보 '스크롤 내릴 때 렉 걸리는 것처럼' (js/12d-map-sticky.js)",
     code: `JSON.stringify([...new Set([320,300,260,230].map(h=>mapStickyRoom({barTop:620,top:60,boxH:100+h,areaH:h,fullH:320,subH:50})))])`,

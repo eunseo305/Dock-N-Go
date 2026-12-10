@@ -9,10 +9,10 @@
    - 누를 때마다 후보를 섞어서 다른 결과가 나옴. 바꾼 코스는 직접 고친 경로(state.route)로 저장됨 */
 
 const REROLLT={
-  ko:{btn:"🎲 다른 가게",aria:"같은 종류 안에서 다른 가게로 바꾸기",none:"지금 시간에 바꿀 수 있는 가게가 없어요"},
-  en:{btn:"🎲 Other shops",aria:"Swap to other places of the same kind",none:"No other places fit your time right now"},
-  ja:{btn:"🎲 別のお店",aria:"同じ種類の別のお店に入れ替える",none:"今の時間で入れ替えられるお店がありません"},
-  zh:{btn:"🎲 换一家",aria:"换成同类的其他店",none:"现在没有可替换的店"}
+  ko:{btn:"🎲 다른 가게",aria:"같은 종류 안에서 다른 가게로 바꾸기",none:"지금 시간에 바꿀 수 있는 가게가 없어요",empty:"코스에 바꿀 수 있는 맛집·카페가 없어요"},
+  en:{btn:"🎲 Other shops",aria:"Swap to other places of the same kind",none:"No other places fit your time right now",empty:"No restaurants or cafés in your course to swap"},
+  ja:{btn:"🎲 別のお店",aria:"同じ種類の別のお店に入れ替える",none:"今の時間で入れ替えられるお店がありません",empty:"コースに入れ替えられる飲食店・カフェがありません"},
+  zh:{btn:"🎲 换一家",aria:"换成同类的其他店",none:"现在没有可替换的店",empty:"路线中没有可替换的餐厅或咖啡馆"}
 };
 
 // 가게 종류: "cafe" / "meal" / null(관광지라 바꾸지 않음)
@@ -25,6 +25,10 @@ function rerollKind(p){
 // 바꾸면 안 되는 곳
 function rerollLocked(p){
   return p.zone==="C"||(p.wantBoost||0)>=8||!!state.a.want?.includes(p.id);
+}
+// 코스에 바꿀 수 있는 가게(맛집·카페)가 하나라도 있는지. 없으면 버튼을 흐리게 (2026-12-10 사용자 요청)
+function rerollHas(r){
+  return !!r&&(r.chosen||[]).some(p=>rerollKind(p)&&!rerollLocked(p));
 }
 function rerollShuffle(arr){
   for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}
@@ -123,11 +127,18 @@ function rerollPrefCheck(){
     const b=document.createElement("button");
     b.className="btn ghost";b.type="button";b.id="rerollBtn";
     b.textContent=T.btn;b.setAttribute("aria-label",T.aria);
-    b.onclick=()=>{
-      if(rerollRun()){renderResult(s,a);document.getElementById("rerollBtn")?.focus();return}
-      // 바꿀 곳이 없으면 버튼 글자로 잠깐 알려 줌
-      b.textContent=T.none;b.setAttribute("aria-live","polite");b.disabled=true;
+    // 코스에 바꿀 맛집·카페가 없으면 흐리게. 눌러도 되지만(aria-disabled) 왜 안 되는지 알려 줌
+    const has=rerollHas(lastR);
+    if(!has){b.setAttribute("aria-disabled","true");b.style.opacity=".45";b.title=T.empty}
+    // 버튼 글자로 잠깐 알려 줌
+    const say=msg=>{
+      b.textContent=msg;b.setAttribute("aria-live","polite");b.disabled=true;
       setTimeout(()=>{if(b.isConnected){b.textContent=T.btn;b.disabled=false}},2500);
+    };
+    b.onclick=()=>{
+      if(!has)return say(T.empty);
+      if(rerollRun()){renderResult(s,a);document.getElementById("rerollBtn")?.focus();return}
+      say(T.none);
     };
     old.replaceWith(b); // 순서: 다른 가게 · 처음부터 · 후기
   };
