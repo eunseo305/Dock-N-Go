@@ -139,10 +139,13 @@ function raTimes(r,st){
   const T=raT();
   return st.today&&st.s.stage==="past"?T.timesPast(hmD(r.allAboard),hmD(r.c.dep)):T.times(hmD(st.s.leave),hmD(r.allAboard));
 }
+// 오른쪽 위 🔔 + 밑에 "귀선 알림 받기" → 누르면 머리글 🔔와 같은 알림 창 (js/19-push.js pnOpen)
+const RA_BELL={ko:"귀선 알림 받기",en:"Get return alerts",ja:"帰船通知を受け取る",zh:"接收回船提醒"};
 function raBoxHTML(r){
-  const st=raNow(r),T=raT(),line=raLine(r,st);
-  return `<div class="ra-box ra-${st.today?st.s.stage:"wait"}" id="raBox" role="note"><span class="ra-times">${raTimes(r,st)}</span>`
-    +`<span class="ra-left" aria-live="polite">${esc(line)}</span></div>`;
+  const st=raNow(r),line=raLine(r,st),bl=RA_BELL[state.lang]||RA_BELL.en;
+  return `<div class="ra-box ra-${st.today?st.s.stage:"wait"}" id="raBox" role="note"><div class="ra-txt"><span class="ra-times">${raTimes(r,st)}</span>`
+    +`<span class="ra-left" aria-live="polite">${esc(line)}</span></div>`
+    +`<button class="ra-bell" type="button" onclick="typeof pnOpen==='function'&&pnOpen()"><span class="ra-bell-i" aria-hidden="true">🔔</span><span class="ra-bell-t">${esc(bl)}</span></button></div>`;
 }
 function raUpdateBox(r){
   const el=document.getElementById("raBox");if(!el||!r)return;

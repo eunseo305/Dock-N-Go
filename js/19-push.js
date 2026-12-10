@@ -1,5 +1,5 @@
 /* 🔔 알림 1단계 뼈대 (2026-12-09): 알림 켜기 · 테스트 알림 · 끄기
-   - 머리글의 🔔 버튼 → 이 기기의 알림 상태와 할 일을 보여 주는 창
+   - 결과 화면 "귀선 알림 받기" 버튼(js/19-return-alert.js) → 이 기기의 알림 상태와 할 일을 보여 주는 창
    - 켜기: 권한 묻기(버튼을 누를 때만, 아이폰은 그때만 허락 창이 뜸) → 서비스 워커(sw.js) → 구독 → Worker POST /push/sub
    - 테스트: Worker POST /push/test → 이 기기에만 정해진 문구로 바로 보냄
    - 아이폰은 홈 화면에 추가한 앱(iOS 16.4 이상)에서만 웹 푸시가 됨 → 사파리 탭이면 "홈 화면에 추가" 안내
@@ -162,8 +162,8 @@ function pnBell(){
 }
 
 // 페이지를 열 때: 켜 둔 기기면 구독을 다시 보내 맞춤 (권한은 이미 있으니 누르지 않아도 됨)
+// 머리글 🔔는 뺌 (2026-12-10 사용자 요청): 결과 화면 출발 상자의 "귀선 알림 받기" 버튼으로 엶 (js/19-return-alert.js)
 function pnBoot(){
-  pnBell();
   if(!pnSupported()||!pnIsOn())return;
   if(Notification.permission!=="granted"){pnSetOn(false);return}
   pnSync().catch(()=>{});
