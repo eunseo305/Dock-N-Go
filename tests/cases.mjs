@@ -1749,4 +1749,17 @@ export const CASES = [
     code: JSON.stringify(JSON.stringify(XMAS_SEA)),
     expect: '"파랑"',
   },
+  {
+    name: "언어: 앱에서 고른 언어는 기억하되, 그 뒤 휴대폰 언어를 바꾸면 휴대폰 언어를 따름 (예전에 저장된 값도 휴대폰 언어를 따름)",
+    src: "2026-12-10 제보 (휴대폰 언어를 영어로 바꿔도 한국어로 열림, js/00-splash.js ydLang)",
+    code: `(()=>{const n0=navigator.language,out=[],K=["yd-lang","yd-lang-dev"],clr=()=>K.forEach(k=>localStorage.removeItem(k));
+      try{clr();
+        localStorage.setItem("yd-lang","ko");navigator.language="en-US";out.push(detectLang());
+        clr();out.push(detectLang());navigator.language="fr-FR";out.push(detectLang());navigator.language="zh-TW";out.push(detectLang());
+        navigator.language="ko-KR";if(typeof ydSaveLang==="function")ydSaveLang("ja");out.push(detectLang());
+        navigator.language="en-US";out.push(detectLang());
+      }finally{clr();navigator.language=n0}
+      return out.join(",")})()`,
+    expect: "en,en,en,zh,ja,en",
+  },
 ];
