@@ -1737,11 +1737,11 @@ export const CASES = [
     expect: "[false,true,true]",
   },
   {
-    name: "크리스마스 스위치: auto는 12월에만, on은 항상, off는 끔, 주소 ?xmas=1/0이 스위치보다 우선",
-    src: "2026-12-11 사용자 요청 (시즌에만 쓰도록 스위치로 넣었다 뺐다)",
-    code: `JSON.stringify([xmasOn("auto","",new Date(2026,11,1,0,0)),xmasOn("auto","",new Date(2026,11,31,23,59)),xmasOn("auto","",new Date(2027,0,1,0,0)),xmasOn("auto","",new Date(2026,10,30,23,59)),
+    name: "크리스마스 스위치: auto는 12월 21일~31일만, on은 항상, off는 끔, 주소 ?xmas=1/0이 스위치보다 우선",
+    src: "2026-12-11 사용자 요청 (시즌에만 쓰도록 스위치로 넣었다 뺐다 · auto는 21일부터)",
+    code: `JSON.stringify([xmasOn("auto","",new Date(2026,11,21,0,0)),xmasOn("auto","",new Date(2026,11,31,23,59)),xmasOn("auto","",new Date(2026,11,20,23,59)),xmasOn("auto","",new Date(2026,11,1,12,0)),xmasOn("auto","",new Date(2027,0,1,0,0)),xmasOn("auto","",new Date(2026,10,30,23,59)),
       xmasOn("on","",new Date(2026,6,1)),xmasOn("off","",new Date(2026,11,25)),xmasOn("off","?xmas=1",new Date(2026,6,1)),xmasOn("on","?lang=en&xmas=0",new Date(2026,11,25))])`,
-    expect: "[true,true,false,false,true,false,true,false]",
+    expect: "[true,true,false,false,false,false,true,false,true,false]",
   },
   {
     name: "크리스마스: 첫 화면 배 그림의 바다가 회색이 아니라 겨울 바다색(파랑 계열)",

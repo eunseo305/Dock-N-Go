@@ -1,16 +1,18 @@
 // 🎄 크리스마스 테마 (시즌 전용 · 따로 넣었다 뺐다 하는 부품)
-// - 스위치: index.html 머리의 XMAS 한 줄 → "auto"(12월에만) · "on"(항상 켬) · "off"(끔)
+// - 스위치: index.html 머리의 XMAS 한 줄 → "auto"(12월 21일~31일) · "on"(항상 켬) · "off"(끔)
 // - 주소 끝 ?xmas=1 / ?xmas=0 은 스위치보다 우선 (미리 보기·비교용)
 // - 켜질 때만: <html data-xmas> 표시 + css/xmas.css 불러오기 + 첫 화면 배 그림에 장식 넣기
 //   꺼져 있으면 css·장식을 아예 안 불러오므로 원래 디자인 그대로
 // - 테마를 통째로 빼려면 index.html의 스위치 두 줄만 지우면 됨 (js/20-stamp.js의 산타 모자는 data-xmas가 없으면 안 씀)
 const XMAS_CSS_V=18;
+const XMAS_FROM_DAY=21; // "auto"가 켜지는 12월 날짜 (끝은 12월 31일)
 function xmasOn(sw,search,now){
   const q=(String(search||"").match(/[?&]xmas=([01])/)||[])[1];
   if(q)return q==="1";
   if(sw==="on")return true;
   if(sw==="off")return false;
-  return now.getMonth()===11; // "auto": 12월 1일 0시 ~ 12월 31일 자정 (보는 사람 기기 시계 기준)
+  // "auto": 12월 21일 0시 ~ 12월 31일 자정 (보는 사람 기기 시계 기준, 2026-12-11 사용자 요청: 21일부터)
+  return now.getMonth()===11&&now.getDate()>=XMAS_FROM_DAY;
 }
 // 첫 화면 배 그림(js/06-app.js .hero-art) 장식: "Merry Christmas", 밧줄 전구, 국기 대신 양말·선물·오너먼트·종·지팡이 사탕·별, 갑판 트리, 굴뚝·등대 산타 모자, 선체 리스
 const XMAS_ART=`
