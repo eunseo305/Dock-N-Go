@@ -19,6 +19,8 @@
   const keyOf=()=>state.screen==="result"?"result:"+state.resTab:state.screen==="q"?"q":"home";
   const mine=s=>!!(s&&s.ydBack===1);
 
+  const snap=()=>({ydBack:1,gen,k:keyOf(),screen:state.screen,q:state.q,resTab:state.resTab});
+
   function record(){
     if(restoring)return;
     try{
@@ -26,13 +28,23 @@
       if(mine(cur)&&cur.gen===gen&&cur.k===k)return;            // 그대로면 안 적음 (언어 바꾸기 등)
       // 앱 안에서 첫 화면으로 돌아옴 = 새로 시작 → 그 전 칸은 뒤로 가기로 건너뜀
       if(k==="home"&&mine(cur)&&cur.gen===gen&&cur.k!=="home")gen=Date.now();
-      const s={ydBack:1,gen,k,screen:state.screen,q:state.q,resTab:state.resTab};
+      const s=snap();
       if(mine(cur))history.pushState(s,"");   // 앱 안에서 다음 칸 (새로 시작한 첫 칸 포함)
       else history.replaceState(s,"");         // 앱을 연 첫 칸 (그 앞은 앱 밖 페이지)
     }catch(e){}
   }
 
   addEventListener("popstate",e=>{
+    /* 팝업이 떠 있으면 팝업만 닫음 (2026-12-11 사용자 요청: "팝업 떠 있으면 뒤로 가기로 팝업만 닫히게")
+       - 앱의 팝업은 모두 .pmodal 이고 Esc 키로 스스로 닫힘(뒷정리·onDone 포함) → Esc 신호를 보냄
+         스탬프 엽서처럼 팝업 위에 팝업이 있으면 맨 위 것만 닫힘 (js/20-stamp.js가 그렇게 처리)
+       - 브라우저는 이미 한 칸 뒤로 갔으므로, 지금 화면 칸을 다시 적어 제자리로 (닫기보다 먼저 적어야
+         팝업이 닫히며 화면을 다시 그릴 때 칸이 두 번 적히지 않음) */
+    if(document.querySelector(".pmodal")){
+      try{history.pushState(snap(),"")}catch(err){}
+      document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
+      return;
+    }
     const s=e.state;
     if(!mine(s))return;
     if(s.gen!==gen){history.back();return}   // 새로 시작하기 전·새로고침 전 칸 → 건너뜀
