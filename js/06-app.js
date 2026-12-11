@@ -71,32 +71,8 @@ function renderHome(s,a){
     '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'];
   s.innerHTML=`
 <section class="hero">
-  <svg class="hero-art" viewBox="0 0 400 164" aria-hidden="true">
-    <path fill="#d9ebfc" d="M0 0h400v164H0z"/>
-    <path fill="#fff" d="M18 42a9 9 0 0 1 9-9 14 14 0 0 1 26-3 10 10 0 0 1 13 12zM340 34a7 7 0 0 1 7-7 11 11 0 0 1 20-2 8 8 0 0 1 11 9z"/>
-    <path fill="#a9cff8" d="M0 96c22-20 44-24 66-10s40 22 70 48H0z"/><path fill="#8fb7e4" d="M0 116c26-12 56-8 92 18H0z"/>
-    <path fill="#fff" d="M36 104l3-36h10l3 36z"/><path fill="#1d6fe8" d="M38 80l.7-8h10.6l.7 8zM36.700 96l.6-8h13.400l.6 8zM37 62l7-6 7 6z"/><path fill="#ffd23f" d="M39 62h10v6H39z"/>
-    <path d="M86 102L164 18q76 18 152 0l62 82" fill="none" stroke="#0b2350" stroke-width="1"/>
-    <path d="M164 18v46M316 18v46" stroke="#0b2350" stroke-width="2"/>
-    <!-- 국제 신호기 D O C K · G O (크리스마스 테마가 켜지면 숨기고 장식으로 바꿈: js/xmas.js) -->
-    <g class="hero-flags">
-    <g transform="translate(176 20.6)"><path fill="#ffd23f" d="M0 0h15v12H0z"/><path fill="#1559a6" d="M0 3h15v6H0z"/></g>
-    <g transform="translate(197 24.1)"><path fill="#ffd23f" d="M0 0h15v12H0z"/><path fill="#d23f27" d="M0 0h15v12z"/></g>
-    <g transform="translate(218 26.2)"><path fill="#1559a6" d="M0 0h15v12H0z"/><path fill="#fff" d="M0 2.4h15v7.2H0z"/><path fill="#d23f27" d="M0 4.8h15v2.4H0z"/></g>
-    <g transform="translate(239 27.0)"><path fill="#ffd23f" d="M0 0h7.5v12H0z"/><path fill="#1559a6" d="M7.5 0H15v12H7.5z"/></g>
-    <g transform="translate(267 25.9)"><path fill="#ffd23f" d="M0 0h15v12H0z"/><path fill="#1559a6" d="M2.5 0H5v12H2.5zM7.5 0H10v12H7.5zM12.5 0H15v12h-2.5z"/></g>
-    <g transform="translate(288 23.4)"><path fill="#ffd23f" d="M0 0h15v12H0z"/><path fill="#d23f27" d="M0 0h15v12z"/></g>
-    </g>
-    <path fill="#1d6fe8" d="M262 42h30l5 24h-35z"/><path fill="#0b2350" d="M262 42h30l1.500 7H262z"/>
-    <path fill="#fff" d="M150 62h186l6 14h8l5 14h8v14H112l10-14h10l8-14h5z"/>
-    <path d="M152 70h182M142 83h204" stroke="#2f7be8" stroke-width="4" stroke-dasharray="6 3"/>
-    <path d="M134 97h220" stroke="#f26b1d" stroke-width="5" stroke-linecap="round" stroke-dasharray="13 12"/>
-    <path fill="#0b2350" d="M82 102h300q2 24-10 46H118Q98 128 82 102z"/>
-    <path fill="#1d6fe8" d="M108 136h269l-5 14H121z"/>
-    <path d="M124 115h240" stroke="#d9ebfc" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 12"/>
-    <path fill="#7fb6f2" d="M0 134h74c14 0 18 8 34 8s20-4 36-4 20 5 36 5 20-5 36-5 20 5 36 5 20-5 36-5 20 5 36 5 20-5 36-5 24 4 40 4v22H0z"/>
-    <path d="M22 151h44M128 154h60M250 151h38M330 156h46" stroke="#e8f2ff" stroke-width="2" stroke-linecap="round"/>
-  </svg>
+  <!-- 첫 화면 그림: 도크 앤 고 캐릭터·영도대교·크루즈 (2026-12-11 사용자 요청, 원본 img/Thum.png → 1000px jpg) -->
+  <img class="hero-art hero-photo" src="img/home-thum.jpg" width="1000" height="429" alt="" decoding="async">
   <h1>${heroT}</h1>
   <p>${x.heroP}</p>
   <div class="aibox">
