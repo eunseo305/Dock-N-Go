@@ -4,7 +4,7 @@
 // - 켜질 때만: <html data-xmas> 표시 + css/xmas.css 불러오기 + 첫 화면 배 그림에 장식 넣기
 //   꺼져 있으면 css·장식을 아예 안 불러오므로 원래 디자인 그대로
 // - 테마를 통째로 빼려면 index.html의 스위치 두 줄만 지우면 됨 (js/20-stamp.js의 산타 모자는 data-xmas가 없으면 안 씀)
-const XMAS_CSS_V=17;
+const XMAS_CSS_V=18;
 function xmasOn(sw,search,now){
   const q=(String(search||"").match(/[?&]xmas=([01])/)||[])[1];
   if(q)return q==="1";

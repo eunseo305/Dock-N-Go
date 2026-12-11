@@ -42,6 +42,10 @@ const XMAS_CSS = readFileSync(new URL("../css/xmas.css", import.meta.url), "utf8
 const XMAS_JS = readFileSync(new URL("../js/xmas.js", import.meta.url), "utf8");
 const XMAS_HERO = [/\.hero::after\s*\{[^}]*content:\s*"Merry/.test(XMAS_CSS), /const XMAS_ART=`[\s\S]*?Merry Christmas[\s\S]*?`/.test(XMAS_JS), /insertAdjacentHTML\("beforeend",`<g class="xm-art">/.test(XMAS_JS)];
 
+// 크리스마스 배 그림 바다(#7fb6f2)는 파란 계열이어야 함: 언덕용 회색 규칙이 바다까지 칠하던 문제
+const XMAS_SEA = (() => { const m = readFileSync(new URL("../css/xmas.css", import.meta.url), "utf8").match(/\.hero-art \[fill="#7fb6f2"\]\{fill:#([0-9a-f]{6})\}/i); if (!m) return "규칙 없음";
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)); return b - r >= 40 ? "파랑" : "#" + m[1] + " (회색/파랑 아님)"; })();
+
 export const CASES = [
   {
     name: "오래된 아이폰이 못 읽는 정규식 문법(뒤보기)을 쓰지 않음",
@@ -1738,5 +1742,11 @@ export const CASES = [
     code: `JSON.stringify([xmasOn("auto","",new Date(2026,11,1,0,0)),xmasOn("auto","",new Date(2026,11,31,23,59)),xmasOn("auto","",new Date(2027,0,1,0,0)),xmasOn("auto","",new Date(2026,10,30,23,59)),
       xmasOn("on","",new Date(2026,6,1)),xmasOn("off","",new Date(2026,11,25)),xmasOn("off","?xmas=1",new Date(2026,6,1)),xmasOn("on","?lang=en&xmas=0",new Date(2026,11,25))])`,
     expect: "[true,true,false,false,true,false,true,false]",
+  },
+  {
+    name: "크리스마스: 첫 화면 배 그림의 바다가 회색이 아니라 겨울 바다색(파랑 계열)",
+    src: "2026-12-11 사용자 제보 (바다색이 회색 → 언덕용 색 규칙이 같은 파란색인 바다까지 칠함)",
+    code: JSON.stringify(JSON.stringify(XMAS_SEA)),
+    expect: '"파랑"',
   },
 ];

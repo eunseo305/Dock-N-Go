@@ -115,13 +115,11 @@ html[data-xmas][data-skin] .hero h1 em.hl{background:linear-gradient(transparent
 html[data-xmas][data-skin] .ai-field textarea{border-color:#EED8D2;box-shadow:0 0 0 4px #FDF3F1}
 html[data-xmas][data-skin] .ai-field textarea:focus{border-color:#C62828;box-shadow:0 0 0 4px rgba(198,40,40,.14)}
 html[data-xmas][data-skin] .ai-chips button{background:#EAF4EC}
-html[data-xmas] .hero-art [fill="#d7e9fc"]{fill:#F1F5F8}
+/* 첫 화면 배 그림(js/06-app.js): 왼쪽 언덕 2개는 눈 덮인 색 */
 html[data-xmas] .hero-art [fill="#a9cff8"]{fill:#E2EAF0}
-html[data-xmas] .hero-art [fill="#7fb6f2"]{fill:#CFDCE6}
+html[data-xmas] .hero-art [fill="#7fb6f2"]{fill:#4F7DA8} /* 바다: 겨울 바다색 (2026-12-11 사용자 요청, 언덕처럼 회색이 되던 것 수정) */
 html[data-xmas] .hero-art [fill="#8fb7e4"]{fill:#B9C9D6}
 html[data-xmas] .hero-art [stroke="#2f7be8"],html[data-xmas] .hero-art [fill="#2f7be8"]{stroke:#C62828;fill:#C62828}
-html[data-xmas] .hero-art rect[fill="#bfe0ff"]{fill:#FFE8A3}
-html[data-xmas] .hero-art rect[stroke="#2f7be8"]{fill:#FFE8A3}
 html[data-xmas][data-skin] .srcbox{background:#F5EEE7;color:#5A4A42}
 /* 결과·알림 */
 html[data-xmas][data-skin] .chip{background:var(--tint);color:#B71C1C}
