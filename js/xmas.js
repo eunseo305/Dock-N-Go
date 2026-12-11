@@ -35,7 +35,7 @@ const XMAS_ART=`
     <circle cx="356" cy="131" r="7" fill="none" stroke="#3fa34d" stroke-width="3.6"/><circle cx="351" cy="127" r="1.3" fill="#e53935"/><circle cx="361" cy="134" r="1.3" fill="#e53935"/><path fill="#e53935" d="M356 137l-4 3 4-1 4 1z"/>
 `;
 function xmasDecorate(){
-  document.querySelectorAll(".hero-art").forEach(svg=>{
+  document.querySelectorAll("svg.hero-art") /* 사진(img)일 땐 장식 안 넣음 */.forEach(svg=>{
     if(svg.querySelector(".xm-art"))return;
     svg.insertAdjacentHTML("beforeend",`<g class="xm-art">${XMAS_ART}</g>`);
   });

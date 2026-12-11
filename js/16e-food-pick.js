@@ -51,11 +51,13 @@ function fpAdPlace(a){
 (function(){
   const st=document.createElement("style");
   st.textContent=`#foodSec li.fd[data-fpick-li]{cursor:pointer}
-#foodSec li.fd.fpon{outline:1.5px solid var(--sea);outline-offset:4px;border-radius:12px}
+#foodSec li.fd.fpon{outline:1.5px solid var(--sea);outline-offset:0;border-radius:12px;padding:12px;margin:4px -12px;border-top-color:transparent} /* 2026-12-11 사용자 요청: 테두리 안 여백을 사방 똑같이(글이 왼쪽에 붙어 보이던 것), 고른 가게가 연달아 있어도 테두리가 안 겹치게 (글 위치는 그대로) */
+#foodSec li.fd.fpon .fph{top:12px;right:12px}
+#foodSec li.fd.fpon+li.fd{border-top-color:transparent}
 #foodSec li.fd.fpon:not(.fdad){background:#f4f9ff}
 #foodSec .fphint{margin-top:-4px;color:var(--sea);font-weight:600}
 #foodSec .fadd.fpick[aria-pressed="false"]{color:var(--sea);background:transparent}
-#foodSec .fpickbar{margin-top:14px;z-index:5}`;
+#foodSec .fpickbar{margin-top:14px;z-index:5;bottom:var(--bar-h,84px)} /* 아래 버튼 줄 바로 위에 붙임: 사이로 목록이 비쳐 겹쳐 보이던 것 (2026-12-11, --bar-h는 js/12d-map-sticky.js) */`;
   document.head.appendChild(st);
 })();
 

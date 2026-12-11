@@ -80,15 +80,22 @@ const SHIP_ART=`<svg class="ship-art" viewBox="0 0 240 120" aria-hidden="true">
   <path d="M132 67h70M136 77h72" stroke="#3a5a80" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M128 84h80" stroke="#d64b3b" stroke-width="2"/>
   <path d="M0 96c40-8 80-8 120 0s80 8 120-2" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>
   <rect width="240" height="120" fill="url(#saFade)"/></svg>`;
-// 크루즈 카드(탑승권) 왼쪽 그림: 앞에서 본 크루즈선
+// 크루즈 카드(탑승권) 왼쪽 손잡이 그림: 파란 바탕에 옆에서 본 흰 크루즈선 아이콘 + 물결 + DOCK & GO
+// (2026-12-11 사용자 요청: 앞에서 본 배 그림이 별로 → 탑승권 손잡이처럼 단순하게. 카드 높이가 달라도 가운데가 남게 slice)
 const SHIP_THUMB=`<svg class="ship-thumb" viewBox="0 0 84 128" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-  <path fill="#d9ebfc" d="M-40-40h164v208H-40z"/>
-  <path fill="#1d6fe8" d="M35 22h14v12H35z"/><path d="M42 12v22" stroke="#0b2350" stroke-width="2"/>
-  <path fill="#fff" d="M28 32h28l2 10h6l3 24H17l3-24h6z"/>
-  <path d="M30 39h24M24 49h36M22 58h40" stroke="#2f7be8" stroke-width="4" stroke-dasharray="5 2"/>
-  <path fill="#0b2350" d="M13 64q29 8 58 0-3 30-20 44H33Q16 94 13 64z"/><path d="M42 69v37" stroke="#3d5f94" stroke-width="1.5"/>
-  <path fill="#1d6fe8" d="M25 98h34q-3 6-8 10H33q-5-4-8-10z"/>
-  <path fill="#7fb6f2" d="M-40 104q10-4 20 0t20 0 21 0 21 0 21 0 21 0 20 0 20 0v64H-40z"/><path d="M8 116h18M50 120h22" stroke="#e8f2ff" stroke-width="2" stroke-linecap="round"/></svg>`;
+  <defs><linearGradient id="stubBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7be8"/><stop offset="1" stop-color="#0b2350"/></linearGradient></defs>
+  <path fill="url(#stubBg)" d="M-40-40h164v208H-40z"/>
+  <circle cx="42" cy="58" r="30" fill="#fff" opacity=".08"/>
+  <path fill="#ffd23f" d="M47 33h7v9h-7z"/><path fill="#0b2350" d="M47 36h7v2h-7z"/>
+  <path fill="#fff" d="M29 42h28a2 2 0 0 1 2 2v7H27v-7a2 2 0 0 1 2-2z"/>
+  <path fill="#fff" d="M22 51h42a2 2 0 0 1 2 2v9H20v-9a2 2 0 0 1 2-2z"/>
+  <path fill="#fff" d="M14 62h58l-7 13H21z"/>
+  <path d="M33 46.5h20" stroke="#2f7be8" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0.1 4.4"/>
+  <path d="M26 56.5h34" stroke="#2f7be8" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 4.8"/>
+  <path d="M20 67h46" stroke="#1d6fe8" stroke-width="2"/>
+  <path d="M10 82q4-3 8 0t8 0 8 0 8 0 8 0 8 0 8 0 8 0" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/>
+  <path d="M18 89q4-3 8 0t8 0 8 0 8 0 8 0 8 0" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>
+  <text x="42" y="106" text-anchor="middle" font-family="Pretendard,system-ui,sans-serif" font-size="7.5" font-weight="700" letter-spacing="1.6" fill="#fff" fill-opacity=".75">DOCK &amp; GO</text></svg>`;
 
 function shipOptsHTML(){
   const x=t();

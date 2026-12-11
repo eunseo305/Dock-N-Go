@@ -23,6 +23,13 @@ zh:{h:"影岛集章之旅",p:n=>`到达地点后，灰色印章会染上颜色�
   pcH:"制作海鸥明信片",pcP:"拍照或上传照片，AI会读取衣服颜色、帽子和眼镜，穿到海鸥多高身上。上传的照片会成为明信片背景。",cam:"📷 拍照",up:"🖼 上传照片",skip:"不用照片直接制作",priv:"照片只在这部手机上用来制作明信片，只把缩小的照片发给AI读取风格，不会保存在任何地方。",busy:"AI正在读取风格…",aiFail:"AI未能读取照片，先用默认的多高制作。可在下方修改。",aiOk:"已为多高穿上照片中的风格。可在下方修改。",
   top:"衣服颜色",stripe:"条纹",hat:"帽子",gl:"眼镜",hats:{captain:"船长帽",cap:"棒球帽",beanie:"毛线帽",bucket:"渔夫帽",none:"无"},gls:{none:"无",round:"圆框眼镜",sun:"墨镜"},plain:"无",save:"保存明信片",share:"分享",close:"关闭",again:"重新选择照片",alt:n=>`以${n}为背景的海鸥多高明信片`,stamps:"印章"}};
 const stT=()=>STAMP_T[state.lang]||STAMP_T.en;
+/* 짧은 글 (2026-12-10 디자인 정리: 글이 많아 읽기 힘들다는 의견 → 한 화면에 한 줄씩만) */
+const STAMP_S={
+ko:{lead:"장소에 가면 도장이 찍혀요",done:"도장을 다 모았어요!",pc:"사진 한 장이면 도고가 내 옷을 따라 입어요",priv:"사진은 저장하지 않아요",album:"앨범에서 고르기",deco:"꾸미기",ready:"엽서가 완성됐어요",fail:"사진을 못 읽어서 기본 도고예요"},
+en:{lead:"Visit a spot to get its stamp",done:"All stamps collected!",pc:"One photo and Dogo dresses like you",priv:"Your photo is not saved",album:"Choose from album",deco:"Style",ready:"Your postcard is ready",fail:"Couldn't read the photo, so here's classic Dogo"},
+ja:{lead:"スポットに行くとスタンプが押されます",done:"スタンプを全部集めました！",pc:"写真1枚でドゴがあなたの服をまねします",priv:"写真は保存しません",album:"アルバムから選ぶ",deco:"着せ替え",ready:"ポストカードができました",fail:"写真を読めなかったので基本のドゴです"},
+zh:{lead:"到达地点就能盖章",done:"印章集齐了！",pc:"一张照片，多高就会学你的穿搭",priv:"照片不会被保存",album:"从相册选择",deco:"换装",ready:"明信片做好了",fail:"未能读取照片，先用默认多高"}};
+const stS=()=>STAMP_S[state.lang]||STAMP_S.en;
 
 /* ---------- 스탬프 저장: 크루즈 날짜마다 따로. 장소 이름·사진 주소도 같이 적어 둠 (코스가 바뀌어도 엽서를 만들 수 있게) ---------- */
 const stDay=()=>state.cdate||ymdOf(new Date());
@@ -107,7 +114,7 @@ function ppPageHTML(){
     :d.on?`<button type="button" class="btn pp-here" id="stCheck">${P.here}</button><span class="pp-on">${T.on(STAMP_M)}</span>`
     :`<button type="button" class="btn pp-here" id="stStart">${T.start}</button>`;
   return `<div class="pp-top"><span>${P.passport}</span><span>${d.s.length}/${STAMP_N}</span></div>
-    <h2 id="ppH">${P.page}</h2><p class="pp-lead">${done?T.done:T.p(STAMP_N)}</p>
+    <h2 id="ppH">${P.page}</h2><p class="pp-lead">${done?"🎉 "+stS().done:stS().lead}</p>
     <ol class="pp-grid" aria-label="${esc(T.stamps)}">${cells}</ol>
     <div class="pp-act">${act}</div><p class="pp-msg" role="status">${esc(stampMsg)}</p>
     <span class="pp-dogo" aria-hidden="true">${gullSVG(ppDogo(),{size:52})}</span>`;
@@ -207,7 +214,7 @@ ${eyes}${GL[st.glasses]}
 }
 
 /* ---------- 엽서 만들기 창 ---------- */
-let pcStyle=null,pcNote="",pcBusy=false,pcPng="",pcDrawN=0,pcBg=""; // pcBg: 사진 올리기로 고른 사진(엽서 배경, 이 기기 안에서만 씀)
+let pcStyle=null,pcNote="",pcBusy=false,pcPng="",pcDrawN=0,pcBg="",pcDeco=false; // pcBg: 사진 올리기로 고른 사진(엽서 배경, 이 기기 안에서만 씀)
 function pcSetBg(u){if(pcBg)try{URL.revokeObjectURL(pcBg)}catch(e){}pcBg=u||""}
 function pcOpen(opener){
   const T=stT();
@@ -220,43 +227,52 @@ function pcOpen(opener){
   document.addEventListener("keydown",onKey);
   m.onclick=e=>{if(e.target===m)close()};
   const box=m.querySelector("#pcIn");
+  // ① 고르기: 금색 원 안의 도고 + 한 줄 + 큰 버튼 2개 (스크롤 없이 한 화면)
   const pickView=()=>{
-    box.innerHTML=`<div class="qhead"><h2 id="pcH">${T.pcH}</h2><p class="muted">${T.pcP}</p></div>
-      ${pcBusy?`<p class="pc-busy" role="status">${T.busy}</p>`:`<div class="pc-pick">
-        <label class="btn pc-file">${T.cam}<input type="file" accept="image/*" capture="user" id="pcCam"></label>
-        <label class="btn ghost pc-file">${T.up}<input type="file" accept="image/*" id="pcUp"></label>
-        <button type="button" class="link" id="pcSkip">${T.skip}</button></div>`}
-      <p class="muted pc-priv">${T.priv}</p>
-      <div class="pm-act"><button type="button" class="btn ghost" id="pcClose">${T.close}</button></div>`;
+    const S=stS();
+    box.innerHTML=`<button type="button" class="pc-x" id="pcClose" aria-label="${esc(T.close)}">✕</button>
+      <div class="pc-hero" aria-hidden="true"><span class="pc-ring">${gullSVG(DOGO,{size:104})}</span></div>
+      <h2 id="pcH">${T.pcH}</h2><p class="pc-one">${pcBusy?esc(T.busy):esc(S.pc)}</p>
+      ${pcBusy?`<div class="pc-spin" role="status" aria-label="${esc(T.busy)}"></div>`:`<div class="pc-pick">
+        <label class="btn pc-file pc-main">${T.cam}<input type="file" accept="image/*" capture="user" id="pcCam"></label>
+        <label class="btn ghost pc-file">${esc(S.album)}<input type="file" accept="image/*" id="pcUp"></label>
+        <button type="button" class="pc-link" id="pcSkip">${T.skip}</button></div>
+      <p class="pc-priv">🔒 ${esc(S.priv)}</p>`}`;
     box.querySelector("#pcClose").onclick=close;
     if(pcBusy)return;
-    // 사진 올리기(asBg)는 그 사진을 엽서 배경으로도 씀. 사진 찍기는 스타일만 읽고 배경은 장소 사진 그대로
+    // 앨범에서 고른 사진(asBg)은 엽서 배경으로도 씀. 사진 찍기는 스타일만 읽고 배경은 장소 사진 그대로
     const onFile=async(inp,asBg)=>{const f=inp.files&&inp.files[0];if(!f)return;
       pcSetBg(asBg?URL.createObjectURL(f):"");
       pcBusy=true;pickView();
       const st=await pcReadStyle(f);
-      pcBusy=false;pcStyle=st||{...DOGO};pcNote=st?T.aiOk:T.aiFail;cardView()};
+      pcBusy=false;pcStyle=st||{...DOGO};pcNote=st?"":stS().fail;pcDeco=false;cardView()};
     box.querySelector("#pcCam").onchange=e=>onFile(e.target);
     box.querySelector("#pcUp").onchange=e=>onFile(e.target,true);
-    box.querySelector("#pcSkip").onclick=()=>{pcSetBg("");pcStyle={...DOGO};pcNote="";cardView()};
+    box.querySelector("#pcSkip").onclick=()=>{pcSetBg("");pcStyle={...DOGO};pcNote="";pcDeco=false;cardView()};
   };
-  const seg=(k,list,lab)=>`<div class="pc-seg" role="group" aria-label="${esc(lab)}"><span class="pc-lab">${lab}</span>${list.map(([v,txt])=>`<button type="button" class="chip" data-k="${k}" data-v="${esc(v)}" aria-pressed="${String(pcStyle[k])===String(v)}">${esc(txt)}</button>`).join("")}</div>`;
+  const seg=(k,list,lab)=>`<div class="pc-seg" role="group" aria-label="${esc(lab)}"><span class="pc-lab">${lab}</span><span class="pc-row">${list.map(([v,txt])=>`<button type="button" class="chip" data-k="${k}" data-v="${esc(v)}" aria-pressed="${String(pcStyle[k])===String(v)}">${esc(txt)}</button>`).join("")}</span></div>`;
+  // ② 완성: 엽서가 주인공 → 아래에 저장(금색)·공유·꾸미기 한 줄. 꾸미기는 눌러야 펼쳐짐
   const cardView=async()=>{
-    const ss=stampLoad().s,last=ss[ss.length-1]||{id:"T",name:TERM_NAME,src:""};
-    box.innerHTML=`<div class="qhead"><h2 id="pcH">${T.pcH}</h2>${pcNote?`<p class="muted" role="status">${esc(pcNote)}</p>`:""}</div>
+    const S=stS(),ss=stampLoad().s,last=ss[ss.length-1]||{id:"T",name:TERM_NAME,src:""};
+    box.innerHTML=`<button type="button" class="pc-x" id="pcClose" aria-label="${esc(T.close)}">✕</button>
+      <h2 id="pcH" class="pc-h2">${esc(S.ready)}</h2>${pcNote?`<p class="pc-one pc-note" role="status">${esc(pcNote)}</p>`:""}
       <div class="pc-prev"><img id="pcImg" alt="${esc(T.alt(stName(last)))}"></div>
-      <div class="pc-seg" role="group" aria-label="${esc(T.top)}"><span class="pc-lab">${T.top}</span>
-        <button type="button" class="chip" data-k="top" data-v="" aria-pressed="${!pcStyle.top}">${T.plain}</button>
-        ${ST_COLORS.map(c=>`<button type="button" class="pc-sw" data-k="top" data-v="${c}" style="background:${c}" aria-pressed="${pcStyle.top===c}" aria-label="${T.top} ${c}"></button>`).join("")}
-        <button type="button" class="chip" data-k="stripe" data-v="${!pcStyle.stripe}" aria-pressed="${pcStyle.stripe}">${T.stripe}</button></div>
-      ${seg("hat",ST_HATS.map(h=>[h,T.hats[h]]),T.hat)}
-      ${seg("glasses",ST_GLS.map(g=>[g,T.gls[g]]),T.gl)}
-      <div class="pm-act pc-act"><button type="button" class="link" id="pcAgain">${T.again}</button>
-        <a class="btn ghost" id="pcSave" download="dock-and-go-postcard.png" href="#">${T.save}</a>
-        ${navigator.share?`<button type="button" class="btn" id="pcShare">${T.share}</button>`:""}
-        <button type="button" class="btn ghost" id="pcClose">${T.close}</button></div>`;
+      <div class="pc-act2">
+        <a class="btn pc-main" id="pcSave" download="dock-and-go-postcard.png" href="#">${T.save}</a>
+        ${navigator.share?`<button type="button" class="btn ghost" id="pcShare">${T.share}</button>`:""}
+        <button type="button" class="btn ghost" id="pcDeco" aria-expanded="${pcDeco}">✨ ${esc(S.deco)}</button></div>
+      <div class="pc-deco" id="pcDecoBox"${pcDeco?"":" hidden"}>
+        <div class="pc-seg" role="group" aria-label="${esc(T.top)}"><span class="pc-lab">${T.top}</span><span class="pc-row">
+          <button type="button" class="chip" data-k="top" data-v="" aria-pressed="${!pcStyle.top}">${T.plain}</button>
+          ${ST_COLORS.map(c=>`<button type="button" class="pc-sw" data-k="top" data-v="${c}" style="background:${c}" aria-pressed="${pcStyle.top===c}" aria-label="${T.top} ${c}"></button>`).join("")}
+          <button type="button" class="chip" data-k="stripe" data-v="${!pcStyle.stripe}" aria-pressed="${pcStyle.stripe}">${T.stripe}</button></span></div>
+        ${seg("hat",ST_HATS.map(h=>[h,T.hats[h]]),T.hat)}
+        ${seg("glasses",ST_GLS.map(g=>[g,T.gls[g]]),T.gl)}</div>
+      <button type="button" class="pc-link" id="pcAgain">${T.again}</button>`;
     box.querySelector("#pcClose").onclick=close;
     box.querySelector("#pcAgain").onclick=()=>{pcNote="";pickView()};
+    const pbox=m.querySelector(".pc-box");pbox.classList.toggle("deco",pcDeco);
+    box.querySelector("#pcDeco").onclick=()=>{pcDeco=!pcDeco;pbox.classList.toggle("deco",pcDeco);const d=box.querySelector("#pcDecoBox"),b=box.querySelector("#pcDeco");d.hidden=!pcDeco;b.setAttribute("aria-expanded",String(pcDeco));if(pcDeco)d.scrollIntoView({block:"nearest",behavior:"smooth"})};
     box.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
       const k=b.dataset.k,v=b.dataset.v;
       pcStyle={...pcStyle,[k]:k==="stripe"?v==="true":v};

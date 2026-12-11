@@ -192,11 +192,13 @@ function wireCourse(){
   btns.forEach(b=>b.onclick=()=>{
     const ll=COORD[b.dataset.crid];if(!ll)return;
     btns.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
-    // 지도가 이미 화면에 다 보이면(위에 고정됐을 때 등, js/12d-map-sticky.js) 화면은 그대로 두고 지도만 그 장소로 옮김
-    // (2026-12-03 사용자 요청: 목록을 눌러도 스크롤이 움직이지 않게)
-    const mb=document.querySelector(".mapbox"),mr=mb?.getBoundingClientRect();
-    const barTop=document.querySelector(".bar")?.getBoundingClientRect().top??innerHeight;
-    if(mb&&!(mr.top>=0&&mr.bottom<=Math.min(innerHeight,barTop)))mb.scrollIntoView({block:"center",behavior:"smooth"});
+    // 2026-12-11 사용자 요청: 누른 줄이 목록 보이는 칸(고정된 지도 아래 ~ 아래 버튼 줄 위)의 가운데로 오게 스크롤 (js/12d-map-sticky.js crCenter)
+    // 지도를 위에 고정할 수 없는 낮은 화면·전체 지도 보기에서는 예전처럼: 지도가 화면에 다 안 보일 때만 지도로 스크롤
+    if(!(typeof crCenter==="function"&&crCenter(b))){
+      const mb=document.querySelector(".mapbox"),mr=mb?.getBoundingClientRect();
+      const barTop=document.querySelector(".bar")?.getBoundingClientRect().top??innerHeight;
+      if(mb&&!(mr.top>=0&&mr.bottom<=Math.min(innerHeight,barTop)))mb.scrollIntoView({block:"center",behavior:"smooth"});
+    }
     if(nmapObj&&document.getElementById("nmap")?.style.display!=="none"){
       const c=new naver.maps.LatLng(...ll),z=Math.max(nmapObj.getZoom(),16);
       if(typeof nmapObj.morph==="function")nmapObj.morph(c,z);else{nmapObj.setZoom(z);nmapObj.setCenter(c)}
@@ -311,7 +313,7 @@ function sketchMap(r){
   marks+=photoSvg(r,xy,k);
   const [tx,ty]=xy[0];
   const np=proj(35.1001,129.029),yd=proj(35.0735,129.066);
-  return `<svg viewBox="${vb.join(" ")}" role="img" aria-label="${esc(MAPT[L].sketch)}" font-family="Noto Sans KR, sans-serif">
+  return `<svg viewBox="${vb.join(" ")}" role="img" aria-label="${esc(MAPT[L].sketch)}" font-family="Pretendard, sans-serif">
     <defs><pattern id="mgrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#c9dfe3" stroke-width="${f(1)}"/></pattern>
     <marker id="marr" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="${f(5/3.5*3.5)}" markerHeight="${f(5)}" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e5533b"/></marker></defs>
     <rect x="-200" y="-200" width="${MB.W+400}" height="${MB.H+400}" fill="#dcebee"/>

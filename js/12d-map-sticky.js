@@ -8,7 +8,7 @@
      붙는 위치는 탭 줄·지도의 실제 높이로 맞춤 (언어·화면 폭에 따라 줄바꿈되면 높이가 바뀌어서)
    - 고정했을 때 목록이 보일 자리가 MAP_STICKY_MIN_ROOM px도 안 남는 낮은 화면, 전체 지도 보기에서는 붙이지 않음
    - 스타일은 css/style.css 맨 아래 */
-const MAP_STICKY_MIN_ROOM=120,MAP_STICKY_SCALE=.72,MAP_STICKY_MS=250;
+const MAP_STICKY_MIN_ROOM=120,MAP_STICKY_SCALE=.72,MAP_STICKY_MS=120; // 줄고 늘어나는 시간 250→120ms (2026-12-11 사용자 요청, css/style.css transition과 같게)
 
 let mapStickyRaf=0;
 const mapStickyRO=typeof ResizeObserver==="function"?new ResizeObserver(()=>mapStickyQueue()):null;
@@ -86,3 +86,35 @@ addEventListener("resize",mapStickyQueue);
   renderResult=function(s,a){const out=rr(s,a);mapStickyQueue();return out};
 }
 document.addEventListener("click",e=>{if(e.target.closest?.("#rtabs,.mapbox"))mapStickyQueue()});
+
+/* 코스 목록에서 누른 줄을 목록 보이는 칸의 가운데로 (2026-12-11 사용자 요청)
+   보이는 칸 = 위에 고정되어 줄어든 지도·목록 탭 아래 ~ 아래 고정 버튼 줄 위
+   - 첫 줄들처럼 가운데로 올릴 수 없으면 지도가 막 고정되는 위치까지만, 마지막 줄들은 페이지 끝까지만 감
+   - 지도를 고정할 수 없으면(낮은 화면·전체 지도 보기) false → 10-map.js의 예전 동작 */
+function crCenter(row){
+  const panel=document.querySelector("#tab-map.map-pin:not([hidden])");if(!panel||!row)return false;
+  const box=panel.querySelector(".mapbox"),sub=panel.querySelector(".subtabs"),mark=panel.querySelector(".map-mark");if(!box||!mark)return false;
+  const tabs=document.getElementById("rtabs"),top=tabs?tabs.offsetHeight:0;
+  const area=[...box.querySelectorAll("#nmap,#smap")].find(e=>e.offsetHeight>0)||null;
+  const fullH=area?mapStickyFull(box,area):0,areaH=area?area.offsetHeight:0;
+  const listTop=top+box.offsetHeight-areaH+Math.round(fullH*MAP_STICKY_SCALE)+(sub?sub.offsetHeight:0); // 지도가 줄어든 뒤 목록이 시작하는 화면 위치
+  const bar=document.querySelector(".bar"),barTop=bar&&getComputedStyle(bar).position==="fixed"?bar.getBoundingClientRect().top:innerHeight;
+  const rr=row.getBoundingClientRect(),rowMid=rr.top+scrollY+rr.height/2;
+  const stuckY=mark.getBoundingClientRect().top+scrollY-top+2; // 이만큼 내려야 지도가 위에 고정되고 줄어듦
+  const maxY=document.documentElement.scrollHeight-innerHeight;
+  let y=Math.min(maxY,rowMid-(listTop+barTop)/2);
+  // 첫 줄(크루즈터미널 등)처럼 가운데로 올릴 수 없으면 지도를 줄이지 않고 원래 크기로 (2026-12-11 사용자 요청: 작아진 지도·위 여백이 싫음)
+  // 지도가 줄어든 뒤에도 줄어든 만큼(shrink) 더 내려가야 목록 탭이 지도 밑에 붙음 → 그 전에 멈추면 지도와 목록 탭 사이가 비어 보임
+  const shrink=fullH-Math.round(fullH*MAP_STICKY_SCALE);
+  if(y<stuckY+shrink)y=stuckY-4;
+  window.scrollTo({top:Math.max(0,y),behavior:"smooth"});
+  return true;
+}
+
+/* 결과 화면 아래 여백 = 아래 고정 버튼 줄 높이만큼만 (2026-12-11 사용자 요청: 코스 목록이 끝나면 더 내려가지 않게)
+   버튼 줄 높이(--bar-h)는 언어·글자 크기·아이폰 아래 여백에 따라 달라서 재서 넣음 (css/style.css 맨 아래) */
+{
+  const setBarH=()=>{const b=document.querySelector(".bar-inner");if(b)document.documentElement.style.setProperty("--bar-h",b.offsetHeight+"px")};
+  if(typeof ResizeObserver==="function"){const b=document.querySelector(".bar-inner");if(b)new ResizeObserver(setBarH).observe(b)}
+  addEventListener("resize",setBarH);setBarH();
+}

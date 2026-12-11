@@ -50,6 +50,7 @@ function render(){
   if(state.screen==="result"&&RDIST===undefined){loadDist().then(render);return}
   parkNaverMap(); // 화면을 바꾸기 전에 지도 상자를 보관함으로 옮김
   renderLang();
+  document.documentElement.dataset.screen=state.screen; // 화면별 CSS용 (첫 화면 한 화면에 맞추기: css/skin-a.css)
   const s=document.getElementById("screen"),a=document.getElementById("actions");
   if(state.screen==="home"){renderHome(s,a)}
   else if(state.screen==="q"){renderQ(s,a)}
@@ -57,6 +58,8 @@ function render(){
   window.scrollTo({top:0});
 }
 
+// 첫 화면 'AI에게 말로 물어보기'와 '맞춤 코스로 시작하기' 사이 구분선 글자 (시작 칸 제목은 버튼과 겹쳐서 뺌, 2026-12-11 사용자 요청)
+const HOME_OR={ko:"또는",en:"or",ja:"または",zh:"或者"};
 function renderHome(s,a){
   const x=t();
   // 제목의 마지막 덩어리(알차게·sail·たっぷり 등)에 형광펜 밑줄
@@ -97,26 +100,48 @@ function renderHome(s,a){
   <h1>${heroT}</h1>
   <p>${x.heroP}</p>
   <div class="aibox">
-  <h2><span class="ai-ic"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8zM18 2l.8 2.2L21 5l-2.2.8L18 8l-.8-2.2L15 5l2.2-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>${x.ai_h}</h2>
+  <h2><span class="ai-ic"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8zM18 2l.8 2.2L21 5l-2.2.8L18 8l-.8-2.2L15 5l2.2-.8z" fill="currentColor"/></svg></span>${x.ai_h}</h2>
   <label for="aiText" class="muted" style="position:absolute;left:-9999px">${x.ai_h}</label>
   <div class="ai-field">
     <svg class="ai-bubble" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c5 0 9 3.1 9 7s-4 7-9 7c-1 0-2-.1-3-.4L4.5 20l1-3.6C4 15 3 13.1 3 11c0-3.9 4-7 9-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8.5" cy="11" r="1.1" fill="currentColor"/><circle cx="12" cy="11" r="1.1" fill="currentColor"/><circle cx="15.5" cy="11" r="1.1" fill="currentColor"/></svg>
     <textarea id="aiText" placeholder="${esc(x.ai_ph)}">${esc(state.aiText)}</textarea>
+    <!-- 입력창 아래쪽 줄: 예시 버튼(왼쪽) + 전송 버튼(오른쪽), 둘 다 입력창 테두리 안 (2026-12-11 사용자 요청) -->
+    <div class="ai-tools">
+      <div class="ai-chips">${(x.ai_chips||[]).map((c,i)=>`<button type="button" data-chip="${esc(c)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CHIP_IC[i]||""}</svg>${esc(c)}</button>`).join("")}</div>
+      <!-- 보내기: 큰 "AI 동선 추천받기" 버튼 대신 입력창 안 오른쪽 아래 전송(종이비행기) 버튼 (2026-12-11 사용자 요청) -->
+      <button class="ai-send${state.aiBusy?" busy":""}" id="aiBtn" type="button" aria-label="${esc(state.aiBusy?x.ai_wait:x.ai_btn)}" title="${esc(x.ai_btn)}" ${state.aiBusy?"disabled":""}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5z"/></svg></button>
+    </div>
   </div>
-  <div class="ai-chips">${(x.ai_chips||[]).map((c,i)=>`<button type="button" data-chip="${esc(c)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CHIP_IC[i]||""}</svg>${esc(c)}</button>`).join("")}</div>
-  <button class="btn sea ai-go" id="aiBtn" type="button" ${state.aiBusy?"disabled":""}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8zM18 2l.8 2.2L21 5l-2.2.8L18 8l-.8-2.2L15 5l2.2-.8z" fill="#fff"/></svg>${state.aiBusy?x.ai_wait:x.ai_btn}</button>
+  ${state.aiBusy?`<p class="muted ai-wait">${esc(x.ai_wait)}</p>`:""}
   ${state.aiMsg?`<p class="muted">${esc(state.aiMsg)}</p>`:""}
   </div>
+  <!-- 맞춤 코스 시작: AI 칸과 '또는' 구분선으로 나눠 따로 둠 (2026-12-11 사용자 요청) -->
+  <div class="home-or" aria-hidden="true"><span>${HOME_OR[state.lang]||HOME_OR.en}</span></div>
+  <div class="home-pick">
+  <button class="btn home-start" id="startBtn" type="button">${x.start}</button>
+  </div>
 </section>`;
-  a.innerHTML=`<button class="btn" id="startBtn" type="button">${x.start}</button>`;
+  a.innerHTML="";
   document.getElementById("startBtn").onclick=()=>{state.screen="q";state.q=0;state.aiNote="";state.aiFollow=null;render()};
   const ta=document.getElementById("aiText");
-  ta.oninput=()=>{state.aiText=ta.value};
+  // 입력창 높이: 예시 문장(언어마다 길이가 다름)이나 쓴 글이 스크롤 없이 다 보이게 자동으로 맞춤 (2026-12-11 사용자 요청, 최대 220px)
+  const fitTa=()=>{
+    const v=ta.value;ta.style.height="auto";
+    if(!v)ta.value=ta.placeholder; // 비어 있으면 예시 문장 길이로 잼
+    const h=ta.scrollHeight;
+    if(!v)ta.value="";
+    ta.style.height=Math.min(h+2,220)+"px";
+  };
+  ta.oninput=()=>{state.aiText=ta.value;fitTa()};
+  requestAnimationFrame(fitTa);
+  window.fitAiText=fitTa; if(!window.fitAiBound){window.fitAiBound=1;addEventListener("resize",()=>{const t=document.getElementById("aiText");if(t)window.fitAiText()})} // 화면 크기가 바뀌면 다시 맞춤 (리스너는 한 번만)
   // 예시 버튼: 누르면 입력칸 끝에 그 말을 붙임
   s.querySelectorAll("[data-chip]").forEach(b=>b.onclick=()=>{
     const w=b.dataset.chip,v=ta.value.trim();
-    if(!v.includes(w)){ta.value=v?`${v}, ${w}`:w;state.aiText=ta.value}
+    if(!v.includes(w)){ta.value=v?`${v}, ${w}`:w;state.aiText=ta.value;fitTa()}
     ta.focus();
   });
   document.getElementById("aiBtn").onclick=askAI;
+  // 엔터 = 보내기 (Shift+엔터는 줄바꿈, 한글 조합 중에는 무시)
+  ta.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(!state.aiBusy)document.getElementById("aiBtn").click()}};
 }
