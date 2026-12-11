@@ -639,3 +639,29 @@ html[data-skin] .pc-box .chip{flex:none;min-height:38px;padding:6px 12px;font-si
 html[data-skin] .pc-box .chip[aria-pressed="true"]{background:#C9A96A;color:#0E1A2B;border-color:#C9A96A}
 /* 결과 화면: 아래 여백을 아래 고정 버튼 줄 높이(--bar-h, js/12d-map-sticky.js)만큼만 → 코스 목록 끝에서 더 내려가지 않음 (2026-12-11 사용자 요청) */
 html[data-screen="result"][data-skin] main#screen{padding-bottom:calc(var(--bar-h,104px) + 8px)}
+/* 휴대폰에서 화면이 좌우로 살짝씩 움직이던 것 (2026-12-11 사용자 제보)
+   ① 아이폰은 글씨가 16px보다 작은 입력칸을 누르면 화면을 확대해서 좌우로 밀림 (AI 입력창 15.5px, 날짜 칸 15px) → 손가락 화면에서는 16px
+   ② 화면 밖으로 살짝 나간 요소(떠 있는 AI 배 버튼 등)가 있어도 옆으로 밀리지 않게 가로만 잘라 냄
+      (clip은 hidden과 달리 스크롤 상자를 만들지 않아서 지도·탭의 위 고정(sticky)이 그대로 됨) */
+@media (pointer:coarse){input,textarea,select{font-size:16px!important}}
+html{overflow-x:hidden} /* html만: 화면 전체로 넘어가서 위 고정(sticky)이 안 깨짐. body까지 hidden이면 body가 따로 스크롤 상자가 됨 */
+@supports (overflow-x:clip){html,body{overflow-x:clip}}
+/* 일정 카드: 장소마다 작은 '＋ 여기에 장소 추가', 머무는 시간 옆 '⇄ 바꾸기' (2026-12-11 사용자 요청, js/12-result.js·js/12h-stop-swap.js) */
+.addbtn.addhere{align-self:flex-start;margin-top:8px;min-height:36px;padding:6px 12px;border-width:1.5px;border-radius:999px;font-size:13px;background:transparent}
+.addbtn.addhere[aria-expanded="true"]{background:var(--sea);color:#fff}
+.dwrow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.swapbtn{flex:none;display:inline-flex;align-items:center;gap:4px;height:34px;margin-top:4px;padding:0 9px;border:1px solid #cfe0f5;background:#f1f7ff;border-radius:999px;font:600 12.5px var(--body);color:var(--sea);cursor:pointer;white-space:nowrap}
+.swapbtn:hover{background:#e3effe}
+.swapbtn[aria-expanded="true"]{background:var(--sea);border-color:var(--sea);color:#fff}
+.swapbtn:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
+.swappanel{margin-top:8px}
+.swappanel .card{background:#f7fafa}
+.swappanel .f{margin:6px 0 0}
+.swchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.swchip{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:7px 11px;cursor:pointer;text-align:left;font:inherit;color:var(--ink);max-width:100%}
+.swchip b{font-size:14px;font-weight:600}
+.swchip small{font-size:11.5px;color:var(--muted)}
+.swchip:hover{border-color:var(--sea);background:#f1f7ff}
+.swchip:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
+li.stop.swapped .stopcard{box-shadow:0 0 0 2px var(--sea);transition:box-shadow .3s}
+html[data-xmas] .swapbtn[aria-expanded="true"],html[data-xmas] .addbtn.addhere[aria-expanded="true"]{background:#C62828;border-color:#C62828}

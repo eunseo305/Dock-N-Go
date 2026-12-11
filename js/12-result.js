@@ -53,13 +53,17 @@ function addBtnHTML(at){
   const E=EDT[state.lang]||EDT.en;
   return `<button type="button" class="addbtn" data-at="${at}" aria-expanded="${state.addAt===at}" aria-label="${esc(E.addAria(at+1))}">${E.addPlace}</button>`;
 }
+// 장소마다 아래에 붙는 작은 '＋ 여기에 장소 추가' (2026-12-11 사용자 요청: 맨 아래에만 있어서 눈에 안 띔 → 일정마다)
+function addHereHTML(at){
+  const E=EDT[state.lang]||EDT.en;
+  return `<button type="button" class="addbtn addhere" data-at="${at}" aria-expanded="${state.addAt===at}" aria-label="${esc(E.addAria(at+1))}">${E.addHere}</button>`;
+}
 // ＋를 누르면 그 자리에 펼쳐지는 넣기 상자
 function addPanelHTML(r,at){
   const L=state.lang,E=EDT[L]||EDT.en,ids=r.chosen.map(p=>p.id);
   const rest=[...PLACES,...state.customPlaces].filter(p=>!ids.includes(p.id));
   return `<li class="addpanel" id="addPanel"><div class="card">
-    <div class="aphead"><b>${E.addAt(at+1)}</b><button type="button" class="link" id="apClose">${E.close}</button></div>
-    <label class="f" for="edSel">${E.addH}</label>
+    <div class="aphead"><label class="f" for="edSel">${E.addH}</label><button type="button" class="link" id="apClose">${E.close}</button></div>
     <div class="edrow"><select id="edSel" ${rest.length?"":"disabled"}>${rest.length?rest.map(p=>`<option value="${p.id}">${esc(p.name[L])}${p.custom?" · "+E.mine:""}</option>`).join(""):`<option>${E.none}</option>`}</select>
       <button type="button" class="btn sea edadd" id="edAdd" ${rest.length?"":"disabled"}>${E.add}</button></div>
     <p style="font-weight:700;font-size:14.5px;margin-top:4px">${E.myH}</p>
@@ -331,7 +335,8 @@ function renderResult(s,a){
   // 장소 하나 = 카드 하나. ☰ 손잡이로 끌어서 순서 바꾸기, 머무는 시간 숫자 칸은 누르면 바로 입력
   const addAt=addPosOf(r),nStop=r.sim.stops.length;
   const grip='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
-  let tl=`<li class="tl"><span class="t">${hm(r.start)}</span><span class="rail"><span class="dot end"></span><span class="line"></span></span><div class="body"><strong>${startLabel(r)}</strong><span class="d">${r.c.name}</span>${nStop?"":addBtnHTML(addAt)}</div></li>`;
+  let tl=`<li class="tl"><span class="t">${hm(r.start)}</span><span class="rail"><span class="dot end"></span><span class="line"></span></span><div class="body"><strong>${startLabel(r)}</strong><span class="d">${r.c.name}</span>${nStop?addHereHTML(0):addBtnHTML(addAt)}</div></li>`;
+  if(nStop&&state.addAt===0)tl+=addPanelHTML(r,0);
   if(!nStop&&state.addAt!==null)tl+=addPanelHTML(r,state.addAt);
   r.sim.stops.forEach((st,i)=>{
     const nm=st.p.name[L];
@@ -346,8 +351,8 @@ function renderResult(s,a){
         <label class="dwedit" data-id="${st.p.id}"><span class="dwlbl">${E.stay}</span><input class="dwin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" value="${st.dw}" data-old="${st.dw}" aria-label="${esc(E.stayAria(nm))}"><span>${x.min}</span></label>
         ${mapLinks(st.p,L)}
       </div>
-      ${i===nStop-1?addBtnHTML(addAt):""}</div></li>`;
-    if(i===nStop-1&&state.addAt!==null)tl+=addPanelHTML(r,state.addAt);
+      ${addHereHTML(i+1)}</div></li>`;
+    if(state.addAt===i+1)tl+=addPanelHTML(r,i+1);
   });
   tl+=`<li class="tl"><span class="t">${hm(r.sim.end)}</span><span class="rail"><span class="dot end"></span></span><div class="body">${legHTML(r.sim.backLeg,x)}<strong>${x.terminal}</strong></div></li>`;
 

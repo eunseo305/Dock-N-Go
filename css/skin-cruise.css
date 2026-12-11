@@ -110,11 +110,21 @@ html[data-skin="a"] #screen>.alert .muted{color:#c4d8e8}
 html[data-skin="a"] #screen>.alert .spare{color:#a5e6c1}
 html[data-skin="a"] #screen>.alert .over{color:#ffc2b5;margin-top:0}
 /* 출발 알림 상자(js/19-return-alert.js)도 안내판으로. 시간이 다 돼 가면(soon·go·late·past) 원래 경고색 그대로 */
-html[data-skin="a"] .ra-box{border-left:0;border-radius:var(--r);padding:14px 14px 14px 16px;align-items:center}
-html[data-skin="a"] .ra-box strong{font:600 23px/1.25 var(--display)}
-html[data-skin="a"] .ra-box:not(.ra-soon,.ra-go,.ra-late,.ra-past){background:var(--sea-deep);color:#fff}
-html[data-skin="a"] .ra-box:not(.ra-soon,.ra-go,.ra-late,.ra-past) strong{color:#bfe0ff}
-html[data-skin="a"] .ra-bell{border:0;border-radius:10px;box-shadow:none;color:var(--sea-deep)}
+/* 귀선 알림 상자 (2026-12-11 사용자 요청: 너무 크고 칙칙함 → 한 줄·밝은 하늘색·작은 알림 버튼) */
+html[data-skin="a"] .ra-box{border:1px solid #cfe2fb;border-left:0;border-radius:var(--r);padding:10px 10px 10px 14px;align-items:center;gap:8px}
+html[data-skin="a"] .ra-box .ra-txt{gap:1px;line-height:1.4}
+html[data-skin="a"] .ra-box .ra-times{font-size:14px;color:var(--muted)}
+html[data-skin="a"] .ra-box strong{font:700 16px/1.3 var(--display);color:var(--sea-deep);margin:0 2px}
+html[data-skin="a"] .ra-box .ra-left{font-size:12.5px}
+html[data-skin="a"] .ra-box:not(.ra-soon,.ra-go,.ra-late,.ra-past){background:#f1f7ff;color:var(--ink)}
+html[data-skin="a"] .ra-box:not(.ra-soon,.ra-go,.ra-late,.ra-past) .ra-left{color:var(--sea)}
+html[data-skin="a"] .ra-box.ra-soon,html[data-skin="a"] .ra-box.ra-go,html[data-skin="a"] .ra-box.ra-late,html[data-skin="a"] .ra-box.ra-past{border-color:transparent}
+html[data-skin="a"] .ra-bell{flex-direction:row;gap:4px;min-width:0;padding:7px 11px;border:0;border-radius:999px;box-shadow:none;background:var(--sea);color:#fff}
+html[data-skin="a"] .ra-bell:hover{background:#1559c0;box-shadow:none}
+html[data-skin="a"] .ra-bell-i{width:auto;height:auto;background:none;font-size:13px}
+html[data-skin="a"] .ra-bell-t{font-size:12.5px}
+html[data-xmas][data-skin="a"] .ra-bell{background:#C62828;color:#fff} /* 크리스마스: 빨간 알약 (xmas.css의 빨간 글자가 파란 바탕에 묻히지 않게) */
+html[data-xmas][data-skin="a"] .ra-bell-i{background:none}
 /* 탭: 밑줄 탭 */
 html[data-skin="a"] .rtabs{gap:0;padding:0 4px;border-radius:var(--r)}
 html[data-skin="a"] .rtabs button{flex:1 0 auto;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;min-height:48px;padding:8px 10px;color:var(--muted);font-size:14.5px}

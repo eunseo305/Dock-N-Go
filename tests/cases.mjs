@@ -1689,13 +1689,13 @@ export const CASES = [
     code: `(()=>{state.lang="ko";state.cdate="";const r={c:{dep:1140},allAboard:1020,sim:{leave:1020}};const s=returnStage(1035,{leave:1020,allAboard:1020},null);
       const p=raText(s,r,{min:20,taxi:12,mode:"bus"},1035);const st={s,today:true,now:1035};
       return JSON.stringify([s.stage,p[0],/19:00에 떠나요/.test(p[1])&&/택시 12분/.test(p[1]),raLine(r,st),raTimes(r,st).replace(/<br>/g," / ").replace(/<[^>]+>/g,"")])})()`,
-    expect: `["past","🚨 지금 바로 터미널로 가세요",true,"🚨 지금 바로 터미널로 가세요 · 출항까지 1시간 45분","터미널 도착 기한 17:00 지남 / 출항 19:00"]`,
+    expect: `["past","🚨 지금 바로 터미널로 가세요",true,"🚨 지금 바로 터미널로 가세요 · 출항까지 1시간 45분","터미널 도착 기한 17:00 지남 · 출항 19:00"]`,
   },
   {
-    name: "출발 알림 상자: 터미널로 출발 / 터미널 도착 기한을 한 줄씩 ('승선 마감'이라고 하지 않음)",
+    name: "출발 알림 상자: 출발 · 터미널 도착 기한을 한 줄에 ('승선 마감'이라고 하지 않음, 2026-12-11 두 줄 → 한 줄)",
     src: "2026-12-10 사용자 요청 '출항 2시간 전은 BPA 안내의 터미널 도착 시각이라 승선 마감이 아님'",
     code: `(()=>{state.lang="ko";const r={c:{dep:1200},allAboard:1080};return raTimes(r,{s:{stage:"wait",leave:1000},today:true,now:900}).replace(/<br>/g," / ").replace(/<[^>]+>/g,"")})()`,
-    expect: `터미널로 출발 16:40 / 터미널 도착 기한 18:00`,
+    expect: `출발 16:40 · 터미널 도착 기한 18:00`,
   },
   {
     name: "스탬프: 장소 150m 안이면 찍힘(가장 가까운 곳, 같은 곳 두 번 안 됨 → 다음으로 가까운 곳), 멀면 안 찍힘, 3곳이면 완료(더 안 찍힘)",
