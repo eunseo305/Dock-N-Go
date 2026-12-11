@@ -21,6 +21,22 @@ const TEAM_SET = `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.a={
 const LOOKBEHIND = readdirSync(new URL("../js/", import.meta.url)).filter((f) => f.endsWith(".js")).flatMap((f) =>
   readFileSync(new URL("../js/" + f, import.meta.url), "utf8").split(/\r?\n/).flatMap((l, n) => (!/^\s*\/\//.test(l) && /\(\?<[!=]/.test(l) ? [f + ":" + (n + 1)] : [])));
 
+// css 파일 괄호 짝 검사: 규칙 밖에 줄이 남아 '}'가 하나 더 있으면 그 뒤 규칙이 통째로 무시됨 → 짝이 안 맞는 파일:줄 찾기 (주석·따옴표 안은 뺌)
+const CSS_BRACE = readdirSync(new URL("../css/", import.meta.url)).filter((f) => f.endsWith(".css")).flatMap((f) => {
+  const t = readFileSync(new URL("../css/" + f, import.meta.url), "utf8");
+  let d = 0, q = "", line = 1;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (c === "\n") line++;
+    if (q) { if (c === q && t[i - 1] !== "\\") q = ""; continue; }
+    if (c === "/" && t[i + 1] === "*") { const e = t.indexOf("*/", i + 2); line += (t.slice(i, e).match(/\n/g) || []).length; i = e < 0 ? t.length : e + 1; continue; }
+    if (c === '"' || c === "'") q = c;
+    else if (c === "{") d++;
+    else if (c === "}" && --d < 0) return [f + ":" + line];
+  }
+  return d ? [f + ":끝"] : [];
+});
+
 export const CASES = [
   {
     name: "오래된 아이폰이 못 읽는 정규식 문법(뒤보기)을 쓰지 않음",
@@ -1698,5 +1714,11 @@ export const CASES = [
       const after=ppSlots(),is=after.find(o=>o.x.id==="isongdo"),w=ppWhen(is.at);
       return JSON.stringify([before,after.map(o=>o.x.id+(o.at?"+":"")).join(","),/^\\d\\d\\.\\d\\d$/.test(w.day)&&/^\\d\\d:\\d\\d$/.test(w.time),ppInkSVG(is.x,0,is.at).includes(w.time),ppInkSVG({id:"a",name:{ko:"가"}},0,0).includes(PP_GREY),fourth])})()`,
     expect: `["huinnyeoul,isongdo,namhang","huinnyeoul+,isongdo+,taejongdae+",true,true,true,null]`,
+  },
+  {
+    name: "css 파일 괄호 짝이 맞음 (규칙 밖에 남은 줄 때문에 뒤 규칙이 무시되지 않음)",
+    src: "2026-12-11 크리스마스 테마 적용 중 발견 (css/xmas.css 광고 배너 칸에 복사돼 남은 background 줄 → 배너 호랑가시나무가 안 보임)",
+    code: JSON.stringify(CSS_BRACE.join(", ")),
+    expect: "",
   },
 ];

@@ -63,6 +63,9 @@ en:{tab:"🛂 Stamps",cover:"Stamp Passport",passport:"PASSPORT",close:"Close pa
 ja:{tab:"🛂 スタンプ",cover:"スタンプパスポート",passport:"PASSPORT",close:"パスポートを閉じる",here:"📍 ここでスタンプを押す",page:"影島スタンプツアー"},
 zh:{tab:"🛂 印章",cover:"集章护照",passport:"PASSPORT",close:"合上护照",here:"📍 在这里盖章",page:"影岛集章之旅"}};
 const ppT=()=>STAMP_PP[state.lang]||STAMP_PP.en;
+// 크리스마스 장식이 켜져 있으면(<html data-xmas>, css/xmas.css) 여권 속 도고는 산타 모자
+const ppXmas=()=>{try{return document.documentElement.hasAttribute("data-xmas")===true}catch(e){return false}};
+const ppDogo=()=>ppXmas()?{...DOGO,hat:"santa"}:DOGO;
 const PP_INK=["#B23A48","#1F4766","#2E7D5B","#7A5C26","#6A3D8F"],PP_TILT=[-12,8,-5,10,-8],PP_GREY="#9A958C";
 let ppNewId=""; // 방금 찍힌 장소 (회색 → 색이 입혀지며 찍히는 움직임을 한 번만)
 const pp2=n=>String(n).padStart(2,"0");
@@ -107,7 +110,7 @@ function ppPageHTML(){
     <h2 id="ppH">${P.page}</h2><p class="pp-lead">${done?T.done:T.p(STAMP_N)}</p>
     <ol class="pp-grid" aria-label="${esc(T.stamps)}">${cells}</ol>
     <div class="pp-act">${act}</div><p class="pp-msg" role="status">${esc(stampMsg)}</p>
-    <span class="pp-dogo" aria-hidden="true">${gullSVG(DOGO,{size:52})}</span>`;
+    <span class="pp-dogo" aria-hidden="true">${gullSVG(ppDogo(),{size:52})}</span>`;
 }
 function stampRefresh(){const pg=document.getElementById("ppPage");if(pg){pg.innerHTML=ppPageHTML();stampWire()}}
 function stampWire(){
@@ -124,7 +127,7 @@ function ppOpen(opener){
   m.innerHTML=`<div class="pp-book" role="dialog" aria-modal="true" aria-labelledby="ppH">
     <div class="pp-page" id="ppPage">${ppPageHTML()}</div>
     <div class="pp-cover" aria-hidden="true"><div class="pp-cv-in"><span class="pp-cv-t">${P.passport}</span>
-      <span class="pp-cv-dogo">${gullSVG(DOGO,{size:110})}</span><span class="pp-cv-b">DOCK &amp; GO</span><span class="pp-cv-s">${esc(P.cover)} · YEONGDO</span></div></div>
+      <span class="pp-cv-dogo">${gullSVG(ppDogo(),{size:110})}</span><span class="pp-cv-b">DOCK &amp; GO</span><span class="pp-cv-s">${esc(P.cover)} · YEONGDO</span></div></div>
     <button type="button" class="pp-x" id="ppX" aria-label="${esc(P.close)}">✕</button></div>`;
   document.body.appendChild(m);stampWire();
   const prevOv=document.body.style.overflow;document.body.style.overflow="hidden";
@@ -166,7 +169,7 @@ const hexOk=v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v.trim());
 function cleanStyle(j){
   j=j&&typeof j==="object"?j:{};
   return {top:hexOk(j.top)?j.top.trim().toUpperCase():"",stripe:j.stripe===true,
-    hat:ST_HATS.includes(j.hat)?j.hat:"captain",hatC:hexOk(j.hatC)?j.hatC.trim().toUpperCase():"#0E1A2B",
+    hat:ST_HATS.includes(j.hat)||j.hat==="santa"?j.hat:"captain",hatC:hexOk(j.hatC)?j.hatC.trim().toUpperCase():"#0E1A2B",
     glasses:ST_GLS.includes(j.glasses)?j.glasses:"none",hair:hexOk(j.hair)?j.hair.trim().toUpperCase():""};
 }
 function gullSVG(st,o){
@@ -184,6 +187,8 @@ function gullSVG(st,o){
     cap:`<path d="M118 58 Q142 55 152 64 Q134 69 118 63 Z" fill="${hc}" ${ln}/><path d="M72 62 Q72 32 100 32 Q128 32 128 62 Z" fill="${hc}" ${ln}/><circle cx="100" cy="32" r="3.2" fill="${hc}" ${ln}/>`,
     beanie:`<circle cx="100" cy="24" r="7.5" fill="${hc}" ${ln}/><path d="M72 62 Q70 28 100 28 Q130 28 128 62 Z" fill="${hc}" ${ln}/><rect x="69" y="54" width="62" height="11" rx="5" fill="${hc}" ${ln}/>`,
     bucket:`<path d="M80 58 L84 36 Q100 30 116 36 L120 58 Z" fill="${hc}" ${ln}/><path d="M62 62 Q100 50 138 62 Q100 72 62 62 Z" fill="${hc}" ${ln}/>`,
+    // 산타 모자: 크리스마스 장식(css/xmas.css)이 켜졌을 때 여권 속 도고만 씀 (엽서 모자 고르기에는 없음)
+    santa:`<path d="M76 58 Q84 26 110 26 Q136 28 150 50 L141 56 Q131 42 120 41 Q127 49 125 58 Z" fill="#D32F2F" ${ln}/><rect x="69" y="53" width="62" height="12" rx="6" fill="#FFFFFF" ${ln}/><circle cx="148" cy="53" r="7" fill="#FFFFFF" ${ln}/>`,
     none:st.hair?`<path d="M88 60 Q90 40 100 50 Q104 36 112 58 Z" fill="${st.hair}" ${ln}/>`:`<path d="M96 56 Q100 44 106 54" fill="none" ${ln}/>`};
   const GL={none:"",
     round:`<g fill="#FFFFFF" fill-opacity=".18" stroke="${N}" stroke-width="3"><circle cx="82" cy="104" r="12.5"/><circle cx="118" cy="104" r="12.5"/></g><path d="M94.5 103 Q100 99 105.5 103" fill="none" stroke="${N}" stroke-width="3"/>`,

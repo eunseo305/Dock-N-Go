@@ -1,0 +1,164 @@
+/* 🎄 크리스마스 장식 (2026-12-10 사용자 요청: 원래 디자인에 크리스마스 느낌만)
+   담당: ② 화면
+   - 디자인은 그대로 두고 <html data-xmas>일 때만 장식을 얹음 (index.html 머리의 작은 스크립트)
+   - 켜지는 때: 12월 한 달 자동. 주소 끝 ?xmas=0 이면 끔, ?xmas=1 이면 다른 달에도 켬
+   - 장식: 머리글에 내리는 눈 + 아래쪽 반짝이는 전구 줄, 로고 등대에 산타 모자, 첫 화면 위쪽 눈과 왼쪽 아래 트리·"Merry Christmas"
+   - 움직임 줄이기 설정이면 눈이 내리거나 전구가 깜빡이지 않음 */
+
+/* 눈송이 무늬 (연한 하늘색: 흰 바탕에서도 보이게) */
+html[data-xmas] header.top::before,html[data-xmas] .hero::before{content:"";position:absolute;left:0;right:0;top:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cg fill='none' stroke='%239cc3ec' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M30 20v14M23 27h14M25 22l10 10M35 22L25 32'/%3E%3Cpath d='M120 60v10M115 65h10M116.5 61.5l7 7M123.5 61.5l-7 7'/%3E%3Cpath d='M70 120v12M64 126h12M65.8 121.8l8.4 8.4M74.2 121.8l-8.4 8.4'/%3E%3Cpath d='M150 140v8M146 144h8'/%3E%3C/g%3E%3Cg fill='%23b8d5f3'%3E%3Ccircle cx='90' cy='30' r='2.2'/%3E%3Ccircle cx='160' cy='100' r='1.8'/%3E%3Ccircle cx='20' cy='90' r='2'/%3E%3Ccircle cx='110' cy='165' r='2.4'/%3E%3Ccircle cx='50' cy='60' r='1.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:180px 180px;animation:xmSnow 14s linear infinite;opacity:.8}
+html[data-xmas] header.top::before{bottom:0;z-index:0}
+html[data-xmas] .hero::before{height:170px;z-index:0;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
+html[data-xmas] .hero>*:not(.hero-art){position:relative;z-index:1}
+@keyframes xmSnow{from{background-position:0 0}to{background-position:40px 180px}}
+
+/* 머리글 아래 전구 줄: 빨강·초록·금색이 번갈아 반짝임 */
+html[data-xmas] header.top::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:16px;pointer-events:none;z-index:1;
+  background:
+    radial-gradient(circle at 10px 9px,#e53935 0 3.6px,transparent 4.2px) 0 0/72px 16px repeat-x,
+    radial-gradient(circle at 34px 11px,#2e9d4f 0 3.6px,transparent 4.2px) 0 0/72px 16px repeat-x,
+    radial-gradient(circle at 58px 9px,#f2b705 0 3.6px,transparent 4.2px) 0 0/72px 16px repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='16'%3E%3Cpath d='M0 4Q18 10 36 6T72 4' fill='none' stroke='%2333507a' stroke-width='1' opacity='.45'/%3E%3C/svg%3E") 0 0/72px 16px repeat-x;
+  animation:xmBlink 1.6s ease-in-out infinite alternate}
+@keyframes xmBlink{from{filter:brightness(1) saturate(1)}to{filter:brightness(1.25) saturate(1.3)}}
+html[data-xmas] header.top{position:relative;overflow:hidden}
+
+/* 로고 등대에 산타 모자 */
+html[data-xmas] .brand{position:relative}
+html[data-xmas] .brand::before{content:"";position:absolute;left:3px;top:-5px;width:20px;height:16px;pointer-events:none;z-index:2;transform:rotate(-14deg);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16'%3E%3Cpath d='M3 12Q6 2 13 3q4 1 5 7' fill='%23d32f2f'/%3E%3Crect x='1.5' y='10.5' width='14' height='4' rx='2' fill='%23fff' stroke='%23e3e3e3' stroke-width='.6'/%3E%3Ccircle cx='18' cy='10' r='2' fill='%23fff' stroke='%23e3e3e3' stroke-width='.6'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* 첫 화면 왼쪽 아래: 작은 트리 + Merry Christmas (그림 자리의 바다 위) */
+html[data-xmas] .hero::after{content:"Merry Christmas";position:absolute;left:20px;bottom:18px;z-index:1;pointer-events:none;
+  padding-left:34px;min-height:40px;display:flex;align-items:flex-end;font:italic 600 17px/1 Georgia,"Times New Roman",serif;color:#c62828;letter-spacing:.02em;
+  text-shadow:0 1px 0 #fff,0 0 6px rgba(255,255,255,.9);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 40'%3E%3Cpath d='M14 2l3 5h-2l5 7h-3l6 9h-4l7 9H2l7-9H5l6-9H8l5-7h-2z' fill='%232e9d4f'/%3E%3Crect x='12' y='32' width='4' height='6' fill='%238d5a2b'/%3E%3Ccircle cx='14' cy='2.5' r='2' fill='%23f2b705'/%3E%3Ccircle cx='11' cy='16' r='1.4' fill='%23e53935'/%3E%3Ccircle cx='17' cy='21' r='1.4' fill='%23f2b705'/%3E%3Ccircle cx='9' cy='27' r='1.4' fill='%23fff'/%3E%3Ccircle cx='19' cy='28' r='1.4' fill='%23e53935'/%3E%3C/svg%3E") left bottom/28px 40px no-repeat}
+
+@media (prefers-reduced-motion:reduce){html[data-xmas] header.top::before,html[data-xmas] .hero::before,html[data-xmas] header.top::after{animation:none}}
+
+/* ---------- 🛂 스탬프 여권 (js/20-stamp.js)도 크리스마스로 ----------
+   표지: 눈 + 오른쪽 위 빨간 리본 + "Merry Christmas" / 안쪽: 왼쪽 책등에 지팡이 사탕 줄무늬, 제목 옆 호랑가시나무
+   도장 색: 빨강 · 초록 · 금색 (찍기 전 회색 도장은 그대로), 도고는 산타 모자 (js/20-stamp.js ppDogo) */
+html[data-xmas] .pp-cover{background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='%23F4EFE6' opacity='.55'%3E%3Ccircle cx='14' cy='20' r='1.6'/%3E%3Ccircle cx='70' cy='12' r='1.2'/%3E%3Ccircle cx='100' cy='46' r='1.8'/%3E%3Ccircle cx='40' cy='64' r='1.3'/%3E%3Ccircle cx='86' cy='96' r='1.5'/%3E%3Ccircle cx='20' cy='104' r='1.9'/%3E%3C/g%3E%3C/svg%3E") 0 0/120px 120px,#0E1A2B}
+html[data-xmas] .pp-cover::after{content:"";position:absolute;top:0;right:0;width:84px;height:84px;pointer-events:none;border-top-right-radius:14px;
+  background:linear-gradient(45deg,transparent 0 52%,#C62828 52% 66%,#E9C46A 66% 68%,transparent 68%)}
+html[data-xmas] .pp-cv-in::after{content:"Merry Christmas";font:italic 600 16px Georgia,"Times New Roman",serif;color:#E57373;letter-spacing:.06em}
+html[data-xmas] .pp-page{background-image:
+  repeating-linear-gradient(45deg,#C62828 0 6px,#FFFFFF 6px 12px),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cg fill='none' stroke='%23C9D8E6' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M24 18v10M19 23h10M20.5 19.5l7 7M27.5 19.5l-7 7'/%3E%3Cpath d='M104 88v8M100 92h8M101.2 89.2l5.6 5.6M106.8 89.2l-5.6 5.6'/%3E%3C/g%3E%3C/svg%3E"),
+  repeating-linear-gradient(0deg,transparent 0 27px,rgba(31,71,102,.06) 27px 28px);
+  background-size:7px 100%,140px 140px,auto;background-repeat:no-repeat,repeat,repeat;background-position:left top,0 0,0 0;padding-left:30px}
+html[data-xmas] .pp-page h2::after{content:"";display:inline-block;width:28px;height:22px;margin-left:6px;vertical-align:-2px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 22'%3E%3Cpath d='M14 13C9 13 4 10 2 5c3 0 4-2 5-3 1 3 4 3 4 6 2-1 3 1 3 5z' fill='%232E7D32'/%3E%3Cpath d='M14 13c5 0 10-3 12-8-3 0-4-2-5-3-1 3-4 3-4 6-2-1-3 1-3 5z' fill='%23388E3C'/%3E%3Ccircle cx='12' cy='15' r='2.6' fill='%23C62828'/%3E%3Ccircle cx='16.5' cy='15.5' r='2.6' fill='%23D32F2F'/%3E%3Ccircle cx='14' cy='18.8' r='2.6' fill='%23B71C1C'/%3E%3C/svg%3E") center/contain no-repeat}
+html[data-xmas] .pp-slot.on:nth-child(3n+1) .pp-ink [stroke]:not([stroke="none"]){stroke:#C62828}
+html[data-xmas] .pp-slot.on:nth-child(3n+1) .pp-ink text{fill:#C62828}
+html[data-xmas] .pp-slot.on:nth-child(3n+2) .pp-ink [stroke]:not([stroke="none"]){stroke:#2E7D32}
+html[data-xmas] .pp-slot.on:nth-child(3n+2) .pp-ink text{fill:#2E7D32}
+html[data-xmas] .pp-slot.on:nth-child(3n) .pp-ink [stroke]:not([stroke="none"]){stroke:#A97C1F}
+html[data-xmas] .pp-slot.on:nth-child(3n) .pp-ink text{fill:#A97C1F}
+html[data-xmas] .pp-msg{color:#C62828}
+
+/* ---------- 💬 AI 챗봇 (AI 기항지 팀·AI 가이드 대화창, js/18b-team-chat.js)도 크리스마스로 ----------
+   떠 있는 배 버튼에 산타 모자, 대화창 제목 옆 호랑가시나무 + 아래 전구 줄, 대화 칸에 연한 눈송이,
+   내 말풍선은 빨강, AI 말풍선은 연한 초록, 보내기 버튼은 초록 */
+html[data-xmas] .teamship::after{content:"";position:absolute;left:-7px;top:-11px;width:26px;height:21px;pointer-events:none;transform:rotate(-20deg);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16'%3E%3Cpath d='M3 12Q6 2 13 3q4 1 5 7' fill='%23d32f2f'/%3E%3Crect x='1.5' y='10.5' width='14' height='4' rx='2' fill='%23fff' stroke='%23e3e3e3' stroke-width='.6'/%3E%3Ccircle cx='18' cy='10' r='2' fill='%23fff' stroke='%23e3e3e3' stroke-width='.6'/%3E%3C/svg%3E") center/contain no-repeat}
+html[data-xmas] .team-hd{position:relative;padding-bottom:14px}
+html[data-xmas] .team-hd::after{content:"";position:absolute;left:-20px;right:-20px;bottom:-2px;height:16px;pointer-events:none;
+  background:
+    radial-gradient(circle at 10px 9px,#e53935 0 3.4px,transparent 4px) 0 0/72px 16px repeat-x,
+    radial-gradient(circle at 34px 11px,#2e9d4f 0 3.4px,transparent 4px) 0 0/72px 16px repeat-x,
+    radial-gradient(circle at 58px 9px,#f2b705 0 3.4px,transparent 4px) 0 0/72px 16px repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='16'%3E%3Cpath d='M0 4Q18 10 36 6T72 4' fill='none' stroke='%2333507a' stroke-width='1' opacity='.45'/%3E%3C/svg%3E") 0 0/72px 16px repeat-x;
+  animation:xmBlink 1.6s ease-in-out infinite alternate}
+html[data-xmas] .teambox h2::after{content:"";display:inline-block;width:26px;height:20px;margin-left:6px;vertical-align:-2px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 22'%3E%3Cpath d='M14 13C9 13 4 10 2 5c3 0 4-2 5-3 1 3 4 3 4 6 2-1 3 1 3 5z' fill='%232E7D32'/%3E%3Cpath d='M14 13c5 0 10-3 12-8-3 0-4-2-5-3-1 3-4 3-4 6-2-1-3 1-3 5z' fill='%23388E3C'/%3E%3Ccircle cx='12' cy='15' r='2.6' fill='%23C62828'/%3E%3Ccircle cx='16.5' cy='15.5' r='2.6' fill='%23D32F2F'/%3E%3Ccircle cx='14' cy='18.8' r='2.6' fill='%23B71C1C'/%3E%3C/svg%3E") center/contain no-repeat}
+html[data-xmas] .team-log{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke='%23d3e3f3' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M30 24v12M24 30h12M25.8 25.8l8.4 8.4M34.2 25.8l-8.4 8.4'/%3E%3Cpath d='M120 100v9M115.5 104.5h9M116.8 101.3l6.4 6.4M123.2 101.3l-6.4 6.4'/%3E%3C/g%3E%3Cg fill='%23dbe8f5'%3E%3Ccircle cx='96' cy='34' r='2'/%3E%3Ccircle cx='40' cy='120' r='2.2'/%3E%3Ccircle cx='146' cy='150' r='1.6'/%3E%3C/g%3E%3C/svg%3E") 0 0/160px 160px;border-radius:12px}
+html[data-xmas] .team-me{background:#C62828}
+html[data-xmas] .team-st:not(.urgent){background:#EEF6EF;box-shadow:inset 3px 0 0 #2E7D32}
+html[data-xmas] .team-in .btn{background:#2E7D32;box-shadow:none}
+html[data-xmas] .team-chips button{border-color:#E7B4B4}
+@media (prefers-reduced-motion:reduce){html[data-xmas] .team-hd::after{animation:none}}
+
+/* ---------- 🎨 색도 크리스마스로 (2026-12-10 사용자 요청) ----------
+   파랑 포인트 → 크리스마스 빨강 #C62828, 남색 → 소나무 초록 #14532D, 금색 #E0A526은 작은 포인트만
+   바탕은 따뜻한 크림색, 첫 화면 아래 바다 그림은 눈 쌓인 언덕 색으로 */
+html[data-xmas][data-skin]{
+  --sea:#C62828;--sea-deep:#14532D;--buoy:#C62828;--sand:#FBF7F1;--ink:#2A1E1A;--muted:#6E625A;--line:#EADFD3;
+  --tint:#FDECEA;--sky:#EAF4EC;--hl:#C62828;--orange:#E0A526;
+  --shadow:0 6px 22px rgba(120,30,30,.08),0 1px 2px rgba(120,30,30,.05);
+  --shadow-blue:0 8px 20px rgba(198,40,40,.28);
+}
+html[data-xmas][data-skin] body{background:linear-gradient(180deg,var(--sky) 0,#F6F6EE 260px,var(--sand) 520px) no-repeat,var(--sand)}
+html[data-xmas][data-skin] header.top{background:linear-gradient(100deg,#fff 0,#FBF4EE 55%,#F3E3DC 100%)}
+html[data-xmas] .top-wave path:first-child{fill:#F1D9D3}
+html[data-xmas] .top-wave path:last-child{fill:#FBEFEA}
+html[data-xmas] .logo [fill="#1d6fe8"],html[data-xmas] #splash .sp-logo [fill="#1d6fe8"]{fill:#C62828}
+html[data-xmas] .logo [stroke="#3b9bf5"],html[data-xmas] #splash .sp-logo [stroke="#3b9bf5"]{stroke:#2E7D32}
+html[data-xmas] .logo [fill="#0b2350"],html[data-xmas] #splash .sp-logo [fill="#0b2350"]{fill:#14532D}
+html[data-xmas][data-skin] .lang{box-shadow:0 4px 14px rgba(120,30,30,.12)}
+html[data-xmas][data-skin] .lang button[aria-pressed="true"]{background:linear-gradient(180deg,#E53935,#B71C1C);box-shadow:0 3px 8px rgba(198,40,40,.35)}
+/* 버튼·진행 막대·번호 */
+html[data-xmas][data-skin] .btn{background:linear-gradient(180deg,#E53935,#B71C1C)}
+html[data-xmas][data-skin] .btn.sea{background:linear-gradient(180deg,#1E7B3C,#14532D);box-shadow:0 8px 20px rgba(20,83,45,.25)}
+html[data-xmas][data-skin] .btn.ghost{background:var(--paper)}
+html[data-xmas][data-skin] .btn:disabled{background:#D8CFC7;box-shadow:none}
+html[data-xmas][data-skin] .progress span.on{background:linear-gradient(90deg,#E53935,#1E7B3C)}
+html[data-xmas][data-skin] .steps-list b,html[data-xmas][data-skin] .q-ic{background:linear-gradient(180deg,#1E7B3C,#14532D);box-shadow:0 4px 10px rgba(20,83,45,.25)}
+html[data-xmas][data-skin] .dchips button[aria-pressed="true"]{background:linear-gradient(180deg,#E53935,#B71C1C);box-shadow:0 6px 14px rgba(198,40,40,.3)}
+html[data-xmas][data-skin] .opt[aria-pressed="true"],html[data-xmas][data-skin] .care-opt[aria-pressed="true"]{background:#FFF6F5;box-shadow:0 0 0 3px rgba(198,40,40,.12)}
+html[data-xmas][data-skin] .ship[aria-pressed="true"]{border-color:#E57373;box-shadow:0 0 0 4px rgba(198,40,40,.12),0 8px 22px rgba(120,30,30,.1)}
+/* 첫 화면 */
+html[data-xmas][data-skin] .hero{background:linear-gradient(180deg,#fff 0,#FFFBF7 100%)}
+html[data-xmas][data-skin] .hero h1 em.hl{background:linear-gradient(transparent 68%,#F8C9C4 68%,#F8C9C4 90%,transparent 90%)}
+html[data-xmas][data-skin] .ai-field textarea{border-color:#EED8D2;box-shadow:0 0 0 4px #FDF3F1}
+html[data-xmas][data-skin] .ai-field textarea:focus{border-color:#C62828;box-shadow:0 0 0 4px rgba(198,40,40,.14)}
+html[data-xmas][data-skin] .ai-chips button{background:#EAF4EC}
+html[data-xmas] .hero-art [fill="#d7e9fc"]{fill:#F1F5F8}
+html[data-xmas] .hero-art [fill="#a9cff8"]{fill:#E2EAF0}
+html[data-xmas] .hero-art [fill="#7fb6f2"]{fill:#CFDCE6}
+html[data-xmas] .hero-art [fill="#8fb7e4"]{fill:#B9C9D6}
+html[data-xmas] .hero-art [stroke="#2f7be8"],html[data-xmas] .hero-art [fill="#2f7be8"]{stroke:#C62828;fill:#C62828}
+html[data-xmas] .hero-art rect[fill="#bfe0ff"]{fill:#FFE8A3}
+html[data-xmas] .hero-art rect[stroke="#2f7be8"]{fill:#FFE8A3}
+html[data-xmas][data-skin] .srcbox{background:#F5EEE7;color:#5A4A42}
+/* 결과·알림 */
+html[data-xmas][data-skin] .chip{background:var(--tint);color:#B71C1C}
+html[data-xmas][data-skin] .wxbar{background:#EAF4EC;color:#14532D}
+html[data-xmas] .ra-box:not(.ra-soon):not(.ra-go):not(.ra-late):not(.ra-past){background:#EEF6EF;border-left-color:#2E7D32}
+html[data-xmas] .ra-bell{color:#C62828;border-color:rgba(198,40,40,.2)}
+html[data-xmas] .ra-bell-i{background:rgba(198,40,40,.1)}
+html[data-xmas] .team-cond button{background:#FDECEA}
+/* 떠 있는 AI 배 버튼: 연한 초록 바탕 */
+html[data-xmas] .teamship{background:linear-gradient(180deg,#EAF6EC,#B9E0C2)}
+/* 로딩 화면 */
+html[data-xmas] #splash .sp-name{color:#14532D}
+html[data-xmas] #splash .sp-name small,html[data-xmas] #splash .sp-bar b{color:#C62828;background-color:transparent}
+html[data-xmas] #splash .sp-bar b{background:#C62828}
+html[data-xmas] #splash .sp-t{color:#14532D}
+html[data-xmas] #splash .sp-logo{box-shadow:0 10px 28px rgba(198,40,40,.18)}
+html[data-xmas] #splash .sp-f{border-color:#F0DCD6;box-shadow:0 4px 14px rgba(198,40,40,.08)}
+html[data-xmas][data-skin] .hero h1 em.hl::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16'%3E%3Cpath d='M3 10V3M9 9l3-7M13 13l6-4' stroke='%23C62828' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* ---------- 📢 광고 배너 (js/17-banner-songdo.js 슬라이드)도 크리스마스로 ----------
+   지팡이 사탕 줄무늬 테두리 + 소녀·물방울에게 산타 모자 + 오른쪽 위 호랑가시나무 + 배너 위로 내리는 눈, '광고' 표시는 빨강 */
+html[data-xmas] .yj-slider{padding:3px;border-radius:15px;
+  background:repeating-linear-gradient(45deg,#C62828 0 8px,#fff 8px 14px,#2E7D32 14px 22px,#fff 22px 28px)}
+/* 광고 주인공 꾸미기 (2026-12-10 사용자 요청): 송도 여의주 소녀(.yj-face 그림)와 탕BTI 물방울(.yj-photo 그림)에게 산타 모자
+   물방울 모자: hero-bath.png(1672×941)에서 머리 끝이 가로 64.3%, 머리 폭 약 235px → 배너에서는 폭 약 56px라 모자 털 띠도 그만큼 */
+html[data-xmas] .yj-face::after{content:"";position:absolute;left:12px;top:-1px;width:30px;height:23px;z-index:1;pointer-events:none;transform:rotate(-10deg);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16'%3E%3Cpath d='M3 12Q6 2 13 3q4 1 5 7' fill='%23d32f2f'/%3E%3Crect x='1.5' y='10.5' width='14' height='4' rx='2' fill='%23fff' stroke='%23e3e3e3' stroke-width='.6'/%3E%3Ccircle cx='18' cy='10' r='2' fill='%23fff' stroke='%23e3e3e3' stroke-width='.6'/%3E%3C/svg%3E") center/contain no-repeat}
+html[data-xmas] .banner.yj-tangbti::after{content:"";position:absolute;left:calc(64.3% - 30px);top:-3px;width:60px;height:30px;z-index:1;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30'%3E%3Cpath d='M8 22Q14 4 32 3q16 0 24 13l-6 4q-6-8-12-8 6 4 8 10z' fill='%23d32f2f'/%3E%3Crect x='4' y='19' width='46' height='9' rx='4.5' fill='%23fff' stroke='%23e3e3e3' stroke-width='.8'/%3E%3Ccircle cx='54' cy='17' r='5' fill='%23fff' stroke='%23e3e3e3' stroke-width='.8'/%3E%3C/svg%3E") center/contain no-repeat}
+html[data-xmas] .yj-slider::after{content:"";position:absolute;right:-2px;top:0;width:26px;height:21px;z-index:3;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 22'%3E%3Cpath d='M14 13C9 13 4 10 2 5c3 0 4-2 5-3 1 3 4 3 4 6 2-1 3 1 3 5z' fill='%232E7D32'/%3E%3Cpath d='M14 13c5 0 10-3 12-8-3 0-4-2-5-3-1 3-4 3-4 6-2-1-3 1-3 5z' fill='%23388E3C'/%3E%3Ccircle cx='12' cy='15' r='2.6' fill='%23C62828'/%3E%3Ccircle cx='16.5' cy='15.5' r='2.6' fill='%23D32F2F'/%3E%3Ccircle cx='14' cy='18.8' r='2.6' fill='%23B71C1C'/%3E%3C/svg%3E") center/contain no-repeat}
+html[data-xmas] .yj-view{position:relative}
+html[data-xmas] .yj-view::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:12px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='72'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='10' cy='12' r='1.8'/%3E%3Ccircle cx='52' cy='6' r='1.3'/%3E%3Ccircle cx='76' cy='34' r='2'/%3E%3Ccircle cx='30' cy='44' r='1.5'/%3E%3Ccircle cx='64' cy='62' r='1.7'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:90px 72px;opacity:.85;animation:xmSnowAd 9s linear infinite}
+@keyframes xmSnowAd{from{background-position:0 0}to{background-position:20px 72px}}
+html[data-xmas] .banner .lbl,html[data-xmas] .banner.yj .lbl{background:#C62828;color:#fff;border-color:#C62828}
+@media (prefers-reduced-motion:reduce){html[data-xmas] .yj-view::after{animation:none}}
