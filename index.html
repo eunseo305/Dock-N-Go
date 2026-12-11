@@ -10,9 +10,12 @@
 <link rel="stylesheet" href="css/style.css?v=23">
 <link rel="stylesheet" href="css/skin-a.css?v=5">
 <link rel="stylesheet" href="css/skin-cruise.css?v=2">
-<!-- 🎄 크리스마스 장식: 12월에만 자동으로 켬 (주소 끝 ?xmas=0 끄기 · ?xmas=1 다른 달에도 켜기) -->
-<link rel="stylesheet" href="css/xmas.css?v=16">
-<script>try{var xm=(location.search.match(/[?&]xmas=([01])/)||[])[1];if(xm==="1"||(xm!=="0"&&new Date().getMonth()===11))document.documentElement.setAttribute("data-xmas","")}catch(e){}</script>
+<!-- 🎄 크리스마스 테마 스위치 ───────────────────────────────
+     XMAS = "auto"(12월에만 켬) · "on"(항상 켬) · "off"(끔)
+     테마를 통째로 빼려면 아래 두 줄을 지우면 됨 (테마 파일: js/xmas.js, css/xmas.css) -->
+<script>var XMAS="auto";</script>
+<script src="js/xmas.js?v=1"></script>
+<!-- ─────────────────────────────────────────────────── -->
 <!-- 홈 화면에 추가 (앱처럼 설치). 아이폰은 홈 화면 앱에서만 웹 푸시 알림이 됨 (js/19-push.js) -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="img/icon-180.png">
@@ -76,7 +79,7 @@
 <script src="js/03-cruises.js?v=8"></script>
 <script src="js/04-sample-data.js"></script>
 <script src="js/05-travel.js?v=9"></script>
-<script src="js/06-app.js?v=8"></script>
+<script src="js/06-app.js?v=9"></script>
 <script src="js/07-ai.js?v=18"></script>
 <script src="js/07b-ai-hours.js?v=6"></script>
 <script src="js/08-questions.js?v=3"></script>

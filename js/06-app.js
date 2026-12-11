@@ -75,7 +75,7 @@ function renderHome(s,a){
     <path fill="#fff" d="M36 104l3-36h10l3 36z"/><path fill="#1d6fe8" d="M38 80l.7-8h10.6l.7 8zM36.700 96l.6-8h13.400l.6 8zM37 62l7-6 7 6z"/><path fill="#ffd23f" d="M39 62h10v6H39z"/>
     <path d="M86 102L164 18q76 18 152 0l62 82" fill="none" stroke="#0b2350" stroke-width="1"/>
     <path d="M164 18v46M316 18v46" stroke="#0b2350" stroke-width="2"/>
-    <!-- 국제 신호기 D O C K · G O (크리스마스 장식이 켜지면 숨기고 .xm-art의 장식으로 바꿈) -->
+    <!-- 국제 신호기 D O C K · G O (크리스마스 테마가 켜지면 숨기고 장식으로 바꿈: js/xmas.js) -->
     <g class="hero-flags">
     <g transform="translate(176 20.6)"><path fill="#ffd23f" d="M0 0h15v12H0z"/><path fill="#1559a6" d="M0 3h15v6H0z"/></g>
     <g transform="translate(197 24.1)"><path fill="#ffd23f" d="M0 0h15v12H0z"/><path fill="#d23f27" d="M0 0h15v12z"/></g>
@@ -93,26 +93,6 @@ function renderHome(s,a){
     <path d="M124 115h240" stroke="#d9ebfc" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 12"/>
     <path fill="#7fb6f2" d="M0 134h74c14 0 18 8 34 8s20-4 36-4 20 5 36 5 20-5 36-5 20 5 36 5 20-5 36-5 20 5 36 5 20-5 36-5 24 4 40 4v22H0z"/>
     <path d="M22 151h44M128 154h60M250 151h38M330 156h46" stroke="#e8f2ff" stroke-width="2" stroke-linecap="round"/>
-    <!-- 🎄 크리스마스 장식: 평소엔 숨김, <html data-xmas>일 때만 보임 (css/xmas.css) -->
-    <g class="xm-art" display="none">
-      <text x="48" y="19" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-weight="600" font-size="12" fill="#c62828" stroke="#fff" stroke-width="2.5" paint-order="stroke">Merry Christmas</text>
-      <g class="xm-bulbs"><circle cx="93.8" cy="93.6" r="2.2" fill="#e53935"/><circle cx="101.6" cy="85.2" r="2.2" fill="#f2b705"/><circle cx="109.4" cy="76.8" r="2.2" fill="#2e9d4f"/><circle cx="117.2" cy="68.4" r="2.2" fill="#e53935"/><circle cx="125.0" cy="60.0" r="2.2" fill="#f2b705"/><circle cx="132.8" cy="51.6" r="2.2" fill="#2e9d4f"/><circle cx="140.6" cy="43.2" r="2.2" fill="#e53935"/><circle cx="148.4" cy="34.8" r="2.2" fill="#f2b705"/><circle cx="156.2" cy="26.4" r="2.2" fill="#2e9d4f"/><circle cx="322.2" cy="26.2" r="2.2" fill="#e53935"/><circle cx="328.4" cy="34.4" r="2.2" fill="#f2b705"/><circle cx="334.6" cy="42.6" r="2.2" fill="#2e9d4f"/><circle cx="340.8" cy="50.8" r="2.2" fill="#e53935"/><circle cx="347.0" cy="59.0" r="2.2" fill="#f2b705"/><circle cx="353.2" cy="67.2" r="2.2" fill="#2e9d4f"/><circle cx="359.4" cy="75.4" r="2.2" fill="#e53935"/><circle cx="365.6" cy="83.6" r="2.2" fill="#f2b705"/><circle cx="371.8" cy="91.8" r="2.2" fill="#2e9d4f"/></g>
-      <!-- 국기 대신 줄에 매단 크리스마스 장식: 양말 · 선물 · 오너먼트 · 종 · 지팡이 사탕 · 별 -->
-      <g transform="translate(176 20.6)"><path fill="#d32f2f" d="M3 2h7v5q4 1 4 4 0 2-2 2H6Q2 13 3 8z"/><rect x="2" y="0" width="9" height="3.2" rx="1.2" fill="#fff"/></g>
-      <g transform="translate(197 24.1)"><rect x="1.5" y="3" width="12" height="9" rx="1" fill="#2e7d32"/><path fill="#f2b705" d="M6.5 3h2v9h-2zM1.5 6.5h12v2h-12z"/><circle cx="5.5" cy="2" r="1.8" fill="none" stroke="#f2b705" stroke-width="1.3"/><circle cx="9.5" cy="2" r="1.8" fill="none" stroke="#f2b705" stroke-width="1.3"/></g>
-      <g transform="translate(218 26.2)"><rect x="6" y="0" width="3" height="2.2" fill="#f2b705"/><circle cx="7.5" cy="7" r="5" fill="#c62828"/><path d="M2.8 7h9.4" stroke="#f2b705" stroke-width="1.4"/><circle cx="5.6" cy="5" r="1.1" fill="#fff" opacity=".8"/></g>
-      <g transform="translate(239 27.0)"><path fill="#f2b705" d="M7.5 1.5Q3 1.5 3 7.5L1.5 10.5h12L12 7.5q0-6-4.5-6z"/><circle cx="7.5" cy="11.6" r="1.4" fill="#a97c1f"/><path fill="#c62828" d="M7.5 1.5L4.5 0v3zM7.5 1.5l3-1.5v3z"/></g>
-      <g transform="translate(254 26.0)"><path d="M9.5 11V4.5a2.6 2.6 0 0 0-5.2 0" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M9.5 11V4.5a2.6 2.6 0 0 0-5.2 0" fill="none" stroke="#d32f2f" stroke-width="2.6" stroke-dasharray="2 2"/></g>
-      <g transform="translate(288 23.4)"><path fill="#f2b705" stroke="#e0a526" stroke-width=".6" d="M7.5 0l1.9 3.9 4.3.6-3.1 3 .7 4.3-3.8-2-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></g>
-      <!-- 갑판 위 트리 -->
-      <path fill="#2e7d32" d="M215 41l6 8h-3l6 7h-3l6 6h-24l6-6h-3l6-7h-3z"/><circle cx="215" cy="41" r="2.2" fill="#f2b705"/><circle cx="212" cy="53" r="1.3" fill="#e53935"/><circle cx="219" cy="57" r="1.3" fill="#f2b705"/><circle cx="210" cy="59.5" r="1.3" fill="#fff"/>
-      <!-- 굴뚝 산타 모자 -->
-      <path fill="#d32f2f" d="M265 40Q270 31 282 31Q293 31 298 37L294 39Q290 35 286 35Q289 37 289 40z"/><rect x="260" y="38" width="34" height="6" rx="3" fill="#fff"/><circle cx="298" cy="37" r="3" fill="#fff"/>
-      <!-- 등대 산타 모자 -->
-      <path fill="#d32f2f" d="M38.5 55Q41 45 47 45Q53 46 55.5 51L52.5 53Q50 50 48 50Q50 52 49.5 55z"/><rect x="36" y="53.5" width="16" height="4" rx="2" fill="#fff"/><circle cx="55.5" cy="51" r="1.9" fill="#fff"/>
-      <!-- 선체 리스 -->
-      <circle cx="356" cy="131" r="7" fill="none" stroke="#3fa34d" stroke-width="3.6"/><circle cx="351" cy="127" r="1.3" fill="#e53935"/><circle cx="361" cy="134" r="1.3" fill="#e53935"/><path fill="#e53935" d="M356 137l-4 3 4-1 4 1z"/>
-    </g>
   </svg>
   <h1>${heroT}</h1>
   <p>${x.heroP}</p>

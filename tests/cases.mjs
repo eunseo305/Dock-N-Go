@@ -39,8 +39,8 @@ const CSS_BRACE = readdirSync(new URL("../css/", import.meta.url)).filter((f) =>
 
 // 크리스마스 "Merry Christmas"는 첫 화면 배 그림(.hero-art) 안에만: 첫 화면 아래에 떠 있으면 'AI 동선 추천받기' 버튼과 겹침
 const XMAS_CSS = readFileSync(new URL("../css/xmas.css", import.meta.url), "utf8");
-const APP_JS = readFileSync(new URL("../js/06-app.js", import.meta.url), "utf8");
-const XMAS_HERO = [/\.hero::after\s*\{[^}]*content:\s*"Merry/.test(XMAS_CSS), /<g class="xm-art" display="none">[\s\S]*?Merry Christmas[\s\S]*?<\/g>\s*<\/svg>/.test(APP_JS), /\.hero-art \.xm-art\{display:inline\}/.test(XMAS_CSS)];
+const XMAS_JS = readFileSync(new URL("../js/xmas.js", import.meta.url), "utf8");
+const XMAS_HERO = [/\.hero::after\s*\{[^}]*content:\s*"Merry/.test(XMAS_CSS), /const XMAS_ART=`[\s\S]*?Merry Christmas[\s\S]*?`/.test(XMAS_JS), /insertAdjacentHTML\("beforeend",`<g class="xm-art">/.test(XMAS_JS)];
 
 export const CASES = [
   {
@@ -1727,9 +1727,16 @@ export const CASES = [
     expect: "",
   },
   {
-    name: "크리스마스: Merry Christmas 글자가 버튼과 안 겹침 (배 그림 안에 있고, 평소엔 숨김 · 장식 켜면 보임)",
+    name: "크리스마스: Merry Christmas 글자가 버튼과 안 겹침 (배 그림 안에 넣음, js/xmas.js)",
     src: "2026-12-11 사용자 제보 (Merry Christmas 글자가 'AI 동선 추천받기' 버튼에 겹침)",
     code: JSON.stringify(JSON.stringify(XMAS_HERO)),
     expect: "[false,true,true]",
+  },
+  {
+    name: "크리스마스 스위치: auto는 12월에만, on은 항상, off는 끔, 주소 ?xmas=1/0이 스위치보다 우선",
+    src: "2026-12-11 사용자 요청 (시즌에만 쓰도록 스위치로 넣었다 뺐다)",
+    code: `JSON.stringify([xmasOn("auto","",new Date(2026,11,1,0,0)),xmasOn("auto","",new Date(2026,11,31,23,59)),xmasOn("auto","",new Date(2027,0,1,0,0)),xmasOn("auto","",new Date(2026,10,30,23,59)),
+      xmasOn("on","",new Date(2026,6,1)),xmasOn("off","",new Date(2026,11,25)),xmasOn("off","?xmas=1",new Date(2026,6,1)),xmasOn("on","?lang=en&xmas=0",new Date(2026,11,25))])`,
+    expect: "[true,true,false,false,true,false,true,false]",
   },
 ];

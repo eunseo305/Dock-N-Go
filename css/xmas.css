@@ -1,8 +1,8 @@
 /* 🎄 크리스마스 장식 (2026-12-10 사용자 요청: 원래 디자인에 크리스마스 느낌만)
    담당: ② 화면
-   - 디자인은 그대로 두고 <html data-xmas>일 때만 장식을 얹음 (index.html 머리의 작은 스크립트)
-   - 켜지는 때: 12월 한 달 자동. 주소 끝 ?xmas=0 이면 끔, ?xmas=1 이면 다른 달에도 켬
-   - 장식: 머리글에 내리는 눈 + 아래쪽 반짝이는 전구 줄, 로고 등대에 산타 모자, 첫 화면 위쪽 눈과 왼쪽 아래 트리·"Merry Christmas"
+   - 디자인은 그대로 두고 <html data-xmas>일 때만 장식을 얹음. 이 파일은 테마가 켜질 때만 js/xmas.js가 불러옴
+   - 켜는 스위치: index.html 머리의 XMAS ("auto" 12월에만 · "on" · "off"), 주소 끝 ?xmas=0 끔 · ?xmas=1 켬
+   - 장식: 머리글에 내리는 눈 + 아래쪽 반짝이는 전구 줄, 로고 등대에 산타 모자, 첫 화면 위쪽 눈과 배 그림 장식(js/xmas.js)
    - 움직임 줄이기 설정이면 눈이 내리거나 전구가 깜빡이지 않음 */
 
 /* 눈송이 무늬 (연한 하늘색: 흰 바탕에서도 보이게) */
@@ -30,9 +30,7 @@ html[data-xmas] .brand{position:relative}
 html[data-xmas] .brand::before{content:"";position:absolute;left:3px;top:-5px;width:20px;height:16px;pointer-events:none;z-index:2;transform:rotate(-14deg);
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16'%3E%3Cpath d='M3 12Q6 2 13 3q4 1 5 7' fill='%23d32f2f'/%3E%3Crect x='1.5' y='10.5' width='14' height='4' rx='2' fill='%23fff' stroke='%23e3e3e3' stroke-width='.6'/%3E%3Ccircle cx='18' cy='10' r='2' fill='%23fff' stroke='%23e3e3e3' stroke-width='.6'/%3E%3C/svg%3E") center/contain no-repeat}
 
-/* 첫 화면 배 그림 장식 (2026-12-11 사용자 요청): 그림(js/06-app.js .hero-art) 안의 .xm-art를 보이게
-   하늘에 "Merry Christmas", 굴뚝·등대 산타 모자, 갑판 트리, 밧줄 전구, 선체 리스 (글자를 그림 안에 넣어 버튼과 안 겹침) */
-html[data-xmas] .hero-art .xm-art{display:inline}
+/* 첫 화면 배 그림 장식 (2026-12-11 사용자 요청): 장식 그림은 js/xmas.js가 .hero-art 안에 넣음 (글자를 그림 안에 넣어 버튼과 안 겹침) */
 html[data-xmas] .hero-art .hero-flags{display:none} /* 국기는 숨기고 크리스마스 장식(양말·선물·오너먼트·종·사탕·별)으로 */
 html[data-xmas] .hero-art .xm-bulbs{animation:xmBlink 1.6s ease-in-out infinite alternate}
 
