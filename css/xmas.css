@@ -33,6 +33,7 @@ html[data-xmas] .brand::before{content:"";position:absolute;left:3px;top:-5px;wi
 /* 첫 화면 배 그림 장식 (2026-12-11 사용자 요청): 그림(js/06-app.js .hero-art) 안의 .xm-art를 보이게
    하늘에 "Merry Christmas", 굴뚝·등대 산타 모자, 갑판 트리, 밧줄 전구, 선체 리스 (글자를 그림 안에 넣어 버튼과 안 겹침) */
 html[data-xmas] .hero-art .xm-art{display:inline}
+html[data-xmas] .hero-art .hero-flags{display:none} /* 국기는 숨기고 크리스마스 장식(양말·선물·오너먼트·종·사탕·별)으로 */
 html[data-xmas] .hero-art .xm-bulbs{animation:xmBlink 1.6s ease-in-out infinite alternate}
 
 @media (prefers-reduced-motion:reduce){html[data-xmas] header.top::before,html[data-xmas] .hero::before,html[data-xmas] header.top::after,html[data-xmas] .hero-art .xm-bulbs{animation:none}}
