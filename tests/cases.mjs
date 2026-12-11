@@ -37,6 +37,11 @@ const CSS_BRACE = readdirSync(new URL("../css/", import.meta.url)).filter((f) =>
   return d ? [f + ":끝"] : [];
 });
 
+// 크리스마스 "Merry Christmas"는 첫 화면 배 그림(.hero-art) 안에만: 첫 화면 아래에 떠 있으면 'AI 동선 추천받기' 버튼과 겹침
+const XMAS_CSS = readFileSync(new URL("../css/xmas.css", import.meta.url), "utf8");
+const APP_JS = readFileSync(new URL("../js/06-app.js", import.meta.url), "utf8");
+const XMAS_HERO = [/\.hero::after\s*\{[^}]*content:\s*"Merry/.test(XMAS_CSS), /<g class="xm-art" display="none">[\s\S]*?Merry Christmas[\s\S]*?<\/g>\s*<\/svg>/.test(APP_JS), /\.hero-art \.xm-art\{display:inline\}/.test(XMAS_CSS)];
+
 export const CASES = [
   {
     name: "오래된 아이폰이 못 읽는 정규식 문법(뒤보기)을 쓰지 않음",
@@ -1720,5 +1725,11 @@ export const CASES = [
     src: "2026-12-11 크리스마스 테마 적용 중 발견 (css/xmas.css 광고 배너 칸에 복사돼 남은 background 줄 → 배너 호랑가시나무가 안 보임)",
     code: JSON.stringify(CSS_BRACE.join(", ")),
     expect: "",
+  },
+  {
+    name: "크리스마스: Merry Christmas 글자가 버튼과 안 겹침 (배 그림 안에 있고, 평소엔 숨김 · 장식 켜면 보임)",
+    src: "2026-12-11 사용자 제보 (Merry Christmas 글자가 'AI 동선 추천받기' 버튼에 겹침)",
+    code: JSON.stringify(JSON.stringify(XMAS_HERO)),
+    expect: "[false,true,true]",
   },
 ];

@@ -91,6 +91,19 @@ function renderHome(s,a){
     <path d="M124 115h240" stroke="#d9ebfc" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 12"/>
     <path fill="#7fb6f2" d="M0 134h74c14 0 18 8 34 8s20-4 36-4 20 5 36 5 20-5 36-5 20 5 36 5 20-5 36-5 20 5 36 5 20-5 36-5 24 4 40 4v22H0z"/>
     <path d="M22 151h44M128 154h60M250 151h38M330 156h46" stroke="#e8f2ff" stroke-width="2" stroke-linecap="round"/>
+    <!-- 🎄 크리스마스 장식: 평소엔 숨김, <html data-xmas>일 때만 보임 (css/xmas.css) -->
+    <g class="xm-art" display="none">
+      <text x="48" y="19" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-weight="600" font-size="12" fill="#c62828" stroke="#fff" stroke-width="2.5" paint-order="stroke">Merry Christmas</text>
+      <g class="xm-bulbs"><circle cx="93.8" cy="93.6" r="2.2" fill="#e53935"/><circle cx="101.6" cy="85.2" r="2.2" fill="#f2b705"/><circle cx="109.4" cy="76.8" r="2.2" fill="#2e9d4f"/><circle cx="117.2" cy="68.4" r="2.2" fill="#e53935"/><circle cx="125.0" cy="60.0" r="2.2" fill="#f2b705"/><circle cx="132.8" cy="51.6" r="2.2" fill="#2e9d4f"/><circle cx="140.6" cy="43.2" r="2.2" fill="#e53935"/><circle cx="148.4" cy="34.8" r="2.2" fill="#f2b705"/><circle cx="156.2" cy="26.4" r="2.2" fill="#2e9d4f"/><circle cx="322.2" cy="26.2" r="2.2" fill="#e53935"/><circle cx="328.4" cy="34.4" r="2.2" fill="#f2b705"/><circle cx="334.6" cy="42.6" r="2.2" fill="#2e9d4f"/><circle cx="340.8" cy="50.8" r="2.2" fill="#e53935"/><circle cx="347.0" cy="59.0" r="2.2" fill="#f2b705"/><circle cx="353.2" cy="67.2" r="2.2" fill="#2e9d4f"/><circle cx="359.4" cy="75.4" r="2.2" fill="#e53935"/><circle cx="365.6" cy="83.6" r="2.2" fill="#f2b705"/><circle cx="371.8" cy="91.8" r="2.2" fill="#2e9d4f"/></g>
+      <!-- 갑판 위 트리 -->
+      <path fill="#2e7d32" d="M215 41l6 8h-3l6 7h-3l6 6h-24l6-6h-3l6-7h-3z"/><circle cx="215" cy="41" r="2.2" fill="#f2b705"/><circle cx="212" cy="53" r="1.3" fill="#e53935"/><circle cx="219" cy="57" r="1.3" fill="#f2b705"/><circle cx="210" cy="59.5" r="1.3" fill="#fff"/>
+      <!-- 굴뚝 산타 모자 -->
+      <path fill="#d32f2f" d="M265 40Q269 22 283 21Q296 22 301 33L296 36Q292 29 287 29Q292 34 291 40z"/><rect x="259" y="37" width="36" height="7" rx="3.5" fill="#fff"/><circle cx="300" cy="35" r="3.6" fill="#fff"/>
+      <!-- 등대 산타 모자 -->
+      <path fill="#d32f2f" d="M38.5 55Q41 45 47 45Q53 46 55.5 51L52.5 53Q50 50 48 50Q50 52 49.5 55z"/><rect x="36" y="53.5" width="16" height="4" rx="2" fill="#fff"/><circle cx="55.5" cy="51" r="1.9" fill="#fff"/>
+      <!-- 선체 리스 -->
+      <circle cx="356" cy="131" r="7" fill="none" stroke="#3fa34d" stroke-width="3.6"/><circle cx="351" cy="127" r="1.3" fill="#e53935"/><circle cx="361" cy="134" r="1.3" fill="#e53935"/><path fill="#e53935" d="M356 137l-4 3 4-1 4 1z"/>
+    </g>
   </svg>
   <h1>${heroT}</h1>
   <p>${x.heroP}</p>
