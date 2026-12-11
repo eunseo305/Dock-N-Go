@@ -198,6 +198,16 @@ function renderWcPanel(){
     const v=wcNear.find(x=>x.w.id===id);
     if(lastR)refreshMap(lastR);drawNaverWc();
     if(wcSel&&v&&nmapObj)nmapObj.panTo(new naver.maps.LatLng(...v.w.ll));
+    // 2026-12-11 사용자 요청: 코스 순서처럼 고른 화장실 줄을 목록 보이는 칸 가운데로 (js/12d-map-sticky.js crCenter)
+    // 목록을 다시 그렸으므로 새로 그려진 줄을 찾아서 씀. 지도를 고정할 수 없으면 지도가 다 안 보일 때만 지도로 스크롤
+    if(!wcSel)return;
+    const nb=document.querySelector(`#wcPanel [data-wcl="${id}"]`)||b;
+    if(!(typeof crCenter==="function"&&crCenter(nb))){
+      const mb=document.querySelector(".mapbox"),mr=mb?.getBoundingClientRect();
+      const barTop=document.querySelector(".bar")?.getBoundingClientRect().top??innerHeight;
+      if(mb&&!(mr.top>=0&&mr.bottom<=Math.min(innerHeight,barTop)))mb.scrollIntoView({block:"center",behavior:"smooth"});
+    }
+    nb.focus({preventScroll:true});
   });
 }
 function wcBtnHTML(){
