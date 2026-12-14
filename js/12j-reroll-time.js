@@ -123,8 +123,8 @@ function rrtPinOk(){
 // 스탬프를 찍는 순간 코스를 고정 → 찍은 곳이 코스·지도·여권에서 빠지지 않음
 if(typeof stampAt==="function"){
   const stampAtBase=stampAt;
-  stampAt=function(ll,acc){
-    const p=stampAtBase(ll,acc);
+  stampAt=function(ll,acc,pick){
+    const p=stampAtBase(ll,acc,pick);
     try{
       const r=typeof lastR!=="undefined"?lastR:null;
       if(p&&r&&r.chosen&&r.chosen.some(q=>q.id===p.id)){
