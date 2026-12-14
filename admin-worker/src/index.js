@@ -121,7 +121,9 @@ const int = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(v)));
 /* 최종 코스: 휴대폰(sid)·크루즈 날짜마다, 배가 떠나기 전 마지막으로 기록된 코스 1건 (2026-12-14 사용자 요청)
    - 이미 출항한 배만. 출항 시각(dep_min)이 없는 예전 기록은 그날이 끝나면 출항한 것으로 봄
    - 크루즈 날 출항 전에 앱을 연 손님만 (며칠 전에 구경만 했거나 시험한 기록을 거름)
+   - 시연용 배(DEMO CRUISE·DUMMY CRUISE)는 DEMO_UNTIL 전 기록만 뺌 (2026-12-14 사용자 요청 "지금까지의 시연용 배 기록은 빼줘"). 기록을 지우지는 않음
    - 빈 코스는 뺌. 실제로 다녀왔는지는 알 수 없음 */
+const DEMO_UNTIL = Date.parse("2026-12-15T00:00:00+09:00");
 let depCol = null;
 export async function finalPlans(env, since, now = Date.now()) {
   // 손님용 Worker가 아직 칸을 더하지 않았을 수 있음. 이미 있으면 오류가 나고 그냥 지나감
@@ -132,7 +134,8 @@ export async function finalPlans(env, since, now = Date.now()) {
         SELECT id, sid, lang, ship, ship_name, cdate, dep_min, comp, interests, weather, ai, custom, over, stops, start_min, end_min, created, updated,
           CAST(strftime('%s', cdate) AS INTEGER) * 1000 - 32400000 AS day_at,
           CAST(strftime('%s', cdate) AS INTEGER) * 1000 - 32400000 + COALESCE(dep_min, 1440) * 60000 AS dep_at
-        FROM plans WHERE sid IS NOT NULL AND cdate IS NOT NULL AND stops <> '[]') WHERE updated <= dep_at) f
+        FROM plans WHERE sid IS NOT NULL AND cdate IS NOT NULL AND stops <> '[]'
+          AND NOT (updated < ${DEMO_UNTIL} AND (COALESCE(ship_name, '') LIKE 'DEMO CRUISE%' OR COALESCE(ship_name, '') LIKE 'DUMMY CRUISE%'))) WHERE updated <= dep_at) f
     WHERE rn = 1 AND dep_at <= ? AND dep_at >= ?
       AND (updated >= day_at OR EXISTS (SELECT 1 FROM visits v WHERE v.sid = f.sid AND v.ts >= f.day_at AND v.ts <= f.dep_at))
     ORDER BY dep_at DESC, updated DESC LIMIT 5000`).bind(now, since).all();
