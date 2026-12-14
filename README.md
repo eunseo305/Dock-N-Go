@@ -50,7 +50,7 @@
 | `js/11b-food-off.js` | 맛집 휴무일 읽기 | |
 | `js/11c-food-break.js` | 맛집 브레이크타임을 동선 계산에 반영 | |
 
-**결과 화면** (붙이는 법은 아래 "결과 화면에 무언가 붙이려면")
+**결과 화면** (붙이는 법은 아래 "화면에 무언가 붙이려면")
 
 | 파일 | 하는 일 | 담당 |
 |---|---|---|
@@ -129,16 +129,24 @@
    그 아래 네 파일(`14-start.js`, `15-weather.js`, `15b-weather-fold.js`, `19d-resume.js`)은 앱 시작과 그 뒤에 돌아야 해서 일부러 맨 끝에 있어요. `19d-resume.js`는 다른 파일이 바꾼 `render`를 감싸므로 늘 마지막이에요.
 2. **모든 파일이 이름을 함께 씁니다.** 다른 파일에 이미 있는 이름(`state`, `t`, `esc`, `PLACES` 등)으로 새 `const`/`let`/`function`을 만들면 앱이 멈춰요. 새 이름을 만들 땐 `Ctrl+Shift+F`로 먼저 검색하세요.
 3. **공통 파일(`06-app.js`의 `state`, `01-text.js`의 문구 구조)을 바꿀 땐 팀에 먼저 알려주세요.** 여러 사람의 코드가 함께 쓰는 곳이에요.
-4. **결과 화면 함수 `renderResult`를 감싸지 마세요** (`const orig=renderResult; renderResult=function(){…}`). 아래 "결과 화면에 무언가 붙이려면"처럼 `onResult`로 등록해요. 회귀 테스트가 감싼 곳이 생기면 실패로 알려 줘요.
+4. **화면 함수 `renderHome`·`renderQ`·`renderResult`를 감싸지 마세요** (`const orig=renderResult; renderResult=function(){…}`). 아래 "화면에 무언가 붙이려면"처럼 `onHome`·`onQuestions`·`onResult`로 등록해요. 회귀 테스트가 감싼 곳이 생기면 실패로 알려 줘요.
 5. **`main`은 잠겨 있어요** (2026-12-14부터). `main`에 올라가면 Vercel(`yeongdoroot.vercel.app`)과 GitHub Pages가 바로 바뀌는 실제 사이트라서요.
    각자 개인 브랜치에서 작업 → 팀 브랜치 `v2-team`에서 합치고 Vercel 미리보기로 확인 → Pull Request로 `main`에 합쳐요.
 6. 확인은 VS Code **Live Server**(`http://127.0.0.1:5500`)로 해요. 파일을 더블클릭해서 열면 `cruises.json`, `foods.json`과 지도가 동작하지 않아요.
 7. **제보를 고쳤으면 `tests/cases.mjs`에 그 문장을 한 줄 넣어요.** PR을 올리면 GitHub Actions가 회귀 테스트를 자동으로 돌려요.
 8. JS 파일을 고치면 `index.html`의 그 파일 줄 끝 `?v=` 숫자를 하나 올려요. 손님 휴대폰에 남은 예전 파일 대신 새 파일을 받게 하려는 거예요.
 
-## 결과 화면에 무언가 붙이려면
+## 화면에 무언가 붙이려면
 
-결과 화면은 `js/12-result.js`의 `renderResult`가 그려요. 다른 파일은 이 함수를 감싸지 않고 **등록**만 해요.
+화면 세 개는 각자 그리는 함수가 있고, 다른 파일은 그 함수를 감싸지 않고 **등록**만 해요. 세 화면 모두 `js/06-app.js`의 `screenRun`이 같은 규칙으로 돌려요.
+
+| 화면 | 그리는 함수 | 등록 |
+|---|---|---|
+| 첫 화면 | `renderHome` (`js/06-app.js`, 본문 `drawHome`) | `onHome` |
+| 질문 화면 | `renderQ` (`js/08-questions.js`, 본문 `drawQ`) | `onQuestions` |
+| 결과 화면 | `renderResult` (`js/12-result.js`, 본문 `drawResult`) | `onResult` |
+
+결과 화면 예:
 
 ```js
 // 그리기 전에 할 일 (예: 상태 값 고치기)
@@ -150,9 +158,14 @@ onResult({id:"my-box", order:75, after(s,a){ /* ... */ }});
 - `order`가 작은 것부터 실행돼요. `index.html`의 파일 순서와는 상관없어요
 - 새 블록은 지금 번호 **사이**에 끼워요 (예: 70과 80 사이면 75). 번호가 겹치면 테스트가 실패해요
 - 등록 하나가 오류를 내도 나머지는 계속 실행돼요 (오류는 콘솔에 `onResult 이름`으로 찍힘)
-- 추가했으면 `tests/cases.mjs`의 "결과 화면: 그리기 전/그린 뒤 등록 순서" 기대값에도 id를 넣어요
+- 추가했으면 `tests/cases.mjs`의 등록 순서 테스트("결과 화면: 그리기 전/그린 뒤 등록 순서", "첫 화면: 그리기 전 등록 순서") 기대값에도 id를 넣어요
 
-지금 등록된 순서:
+첫 화면·질문 화면에 지금 등록된 것 (모두 그리기 전):
+
+- 첫 화면: 10 `team-reset` AI 팀 대화 지우기 (18b) → 20 `crowd-unlock` 혼잡 분산 잠금 풀기 (09d) → 30 `stats-new` 이용 기록 보내고 새로 시작 (13d)
+- 질문 화면: 10 `team-hide` AI 팀 버튼 숨기기 (18b)
+
+결과 화면에 지금 등록된 순서:
 
 | 그리기 전 (before) | 그린 뒤 (after) |
 |---|---|
