@@ -709,12 +709,22 @@ export const CASES = [
     expect: `["view","cafe","cafe","beauty"]`,
   },
   {
-    name: "'음식과 카페는 가고 싶지 않아' → 음식·카페 둘 다 뺌 (은·는·도로 묶은 말은 함께), '카페랑 바다 말고'의 카페는 그대로",
+    name: "'음식과 카페는 가고 싶지 않아' → 음식·카페 둘 다 뺌 (과·와·랑·쉼표로 묶은 말은 함께), 따로 말한 '카페 가고 싶은데'는 그대로",
     src: "2026-12-14 사용자 제보 '음식과 카페는 가고 싶지 않아 라고 챗봇에 물어보니까 둘다 빼주는게 아니라 하나만 빼주네' (js/07-ai.js INT_NEG_AFTER·stripNegInterest)",
     code: `const NT=["음식과 카페는 가고 싶지 않아","카페와 음식은 가고 싶지 않아","음식이랑 카페는 싫어","음식, 카페는 별로예요","카페는 가고 싶지 않아요","음식이랑 카페랑 바다는 원하지 않아"];
       JSON.stringify(NT.map(t=>[parseLocal(t).a.interests.filter(k=>k==="food"||k==="cafe"||k==="view").length,negInterests(t).sort().join("+")])
-        .concat([parseLocal("카페랑 바다 말고 시장").a.interests.includes("cafe"),parseLocal("카페 가고 싶은데 바다는 가고 싶지 않아").a.interests.sort().join("+")]))`,
+        .concat([parseLocal("카페 말고 바다 보고 싶어요").a.interests.includes("view"),parseLocal("카페 가고 싶은데 바다는 가고 싶지 않아").a.interests.sort().join("+")]))`,
     expect: `[[0,"cafe+food"],[0,"cafe+food"],[0,"cafe+food"],[0,"cafe+food"],[0,"cafe"],[0,"cafe+food+view"],true,"cafe"]`,
+  },
+  {
+    name: "여러 곳을 묶어 '말고·빼줘·가고 싶지 않아' → 묶은 것 모두 뺌 (관심사·장소 이름 모두), 빼 달라는 '해녀촌'으로 음식을 원한다고 읽지 않음",
+    src: "2026-12-14 사용자 요청 '음식과 카페 말고도 어디어디어디 가고 싶지 않다고 하면 다 빼줘' (js/07-ai.js stripNegInterest, js/16c-custom-mood.js askAI moodsOf)",
+    code: `const NT2=["카페랑 음식이랑 박물관 말고 바다 보고 싶어","카페랑 음식 말고 바다 보고 싶어요","카페, 음식, 쇼핑은 빼줘","카페랑 바다 말고 시장"];
+      const r1=NT2.map(t=>parseLocal(t).a.interests.filter(k=>k!=="view"||t.startsWith("카페랑 바다")).join("+"));
+      const r2=["흰여울, 태종대, 해녀촌은 가고 싶지 않아","흰여울이랑 태종대랑 해녀촌 빼줘"].map(t=>visitedOf(t).concat(negWantIds(t)).sort().join("+"));
+      state.aiText="흰여울, 태종대, 해녀촌은 가고 싶지 않아";askAI();
+      JSON.stringify([r1,r2,state.aiMood.moods.length])`,
+    expect: `[["","","","food"],["haenyeo+huinnyeoul+taejongdae","haenyeo+huinnyeoul+taejongdae"],0]`,
   },
 
   // ---------- 4개 언어 (2026-12-08: 같은 뜻을 한·영·일·중으로 써도 똑같이 읽는지) ----------
