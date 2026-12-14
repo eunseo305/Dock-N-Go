@@ -1859,4 +1859,25 @@ export const CASES = [
       return bad+","+soup})()`,
     expect: "0,30",
   },
+  {
+    name: "해산물을 못 먹는다고 하면('알레르기'라는 말이 없어도) 해물 육수·오징어·어묵이 든 가게까지 뺌. 다른 것을 못 먹으면 그대로",
+    src: "2026-12-14 사용자 요청 (js/16c-custom-mood.js moodScan avoid)",
+    code: `(()=>{const left=x=>{state.aiText=x;const r=moodScan(x);state.aiMood={...r,text:x,moods:r.pos};
+        return [...FOOD.map(f=>f.n),...PLACES.map(p=>p.id)].filter(k=>allergyHit(k,"sea")&&!moodNegOf(k)).length};
+      const no=["새우 못 먹어요","해산물은 안 먹어요","생선 싫어요","새우 먹으면 탈 나요","I can't eat shrimp","no seafood please","エビが食べられません","魚が苦手です","我不能吃虾","我不吃海鲜"].filter(x=>left(x));
+      const ok=["매운 거 못 먹어요","새우 좋아해요","술 못 마셔요"].filter(x=>!left(x));
+      return JSON.stringify([no,ok])})()`,
+    expect: "[[],[]]",
+  },
+  {
+    name: "팀 대화: '새우 못 먹어요'는 다음 말에도 기억해 해산물 든 가게를 안 권함. '해산물 말고'는 그때만이고, 나중에 회를 원하면 다시 권함",
+    src: "2026-12-14 사용자 요청 (js/18-team.js teamAvoid)",
+    code: `(()=>{${TEAM_SET}
+      const q=(...talk)=>{state.team=null;state.route=["huinnyeoul","isongdo","kkangkkangi"];lastR=plan();let l;for(const x of talk)l=say(x,"huinnyeoul");
+        return {p:(l.prop?l.prop.rest:[]).map(x=>foodById(x.id)?.n||x.id),tm:teamState()}};
+      const sea=o=>o.p.filter(k=>allergyHit(k,"sea")).length;
+      const a=q("새우 못 먹어요","배고파요"),b=q("I can't eat shrimp","I'm hungry"),c=q("해산물 말고 고기 먹고 싶어요"),d=q("새우 못 먹어요","회 먹고 싶어요");
+      return JSON.stringify([a.p.length>0,sea(a),b.p.length>0,sea(b),sea(c),teamAvoid(c.tm,{}).length,sea(d)>0])})()`,
+    expect: "[true,0,true,0,0,0,true]",
+  },
 ];
