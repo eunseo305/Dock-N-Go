@@ -1141,6 +1141,20 @@ export const CASES = [
 
   // ---------- 화면 ----------
   {
+    name: "날씨 예보를 못 불러오면 몇 분 뒤 다시 불러옴 (새로고침 안 해도 됨)",
+    src: "2026-12-14 사용자 제보 'Run workflow 했는데도 안 되네' — 처음 한 번만 불러와서 실패가 계속 남음 (js/15-weather.js loadWeather)",
+    code: `(async()=>{
+      const q=[];setTimeout=(f,ms)=>{q.push([f,ms]);return q.length};
+      fetch=()=>Promise.reject(new Error("off"));
+      wxState="idle";await loadWeather();
+      const st1=wxState,retry=q.find(([,ms])=>ms>=60e3&&ms<=10*60e3);
+      fetch=()=>Promise.resolve({ok:true,json:async()=>({updated:new Date().toISOString(),hourly:{}})});
+      if(retry)await retry[0]();
+      return JSON.stringify([st1,!!retry,wxState]);
+    })()`,
+    expect: `["fail",true,"ok"]`,
+  },
+  {
     name: "맛집·장소 탭: 맞춤 탭에 있던 장소(풍경·문화·액티비티·쇼핑, 맛집 목록에 없는 음식·카페)를 고를 수 있음",
     src: "2026-12-10 사용자 제보 '이전 맞춤에 있었던 액티비티 등이 들어가지 않았다' (js/16h-place-pick.js)",
     code: `JSON.stringify([ppList("p_activity").map(p=>p.id).sort(),ppList("p_view").length,ppList("p_culture").length,ppList("p_beauty").length,

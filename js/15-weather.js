@@ -99,8 +99,11 @@ const WX_ICON={sun:"☀️",rain:"🌧️",hot:"🔥",cold:"🌬️"};
 })();
 
 /* ---------- weather.json 불러오기 ---------- */
+// 못 불러왔으면 이만큼 뒤에 다시 불러옴 (Actions가 늦게 갱신해도 새로고침 없이 반영되게)
+const WX_RETRY=3*60e3;
 async function loadWeather(){
   if(wxState==="loading")return;
+  const was=wxState;
   wxState="loading";
   try{
     const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);
@@ -118,6 +121,9 @@ async function loadWeather(){
     WXNOW=j.now&&typeof j.now.t==="number"&&Date.now()-new Date(j.now.at+":00+09:00").getTime()<3*3600e3?j.now:null;
     wxState="ok";
   }catch(e){wxState="fail"}
+  if(wxState==="fail")setTimeout(loadWeather,WX_RETRY);
+  // 다시 불러와도 또 실패했으면 화면은 그대로 둠 (보던 화면이 몇 분마다 다시 그려지지 않게)
+  if(was==="fail"&&wxState==="fail")return;
   // 결과 화면을 보고 있는 중에 예보가 도착했으면 다시 계산 (render()는 맨 위로 스크롤하므로 쓰지 않음)
   if(state.screen==="result"){
     parkNaverMap();renderResult(document.getElementById("screen"),document.getElementById("actions"));
