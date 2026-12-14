@@ -301,7 +301,8 @@ function moodsAte(raw){
 const askAIBase=askAI;
 askAI=function(){
   const raw=(state.aiText||"").trim();
-  const mr=raw.replace(/바다 ?상점/g,"상점"),ate=moodsAte(mr); // 가게 이름 "바다상점"의 바다는 바다 전망이 아님
+  // 빼 달라는·다녀온 장소 이름은 지우고 먹고 싶은 것을 읽음 (2026-12-14: "흰여울, 태종대, 해녀촌은 가고 싶지 않아"의 해녀촌을 해산물로 읽어 음식을 원한다고 했음)
+  const mr=avoidStrip(raw).replace(/바다 ?상점/g,"상점"),ate=moodsAte(mr); // 가게 이름 "바다상점"의 바다는 바다 전망이 아님
   // visited: 다녀온 곳 + 빼 달라고 한 장소 말("Skip the market" → 시장, js/07-ai.js negWantIds)
   // noDrink: 술을 안 마신다는 말 (moodScan). wheel: 휠체어 (아래 NO_WHEEL)
   const sc=moodScan(raw);
