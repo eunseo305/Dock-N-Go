@@ -30,11 +30,28 @@ statsSend({type:"visit",src:(new URLSearchParams(location.search).get("src")||(d
 
 // 2) 코스: 결과 화면을 그릴 때마다(경로 수정 포함) 2.5초 뒤 최신 상태로 보냄. 같은 코스는 같은 id로 덮어씀
 let statsTimer=null,statsLast="",statsPending=null;
+/* 관리자 페이지 "최종 코스" = 출항 전 마지막 코스 (2026-12-14 사용자 요청)
+   입항 뒤에는 결과 화면을 다시 그릴 때마다 '지금'부터 갈 수 있는 코스로 저절로 짧아짐 (js/09b-now-start.js)
+   → 손님이 고른 것(statsInputs)이 그대로면 그 코스는 보내지 않아서, 실제로 들고 나간 코스가 남음
+   앱을 닫았다 다시 열어도 같은 기록(planId)에 이어 씀 (js/19d-resume.js) */
+let statsIn="",statsInAt=0,statsSentId=null;
+function statsInputs(){
+  const A={...state.a};delete A.weather; // 날씨 예보는 저절로 바뀜
+  const tidy=v=>Array.isArray(v)?v.map(tidy):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().filter(k=>v[k]!=null).map(k=>[k,tidy(v[k])])):v;
+  return JSON.stringify(tidy([state.cdate,state.ship,A,state.route||0,state.dwell||{},state.legMode||{}]));
+}
+// 이어 보기로 되살린 코스: 이미 보낸 기록으로 봄
+function statsResume(id){if(!id)return;state.planId=statsSentId=id;statsIn=statsInputs();statsInAt=0}
 function statsPlan(){
   const r=typeof lastR!=="undefined"?lastR:null;
   if(!r||!r.c)return;
   if(!state.planId)state.planId=statsRid();
-  const o={type:"plan",id:state.planId,ship:r.c.id,shipName:r.c.name,cdate:state.cdate||null,
+  const inp=statsInputs();
+  if(inp!==statsIn){statsIn=inp;statsInAt=Date.now()}
+  else if(r.fromNow&&Date.now()-statsInAt>6e4)return; // 처음 1분은 늦게 온 날씨 등으로 바뀐 것도 보냄
+  // 빈 코스("다녀올 시간이 부족해요")로 앞의 코스를 덮어쓰지 않음
+  if(!r.sim.stops.length&&(statsSentId===state.planId||(statsPending&&statsPending.id===state.planId)))return;
+  const o={type:"plan",id:state.planId,ship:r.c.id,shipName:r.c.name,cdate:state.cdate||null,dep:r.c.dep, // dep: 출항 시각 (cdate 0시부터 분)
     comp:compLog(),interests:state.a.interests,weather:state.a.weather,ai:!!state.aiNote,custom:!!r.custom,over:!!r.over,
     // 맛집 탭에서 넣은 가게는 가게 이름까지, 손님이 직접 찍은 장소는 이름 없이 "custom"으로
     stops:r.sim.stops.map(st=>st.p.food?{id:"food",name:st.p.name.ko,dw:st.dw}:{id:st.p.custom?"custom":st.p.id,dw:st.dw}),start:r.start,end:r.sim.end};
@@ -46,7 +63,7 @@ function statsPlan(){
 function statsFlush(){
   clearTimeout(statsTimer);
   if(!statsPending)return;
-  statsLast=JSON.stringify(statsPending);statsSend(statsPending);statsPending=null;
+  statsLast=JSON.stringify(statsPending);statsSentId=statsPending.id;statsSend(statsPending);statsPending=null;
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")statsFlush()});
 
@@ -55,7 +72,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
   renderResult=function(s,a){rr(s,a);try{statsPlan()}catch(e){}};
   // 첫 화면으로 돌아가면 다음 코스는 새 기록으로
   const rh=renderHome;
-  renderHome=function(s,a){statsFlush();state.planId=null;rh(s,a)};
+  renderHome=function(s,a){statsFlush();state.planId=null;statsIn="";rh(s,a)};
   // 3) 후기: 기기에 저장하면서 서버에도 보냄
   const sr=saveReview;
   saveReview=function(r){sr(r);statsSend({type:"review",place:r.place,stars:r.stars,text:r.text||""})};

@@ -1874,6 +1874,49 @@ export const CASES = [
     expect: "true,true,true,true",
   },
   {
+    name: "최종 코스(손님 화면): 다시 열어 앱이 저절로 새로 짠 코스는 안 보내고, 손님이 고치면 같은 기록으로 보냄. 출항 시각도 보냄",
+    src: "2026-12-14 사용자 요청 (관리자 페이지 '최근 코스' → '최종 코스', js/13d-stats.js·js/19d-resume.js)",
+    code: `(()=>{const NOW=Date.now,ids=[];const at=h=>{const b=+new Date("2027-01-01T00:00");Date.now=()=>b+h*36e5};
+      const send=()=>{const was=statsPending;statsPending=null;statsPlan();const o=statsPending;clearTimeout(statsTimer);if(o){statsFlush();return o}return null};
+      try{at(9);setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.dwell={};state.legMode={};state.planId=null;statsIn="";statsLast="";
+        state.a={...blankA(),comp:"couple",interests:["culture"]};state.screen="result";
+        const dep=CRUISES[0].dep;lastR=plan();const first=send();
+        // 오후에 닫았다 다시 엶: 남은 시간에 맞춰 코스가 저절로 짧아짐
+        const snap=JSON.parse(JSON.stringify(rsSnap()));state.planId=null;statsIn="";statsLast="";at(dep/60-3.5);
+        rsApply(snap,CRUISES[0].id);lastR=plan();const shrunk=lastR.chosen.length<first.stops.length,auto=send();
+        // 손님이 직접 고침
+        state.route=[lastR.chosen[0]?lastR.chosen[0].id:"museum"];lastR=plan();const mine=send();
+        return [first.dep===dep,shrunk,auto===null,!!mine&&mine.id===first.id].join()}
+      finally{Date.now=NOW;state.route=null;state.planId=null;state.screen="home";lastR=null;statsIn="";statsPending=null;clearTimeout(statsTimer)}})()`,
+    expect: "true,true,true,true",
+  },
+  {
+    name: "최종 코스(관리자): 휴대폰·크루즈 날짜마다 1건, 출항 전 마지막 코스만. 아직 안 떠난 배·당일에 안 연 손님·빈 코스·출항 뒤 기록은 뺌",
+    src: "2026-12-14 사용자 요청 (admin-worker/src/index.js finalPlans)",
+    code: JSON.stringify(await (async () => {
+      const { DatabaseSync } = await import("node:sqlite");
+      const { finalPlans } = await import("../admin-worker/src/index.js");
+      const db = new DatabaseSync(":memory:");
+      db.exec(`CREATE TABLE visits (id INTEGER PRIMARY KEY AUTOINCREMENT, sid TEXT, lang TEXT, src TEXT, ts INTEGER);
+        CREATE TABLE plans (id TEXT PRIMARY KEY, sid TEXT, lang TEXT, ship TEXT, ship_name TEXT, cdate TEXT, comp TEXT, interests TEXT, weather TEXT, ai INTEGER,
+          custom INTEGER, over INTEGER, stops TEXT, start_min INTEGER, end_min INTEGER, created INTEGER, updated INTEGER)`); // dep_min 칸이 없는 예전 표
+      const env = { DB: { prepare: (q) => ({ bind: (...v) => ({ all: async () => ({ results: db.prepare(q).all(...v) }) }), run: async () => db.prepare(q).run() }) } };
+      const T = (s) => Date.parse(s + ":00+09:00");
+      await finalPlans(env, T("2027-01-01T00:00"), T("2027-01-03T12:00")); // 처음 부르면 칸을 더함
+      const plan = (id, sid, d, dep, u, stops = [{ id: "arte", dw: 60 }]) => db.prepare("INSERT INTO plans (id,sid,cdate,dep_min,stops,interests,created,updated) VALUES (?,?,?,?,?,'[]',?,?)").run(id, sid, d, dep, JSON.stringify(stops), u, u);
+      const visit = (sid, t) => db.prepare("INSERT INTO visits (sid, ts) VALUES (?,?)").run(sid, t);
+      plan("a1", "A", "2027-01-02", 1080, T("2027-01-02T10:00")); plan("a2", "A", "2027-01-02", 1080, T("2027-01-02T15:00"));
+      plan("a3", "A", "2027-01-02", 1080, T("2027-01-02T16:00"), []); plan("a4", "A", "2027-01-02", 1080, T("2027-01-02T18:30"));
+      plan("b1", "B", "2027-01-02", 1080, T("2026-12-30T20:00")); visit("B", T("2027-01-02T11:00")); // 며칠 전에 만들고 당일에 다시 엶
+      plan("c1", "C", "2027-01-02", 1080, T("2026-12-30T20:00")); // 당일에 안 엶
+      plan("d1", "D", "2027-01-03", 1200, T("2027-01-03T10:00")); // 아직 출항 전
+      plan("e1", "E", "2027-01-02", null, T("2027-01-02T12:00")); // 출항 시각이 없는 예전 기록 → 그날이 지나면 셈
+      plan("f1", "F", "2027-01-02", 1560, T("2027-01-03T01:00")); // 다음 날 새벽 2시 출항
+      return JSON.stringify((await finalPlans(env, T("2027-01-01T00:00"), T("2027-01-03T12:00"))).map((p) => p.id).sort());
+    })()),
+    expect: JSON.stringify(["a2", "b1", "e1", "f1"]),
+  },
+  {
     name: "혼잡 분산 서버(/crowd): 기기마다 마지막 코스만 세고, 5명보다 적으면 장소별 수를 안 보냄",
     src: "2026-12-14 사용자 요청 (worker/src/index.js crowdCounts)",
     code: JSON.stringify(await (async () => {

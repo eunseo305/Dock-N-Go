@@ -102,7 +102,7 @@ function shareRows(pairs,total,label){return pairs.map(([k,n])=>({name:label(k),
 
 /* ---------- 화면 ---------- */
 function renderAll(){
-  const d=data,P=d.plans,V=d.visits;
+  const d=data,P=d.plans,V=d.visits,F=d.finals||[]; // F: 최종 코스 (휴대폰·크루즈 날짜마다 출항 전 마지막 1건, admin-worker/src/index.js finalPlans)
   const planUsers=new Set(P.map(p=>p.sid)).size;
   const avgStops=P.length?(P.reduce((n,p)=>n+p.stops.length,0)/P.length).toFixed(1):"-";
 
@@ -168,15 +168,15 @@ function renderAll(){
   </div>
 
   <section class="card">
-    <div class="row"><div><h2>최근 코스</h2><p class="sub">최근 ${Math.min(P.length,200)}개 · 시간은 한국 시간</p></div>
-      <button class="btn ghost" type="button" id="csvBtn" ${P.length?"":"disabled"}>CSV 내려받기 (${P.length}개)</button></div>
-    ${P.length?`<div class="tbl"><table><thead><tr><th>만든 때</th><th>크루즈</th><th>동행</th><th>관심사</th><th>코스</th><th class="num">관광 시간</th><th>표시</th></tr></thead><tbody>
-      ${P.slice(0,200).map(p=>`<tr><td style="white-space:nowrap">${when(p.created)}</td><td>${esc(p.ship_name||p.ship||"")}${p.cdate?`<br><small style="color:var(--muted)">${esc(p.cdate)}</small>`:""}</td>
+    <div class="row"><div><h2>최종 코스</h2><p class="sub">손님이 출항 전 마지막으로 본 코스 · 휴대폰마다 크루즈 날짜별로 1건 · 배가 떠난 뒤에 나와요${F.length>200?" · 최근 200개만 표시":""} · 한국 시간</p></div>
+      <button class="btn ghost" type="button" id="csvBtn" ${F.length?"":"disabled"}>CSV 내려받기 (${F.length}개)</button></div>
+    ${F.length?`<div class="tbl"><table><thead><tr><th>마지막 기록</th><th>크루즈</th><th>동행</th><th>관심사</th><th>코스</th><th class="num">관광 시간</th><th>표시</th></tr></thead><tbody>
+      ${F.slice(0,200).map(p=>`<tr><td style="white-space:nowrap">${when(p.updated)}</td><td>${esc(p.ship_name||p.ship||"")}${p.cdate?`<br><small style="color:var(--muted)">${esc(p.cdate)}${p.dep_min!=null?` · ${hm(p.dep_min)}${p.dep_min>=1440?" (다음 날)":""} 출항`:""}</small>`:""}</td>
         <td>${esc(KO.comp[p.comp]||"")}</td><td>${p.interests.map(k=>`<span class="tag">${esc(KO.int[k]||k)}</span>`).join("")}</td>
         <td>${p.stops.map(s=>esc(placeName(s.id,s.name))).join(" → ")||'<span style="color:var(--muted)">없음</span>'}</td>
         <td class="num" style="white-space:nowrap">${hm(p.start_min)}–${hm(p.end_min)}</td>
         <td>${p.ai?'<span class="tag">AI</span>':""}${p.custom?'<span class="tag">수정</span>':""}${p.over?'<span class="tag bad">초과</span>':""}${LANG_KO[p.lang]?`<span class="tag">${LANG_KO[p.lang]}</span>`:""}</td></tr>`).join("")}
-    </tbody></table></div>`:`<p class="empty">아직 만든 코스가 없어요. 관광객 화면에서 코스를 만들면 여기에 쌓여요.</p>`}
+    </tbody></table></div>`:`<p class="empty">이 기간에 최종 코스가 없어요. 크루즈 날 앱을 연 손님의 배가 떠나면 여기에 쌓여요.</p>`}
   </section>
 
   <section class="card"><h2>후기</h2><p class="sub">관광객이 보낸 후기 (최근 300개)</p>
@@ -204,14 +204,14 @@ const kpi=(n,l,h)=>`<div class="kpi"><div class="n">${n}</div><div class="l">${l
 
 function downloadCSV(){
   const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-  const head=["만든때(KST)","언어","크루즈","크루즈날짜","동행","관심사","날씨","AI","직접수정","시간초과","출발","터미널도착","장소(머문분)"];
-  const rows=data.plans.map(p=>[kst(p.created).toISOString().slice(0,16).replace("T"," "),LANG_KO[p.lang]||p.lang,p.ship_name||p.ship,p.cdate,KO.comp[p.comp]||p.comp,
+  const head=["마지막기록(KST)","언어","크루즈","크루즈날짜","출항","동행","관심사","날씨","AI","직접수정","시간초과","출발","터미널도착","장소(머문분)"];
+  const rows=(data.finals||[]).map(p=>[kst(p.updated).toISOString().slice(0,16).replace("T"," "),LANG_KO[p.lang]||p.lang,p.ship_name||p.ship,p.cdate,hm(p.dep_min),KO.comp[p.comp]||p.comp,
     p.interests.map(k=>KO.int[k]||k).join("/"),p.weather,p.ai?"Y":"",p.custom?"Y":"",p.over?"Y":"",hm(p.start_min),hm(p.end_min),
     p.stops.map(s=>`${placeName(s.id,s.name)}(${s.dw})`).join(" > ")]);
   const csv="﻿"+[head,...rows].map(r=>r.map(q).join(",")).join("\r\n"); // ﻿: 엑셀에서 한글 안 깨지게
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
-  a.download=`영도루트-코스-${ymd(Date.now())}.csv`;a.click();
+  a.download=`영도루트-최종코스-${ymd(Date.now())}.csv`;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 
