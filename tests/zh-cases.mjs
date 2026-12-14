@@ -1,8 +1,8 @@
-// 중국어 손님 글 테스트 (js/16f-zh-fix.js). 실행: node tests/run-zh.mjs
+// 중국어 손님 글 테스트 (js/07-ai.js·07b-ai-hours.js·16c-custom-mood.js의 중국어 규칙, 2026-12-08). 실행: node tests/run-zh.mjs
 // tests/cases.mjs와 같은 모양: code+expect(함수 결과 비교) 또는 text+check(질문 칸에 쓴 글 → 코스, 틀렸을 때만 이유를 돌려줌)
 // 화면 언어는 중국어(zh), AI 서버는 부르지 않음 (AI 무료 한도가 떨어진 날처럼 단어로만 읽음)
 
-const SRC = "2026-12-08 중국어 테스트 (js/16f-zh-fix.js)";
+const SRC = "2026-12-08 중국어 테스트 (tests/zh-cases.mjs)";
 
 export const CASES = [
   // ---------- 누구랑 ----------

@@ -14,7 +14,7 @@ const HR_WORDS=[
 ];
 const HR_EN={one:1,an:1,a:1,two:2,three:3,four:4,five:5,six:6};
 
-function parseHours(raw){
+function parseHoursWords(raw){
   let t=String(raw||"").toLowerCase();
   t=t.replace(/\b(?:an?|one) hour or two\b/g,"1-2 hours");
   // "2 and a half hours", "two and a half hours" → "2.5 hours" (2026-12-08: 못 읽었음)
@@ -64,7 +64,7 @@ function stopMaxNow(){
    - back·return·on board·aboard 뒤 25글자 안의 by·before·at·until + 시각 → 자정부터 분 (4pm → 960)
    - am·pm이 없고 8시 전이면 오후로 봄 ("on board by 5" → 17:00). "by 4 hours"처럼 시간 길이는 아님
    - js/09-engine.js planWith가 그 시각 전에 터미널에 돌아오게 코스를 끝냄 (출항 2시간 전 규칙이 더 이르면 그쪽) */
-function parseBackBy(raw){
+function parseBackByWords(raw){
   const t=String(raw||"").toLowerCase();
   // finish·done·wrap up도 (2026-12-08: "We'd like to finish by 3"을 못 읽었음)
   const m=t.match(/\b(?:back|return(?:ed)?|on board|aboard|be on (?:the )?(?:ship|boat)|finish(?:ed)?|done|wrap(?:ped)? up|end)\b[^.,!?;\n]{0,25}?\b(?:by|before|at|until|no later than)\s+(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?!\s*(?:hours?|hrs?|minutes?|mins?|h\b))/);
@@ -78,6 +78,31 @@ function parseBackBy(raw){
 function backByNow(){
   const m=state.aiMood;
   return m&&m.text&&m.text===(state.aiText||"").trim()&&m.backBy?m.backBy:null;
+}
+// 위 규칙으로 못 읽으면 중국어로 한 번 더 (2026-12-08 중국어)
+// "一个多小时" = 한 시간 남짓 → 1시간 30분
+const ZH_HR_MORE=/(\d+|一|两|兩|二|三|四|五|六)\s*(?:个|個)?多\s*(?:小时|小時|钟头|鐘頭)(?!\s*(?:前|以前|之前))/;
+const ZH_HR_N={"一":1,"两":2,"兩":2,"二":2,"三":3,"四":4,"五":5,"六":6};
+function parseHours(raw){
+  const r=parseHoursWords(raw);
+  if(r!=null)return r;
+  const m=String(raw||"").match(ZH_HR_MORE);
+  return m?hrClamp((ZH_HR_N[m[1]]||+m[1])*60+30):null;
+}
+// "下午四点前要回到船上" = 그 시각까지 배로. 시각 읽기는 AI 기항지 팀과 같은 규칙(js/18-team.js teamClock).
+// 배·부두로 돌아간다는 말 + 前·之前·以前이 있을 때만
+const ZH_BACK_CTX=/回到?船|回船上|上船|登船|回码头|回碼頭|回港口?|回到码头|回到碼頭|回到港口?|回邮轮|回郵輪/;
+const ZH_BACK_BEFORE=/(?:点|點|时|時|:\d{2})(?:半|一刻|三刻|\d{1,2}分|[一二三四五]十(?:[一二三四五六七八九])?分)?\s*(?:前|之前|以前)/;
+function parseBackBy(raw){
+  const r=parseBackByWords(raw);
+  if(r!=null)return r;
+  const t=String(raw||"");
+  if(typeof teamClock!=="function"||!ZH_BACK_CTX.test(t)||!ZH_BACK_BEFORE.test(t))return null;
+  const c=teamClock(t);
+  if(!c)return null;
+  let m=c.min;
+  if(!c.ampm&&m<8*60)m+=12*60; // 오전·오후 없이 8시 전이면 오후 (영어 "on board by 5"와 같은 규칙)
+  return m>=0&&m<24*60?m:null;
 }
 // 30분보다 짧거나 12시간보다 길면 코스 길이로 보지 않음
 function hrClamp(m){return m>=30&&m<=720?Math.round(m):null}
