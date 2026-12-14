@@ -42,7 +42,7 @@ function teamAddAsk(tm,req){
   if(!b.prop||!row){
     // 못 넣는 이유: 팀이 말한 이유(날씨·영업시간·시간) 중 그곳 이야기
     const p=findPlace(id)||(foodById(id)&&myFoodObj(foodById(id),state.lang));
-    const why=p&&(teamBlock(p,{wx:tm.wx,tired:tm.tired,mob:tm.mob,remove:[],allergy:tm.allergy||[],noKinds:[],neg:[]})||(teamClosed(p)?"hours":null))||"time";
+    const why=p&&(teamBlock(p,{wx:tm.wx,tired:tm.tired,mob:tm.mob,remove:[],allergy:teamAvoid(tm),noKinds:[],neg:[]})||(teamClosed(p)?"hours":null))||"time";
     tm.log.push({steps:[{who:"lead",txt:`${head}\n${A.why[why]||A.why.time}`}]});
     return true;
   }
