@@ -11,7 +11,7 @@ function rsSnap(){
   const c=typeof CRUISES!=="undefined"&&CRUISES.find(x=>x.id===state.ship);
   if(!c||!state.cdate)return null;
   return {v:1,ts:Date.now(),cdate:state.cdate,ship:state.ship,shipName:c.name,a:state.a,route:state.route||null,
-    dwell:state.dwell||{},legMode:state.legMode||{},resTab:state.resTab||"map",aiNote:state.aiNote||"",crowd:typeof crowdLock!=="undefined"?crowdLock:null};
+    dwell:state.dwell||{},legMode:state.legMode||{},resTab:state.resTab||"map",aiNote:state.aiNote||"",planId:state.planId||null,crowd:typeof crowdLock!=="undefined"?crowdLock:null};
 }
 function rsSave(){
   if(state.screen!=="result")return;
@@ -39,6 +39,7 @@ function rsApply(s,id){
   if(typeof crowdLock!=="undefined")crowdLock=s.crowd||null; // 혼잡 분산에 쓴 값도 그대로 → 같은 코스 (js/09d-crowd.js)
   state.addAt=null;state.picking=null;state.editing=false;state.rating=0;state.fbSent=false;
   state.screen="result";
+  if(typeof statsResume==="function")statsResume(s.planId); // 이용 기록도 같은 코스로 이어 씀 (js/13d-stats.js)
 }
 
 // 다시 열었을 때: 크루즈 일정을 받은 뒤, 손님이 아직 첫 화면에 있으면 이어 봄

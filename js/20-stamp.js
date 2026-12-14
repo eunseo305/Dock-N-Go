@@ -1,14 +1,16 @@
 /* 🐦 영도 스탬프 투어 + 갈매기 엽서 (2026-12-10 사용자 요청)
    담당: ② 화면 · ③ AI·동선
    - 결과 화면 아래 버튼 줄 '후기' 자리에 '🛂 스탬프' 버튼 → 여권이 열림. "스탬프 모으기 시작"을 누르면 GPS를 켜고,
-     영도 장소(코스 장소 + PLACES) STAMP_M(150m) 안에 들어가면 자동으로 스탬프가 찍힘. STAMP_N(3)곳이면 완료
+     영도 장소(코스 장소 + PLACES) STAMP_M(50m, 넓은 곳은 STAMP_WIDE 150m) 안에 들어가면 자동으로 스탬프가 찍힘. STAMP_N(3)곳이면 완료
    - 완료하면 "엽서 만들기": 사진을 찍거나 올리면 Worker /style 이 AI로 옷 색·모자·안경·머리색만 읽고
      팀 캐릭터 갈매기 '도고'에 입힘 → 마지막 스탬프 장소 사진을 배경으로 엽서(휴대폰은 그 화면 비율 세로, PC는 1200×800 PNG)를 만들어 저장·공유
    - 사진은 이 기기에서 작게 줄여 AI가 읽는 데만 쓰고 저장하지 않음 (Worker도 저장 안 함). 엽서에는 손님 얼굴 대신 갈매기가 들어감
    - AI가 실패하거나 사진 없이 하면 기본 도고 → 아래 버튼으로 옷 색·모자·안경을 직접 바꿀 수 있음
    - 위치 시험: js/13c-myloc.js 의 MYLOC_TEST (myGeo)를 같이 씀
    - 도고 그림: 팀 캐릭터 디자인(밤 포스터 색 네이비 #0E1A2B · 골드 #C9A96A · 아이보리 #F4EFE6)과 같은 모양 */
-const STAMP_N=3,STAMP_M=150;
+const STAMP_N=3,STAMP_M=50,STAMP_SLACK=20; // 장소에서 약 50m. 휴대폰 위치가 부정확하면 STAMP_SLACK까지만 더 봐줌 (2026-12-14 사용자 요청: 150m → 50m)
+// 마을·산책로·공원·다리처럼 넓은 곳은 좌표 한 점에서 50m로는 못 찍을 수 있어서 150m (2026-12-14 사용자 요청)
+const STAMP_WIDE={huinnyeoul:150,taejongdae:150,trail:150,kkangkkangi:150,bridge:150};
 const STAMP_T={
 ko:{h:"영도 스탬프 투어",p:n=>`장소에 도착하면 회색 스탬프에 색이 입혀지며 찍혀요. ${n}곳을 모으면 나만의 갈매기 엽서를 드려요.`,start:"📍 스탬프 모으기 시작",on:m=>`위치를 확인하고 있어요 · 장소 ${m}m 안에 들어가면 찍혀요`,check:"지금 확인",got:n=>`📍 ${n} 스탬프를 찍었어요!`,none:"근처에 스탬프 장소가 없어요",fail:"위치를 확인할 수 없어요. 위치 권한을 켜 주세요",done:"🎉 스탬프를 다 모았어요!",make:"🐦 갈매기 엽서 만들기",empty:"아직",
   pcH:"갈매기 엽서 만들기",pcP:"사진을 찍거나 올리면 AI가 옷 색·모자·안경을 읽고 갈매기 도고에게 입혀 줘요. 올린 사진은 엽서 배경이 돼요.",cam:"📷 사진 찍기",up:"🖼 사진 올리기",skip:"사진 없이 만들기",priv:"사진은 이 휴대폰 안에서 엽서를 만들고, AI에는 작게 줄인 사진을 스타일을 읽는 데만 보내요. 어디에도 저장하지 않아요.",busy:"AI가 스타일을 읽고 있어요…",aiFail:"AI가 사진을 읽지 못해서 기본 도고로 만들었어요. 아래에서 바꿀 수 있어요.",aiOk:"사진에서 읽은 스타일을 입혔어요. 아래에서 바꿀 수 있어요.",
@@ -54,9 +56,9 @@ function stampSpots(){
 /* 위치 ll=[위도,경도], acc=정확도(m)에서 가장 가까운 안 찍은 장소에 스탬프. 찍었으면 그 장소, 아니면 null */
 function stampAt(ll,acc){
   const d=stampLoad();if(d.s.length>=STAMP_N||!ll)return null;
-  const room=STAMP_M+Math.min(+acc||0,100),got=new Set(d.s.map(x=>x.id));
+  const slack=Math.min(+acc||0,STAMP_SLACK),got=new Set(d.s.map(x=>x.id));
   let best=null,bd=Infinity;
-  stampSpots().forEach(p=>{if(got.has(p.id))return;const m=distM(ll,stampLL(p));if(m<=room&&m<bd){bd=m;best=p}});
+  stampSpots().forEach(p=>{if(got.has(p.id))return;const m=distM(ll,stampLL(p));if(m<=(STAMP_WIDE[p.id]||STAMP_M)+slack&&m<bd){bd=m;best=p}});
   if(!best)return null;
   d.s.push({id:best.id,name:best.name,src:photoSrc(best),at:Date.now()});stampSave();
   return best;
