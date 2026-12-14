@@ -5,18 +5,14 @@
 
 import { PUSH_SQL, handlePush, runDue } from "./push.js";
 import { icsResponse } from "./ics.js";
+import { NAT, COMP, INTERESTS, MOODS } from "./values.js"; // 허용값 (페이지와 같은지 tests/ai-values.mjs가 확인)
 
 const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"; // JSON 모드 지원 모델 중 가장 크고 다국어에 강함
 const MAX_TEXT = 500;   // 글 길이 제한
 const MAX_SHIPS = 40;   // 크루즈 목록 길이 제한
 const MAX_FOODS = 80;   // 맛집 목록 길이 제한 (AI가 가게를 직접 고르는 picks용)
 
-const NAT = ["ja", "zh", "tw", "us", "kr", "other"];
-const COMP = ["solo", "couple", "friends", "family", "care", "both", "fam"];
-const INTERESTS = ["food", "cafe", "photo", "view", "culture", "beauty", "activity"];
-// 먹고 싶은 것 (페이지 js/16c-custom-mood.js MOOD_KW의 키와 같아야 함)
-const MOODS = ["drink", "soju", "beer", "wine", "cocktail", "trad", "sea", "soup", "stew", "spicy", "meat", "noodle", "vegan", "cheap", "dessert", "view",
-  "western", "italian", "japanese", "chinese", "korean", "snack", "chicken"];
+// 각 음식 종류 설명 (프롬프트용). 키 목록은 values.js MOODS
 const MOODS_DESC = "drink (any alcohol, kind not said), soju, beer, wine, cocktail (cocktails, whisky, highball), trad (Korean traditional liquor, makgeolli), sea (raw fish, sashimi, seafood, shellfish), soup (gukbap, hot soup, hangover food), stew (maeuntang spicy fish stew, seafood stew, jiri; not kimchi jjigae, that is korean), spicy, meat (grilled meat, BBQ, steak), noodle, vegan, cheap (cheap, quick or light meal), dessert (desserts, cake, bread, bakery), view (eating with a sea view), western (Western food), italian (pasta, pizza, risotto, Italian), japanese (sushi, ramen, udon, tonkatsu, Japanese), chinese (jjajang, jjamppong, dumplings, mala, Chinese), korean (Korean meal, rice and side dishes), snack (tteokbokki, gimbap, fish cake, street food), chicken (fried chicken, pizza)";
 const LANG_NAME = { ko: "Korean", en: "English", ja: "Japanese", zh: "Simplified Chinese" };
 
