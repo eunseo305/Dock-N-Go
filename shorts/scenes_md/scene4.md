@@ -34,4 +34,4 @@ Action:
 - 5-8s: opens its eyes, looks at the camera and smiles happily.
 Text rule: "MOMOS COFFEE" sharp and correctly spelled in every frame, on the wall and on the cup.
 
-NEGATIVE PROMPT: captain hat, sailor hat, any hat, sunglasses over the eyes, missing sunglasses, missing feather tuft, missing eyelashes, missing bow tie, missing backpack, character design change, different body shape, different colors, handheld shake, jerky camera, sudden lighting change within a scene, hazy or grey sky, golden-hour or sunset sky, distorted text, misspelled logo, blurry logo, extra limbs, deformed wings, horizontal frame, subtitles, watermark
+NEGATIVE PROMPT: captain hat, sailor hat, any hat, sunglasses over the eyes, missing sunglasses, missing feather tuft, missing eyelashes, missing bow tie, missing backpack, character design change, different body shape, different colors, handheld shake, jerky camera, sudden lighting change within a scene, distorted text, misspelled logo, blurry logo, extra limbs, deformed wings, horizontal frame, subtitles, watermark, hazy or grey sky, golden-hour or sunset sky
