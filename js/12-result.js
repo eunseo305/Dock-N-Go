@@ -329,19 +329,22 @@ const RESULT_HOOKS=[];
 function onResult(h){RESULT_HOOKS.push(h)}
 function renderResult(s,a){screenRun("onResult",RESULT_HOOKS,drawResult,s,a)} // js/06-app.js screenRun
 
-function drawResult(s,a){
-  const x=t(),r=plan(),L=state.lang;
-  const ordKey=r.ord.includes("O")?"O":r.ord.join("");
-  const W=state.a.weather;
-  const E=EDT[L]||EDT.en;
-
+/* ---------- 결과 화면 본문 (drawResult) 조각 ----------
+   2026-12-14: 한 함수(84줄)에 있던 것을 화면 블록 순서(eunseo/spec/result-screen.md 2절)대로 나눔.
+   HTML 글자는 나누기 전과 똑같음: 아래 *HTML 함수들이 돌려주는 글을 차례로 이으면 예전 s.innerHTML 템플릿 그대로.
+   부르는 순서도 예전과 같게 둠 (칩 → 일정 → 머리 → 탭 줄 → 지도 → 일정 탭 → 맛집 → 맞춤·데모 → 연결 → 버튼 줄) */
+// 내 선택 칩
+function resultChipsHTML(r,x,E){
   // 선호도 칩: 누르면 모달로 그 항목만 다시 고름 (openPrefModal). 나라는 칩에서 뺌
   // 터미널 도착 기한 카드 밑 '내 선택' 상자에 보임. 앞의 ▾로 눌러서 바꿀 수 있다는 걸 알려 줌
   const caret='<svg class="chip-caret" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 3.5h8L6 9z" fill="currentColor"/></svg>';
   const chip=(k,v)=>`<button type="button" class="chip" data-edit="${k}" aria-haspopup="dialog" aria-label="${esc(E.chipAria(v))}">${caret}${esc(v)}</button>`;
   // 맨 앞은 크루즈(배 이름): 눌러서 날짜·배를 바꿀 수 있음 (openPrefModal의 "ship")
   // 배려(천천히 다녀야 하는 분)는 누구랑 칩 옆에 따로 칩 하나 (누르면 같은 동행 팝업)
-  const prof=chip("ship",r.c.name)+[["comp",x.comp[state.a.comp]],["comp",careOn()?x.careChip:""]].filter(([,v])=>v).map(([k,v])=>chip(k,v)).join("")+state.a.interests.map(k=>chip("interests",x.int[k])).join("");
+  return chip("ship",r.c.name)+[["comp",x.comp[state.a.comp]],["comp",careOn()?x.careChip:""]].filter(([,v])=>v).map(([k,v])=>chip(k,v)).join("")+state.a.interests.map(k=>chip("interests",x.int[k])).join("");
+}
+// 일정 탭 카드 목록 (<li>들)
+function resultTimelineHTML(r,x,E,L){
   // 장소 하나 = 카드 하나. ☰ 손잡이로 끌어서 순서 바꾸기, 머무는 시간 숫자 칸은 누르면 바로 입력
   const addAt=addPosOf(r),nStop=r.sim.stops.length;
   const grip='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
@@ -365,8 +368,11 @@ function drawResult(s,a){
     if(state.addAt===i+1)tl+=addPanelHTML(r,i+1);
   });
   tl+=`<li class="tl"><span class="t">${hm(r.sim.end)}</span><span class="rail"><span class="dot end"></span></span><div class="body">${legHTML(r.sim.backLeg,x)}<strong>${x.terminal}</strong></div></li>`;
-
-  s.innerHTML=`
+  return tl;
+}
+// 머리: 코스 이름 · 안내 문구 · 터미널 도착 기한 상자 · 내 선택
+function resultHeadHTML({r,x,E,L,ordKey,prof}){
+  return `
   <div style="display:flex;flex-direction:column;gap:8px">
     <div class="course-name">${r.custom?E.course:x.course[ordKey]}</div>
     ${/* "날씨 반영 · 맑음 / 실내 ○곳…" 줄은 뺌 (2026-12-02 사용자 요청). 그 자리에 15-weather.js·15b-weather-fold.js 가 "영도 날씨 · 날짜 ☀️ 최고/최저" 한 줄을 넣음 */""}
@@ -376,8 +382,16 @@ function drawResult(s,a){
   ${(()=>{const n=typeof wantMissNote==="function"?wantMissNote(r):"";return n?`<p class="muted" role="note">${esc(n)}</p>`:""})()}
   <div class="alert" role="note"><span>${x.leaveBy} <strong>${hmD(r.sim.leave)}</strong> · ${x.returnBy} <strong>${hmD(r.allAboard)}</strong></span><span class="muted">${x.alertP} (${x.dep} ${hmD(r.c.dep)})</span>${(()=>{const sp=typeof spareInfo==="function"?spareInfo(r).sp:r.allAboard-r.sim.end;return !r.none&&sp>=60?`<span class="spare"><b>${x.spare(fmtDur(sp,L))}</b> ${x.spareTip}</span>`:""})()}${r.over?`<span class="over" role="alert">${E.over(hmD(r.sim.end),hmD(r.allAboard))}</span>`:""}${r.none?`<span class="over" role="alert">${x.r.tooShort}</span>`:""}
   </div>
-  <section class="mysel" aria-labelledby="myselT"><p class="mysel-t" id="myselT">${E.mySel}</p><div class="chips">${prof}</div></section>
-  <nav class="rtabs" id="rtabs" role="tablist" aria-label="${(TABT[L]||TABT.en).aria}">${TAB_KEYS.map(k=>`<button type="button" role="tab" id="tabbtn-${k}" data-tab="${k}" aria-controls="tab-${k}">${(TABT[L]||TABT.en)[k]}</button>`).join("")}</nav>
+  <section class="mysel" aria-labelledby="myselT"><p class="mysel-t" id="myselT">${E.mySel}</p><div class="chips">${prof}</div></section>`
+}
+// 탭 줄 (지도·일정·맛집·맞춤)
+function resultTabsNavHTML({L}){
+  return `
+  <nav class="rtabs" id="rtabs" role="tablist" aria-label="${(TABT[L]||TABT.en).aria}">${TAB_KEYS.map(k=>`<button type="button" role="tab" id="tabbtn-${k}" data-tab="${k}" aria-controls="tab-${k}">${(TABT[L]||TABT.en)[k]}</button>`).join("")}</nav>`
+}
+// 지도 탭
+function resultMapTabHTML({r,E,L}){
+  return `
   <div class="rpanel" id="tab-map" role="tabpanel" aria-labelledby="tabbtn-map">
   ${/* 2026-12-11 사용자 요청: 광고 배너(송도 여의주·탕BTI 슬라이드, js/17-banner-songdo.js) 일단 안 보이게. 다시 보이려면 아래 주석을 풀고 "" 를 지우기
   bannerHTML() */""}
@@ -392,7 +406,11 @@ function drawResult(s,a){
   ${subTabsHTML(r)}
   <div id="coursePanel" role="tabpanel" aria-labelledby="subtab-course"${crTab!=="course"?" hidden":""}>${courseListHTML(r)}</div>
   <div id="wcPanel" role="tabpanel" aria-labelledby="subtab-wc"${crTab!=="wc"?" hidden":""}></div>
-  </div>
+  </div>`
+}
+// 일정 탭
+function resultTlTabHTML({r,x,E,tl}){
+  return `
   <div class="rpanel" id="tab-tl" role="tabpanel" aria-labelledby="tabbtn-tl" hidden>
   <div class="edbar">
     <p class="muted" id="tlHint">${E.hint}</p>
@@ -400,16 +418,40 @@ function drawResult(s,a){
   </div>
   <ol class="timeline">${tl}</ol>
   <p class="muted" style="margin-top:-8px">${x.rtSrc} ${x.modeNote}</p>
-  </div>
+  </div>`
+}
+// 맛집 탭
+function resultFoodTabHTML({r}){
+  return `
   <div class="rpanel" id="tab-food" role="tabpanel" aria-labelledby="tabbtn-food" hidden>
   <section class="card" id="foodSec">${foodHTML(r)}</section>
-  </div>
+  </div>`
+}
+// 맞춤 탭 · 데모 안내
+function resultMyTabHTML({x}){
+  return `
   <div class="rpanel" id="tab-my" role="tabpanel" aria-labelledby="tabbtn-my" hidden></div>
-  <p class="demo">${x.demo}</p>`;
+  <p class="demo">${x.demo}</p>`
+}
+// 그린 뒤 연결: 지도·광고·화장실·코스 목록·내 위치·맛집·맞춤·탭·일정 고치기, 여유 시간 팝업, 칩 누르기
+function resultWire(r,s,a){
   lastR=r;naverMap(r);wireAds(r);wireWc(r);wireCourse();wireMyLoc(r);wireFood(r);wireMy();wireTabs();wireEdit(r,s,a);
   if(typeof showSparePopup==="function")showSparePopup(r); // 여유 시간 1시간 이상이면 팝업 (js/12b-spare-popup.js)
   s.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openPrefModal(b.dataset.edit,s,a,b));
+}
+// 아래 버튼 줄: [이전][처음부터] (12g가 이전 → 다른 곳, 12c·20-stamp가 후기·스탬프를 붙임)
+function resultActions(s,a,x){
   a.innerHTML=`<button class="btn ghost" id="backBtn" type="button">${x.back}</button><button class="btn" id="againBtn" type="button">${x.again}</button>`;
   document.getElementById("backBtn").onclick=()=>{state.screen="q";state.q=QUESTIONS.length-1;render()};
   document.getElementById("againBtn").onclick=()=>{wcStop();myLocReset();if(wcPrevFull!==null){state.mapFull=wcPrevFull;wcPrevFull=null}state={...state,screen:"home",q:0,a:blankA(),ship:null,rating:0,aiText:"",aiNote:"",aiMsg:"",aiFollow:null,fbSent:false,route:null,myPick:[],dwell:{},legMode:{},picking:null,addAt:null,editing:false,photoBig:null};render()};
+}
+function drawResult(s,a){
+  const x=t(),r=plan(),L=state.lang;
+  const ordKey=r.ord.includes("O")?"O":r.ord.join("");
+  const E=EDT[L]||EDT.en;
+  const prof=resultChipsHTML(r,x,E),tl=resultTimelineHTML(r,x,E,L);
+  const c={r,x,E,L,ordKey,prof,tl};
+  s.innerHTML=resultHeadHTML(c)+resultTabsNavHTML(c)+resultMapTabHTML(c)+resultTlTabHTML(c)+resultFoodTabHTML(c)+resultMyTabHTML(c);
+  resultWire(r,s,a);
+  resultActions(s,a,x);
 }
