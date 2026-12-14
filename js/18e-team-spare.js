@@ -22,7 +22,7 @@ const spareT=()=>SPARE_T[state.lang]||SPARE_T.en;
    → {list:[{p, at: 도착 시각, extra: 일정이 늘어나는 분, end: 터미널 도착}], base: 지금 일정의 터미널 도착, limit} */
 function teamSpareFind(tm,cap){
   const r=lastR,k=r.chosen.findIndex(p=>p.id===tm.here),done=r.chosen.slice(0,k+1),left=r.chosen.slice(k+1);
-  const opt={wx:tm.wx,tired:tm.tired,mob:tm.mob,remove:[],noCafe:!!tm.noCafe,dropCafe:!!tm.noCafe,allergy:tm.allergy||[],noKinds:[],neg:[]};
+  const opt={wx:tm.wx,tired:tm.tired,mob:tm.mob,remove:[],noCafe:!!tm.noCafe,dropCafe:!!tm.noCafe,allergy:teamAvoid(tm),noKinds:[],neg:[]};
   const trip=teamTrip(r,k),ev=v=>teamEval(done,v,trip,opt),limit=teamLimit(),base=ev(left).end;
   const used=new Set(r.chosen.map(p=>p.id)),list=[];
   for(const p of PLACES){

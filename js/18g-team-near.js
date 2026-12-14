@@ -33,7 +33,7 @@ function teamNearFind(tm,req,kind){
   const from=ll?"ME":tm.here;
   const here=tm.here!=="T"&&r.chosen.find(p=>p.id===tm.here);
   const where=ll?nearT().me:here?teamName(here):(typeof TERM_NAME!=="undefined"&&TERM_NAME[state.lang])||T.term; // GPS면 "지금 위치에서"
-  const opt={wx:tm.wx,tired:tm.tired,mob:tm.mob,remove:req.remove||[],noCafe:!!tm.noCafe,dropCafe:false,allergy:tm.allergy||[],noKinds:req.noKinds||[],neg:req.neg||[]};
+  const opt={wx:tm.wx,tired:tm.tired,mob:tm.mob,remove:req.remove||[],noCafe:!!tm.noCafe,dropCafe:false,allergy:teamAvoid(tm,req),noKinds:req.noKinds||[],neg:req.neg||[]};
   if(ll)COORD.ME=ll;
   try{
     const used=new Set(r.chosen.map(p=>p.id)),base=nearNow(tm),limit=teamLimit(),list=[];
