@@ -1885,8 +1885,32 @@ export const CASES = [
   {
     name: "결과 화면: 없애기로 한 \"이렇게 추천한 이유\" 칸이 다시 생기지 않음",
     src: "2026-12-14 사용자 요청 (2026-11-25에 뺐는데 2026-12-14에 다시 들어감, js/12-result.js)",
-    code: `[renderResult.toString(),typeof whyHTML,typeof whyReasons].some(s=>/whyT|function$/.test(s))`,
+    code: `[renderResult.toString(),drawResult.toString(),typeof whyHTML,typeof whyReasons].some(s=>/whyT|function$/.test(s))`,
     expect: false,
+  },
+  {
+    name: "결과 화면: renderResult를 감싸는 파일이 없음 (모두 onResult 등록 목록으로)",
+    src: "2026-12-14 결과 화면 정비 (eunseo/spec/result-screen.md 5절, js/12-result.js)",
+    code: `renderResult.toString().includes("RESULT_HOOKS")`,
+    expect: true,
+  },
+  {
+    name: "결과 화면: 그리기 전 등록 순서가 순서표와 같음 (날씨 → 다른 곳 고정 풀기 → 머무는 시간 → 바꾸기 상자 → 선택 바뀜)",
+    src: "2026-12-14 결과 화면 정비 (eunseo/spec/result-screen.md 3절)",
+    code: `[...RESULT_HOOKS].filter(h=>h.before).sort((x,y)=>x.order-y.order).map(h=>h.id).join(",")`,
+    expect: "weather-fill,reroll-unpin,hours-reset,swap-close,reroll-pref",
+  },
+  {
+    name: "결과 화면: 그린 뒤 등록 순서가 순서표와 같음 (후기 버튼이 스탬프보다 먼저, ⏱칩이 내 선택 접기보다 먼저, 날씨 상자 → 한 줄, 복귀 알림 → 기한 상자 숨김, 저장은 맨 끝)",
+    src: "2026-12-14 결과 화면 정비 (eunseo/spec/result-screen.md 3·4절)",
+    code: `[...RESULT_HOOKS].filter(h=>h.after).sort((x,y)=>x.order-y.order).map(h=>h.id).join(",")`,
+    expect: "review-btn,reroll-btn,swap-wire,hours-chip,stats,banner-move,tl-hours,map-sticky,team-ship,return-alert,stamp-btn,mysel-fold,weather-box,weather-fold,terminal-box-hide,resume-save",
+  },
+  {
+    name: "결과 화면: 등록 번호가 겹치지 않음 (겹치면 순서가 불러온 순서에 따라 달라짐)",
+    src: "2026-12-14 결과 화면 정비 (js/12-result.js)",
+    code: `["before","after"].map(k=>{const o=RESULT_HOOKS.filter(h=>h[k]).map(h=>h.order);return new Set(o).size===o.length}).join(",")`,
+    expect: "true,true",
   },
   {
     name: "혼잡 분산: 승객이 많은 날은 같은 답이라도 손님(기기)마다 코스가 갈리고 동·서로 나뉨, 복귀 시각은 지킴. 같은 손님은 늘 같은 코스",

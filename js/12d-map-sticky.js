@@ -81,10 +81,7 @@ const mapStickyQueue=()=>{if(!mapStickyRaf)mapStickyRaf=requestAnimationFrame(ma
 addEventListener("scroll",mapStickyQueue,{passive:true});
 addEventListener("resize",mapStickyQueue);
 // 결과 화면을 다시 그린 뒤(탭 바꾸기·화장실 켜기 등)에도 바로 맞춤
-{
-  const rr=renderResult;
-  renderResult=function(s,a){const out=rr(s,a);mapStickyQueue();return out};
-}
+onResult({id:"map-sticky",order:80,after:()=>mapStickyQueue()});
 document.addEventListener("click",e=>{if(e.target.closest?.("#rtabs,.mapbox"))mapStickyQueue()});
 
 /* 코스 목록에서 누른 줄을 목록 보이는 칸의 가운데로 (2026-12-11 사용자 요청)
