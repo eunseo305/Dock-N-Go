@@ -18,7 +18,7 @@
        日本語: 食べてから · 〜てから · その後 · それから · 次に · 〜の後(に) · 〜た後(で)
        中文: 然后 · 之后 · 以后 · 接着 · 再去 · 后再  ("吃完海鲜再去咖啡厅" → 吃完海鲜 | 咖啡厅)
 
-   붙이는 법: index.html 에서 16d-visit-fix.js 다음 줄 */
+   붙이는 법: index.html 에서 16c-custom-mood.js 다음 줄 */
 
 // 한국어 ("먹고 싶어"는 빼고) | English | 日本語 | 中文
 const ORDER_SPLIT=new RegExp([
