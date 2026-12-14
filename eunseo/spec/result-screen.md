@@ -120,4 +120,4 @@ function renderResult(s,a){
 
 - 화면 모양·문구 변경 없음 (보이는 결과는 지금과 똑같아야 함)
 - 꺼진 배너(A6) 삭제 여부는 팀에 물어본 뒤 결정
-- `12-result.js` 본문 쪼개기는 다음 단계
+- `12-result.js` 본문 쪼개기는 다음 단계 → **2026-12-14 함**: `drawResult`를 2절 블록 순서대로 `resultChipsHTML`·`resultTimelineHTML`·`resultHeadHTML`·`resultTabsNavHTML`·`resultMapTabHTML`·`resultTlTabHTML`·`resultFoodTabHTML`·`resultMyTabHTML`·`resultWire`·`resultActions`로 나눔. 화면 HTML은 나누기 전과 글자까지 같음 (시계 고정, 48장면 비교)
