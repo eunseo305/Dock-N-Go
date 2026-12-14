@@ -213,8 +213,12 @@ function stripAte(txt){
      바로 뒤 10글자 안에 관심 없·안 해도·말고·빼고·싫·興味がない·しなくていい·いらない·不感兴趣 등이 있으면 그 단어를 지우고 읽음
    - 뒤쪽은 랑·하고·와·과·and·쉼표를 넘어가지 않음 → "카페랑 바다 말고"에서 카페는 그대로 원함 */
 const INT_NEG_BEFORE=/(?:(?:^|[\s,])(?:no|not|without|skip|avoid|(?:not|n't|never) (?:interested in|into|a fan of)|(?:don'?t|do not|doesn'?t|does not) (?:(?:really|much|particularly) )?(?:need|want|like|care (?:about|for))|no need (?:for|to)|other than|except(?: for)?|instead of|anything but|anywhere but|not (?:really )?(?:big on|fond of)|(?:seen|had|done|visited|been to) enough(?: of)?|tired of|sick of)(?: (?:the|any|much|more))?|不想去|不要去|不用去|不想看|不去|不用去?|不要去?|不想去?|不需要|不喜欢|除了|没兴趣|不喝|不吃|不去|别去?|別去?)\s*$/; // 不想去博物馆 (2026-12-08)
-const INT_NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|&)[^.,!?;\n。！？、，]){0,10}?(?:관심 ?없|흥미 ?없|안 ?해도|안 ?가도|안 ?봐도|안 ?마셔도|필요 ?없|별로|싫|말고|빼고|빼 ?줘|빼 ?주|제외|안 ?좋아|안 ?땡|\bnot (?:needed|necessary|interested)|興味が?(?:な|あり?ませ)|しなくて|しなくても|(?:は|も)?(?:要|い)らな|以外|[はが]?苦手|[はが]嫌|抜き|はいいです|は結構|不感兴趣|没兴趣|没有兴趣|不用了?|就不|算了)/;
+const INT_NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|&)[^.,!?;\n。！？、，]){0,10}?(?:관심 ?없|흥미 ?없|싶지 ?않|싶진 ?않|원하지 ?않|안 ?가고 ?싶|안 ?갈|안 ?해도|안 ?가도|안 ?봐도|안 ?마셔도|필요 ?없|별로|싫|말고|빼고|빼 ?줘|빼 ?주|제외|안 ?좋아|안 ?땡|\bnot (?:needed|necessary|interested)|興味が?(?:な|あり?ませ)|しなくて|しなくても|(?:は|も)?(?:要|い)らな|以外|[はが]?苦手|[はが]嫌|抜き|はいいです|は結構|不感兴趣|没兴趣|没有兴趣|不用了?|就不|算了)/;
 // and 도 (2026-12-08: "Skip the cafes and the market"). 앞 낱말의 복수형 s·es 는 넘어감
+/* "음식과 카페는 가고 싶지 않아"처럼 과·와·랑·하고·쉼표로 묶고 은·는·도를 붙여 부정하면 묶은 관심사 모두 뺌
+   (2026-12-14 사용자 제보 "음식과 카페는 가고 싶지 않아 라고 챗봇에 물어보니까 둘다 빼주는게 아니라 하나만 빼주네")
+   은·는·도가 없으면 바로 앞 단어만 ("카페랑 바다 말고 시장" → 카페는 그대로 원함) */
+const INT_AND_L=/^\s*(?:이?랑|와|과|하고|및|,)\s*$/,INT_TOPIC=/^\s*(?:은|는|도)/;
 const INT_OR_R=/^(?:e?s)?\s*(?:or|nor|and)\s+(?:the |any |much )?$/,INT_OR_L=/^(?:이?나|이든|든지?|や|とか|か|或者?|还是|or)\s*$/;
 // "My husband doesn't like museums but I do" → 다른 사람이 싫어해도 나는 좋아하면 관심사 (2026-12-08)
 const INT_BUT_YES=/^(?:e?s)?\s*,?\s*but (?:i|we|she|he|my [a-z]+|the kids?) (?:do|does|really do|love|like|want|am|are)\b/;
@@ -231,7 +235,8 @@ function stripNegInterest(txt){
   // 앞 부정("no X or Y")은 뒤로, 뒤 부정("카페나 박물관은 관심 없어요")은 앞으로 번짐. 쉼표는 넘어가지 않음 ("no shopping, sea views please")
   for(let more=true;more;){more=false;
     for(let i=all.length-1;i>=0;i--){const [a,b]=all[i];
-      if(cut.some(([c,d])=>(d<=a&&INT_OR_R.test(txt.slice(d,a)))||(b<=c&&INT_OR_L.test(txt.slice(b,c))))){cut.push(all.splice(i,1)[0]);more=true}}}
+      const and=cut.some(([c,d,t])=>b<=c&&INT_AND_L.test(txt.slice(b,c))&&(t||INT_TOPIC.test(txt.slice(d))));
+      if(and||cut.some(([c,d])=>(d<=a&&INT_OR_R.test(txt.slice(d,a)))||(b<=c&&INT_OR_L.test(txt.slice(b,c))))){cut.push([...all.splice(i,1)[0],and]);more=true}}}
   let out=txt;
   for(const [a,b] of cut)out=out.slice(0,a)+" ".repeat(b-a)+out.slice(b);
   return out;

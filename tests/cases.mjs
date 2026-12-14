@@ -708,6 +708,14 @@ export const CASES = [
       .concat(parseLocal("카페 말고 바다 보고 싶어요").a.interests,parseLocal("카페 가고 싶어요").a.interests,parseLocal("I want shopping and coffee").a.interests))`,
     expect: `["view","cafe","cafe","beauty"]`,
   },
+  {
+    name: "'음식과 카페는 가고 싶지 않아' → 음식·카페 둘 다 뺌 (은·는·도로 묶은 말은 함께), '카페랑 바다 말고'의 카페는 그대로",
+    src: "2026-12-14 사용자 제보 '음식과 카페는 가고 싶지 않아 라고 챗봇에 물어보니까 둘다 빼주는게 아니라 하나만 빼주네' (js/07-ai.js INT_NEG_AFTER·stripNegInterest)",
+    code: `const NT=["음식과 카페는 가고 싶지 않아","카페와 음식은 가고 싶지 않아","음식이랑 카페는 싫어","음식, 카페는 별로예요","카페는 가고 싶지 않아요","음식이랑 카페랑 바다는 원하지 않아"];
+      JSON.stringify(NT.map(t=>[parseLocal(t).a.interests.filter(k=>k==="food"||k==="cafe"||k==="view").length,negInterests(t).sort().join("+")])
+        .concat([parseLocal("카페랑 바다 말고 시장").a.interests.includes("cafe"),parseLocal("카페 가고 싶은데 바다는 가고 싶지 않아").a.interests.sort().join("+")]))`,
+    expect: `[[0,"cafe+food"],[0,"cafe+food"],[0,"cafe+food"],[0,"cafe+food"],[0,"cafe"],[0,"cafe+food+view"],true,"cafe"]`,
+  },
 
   // ---------- 4개 언어 (2026-12-08: 같은 뜻을 한·영·일·중으로 써도 똑같이 읽는지) ----------
   ...[
