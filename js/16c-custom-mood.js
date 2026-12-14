@@ -632,6 +632,9 @@ const avoidJoinLists=txt=>{
   }
   return out.replace(/\band\b(?=([^,.!?;]*))/gi,(m,after)=>avoidOnlyNames(after)?"&":m);
 };
+// 함께 빼는 곳: 앞 장소를 빼 달라거나 다녀왔다고 하면 뒤 장소도 뺌 (2026-12-14 사용자 요청 "태종대 말하면 짚라인도 같이 빼줘")
+// 손님이 뒤 장소 이름을 직접 말했으면("태종대는 빼고 짚라인은 탈래요") 그 말을 따름. 처음 코스 추천(visitedOf)에만 씀
+const AVOID_WITH={taejongdae:["zipline"]};
 // 글을 마디로 나눠, 다녀왔다/빼 달라는 마디에 나온 장소 → {ids: 뺄 장소, names: 글에서 찾은 이름 정규식}
 function avoidScan(raw){
   raw=avoidJoinLists(avoidNorm(raw));
@@ -649,7 +652,13 @@ function avoidScan(raw){
   }
   return {ids:[...ids],res};
 }
-const visitedOf=raw=>avoidScan(raw).ids;
+// 처음 코스를 짤 때 뺄 곳 (함께 빼는 곳 AVOID_WITH 포함). AI 기항지 팀 채팅(js/18-team.js)은 avoidScan을 그대로 씀
+function visitedOf(raw){
+  const ids=avoidScan(raw).ids,low=(raw||"").toLowerCase();
+  const said=id=>visitNameList().some(([n,key,re])=>{re.lastIndex=0;return key===id&&re.test(low)});
+  for(const id of [...ids])for(const w of AVOID_WITH[id]||[])if(!ids.includes(w)&&!said(w))ids.push(w);
+  return ids;
+}
 // 빼 달라는 장소 이름을 글에서 지움 (07-ai.js askAI가 관심사·콕 집은 장소를 읽기 전에 부름)
 function avoidStrip(raw){
   let out=raw||"";

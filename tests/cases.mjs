@@ -724,7 +724,13 @@ export const CASES = [
       const r2=["흰여울, 태종대, 해녀촌은 가고 싶지 않아","흰여울이랑 태종대랑 해녀촌 빼줘"].map(t=>visitedOf(t).concat(negWantIds(t)).sort().join("+"));
       state.aiText="흰여울, 태종대, 해녀촌은 가고 싶지 않아";askAI();
       JSON.stringify([r1,r2,state.aiMood.moods.length])`,
-    expect: `[["","","","food"],["haenyeo+huinnyeoul+taejongdae","haenyeo+huinnyeoul+taejongdae"],0]`,
+    expect: `[["","","","food"],["haenyeo+huinnyeoul+taejongdae+zipline","haenyeo+huinnyeoul+taejongdae+zipline"],0]`,
+  },
+  {
+    name: "태종대를 빼 달라거나 다녀왔다고 하면 짚라인(태종대 오션 플라잉)도 같이 뺌, 짚라인을 따로 원하면 그대로",
+    src: "2026-12-14 사용자 요청 '태종대 말하면 짚라인도 같이 빼줘' (js/16c-custom-mood.js AVOID_WITH·avoidScan)",
+    code: `JSON.stringify(["태종대는 가고 싶지 않아","태종대 다녀왔어요","Skip Taejongdae please","태종대는 빼고 짚라인은 타고 싶어","흰여울 빼줘","짚라인 타고 싶어"].map(t=>visitedOf(t).includes("zipline")))`,
+    expect: "[true,true,true,false,false,false]",
   },
 
   // ---------- 4개 언어 (2026-12-08: 같은 뜻을 한·영·일·중으로 써도 똑같이 읽는지) ----------
