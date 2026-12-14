@@ -54,7 +54,7 @@
 
 | 파일 | 하는 일 | 담당 |
 |---|---|---|
-| `js/12-result.js` | 결과 화면 본문(`drawResult`)과 등록 목록(`onResult`) | ② 화면 |
+| `js/12-result.js` | 결과 화면 본문(`drawResult`: 머리·탭 줄·탭 4개·연결·버튼 줄을 `result…HTML` 함수로 나눔)과 등록 목록(`onResult`) | ② 화면 |
 | `js/12b-spare-popup.js` | 코스가 일찍 끝나 1시간 이상 남으면 알려 주는 팝업 | ② 화면 |
 | `js/12c-review-popup.js` | 앱 후기 팝업과 ⭐ 버튼 | ② 화면 |
 | `js/12g-reroll.js` | 🎲 "다른 곳" 버튼: 같은 종류 안에서 장소 바꾸기 | ② 화면 |
