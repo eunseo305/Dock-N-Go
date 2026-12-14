@@ -13,6 +13,7 @@ WORLD CONTINUITY (identical wherever it appears)
 - Gangway and pier (scenes 1, 3, 7): the same weathered wooden plank gangway with silver metal railings, leading to a wooden pier.
 - Smartphone (scenes 2, 3, 5, 6): the same black smartphone.
 - Sea: deep clear blue with gentle waves; the coastline is green and rocky.
+- Sky (scenes 1 to 6, the whole time the seagull is out exploring, until it heads back): bright clear blue sky, at most a few small white clouds, no haze, no golden-hour or sunset colors. Only scene 7 is at dusk.
 
 ---
 
@@ -23,14 +24,14 @@ Character: A cute chubby white seagull mascot, 3D Pixar-style. Soft fluffy white
 Background:
 - Foreground: weathered wooden gangway planks and silver metal railings on both sides.
 - Midground: the wooden pier and the calm sea.
-- Background: the huge white cruise ship filling the upper-left third of the frame; harbor cranes far away on the right; 4-5 seagulls flying across the sky.
-Time of day and weather: early morning, clear sky with a light sea haze.
+- Background: the huge white cruise ship filling the upper-left third of the frame; harbor cranes far away on the right; 4-5 seagulls flying across a bright clear blue sky.
+Time of day and weather: morning, bright clear blue sky, no haze.
 Lighting:
-- Key light: soft golden sun, low, behind the ship from the upper left (backlight), color temperature about 3500K.
+- Key light: bright morning sun from the upper left, color temperature about 5500K.
 - Fill light: soft warm bounce from the front so the face and eyes stay bright and clear.
-- Rim light: warm golden outline on the feathers and the top of the head.
-- Mood: hopeful, fresh, warm. Soft haze glow over the water.
-Color palette: cream white, soft gold, pale blue sea, warm wood brown.
+- Rim light: bright sunlit outline on the feathers and the top of the head.
+- Mood: hopeful, fresh, bright. Sunlight sparkles on the water.
+Color palette: cream white, clear sky blue, deep blue sea, warm wood brown.
 Camera:
 - 0-3s: wide full-body shot. Eye level with the seagull. 35mm lens. Camera straight down the center of the gangway, railings forming symmetrical leading lines toward the ship. Seagull in the lower center third. Slow dolly backward as the seagull walks toward the camera. Deep focus: ship visible but slightly soft.
 - 3-8s: medium full-body shot on the pier. Eye level. 50mm lens. Seagull centered, filling about half the frame height. Shallow depth of field, ship and sea softly blurred. Camera holds still with a very slow push in.
@@ -47,15 +48,15 @@ Character: A cute chubby white seagull mascot, 3D Pixar-style. Soft fluffy white
 Background:
 - Foreground: a freestanding information signboard standing at the side of the walkway out of the terminal, about the seagull's head height. Navy board with a thin gold border, a white panel in the center with a large black-and-white QR code, and the word "Dock&Go" in clean white bold letters above the QR code. The QR code is square, sharp and clearly a QR code.
 - Midground: the seagull standing in front of the signboard holding up its black smartphone toward the QR code.
-- Background: the walkway leading away from the pier, the docked white cruise ship and the calm sea behind, softly blurred.
-Time of day and weather: morning, clear, light sea haze.
+- Background: the walkway leading away from the pier, the docked white cruise ship, the calm sea and a clear blue sky behind, softly blurred.
+Time of day and weather: morning, bright clear blue sky, no haze.
 Lighting:
-- Key light: soft golden morning sun from the upper left, about 3500K, lighting the signboard evenly with no glare on the QR code.
+- Key light: bright morning sun from the upper left, about 5500K, lighting the signboard evenly with no glare on the QR code.
 - Fill light: soft warm bounce from the ground so the seagull's face stays bright.
 - Rim light: warm outline on the seagull's head and feather tuft.
 - Phone light: when the scan succeeds, a soft white glow from the phone screen.
 - Mood: curious, then delighted.
-Color palette: navy and gold signboard, black-and-white QR code, soft gold light, pale sea blue.
+Color palette: navy and gold signboard, black-and-white QR code, clear sky blue, deep sea blue.
 Camera:
 - 8-10s: medium shot from the side at the seagull's eye level, 50mm lens. Signboard on the right third of the frame, seagull on the left third, both in focus; ship softly blurred behind.
 - 10-12s: smooth move to an over-the-shoulder shot from behind the seagull's left shoulder, 50mm lens, looking through to the phone screen. Focus on the phone screen.
@@ -73,14 +74,14 @@ Character: A cute chubby white seagull mascot, 3D Pixar-style. Soft fluffy white
 Background:
 - Foreground: the back of the seagull's head (feather tuft and sunglasses visible) and its left wing, out of focus on the left side.
 - Midground: the smartphone held up on the right side of the frame.
-- Background: the same walkway next to the Dock&Go signboard (navy edge of the board visible), the sea and harbor cranes, strongly blurred.
-Time of day and weather: morning, clear.
+- Background: the same walkway next to the Dock&Go signboard (navy edge of the board visible), the sea and harbor cranes under a clear blue sky, strongly blurred.
+Time of day and weather: morning, bright clear blue sky.
 Lighting:
-- Key light: soft morning sun from behind the seagull (backlight), about 3500K.
+- Key light: bright morning sun from behind the seagull, about 5500K.
 - Fill light: the phone screen glows bright and evenly, no glare or reflections.
 - Rim light: warm outline on the seagull's head and wing.
 - Mood: curious, focused.
-Color palette: soft gold, sea blue, the app's white, blue and red.
+Color palette: clear sky blue, sea blue, the app's white, blue and red.
 Camera:
 - 12-14s: over-the-shoulder shot from behind the seagull's left shoulder, slightly above its eye level looking down at the phone. 50mm lens. Focus on the phone screen.
 - 14-16s: slow push in until the phone screen fills about half of the frame, perfectly sharp.
@@ -96,7 +97,7 @@ Character: A cute chubby white seagull mascot, 3D Pixar-style. Soft fluffy white
 Background:
 - Foreground: a light wooden table, the white coffee cup with the MOMOS COFFEE logo facing the camera, latte art on top.
 - Midground: the seagull sitting at the table.
-- Background: a white wall directly behind the seagull with a large black "MOMOS COFFEE" lettering sign centered in the upper part of the frame, matching the reference logo exactly; large windows on the left showing the blue sea; wooden chairs and tables softly blurred.
+- Background: a white wall directly behind the seagull with a large black "MOMOS COFFEE" lettering sign centered in the upper part of the frame, matching the reference logo exactly; large windows on the left showing the blue sea and a clear blue sky; wooden chairs and tables softly blurred.
 Time of day and weather: late morning, bright and sunny.
 Lighting:
 - Key light: bright soft daylight from the windows on the left, about 5500K.
@@ -120,7 +121,7 @@ Background:
 - Foreground: the narrow paved cliffside path with a white railing on the right.
 - Midground: white and pastel houses (white, mint, pale yellow, light blue) stacked on the steep cliff on the left.
 - Background: deep blue open sea with 3-5 cargo ships anchored offshore, distant islands on the horizon. Match the village in the reference images.
-Time of day and weather: late afternoon, clear blue sky.
+Time of day and weather: afternoon, bright clear blue sky.
 Lighting:
 - Key light: bright afternoon sun from the upper right, about 5000K.
 - Fill light: soft skylight from the blue sky.
@@ -143,16 +144,16 @@ Character: A cute chubby white seagull mascot, 3D Pixar-style. Soft fluffy white
 Background:
 - Foreground: the zipline cable running diagonally across the top of the frame, the metal pulley.
 - Midground: the seagull hanging from the pulley (30-34s); then the seagull standing on the wooden landing deck of the zipline arrival platform (34-38s).
-- Background: far below, the sparkling sea and the green rocky Yeongdo coastline with a coastal road; in the distance the modern glass zipline tower and the Busan skyline. Match the tower and coastline in the reference images. From 34s: the wooden landing deck on the green coastal cliff, a railing and the sea at sunset behind, softly blurred.
-Time of day and weather: sunset, a few soft clouds.
+- Background: far below, the sparkling sea and the green rocky Yeongdo coastline with a coastal road; in the distance the modern glass zipline tower and the Busan skyline. Match the tower and coastline in the reference images. From 34s: the wooden landing deck on the green coastal cliff, a railing and the blue sea under a clear blue sky behind, softly blurred.
+Time of day and weather: early afternoon, bright clear blue sky with a few small white clouds. No sunset.
 Lighting:
-- Key light: low golden sun behind the seagull (backlight), about 3000K.
-- Fill light: warm bounce from the sea so the face stays visible.
-- Rim light: strong warm glow outlining the feathers and the spread wings.
+- Key light: bright high sun from the upper left, about 5500K.
+- Fill light: bright bounce from the sea so the face stays clear.
+- Rim light: bright sunlit outline on the feathers and the spread wings.
 - Soft lens flare from the sun.
-- 35-38s: the phone screen adds a soft cool-white glow on the seagull's face from below; same sunset light, no sudden change.
+- 35-38s: the phone screen adds a soft white glow on the seagull's face from below; same daylight, no sudden change.
 - Mood: thrilling, free, joyful; then a small surprise and a calm 'time to go back' feeling.
-Color palette: orange and gold sky, deep blue sea, green coast, white feathers glowing gold at the edges.
+Color palette: clear sky blue, deep blue sea, green coast, bright white feathers.
 Camera:
 - 30-34s: front medium shot tracking backward at the same speed as the seagull. Slightly low angle so the sky and cable are above and the coastline far below. 35mm lens. Seagull centered. Background moves fast for a sense of speed; the seagull stays sharp.
 - 34-35.5s: the camera slows down with the seagull and settles into a static medium full-body shot at eye level on the landing deck, 50mm lens.
@@ -190,4 +191,4 @@ Action:
 
 ---
 
-NEGATIVE PROMPT (all scenes): captain hat, sailor hat, any hat, sunglasses over the eyes, missing sunglasses, missing feather tuft, missing eyelashes, missing bow tie, missing backpack, character design change, different body shape, different colors, different cruise ship design, ship anchored far from land, ship floating in open sea, ship sailing away, misspelled notification text, wrong or broken QR code, ship moving, handheld shake, jerky camera, sudden lighting change within a scene, distorted text, misspelled logo, blurry logo, wrong app screen, extra limbs, deformed wings, horizontal frame, subtitles, watermark
+NEGATIVE PROMPT (all scenes): captain hat, sailor hat, any hat, sunglasses over the eyes, missing sunglasses, missing feather tuft, missing eyelashes, missing bow tie, missing backpack, character design change, different body shape, different colors, different cruise ship design, ship anchored far from land, ship floating in open sea, ship sailing away, misspelled notification text, wrong or broken QR code, ship moving, handheld shake, jerky camera, sudden lighting change within a scene, hazy or grey sky in scenes 1-6, golden-hour or sunset sky in scenes 1-6, distorted text, misspelled logo, blurry logo, wrong app screen, extra limbs, deformed wings, horizontal frame, subtitles, watermark
