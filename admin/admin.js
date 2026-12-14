@@ -135,7 +135,7 @@ function renderAll(){
 
   main.innerHTML=`
   <div class="kpis">
-    ${kpi(V.total.toLocaleString(),"접속 수")}
+    ${kpi((V.users||0).toLocaleString(),"이용자 수",`접속 ${V.total.toLocaleString()}번`)}
     ${kpi(P.length.toLocaleString(),"만든 코스",`평균 ${avgStops}곳`)}
     ${kpi(pct(P.filter(p=>p.ai).length,P.length)+"%","AI로 물어본 코스","")}
     ${kpi(pct(P.filter(p=>p.custom).length,P.length)+"%","경로 직접 수정","순서·장소를 바꾼 코스")}
