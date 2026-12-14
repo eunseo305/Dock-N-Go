@@ -1,0 +1,14 @@
+/* Pretendard 1.3.9 (SIL Open Font License 1.1, fonts/pretendard/LICENSE.txt)
+   원본: font/Pretendard-1.3.9 (git에서 빠짐) → 앱에서 쓰는 굵기(400~900)의 한글 subset woff2만 복사해 둠 (2026-12-11 사용자 요청)
+   브라우저는 화면에 쓰인 굵기 파일만 받음. 일본어·중국어 글자는 subset에 없어서 다음 글꼴(Hiragino·PingFang 등)로 보임 */
+@font-face{font-family:'Pretendard';font-weight:400;font-display:swap;src:local('Pretendard Regular'),url(./Pretendard-Regular.subset.woff2) format('woff2')}
+@font-face{font-family:'Pretendard';font-weight:500;font-display:swap;src:local('Pretendard Medium'),url(./Pretendard-Medium.subset.woff2) format('woff2')}
+@font-face{font-family:'Pretendard';font-weight:600;font-display:swap;src:local('Pretendard SemiBold'),url(./Pretendard-SemiBold.subset.woff2) format('woff2')}
+@font-face{font-family:'Pretendard';font-weight:700;font-display:swap;src:local('Pretendard Bold'),url(./Pretendard-Bold.subset.woff2) format('woff2')}
+@font-face{font-family:'Pretendard';font-weight:800;font-display:swap;src:local('Pretendard ExtraBold'),url(./Pretendard-ExtraBold.subset.woff2) format('woff2')}
+@font-face{font-family:'Pretendard';font-weight:900;font-display:swap;src:local('Pretendard Black'),url(./Pretendard-Black.subset.woff2) format('woff2')}
+/* 앱 글꼴: 본문·제목 모두 Pretendard (skin-a.css·skin-cruise.css의 Noto Sans KR·Jost 대신). index.html에서 스킨 CSS 뒤에 불러야 함 */
+:root,html[data-skin],html[data-skin="a"]{
+  --body:"Pretendard","Hiragino Sans","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --display:"Pretendard","Hiragino Sans","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
