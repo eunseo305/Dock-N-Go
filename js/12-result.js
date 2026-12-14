@@ -319,6 +319,49 @@ function openPrefModal(key,s,a,opener){
   (m.querySelector('[aria-pressed="true"]')||m.querySelector("[data-v]")).focus();
 }
 
+/* ---------- 추천 이유 ("이렇게 추천한 이유" 칸) ----------
+   - 문구는 js/01-text.js에 이미 있는 것(whyT·r·alertP)만 씀. 별점은 이유로 쓰지 않음
+   - 이유마다 지금 코스로 참인지 확인하고, 맞는 것만 보여 줌
+   - r.crowd·r.cold·r.short는 쓰지 않음: 추천 엔진(js/09-engine.js)이 그 문장대로 계산하지 않거나 참인지 확인할 수 없음
+   - 손님이 직접 고친 경로(r.custom)와 갈 곳이 없는 경우(r.none)에는 빈 목록 → 칸을 그리지 않음 */
+const WHY_MAX=3; // 터미널 복귀 말고 보여 줄 이유 수. 넘으면 아래에서 먼저 넣은 것부터 남김
+function whyReasons(r){
+  if(r.none||r.custom||!r.chosen.length)return [];
+  const x=t(),A=state.a,ps=r.chosen,ids=ps.map(p=>p.id),has=id=>ids.includes(id),out=[];
+  const inside=p=>!!p.indoor||ENV[p.id]==="in",most=f=>ps.filter(f).length*2>=ps.length;
+  const short=p=>p.name[state.lang].split(/\s*[(（]/)[0];
+  if(r.alt)out.push(x.r.alt);
+  // 관심사: 코스에 실제로 맞는 곳이 있는 관심사만 적고, 그런 곳이 절반 이상일 때만
+  const tagsOf=p=>p.tags||[],hit=A.interests.filter(k=>ps.some(p=>tagsOf(p).includes(k)));
+  if(!r.alt&&hit.length&&most(p=>tagsOf(p).some(k=>hit.includes(k))))out.push(x.r.int(hit.map(k=>x.int[k]).join(", ")));
+  // 날씨
+  if(A.weather==="rain"&&most(inside))out.push(x.r.rain);
+  if(A.weather==="hot"&&ps.some(p=>inside(p)&&tagsOf(p).includes("cafe")))out.push(x.r.hot);
+  // 동행
+  if(careOn()&&!has("huinnyeoul")&&!has("jonaegi"))out.push(x.r.stairs);
+  if(hasKids(A.comp)&&(has("museum")||has("arte")))out.push(x.r.family);
+  // 고른 관심사와 맞지만 그날 쉬어서 뺀 곳 (계단 때문에 이미 뺀 곳은 제외)
+  const shut=PLACES.filter(p=>!p.alt&&!has(p.id)&&p.closed?.includes(cruiseDow())&&!(p.stairs&&careOn())&&p.tags.some(k=>A.interests.includes(k)));
+  if(shut.length)out.push(x.r.closedDay(shut.map(short).join(", ")));
+  // 쇼핑 (롯데는 코스에서 유일하게 영도 밖이라 먼저)
+  if(has("lotte"))out.push(x.r.beauty);
+  if(has("daiso")&&has("oliveyoung"))out.push(x.r.shopYd);
+  // 점심: 해녀촌(해산물)이 코스 중간에 있고 11~14시에 닿을 때만
+  const hi=ids.indexOf("haenyeo");
+  if(hi>0&&hi<ids.length-1&&r.sim.stops[hi].at>=660&&r.sim.stops[hi].at<840)out.push(x.r.meal);
+  // 동쪽·서쪽을 한 번만 건너갈 때
+  const zs=ps.map(p=>p.zone).filter((z,i,v)=>z!==v[i-1]);
+  if(zs.length===2&&zs.every(z=>z==="E"||z==="W"))out.push(x.r.oneWay);
+  out.splice(WHY_MAX);
+  // 터미널 복귀: 실제 도착 시각을 같이 (이유 수와 상관없이 항상). 기한은 위 귀선 알림 카드(js/19-return-alert.js)에 있어서 뺌
+  if(r.sim.end<=r.allAboard)out.push(`${x.alertP} (${x.terminal} ${hmD(r.sim.end)})`);
+  return out;
+}
+function whyHTML(r){
+  const v=whyReasons(r);
+  return v.length?`<section class="card why" aria-labelledby="whyT"><h2 id="whyT">${t().whyT}</h2><ul class="reasons">${v.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></section>`:"";
+}
+
 function renderResult(s,a){
   const x=t(),r=plan(),L=state.lang;
   const ordKey=r.ord.includes("O")?"O":r.ord.join("");
@@ -367,6 +410,7 @@ function renderResult(s,a){
   <div class="alert" role="note"><span>${x.leaveBy} <strong>${hmD(r.sim.leave)}</strong> · ${x.returnBy} <strong>${hmD(r.allAboard)}</strong></span><span class="muted">${x.alertP} (${x.dep} ${hmD(r.c.dep)})</span>${(()=>{const sp=typeof spareInfo==="function"?spareInfo(r).sp:r.allAboard-r.sim.end;return !r.none&&sp>=60?`<span class="spare"><b>${x.spare(fmtDur(sp,L))}</b> ${x.spareTip}</span>`:""})()}${r.over?`<span class="over" role="alert">${E.over(hmD(r.sim.end),hmD(r.allAboard))}</span>`:""}${r.none?`<span class="over" role="alert">${x.r.tooShort}</span>`:""}
   </div>
   <section class="mysel" aria-labelledby="myselT"><p class="mysel-t" id="myselT">${E.mySel}</p><div class="chips">${prof}</div></section>
+  ${whyHTML(r)}
   <nav class="rtabs" id="rtabs" role="tablist" aria-label="${(TABT[L]||TABT.en).aria}">${TAB_KEYS.map(k=>`<button type="button" role="tab" id="tabbtn-${k}" data-tab="${k}" aria-controls="tab-${k}">${(TABT[L]||TABT.en)[k]}</button>`).join("")}</nav>
   <div class="rpanel" id="tab-map" role="tabpanel" aria-labelledby="tabbtn-map">
   ${/* 2026-12-11 사용자 요청: 광고 배너(송도 여의주·탕BTI 슬라이드, js/17-banner-songdo.js) 일단 안 보이게. 다시 보이려면 아래 주석을 풀고 "" 를 지우기

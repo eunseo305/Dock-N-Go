@@ -1776,4 +1776,27 @@ export const CASES = [
       return out.join(",")})()`,
     expect: "en,en,en,zh,ja,en",
   },
+  {
+    name: "추천 이유: 4개 언어·날짜·동행·날씨·관심사 조합마다 이유가 나오고, 터미널 복귀가 출항 2시간 전보다 늦지 않음",
+    src: "2026-12-14 MVP v2 스펙 완료 기준 1·2번 (js/12-result.js whyReasons)",
+    code: `(()=>{let n=0,bad=[];const I=["food","cafe","photo","view","culture","beauty","activity"];
+      for(const d of ["2027-01-01",...new Set(ALLC.map(c=>ymdOf(c.a)))].filter(d=>d>="2027-01-01").slice(0,4)){setCruiseDate(d);
+      for(const c of CRUISES)for(const l of ["ko","en","ja","zh"])for(const k of I)for(const [comp,care] of [["solo",false],["family",false],["fam",true]])for(const w of [null,"rain","hot","cold"]){
+        state.lang=l;state.ship=c.id;state.route=null;state.a={...blankA(),comp,care,weather:w,interests:[k]};
+        const r=plan();if(r.none)continue;n++;const v=whyReasons(r);
+        if(!v.length||v.length>WHY_MAX+1||v.some(s=>!s||/undefined|NaN/.test(s))||r.sim.end>c.dep-120||!v[v.length-1].includes(hmD(r.sim.end)))bad.push([d,l,k,comp,w].join("/"));
+      }}
+      return (n>300)+" "+bad.length})()`,
+    expect: "true 0",
+  },
+  {
+    name: "추천 이유: 코스와 맞지 않는 이유는 안 나옴 (혼자면 아이·계단 이유 없음, 맑으면 비 이유 없음, 직접 고친 경로면 칸이 없음)",
+    src: "2026-12-14 MVP v2 스펙 완료 기준 1번 (그 코스에 실제로 맞는 이유만)",
+    code: `(()=>{setCruiseDate("2027-01-01");state.lang="ko";state.ship=CRUISES[0].id;state.route=null;
+      const R=t().r,go=o=>{state.a={...blankA(),interests:["culture"],...o};return whyReasons(plan())};
+      const solo=go({comp:"solo",weather:"sun"}),kid=go({comp:"family",weather:"rain"}),care=go({comp:"fam",care:true});
+      state.route=plan().chosen.map(p=>p.id);const own=whyReasons(plan()).length;state.route=null;
+      return JSON.stringify([solo.includes(R.family),solo.includes(R.stairs),solo.includes(R.rain),kid.includes(R.family),kid.includes(R.rain),care.includes(R.stairs),own])})()`,
+    expect: "[false,false,false,true,true,true,0]",
+  },
 ];
