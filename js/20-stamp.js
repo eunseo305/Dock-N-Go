@@ -1,14 +1,16 @@
 /* 🐦 영도 스탬프 투어 + 갈매기 엽서 (2026-12-10 사용자 요청)
    담당: ② 화면 · ③ AI·동선
    - 결과 화면 아래 버튼 줄 '후기' 자리에 '🛂 스탬프' 버튼 → 여권이 열림. "스탬프 모으기 시작"을 누르면 GPS를 켜고,
-     영도 장소(코스 장소 + PLACES) STAMP_M(150m) 안에 들어가면 자동으로 스탬프가 찍힘. STAMP_N(3)곳이면 완료
+     영도 장소(코스 장소 + PLACES) STAMP_M(50m, 넓은 곳은 STAMP_WIDE 150m) 안에 들어가면 자동으로 스탬프가 찍힘. STAMP_N(3)곳이면 완료
    - 완료하면 "엽서 만들기": 사진을 찍거나 올리면 Worker /style 이 AI로 옷 색·모자·안경·머리색만 읽고
      팀 캐릭터 갈매기 '도고'에 입힘 → 마지막 스탬프 장소 사진을 배경으로 엽서(휴대폰은 그 화면 비율 세로, PC는 1200×800 PNG)를 만들어 저장·공유
    - 사진은 이 기기에서 작게 줄여 AI가 읽는 데만 쓰고 저장하지 않음 (Worker도 저장 안 함). 엽서에는 손님 얼굴 대신 갈매기가 들어감
    - AI가 실패하거나 사진 없이 하면 기본 도고 → 아래 버튼으로 옷 색·모자·안경을 직접 바꿀 수 있음
    - 위치 시험: js/13c-myloc.js 의 MYLOC_TEST (myGeo)를 같이 씀
    - 도고 그림: 팀 캐릭터 디자인(밤 포스터 색 네이비 #0E1A2B · 골드 #C9A96A · 아이보리 #F4EFE6)과 같은 모양 */
-const STAMP_N=3,STAMP_M=150;
+const STAMP_N=3,STAMP_M=50,STAMP_SLACK=20; // 장소에서 약 50m. 휴대폰 위치가 부정확하면 STAMP_SLACK까지만 더 봐줌 (2026-12-14 사용자 요청: 150m → 50m)
+// 마을·산책로·공원·다리처럼 넓은 곳은 좌표 한 점에서 50m로는 못 찍을 수 있어서 150m (2026-12-14 사용자 요청)
+const STAMP_WIDE={huinnyeoul:150,taejongdae:150,trail:150,kkangkkangi:150,bridge:150};
 const STAMP_T={
 ko:{h:"영도 스탬프 투어",p:n=>`장소에 도착하면 회색 스탬프에 색이 입혀지며 찍혀요. ${n}곳을 모으면 나만의 갈매기 엽서를 드려요.`,start:"📍 스탬프 모으기 시작",on:m=>`위치를 확인하고 있어요 · 장소 ${m}m 안에 들어가면 찍혀요`,check:"지금 확인",got:n=>`📍 ${n} 스탬프를 찍었어요!`,none:"근처에 스탬프 장소가 없어요",fail:"위치를 확인할 수 없어요. 위치 권한을 켜 주세요",done:"🎉 스탬프를 다 모았어요!",make:"🐦 갈매기 엽서 만들기",empty:"아직",
   pcH:"갈매기 엽서 만들기",pcP:"사진을 찍거나 올리면 AI가 옷 색·모자·안경을 읽고 갈매기 도고에게 입혀 줘요. 올린 사진은 엽서 배경이 돼요.",cam:"📷 사진 찍기",up:"🖼 사진 올리기",skip:"사진 없이 만들기",priv:"사진은 이 휴대폰 안에서 엽서를 만들고, AI에는 작게 줄인 사진을 스타일을 읽는 데만 보내요. 어디에도 저장하지 않아요.",busy:"AI가 스타일을 읽고 있어요…",aiFail:"AI가 사진을 읽지 못해서 기본 도고로 만들었어요. 아래에서 바꿀 수 있어요.",aiOk:"사진에서 읽은 스타일을 입혔어요. 아래에서 바꿀 수 있어요.",
@@ -43,21 +45,39 @@ function stampLoad(){
 function stampSave(){try{localStorage.setItem("yd-stamp",JSON.stringify(stampData))}catch(e){}}
 const stampDone=()=>stampLoad().s.length>=STAMP_N;
 
-// 스탬프를 찍을 수 있는 곳: 지금 코스 장소(맛집 포함, 내가 찍은 장소는 뺌) + 영도 관광지 목록
+// 스탬프를 찍을 수 있는 곳: 지금 코스 장소(맛집·내가 추가한 곳 포함) + 영도 관광지 목록
+// (2026-12-14 사용자 요청 "임의로 사용자가 코스를 짜면 스탬프도 찍힐 수 있게": 내가 추가한 곳·다른 곳 버튼으로 들어온 가게도 찍힘. 영도 밖(out)은 그대로 뺌)
+const stampLL=p=>p&&(COORD[p.id]||p.ll);
 function stampSpots(){
   const out=new Map(),r=typeof lastR!=="undefined"?lastR:null;
-  (r&&r.sim?r.sim.stops.map(s=>s.p):[]).concat(PLACES).forEach(p=>{if(p&&!p.custom&&!p.out&&COORD[p.id]&&!out.has(p.id))out.set(p.id,p)});
+  (r&&r.sim?r.sim.stops.map(s=>s.p):[]).concat(PLACES).forEach(p=>{if(p&&!p.out&&stampLL(p)&&!out.has(p.id))out.set(p.id,p)});
   return [...out.values()];
 }
-/* 위치 ll=[위도,경도], acc=정확도(m)에서 가장 가까운 안 찍은 장소에 스탬프. 찍었으면 그 장소, 아니면 null */
-function stampAt(ll,acc){
-  const d=stampLoad();if(d.s.length>=STAMP_N||!ll)return null;
-  const room=STAMP_M+Math.min(+acc||0,100),got=new Set(d.s.map(x=>x.id));
-  let best=null,bd=Infinity;
-  stampSpots().forEach(p=>{if(got.has(p.id))return;const m=distM(ll,COORD[p.id]);if(m<=room&&m<bd){bd=m;best=p}});
-  if(!best)return null;
-  d.s.push({id:best.id,name:best.name,src:photoSrc(best),at:Date.now()});stampSave();
-  return best;
+/* 헤일르·바다상점은 약 35m 떨어져 있어 휴대폰 위치(오차 20~30m)로는 구별할 수 없음
+   → 저절로 찍지 않고, 근처에 가면 여권에 두 가게 버튼을 보여 주고 손님이 들른 가게만 눌러서 찍음 (2026-12-14 사용자 요청)
+   stampData.near = 두 가게 근처에 마지막으로 있었던 시각. 나중에 눌러도 그 시각으로 찍힘 */
+const STAMP_ASK=["heilleu","badashop"];
+function stampAskList(){
+  const d=stampLoad();if(!d.near||d.s.length>=STAMP_N)return [];
+  const got=new Set(d.s.map(x=>x.id));
+  return STAMP_ASK.filter(id=>!got.has(id)).map(id=>PLACES.find(p=>p.id===id)).filter(Boolean);
+}
+function stampPut(p,at){const d=stampLoad();d.s.push({id:p.id,name:p.name,src:photoSrc(p),at});stampSave();return p}
+/* pick: 손님이 버튼으로 고른 가게 id (STAMP_ASK)
+   위치 ll=[위도,경도], acc=정확도(m)에서 가장 가까운 안 찍은 장소에 스탬프. 찍었으면 그 장소, 아니면 null */
+function stampAt(ll,acc,pick){
+  const d=stampLoad();
+  if(pick){const p=stampAskList().find(x=>x.id===pick);return p?stampPut(p,d.near):null}
+  if(d.s.length>=STAMP_N||!ll)return null;
+  const slack=Math.min(+acc||0,STAMP_SLACK),got=new Set(d.s.map(x=>x.id));
+  const near=stampSpots().map(p=>({p,m:distM(ll,stampLL(p))})).filter(({p,m})=>m<=(STAMP_WIDE[p.id]||STAMP_M)+slack);
+  if(near.some(({p})=>STAMP_ASK.includes(p.id))){d.near=Date.now();stampSave()}
+  /* 지금 가장 가까운 곳 하나만 찍음 (2026-12-14 사용자 요청: 헤일르에 있는데 바다상점·흰여울문화마을도 같이 찍히던 것)
+     이미 찍은 곳이 옆에 있으면, 새 곳이 그보다 확실히 더 가까워야 찍음 → 휴대폰 위치가 몇 m 흔들려도 옆 가게가 안 찍히게.
+     확실히 = 두 곳 사이 거리의 40%(최대 15m)만큼 더 가까움 */
+  const clear=(x,y)=>got.has(y.p.id)?Math.min(15,distM(stampLL(x.p),stampLL(y.p))*.4):0;
+  const best=(near.find(x=>!got.has(x.p.id)&&!STAMP_ASK.includes(x.p.id)&&near.every(y=>y===x||x.m+clear(x,y)<=y.m))||{}).p;
+  return best?stampPut(best,Date.now()):null;
 }
 const stName=x=>{const n=x.name&&(x.name[state.lang]||x.name.en||x.name.ko)||x.id;return String(n).split(" (")[0].split("（")[0]};
 
@@ -65,10 +85,10 @@ const stName=x=>{const n=x.name&&(x.name[state.lang]||x.name.en||x.name.ko)||x.i
    누르면 여권 표지가 책처럼 천천히(2초) 열리고, 안쪽 페이지에 회색 도장 3칸(스탬프는 최대 3개). GPS로 도착하면 색이 입혀지며 찍히고 날짜·시각이 남음
    (앱 후기는 버튼만 빠지고, 결과 화면을 오래 보면 저절로 뜨는 후기 팝업은 그대로 - js/12c-review-popup.js) ---------- */
 const STAMP_PP={
-ko:{tab:"🛂 스탬프",cover:"스탬프 여권",passport:"PASSPORT",close:"여권 닫기",here:"📍 여기서 스탬프 찍기",page:"영도 스탬프 투어"},
-en:{tab:"🛂 Stamps",cover:"Stamp Passport",passport:"PASSPORT",close:"Close passport",here:"📍 Stamp here",page:"Yeongdo Stamp Tour"},
-ja:{tab:"🛂 スタンプ",cover:"スタンプパスポート",passport:"PASSPORT",close:"パスポートを閉じる",here:"📍 ここでスタンプを押す",page:"影島スタンプツアー"},
-zh:{tab:"🛂 印章",cover:"集章护照",passport:"PASSPORT",close:"合上护照",here:"📍 在这里盖章",page:"影岛集章之旅"}};
+ko:{tab:"🛂 스탬프",cover:"스탬프 여권",passport:"PASSPORT",close:"여권 닫기",here:"📍 여기서 스탬프 찍기",ask:"어느 가게에 들렀어요?",ask1:"여기도 들렀어요?",page:"영도 스탬프 투어"},
+en:{tab:"🛂 Stamps",cover:"Stamp Passport",passport:"PASSPORT",close:"Close passport",here:"📍 Stamp here",ask:"Which shop did you visit?",ask1:"Did you visit this one too?",page:"Yeongdo Stamp Tour"},
+ja:{tab:"🛂 スタンプ",cover:"スタンプパスポート",passport:"PASSPORT",close:"パスポートを閉じる",here:"📍 ここでスタンプを押す",ask:"どちらのお店に行きましたか？",ask1:"こちらにも行きましたか？",page:"影島スタンプツアー"},
+zh:{tab:"🛂 印章",cover:"集章护照",passport:"PASSPORT",close:"合上护照",here:"📍 在这里盖章",ask:"您去了哪家店？",ask1:"这家也去了吗？",page:"影岛集章之旅"}};
 const ppT=()=>STAMP_PP[state.lang]||STAMP_PP.en;
 // 크리스마스 장식이 켜져 있으면(<html data-xmas>, css/xmas.css) 여권 속 도고는 산타 모자
 const ppXmas=()=>{try{return document.documentElement.hasAttribute("data-xmas")===true}catch(e){return false}};
@@ -95,7 +115,7 @@ ${w.time?`<text x="60" y="83" font-size="15" font-weight="800" fill="${c}" text-
    그 장소에서 찍으면 그 칸에 색이 입혀지고, 코스 밖·뒤쪽 장소에서 찍으면 뒤에서부터 빈 회색 칸을 그 장소 도장으로 바꿈 */
 function ppSlots(){
   const d=stampLoad(),seen=new Set(),base=[],r=typeof lastR!=="undefined"?lastR:null;
-  (r&&r.sim?r.sim.stops.map(st=>st.p):[]).forEach(p=>{if(base.length<STAMP_N&&p&&!p.custom&&!p.out&&COORD[p.id]&&!seen.has(p.id)){seen.add(p.id);base.push({x:{id:p.id,name:p.name},at:0})}});
+  (r&&r.sim?r.sim.stops.map(st=>st.p):[]).forEach(p=>{if(base.length<STAMP_N&&p&&!p.out&&stampLL(p)&&!seen.has(p.id)){seen.add(p.id);base.push({x:{id:p.id,name:p.name},at:0})}});
   while(base.length<STAMP_N)base.push({x:{id:"yd",name:{ko:"YEONGDO",en:"YEONGDO",ja:"YEONGDO",zh:"YEONGDO"}},at:0});
   d.s.slice(0,STAMP_N).forEach(x=>{
     let k=base.findIndex(o=>o.x.id===x.id);
@@ -104,19 +124,24 @@ function ppSlots(){
   });
   return base;
 }
+// 헤일르·바다상점: 들른 가게를 누르는 버튼 (STAMP_ASK)
+function ppAskHTML(L){
+  return `<div class="pp-ask" role="group" aria-labelledby="ppAskH"><b id="ppAskH">${L.length>1?ppT().ask:ppT().ask1}</b><div>${L.map(p=>`<button type="button" data-ask="${p.id}">${esc(stName(p))}</button>`).join("")}</div></div>`;
+}
 function ppPageHTML(){
   const T=stT(),P=ppT(),d=stampLoad(),done=d.s.length>=STAMP_N;
   const cells=ppSlots().map(({x,at},i)=>{const w=at?ppWhen(at):null,real=x.id!=="yd";
     return `<li class="pp-slot${at?" on":""}${at&&x.id===ppNewId?" new":""}" style="--tilt:${PP_TILT[i%PP_TILT.length]}deg"><span class="pp-ink">${ppInkSVG(x,i,at)}</span>
       <span class="pp-nm">${real?esc(stName(x)):""}<small>${w?`${w.day} ${w.time}`:T.empty}</small></span></li>`}).join("");
   ppNewId="";
+  const ask=d.on?stampAskList():[];
   const act=done?`<button type="button" class="btn pp-make" id="stMake">${T.make}</button>`
-    :d.on?`<button type="button" class="btn pp-here" id="stCheck">${P.here}</button><span class="pp-on">${T.on(STAMP_M)}</span>`
+    :d.on?`<button type="button" class="btn pp-here" id="stCheck">${P.here}</button>${ask.length?"":`<span class="pp-on">${T.on(STAMP_M)}</span>`}`
     :`<button type="button" class="btn pp-here" id="stStart">${T.start}</button>`;
   return `<div class="pp-top"><span>${P.passport}</span><span>${d.s.length}/${STAMP_N}</span></div>
     <h2 id="ppH">${P.page}</h2><p class="pp-lead">${done?"🎉 "+stS().done:stS().lead}</p>
     <ol class="pp-grid" aria-label="${esc(T.stamps)}">${cells}</ol>
-    <div class="pp-act">${act}</div><p class="pp-msg" role="status">${esc(stampMsg)}</p>
+    <div class="pp-act">${ask.length?ppAskHTML(ask):""}${act}</div><p class="pp-msg" role="status">${esc(stampMsg)}</p>
     <span class="pp-dogo" aria-hidden="true">${gullSVG(ppDogo(),{size:52})}</span>`;
 }
 function stampRefresh(){const pg=document.getElementById("ppPage");if(pg){pg.innerHTML=ppPageHTML();stampWire()}}
@@ -124,6 +149,7 @@ function stampWire(){
   const g=id=>document.getElementById(id);
   if(g("stStart"))g("stStart").onclick=()=>{stampLoad().on=true;stampSave();stampMsg="";stampRefresh();stampGps(true)};
   if(g("stCheck"))g("stCheck").onclick=()=>stampGps(true);
+  document.querySelectorAll("#ppPage [data-ask]").forEach(b=>b.onclick=()=>stampGot(stampAt(null,0,b.dataset.ask)));
   if(g("stMake"))g("stMake").onclick=()=>pcOpen(g("stMake"));
 }
 // 여권 열기: 표지(네이비·금색 도고)가 왼쪽으로 넘어가며 안쪽 스탬프 페이지가 보임
@@ -146,13 +172,16 @@ function ppOpen(opener){
   setTimeout(()=>m.querySelector(".pp-book").classList.add("open"),120); // 표지가 잠깐 보인 뒤 넘어감
   setTimeout(()=>{const f=m.querySelector("#ppPage .btn");if(f)f.focus({preventScroll:true})},2100); // 표지가 다 넘어간 뒤
 }
-// 위치 받기: 한 번 확인(once=true, 결과를 글로 알려 줌) + 계속 지켜보기(새 스탬프만 알려 줌)
-function stampOnPos(pos,tell){
-  const p=stampAt([pos.coords.latitude,pos.coords.longitude],pos.coords.accuracy),T=stT();
-  if(p){stampMsg=T.got(stopShort(p));ppNewId=p.id;try{navigator.vibrate&&navigator.vibrate([60,40,120])}catch(e){}}
-  else if(tell)stampMsg=T.none;else return;
+function stampGot(p){
+  if(p){stampMsg=stT().got(stopShort(p));ppNewId=p.id;try{navigator.vibrate&&navigator.vibrate([60,40,120])}catch(e){}}
   if(stampDone())stampStop();
   stampRefresh();ppBtnRefresh();
+}
+// 위치 받기: 한 번 확인(once=true, 결과를 글로 알려 줌) + 계속 지켜보기(새 스탬프만 알려 줌)
+function stampOnPos(pos,tell){
+  const had=stampAskList().length,was=stampLoad().near,p=stampAt([pos.coords.latitude,pos.coords.longitude],pos.coords.accuracy),ask=stampAskList().length;
+  if(!p){if(tell)stampMsg=ask&&stampLoad().near!==was?"":stT().none;else if(ask===had)return} // 두 가게 버튼이 새로 나올 때는 화면을 다시 그림
+  stampGot(p);
 }
 function stampGps(tell){
   const geo=typeof myGeo==="function"?myGeo():navigator.geolocation;
@@ -162,7 +191,7 @@ function stampGps(tell){
   if(stampWatch===null&&!stampDone()){try{stampWatch=geo.watchPosition(p=>stampOnPos(p,false),()=>{},{enableHighAccuracy:true,maximumAge:3e4})}catch(e){}}
 }
 // 아래 버튼 줄의 스탬프 버튼 글자 (찍은 수)
-const ppBtnText=()=>`${ppT().tab} <small>${stampLoad().s.length}/${STAMP_N}</small>`;
+const ppBtnText=()=>`${ppT().tab} <small>${stampLoad().s.length}/${STAMP_N}${stampAskList().length===STAMP_ASK.length?" ❓":""}</small>`;
 function ppBtnRefresh(){const b=document.getElementById("stampBtn");if(b)b.innerHTML=ppBtnText()}
 function stampStop(){if(stampWatch!==null){try{(typeof myGeo==="function"?myGeo():navigator.geolocation).clearWatch(stampWatch)}catch(e){}stampWatch=null}}
 

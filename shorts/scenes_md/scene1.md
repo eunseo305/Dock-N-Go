@@ -3,7 +3,7 @@ ATTACH THESE IMAGES: re_remake.png
 SCENE 1 - Arrival at the port (scene 1 of 7, Dock&Go short)
 
 FORMAT AND STYLE
-- Format: vertical 9:16, 1080x1920, 24 fps, 8 seconds. One continuous clip; it will be edited together with the other 6 scenes later.
+- Format: vertical 9:16, 1080x1920, 24 fps, 5.5 seconds. One continuous clip; it will be edited together with the other 6 scenes later.
 - Look: 3D animated feature-film style (Pixar-like), physically based materials, cinematic depth of field, rich but natural colors. Smooth stabilized camera, no handheld shake.
 - Character reference: re_remake.png (front view and side view). The character must look exactly like the reference in every frame.
 - Camera height: at the seagull's eye level (about 40 cm above the ground) unless this prompt says otherwise, so the character always feels big in the frame.
@@ -15,7 +15,7 @@ WORLD
 - Sea: deep clear blue with gentle waves; the coastline is green and rocky.
 - Sky: bright clear blue sky, at most a few small white clouds, no haze, no golden-hour or sunset colors.
 
-Time: 0-8s (8 seconds)
+Time: 0-5.5s (5.5 seconds)
 Character: A cute chubby white seagull mascot, 3D Pixar-style. Soft fluffy white feathers, round egg-shaped body, short legs. Big glossy dark-brown eyes with small curled black eyelashes, thin dark eyebrows, pink blush cheeks. Short shiny golden-orange beak. Golden-orange webbed feet. A small white feather tuft standing up on top of the head. Dark navy tortoiseshell sunglasses resting on top of the head, always on the head and never over the eyes. Shiny gold satin bow tie at the neck. White wings with dark grey-black wing tips. Small navy leather backpack with a gold zipper and navy shoulder straps, always worn. NO captain hat, no other hat.
 Background:
 - Foreground: weathered wooden gangway planks and silver metal railings on both sides.
@@ -29,12 +29,12 @@ Lighting:
 - Mood: hopeful, fresh, bright. Sunlight sparkles on the water.
 Color palette: cream white, clear sky blue, deep blue sea, warm wood brown.
 Camera:
-- 0-3s: wide full-body shot. Eye level with the seagull. 35mm lens. Camera straight down the center of the gangway, railings forming symmetrical leading lines toward the ship. Seagull in the lower center third. Slow dolly backward as the seagull walks toward the camera. Deep focus: ship visible but slightly soft.
-- 3-8s: medium full-body shot on the pier. Eye level. 50mm lens. Seagull centered, filling about half the frame height. Shallow depth of field, ship and sea softly blurred. Camera holds still with a very slow push in.
+- 0-2s: wide full-body shot. Eye level with the seagull. 35mm lens. Camera straight down the center of the gangway, railings forming symmetrical leading lines toward the ship. Seagull in the lower center third. Slow dolly backward as the seagull walks toward the camera. Deep focus: ship visible but slightly soft.
+- 2-5.5s: medium full-body shot on the pier. Eye level. 50mm lens. Seagull centered, filling about half the frame height. Shallow depth of field, ship and sea softly blurred. Camera holds still with a very slow push in.
 Action:
-- 0-3s: walks down the gangway toward the camera with small bouncy steps, wings slightly out for balance.
-- 3-5s: steps onto the pier and stops.
-- 5-7s: turns its head to look left, then right, eyes wide with curiosity.
-- 7-8s: smiles and does a small happy hop. The scene ends on the pier; the seagull does not walk on in this scene.
+- 0-2s: walks down the gangway toward the camera with small bouncy steps, wings slightly out for balance.
+- 2-3s: steps onto the pier and stops.
+- 3-4.5s: turns its head to look left, then right, eyes wide with curiosity.
+- 4.5-5.5s: smiles and does a small happy hop. The scene ends on the pier; the seagull does not walk on in this scene.
 
-NEGATIVE PROMPT: captain hat, sailor hat, any hat, sunglasses over the eyes, missing sunglasses, missing feather tuft, missing eyelashes, missing bow tie, missing backpack, character design change, different body shape, different colors, different cruise ship design, ship anchored far from land, ship floating in open sea, ship sailing away, ship moving, handheld shake, jerky camera, sudden lighting change within a scene, hazy or grey sky, golden-hour or sunset sky, extra limbs, deformed wings, horizontal frame, subtitles, watermark
+NEGATIVE PROMPT: captain hat, sailor hat, any hat, sunglasses over the eyes, missing sunglasses, missing feather tuft, missing eyelashes, missing bow tie, missing backpack, character design change, different body shape, different colors, different cruise ship design, ship anchored far from land, ship floating in open sea, ship sailing away, ship moving, handheld shake, jerky camera, sudden lighting change within a scene, extra limbs, deformed wings, horizontal frame, subtitles, watermark, hazy or grey sky, golden-hour or sunset sky

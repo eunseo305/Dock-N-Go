@@ -1286,6 +1286,49 @@ export const CASES = [
     expect: "[true,true,true,true,true,true,true,true]",
   },
   {
+    name: "스탬프: 찍은 곳은 코스·여권에 고정(도착 = 찍은 시각), 다른 곳은 그다음부터 바꾸고 여권 칸이 따라감, 추가한 가게도 찍힘",
+    src: "2026-12-14 사용자 요청 '스탬프 찍은 곳은 지도에서도 스탬프에서도 빠지지 않게… 임의로 사용자가 코스를 짜면 스탬프도 찍힐 수 있게' (js/12j-reroll-time.js, js/20-stamp.js)",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.myPick=[];state.rerollPin=null;
+      state.a={...blankA(),comp:"solo",interests:["food","cafe","beauty","culture"]};
+      const base=new Date("2027-01-01T00:00").getTime();let NOW=600;Date.now=()=>base+NOW*6e4;
+      stampData={d:"2027-01-01",on:true,s:[]};
+      lastR=plan();
+      // 11:40에 첫 장소에 도착해 스탬프
+      NOW=700;lastR=plan();const p0=lastR.chosen[0];
+      const got=stampAt(stampLL(p0),0);
+      lastR=plan();const fixed=!!state.route&&lastR.chosen[0].id===p0.id&&lastR.sim.stops[0].at===700;
+      // 13:00에 "다른 곳"을 여러 번
+      NOW=780;lastR=plan();
+      let keep=true,changed=false,follow=true,customOk=true,customSeen=false,stay=true;
+      for(let k=0;k<20;k++){
+        const before=lastR.chosen.map(p=>p.id).join();
+        if(!rerollRun())break;lastR=plan();
+        if(lastR.chosen[0].id!==p0.id||lastR.sim.stops[0].at!==700)keep=false;
+        if(lastR.chosen.map(p=>p.id).join()!==before)changed=true;
+        const sl=ppSlots(),want=lastR.chosen.filter(p=>!p.out).slice(0,3).map(p=>p.id);
+        if(!(sl[0].x.id===p0.id&&sl[0].at))stay=false;
+        if(sl.map(b=>b.x.id).join()!==want.join())follow=false;
+        const sp=new Set(stampSpots().map(p=>p.id));
+        for(const p of lastR.chosen)if(p.custom&&!p.out){customSeen=true;if(!sp.has(p.id))customOk=false}
+      }
+      JSON.stringify([got&&got.id===p0.id,fixed,keep,changed,stay,follow,customSeen,customOk])`,
+    expect: "[true,true,true,true,true,true,true,true]",
+  },
+  {
+    name: "스탬프: 문 열 때까지 기다리는 곳에서 늦게 찍어도 도착 시각 = 찍은 시각 (바로 맞음)",
+    src: "2026-12-14 사용자 요청으로 하루 흐름을 시험하다 발견: 12:40에 찍었는데 12:30✔로 나옴 (js/12j-reroll-time.js rrtStampStart)",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.myPick=[];state.rerollPin=null;
+      state.a={...blankA(),comp:"friends",interests:["view","food","cafe"]};
+      const base=new Date("2027-01-01T00:00").getTime();let NOW=700;Date.now=()=>base+NOW*6e4;
+      stampData={d:"2027-01-01",on:true,s:[]};
+      lastR=plan();const s0=lastR.sim.stops[0];
+      NOW=s0.at+10;stampAt(stampLL(s0.p),5);
+      lastR=plan();const at0=lastR.sim.stops[0].at;
+      NOW+=60;lastR=plan();rerollRun();lastR=plan();
+      JSON.stringify([at0===s0.at+10,lastR.sim.stops[0].p.id===s0.p.id&&lastR.sim.stops[0].at===s0.at+10])`,
+    expect: "[true,true]",
+  },
+  {
     name: "지도 탭 스크롤: 지도가 줄어드는 도중에도 고정 판단이 바뀌지 않음 (떨림 방지)",
     src: "2026-12-08 사용자 제보 '스크롤 내릴 때 렉 걸리는 것처럼' (js/12d-map-sticky.js)",
     code: `JSON.stringify([...new Set([320,300,260,230].map(h=>mapStickyRoom({barTop:620,top:60,boxH:100+h,areaH:h,fullH:320,subH:50})))])`,
@@ -1775,13 +1818,13 @@ export const CASES = [
     expect: `출발 16:40 · 터미널 도착 기한 18:00`,
   },
   {
-    name: "스탬프: 장소 150m 안이면 찍힘(가장 가까운 곳, 같은 곳 두 번 안 됨 → 다음으로 가까운 곳), 멀면 안 찍힘, 3곳이면 완료(더 안 찍힘)",
+    name: "스탬프: 장소 50m 안이면 찍힘(가장 가까운 곳만, 그 자리에 계속 있어도 옆 가게는 안 찍힘), 멀면 안 찍힘, 3곳이면 완료(더 안 찍힘)",
     src: "2026-12-10 사용자 요청 (스탬프 쿠폰 + 갈매기 엽서, js/20-stamp.js)",
     code: `(()=>{${TEAM_SET}
-      const a=stampAt(COORD.huinnyeoul,10),b=stampAt(COORD.huinnyeoul,10),c=stampAt([35.14,129.06],10);
-      const d=stampAt(COORD.momos,10),e=stampAt(COORD.taejongdae,10);
-      return JSON.stringify([a&&a.id,!!b&&b.id!=="huinnyeoul"&&distM(COORD.huinnyeoul,COORD[b.id])<=150,c,d&&d.id,e,stampDone(),stampLoad().s.length])})()`,
-    expect: `["huinnyeoul",true,null,"momos",null,true,3]`,
+      const a=stampAt(COORD.samjin,10),b=stampAt(COORD.samjin,10),c=stampAt([35.14,129.06],10);
+      const d=stampAt(COORD.momos,10);stampAt(COORD.museum,10);const e=stampAt(COORD.taejongdae,10);
+      return JSON.stringify([a&&a.id,b===null,c,d&&d.id,e,stampDone(),stampLoad().s.length])})()`,
+    expect: `["samjin",true,null,"momos",null,true,3]`,
   },
   {
     name: "엽서: AI 스타일 답은 정해진 값만 남기고(이상한 값은 기본 도고), 갈매기 그림에 안경·모자·옷이 입혀짐",
@@ -1936,9 +1979,65 @@ export const CASES = [
       plan("d1", "D", "2027-01-03", 1200, T("2027-01-03T10:00")); // 아직 출항 전
       plan("e1", "E", "2027-01-02", null, T("2027-01-02T12:00")); // 출항 시각이 없는 예전 기록 → 그날이 지나면 셈
       plan("f1", "F", "2027-01-02", 1560, T("2027-01-03T01:00")); // 다음 날 새벽 2시 출항
-      return JSON.stringify((await finalPlans(env, T("2027-01-01T00:00"), T("2027-01-03T12:00"))).map((p) => p.id).sort());
+      // 시연용 배: 2026-12-14까지의 기록만 뺌 (그날 실제 배 기록은 남음)
+      for (const [id, ship, d] of [["x1", "DEMO CRUISE 20:00", "2026-12-11"], ["x2", "DUMMY CRUISE (임시)", "2026-12-08"], ["x3", "ADORA MAGIC CITY", "2026-12-04"], ["x4", "DEMO CRUISE 18:00", "2026-12-21"]]) {
+        plan(id, id, d, 1080, T(d + "T12:00")); db.prepare("UPDATE plans SET ship_name = ? WHERE id = ?").run(ship, id);
+      }
+      return JSON.stringify((await finalPlans(env, T("2026-12-01T00:00"), T("2027-01-03T12:00"))).map((p) => p.id).sort());
     })()),
-    expect: JSON.stringify(["a2", "b1", "e1", "f1"]),
+    expect: JSON.stringify(["a2", "b1", "e1", "f1", "x3", "x4"]),
+  },
+  {
+    name: "스탬프 거리: 40m면 찍히고 90m면 안 찍힘, 위치가 부정확해도 20m까지만 더 봐줌. 넓은 곳 5곳은 140m도 찍히고 190m는 안 찍힘",
+    src: "2026-12-14 사용자 요청 (150m → 약 50m, js/20-stamp.js STAMP_M)",
+    code: `(()=>{const keep=stampData;
+      const go=(m,acc,id="museum",dir=1)=>{const [a,b]=COORD[id];stampData={d:stDay(),on:true,s:[]};const p=stampAt([a+dir*m/111195,b],acc);return p?p.id:"-"};
+      const wide=Object.keys(STAMP_WIDE),only=id=>{const f=stampSpots;stampSpots=()=>[findPlace(id)];try{return go(140,5,id)+go(190,100,id)}finally{stampSpots=f}};
+      try{return [go(40,5),go(90,5),go(65,100),go(90,100),wide.length,wide.every(id=>only(id)===id+"-")].join()}finally{stampData=keep;stampSave()}})()`,
+    expect: "museum,-,museum,-,5,true",
+  },
+  {
+    name: "스탬프: 헤일르·바다상점에 있으면(이미 찍었어도) 흰여울문화마을은 안 찍힘. 마을 쪽으로 가면 찍힘",
+    src: "2026-12-14 사용자 요청 (넓은 곳 150m 때문에 근처 가게에서 같이 찍힘, js/20-stamp.js stampAt)",
+    code: `(()=>{const keep=stampData,at=(...lls)=>{stampData={d:stDay(),on:true,s:[]};for(const ll of lls)for(let i=0;i<4;i++)stampAt(ll,20);return stampData.s.map(x=>x.id).sort().join("+")};
+      const H=COORD.heilleu,B=COORD.badashop,V=COORD.huinnyeoul;
+      try{return [at(H).includes("huinnyeoul"),at(B).includes("huinnyeoul"),at(V),at([V[0]-100/111195,V[1]]),at(H,V).includes("huinnyeoul")].join()}
+      finally{stampData=keep;stampSave()}})()`,
+    expect: "false,false,huinnyeoul,huinnyeoul,true",
+  },
+  {
+    name: "스탬프: 헤일르·바다상점(약 35m)은 위치가 얼마나 틀려도 저절로 안 찍히고, 손님이 누른 가게만 찍힘(한 곳이면 하나, 둘 다면 둘). 근처에 안 갔으면 못 누름",
+    src: "2026-12-14 사용자 요청 '들르면 찍혀야 하되 한 곳만 들렀을 때 두 개가 찍히면 안 됨' → '버튼 방식으로 해줘' (js/20-stamp.js STAMP_ASK)",
+    code: `(()=>{const keep=stampData,set=()=>{stampData={d:stDay(),on:true,s:[]}},ids=()=>stampData.s.map(x=>x.id).join("+")||"-",ask=()=>stampAskList().map(p=>p.id).join("+")||"-";
+      const H=COORD.heilleu,B=COORD.badashop,mid=k=>[H[0]+(B[0]-H[0])*k,H[1]+(B[1]-H[1])*k];
+      const walk=()=>{for(const k of [0,.2,.6,1,1.5,-.8,.1,1])stampAt(mid(k),20)};
+      try{set();const o=[ask(),stampAt(null,0,"heilleu")===null];walk();o.push(ids(),ask());
+        stampAt(null,0,"heilleu");walk();o.push(ids(),ask());stampAt(null,0,"heilleu");o.push(ids());
+        stampAt(null,0,"badashop");walk();o.push(ids(),ask());
+        set();walk();stampAt(COORD.momos,10);stampAt(COORD.museum,10);stampAt(null,0,"badashop");o.push(ids(),ask(),stampAt(null,0,"heilleu")===null);return o.join()}
+      finally{stampData=keep;stampSave()}})()`,
+    expect: "-,true,-,heilleu+badashop,heilleu,badashop,heilleu,heilleu+badashop,-,momos+museum+badashop,-,true",
+  },
+  {
+    name: "스탬프: 영도의 모든 장소는 그 자리에서 찍을 수 있음(옆 장소를 이미 찍었어도). 헤일르·바다상점은 버튼으로",
+    src: "2026-12-14 사용자 요청 (js/20-stamp.js stampAt)",
+    code: `(()=>{const keep=stampData;
+      try{return PLACES.filter(p=>COORD[p.id]&&!p.out).filter(p=>{
+          const near=PLACES.filter(q=>q.id!==p.id&&COORD[q.id]&&distM(COORD[p.id],COORD[q.id])<200).slice(0,2);
+          stampData={d:stDay(),on:true,s:near.map(q=>({id:q.id,name:q.name,at:1}))};
+          const r=stampAt(COORD[p.id],10)||stampAt(null,0,p.id);return !r||r.id!==p.id}).map(p=>p.id).join("+")||"-"}
+      finally{stampData=keep;stampSave()}})()`,
+    expect: "-",
+  },
+  {
+    name: "스탬프 여권: 헤일르·바다상점 근처면 '어느 가게에 들렀어요?' 버튼 2개(4개 국어), 하나를 찍으면 나머지 하나만, 근처가 아니면 없음",
+    src: "2026-12-14 사용자 요청 (js/20-stamp.js ppAskHTML)",
+    code: `(()=>{const keep=stampData,L=state.lang,n=()=>(ppPageHTML().match(/data-ask=/g)||[]).length;
+      try{stampData={d:stDay(),on:true,s:[]};const o=[n()];stampAt(COORD.badashop,10);
+        for(const l of ["ko","en","ja","zh"]){state.lang=l;o.push(n(),!!ppT().ask&&ppPageHTML().includes(ppT().ask))}
+        state.lang="ko";stampAt(null,0,"badashop");o.push(n(),ppPageHTML().includes('data-ask="heilleu"'));return o.join()}
+      finally{state.lang=L;stampData=keep;stampSave()}})()`,
+    expect: "0,2,true,2,true,2,true,2,true,1,true",
   },
   {
     name: "혼잡 분산 서버(/crowd): 기기마다 마지막 코스만 세고, 5명보다 적으면 장소별 수를 안 보냄",

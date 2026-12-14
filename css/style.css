@@ -547,6 +547,9 @@ html[data-skin] .pp-page h2{margin:0;font-size:22px;color:#0E1A2B}
 .pp-act{display:flex;flex-direction:column;gap:6px;margin-top:auto;font-size:13px;color:#2A3446}
 html[data-skin] .pp-page .pp-here{background:#0E1A2B;color:#F4EFE6;box-shadow:none}
 html[data-skin] .pp-page .pp-make{background:#C9A96A;color:#0E1A2B;box-shadow:none}
+.pp-ask{display:flex;flex-direction:column;gap:5px;font-size:13.5px;color:#0E1A2B;text-align:center}
+.pp-ask>div{display:flex;gap:8px}
+.pp-ask button{flex:1 1 0;min-width:0;min-height:44px;padding:6px 8px;border:1.5px solid #7A5C26;border-radius:12px;background:#FFFDF8;color:#0E1A2B;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer}
 .pp-msg{margin:0;font-size:13.5px;color:#B23A48;font-weight:700}.pp-msg:empty{display:none}
 .pp-dogo{position:absolute;right:14px;top:36px;opacity:.9;pointer-events:none}
 html[data-skin] .pp-page h2,.pp-lead{padding-right:58px}
