@@ -1804,12 +1804,12 @@ export const CASES = [
     expect: `출발 16:40 · 터미널 도착 기한 18:00`,
   },
   {
-    name: "스탬프: 장소 50m 안이면 찍힘(가장 가까운 곳, 같은 곳 두 번 안 됨 → 다음으로 가까운 곳), 멀면 안 찍힘, 3곳이면 완료(더 안 찍힘)",
+    name: "스탬프: 장소 50m 안이면 찍힘(가장 가까운 곳만, 그 자리에 계속 있어도 옆 가게는 안 찍힘), 멀면 안 찍힘, 3곳이면 완료(더 안 찍힘)",
     src: "2026-12-10 사용자 요청 (스탬프 쿠폰 + 갈매기 엽서, js/20-stamp.js)",
     code: `(()=>{${TEAM_SET}
       const a=stampAt(COORD.heilleu,10),b=stampAt(COORD.heilleu,10),c=stampAt([35.14,129.06],10);
-      const d=stampAt(COORD.momos,10),e=stampAt(COORD.taejongdae,10);
-      return JSON.stringify([a&&a.id,!!b&&b.id!=="heilleu"&&distM(COORD.heilleu,COORD[b.id])<=60,c,d&&d.id,e,stampDone(),stampLoad().s.length])})()`,
+      const d=stampAt(COORD.momos,10);stampAt(COORD.museum,10);const e=stampAt(COORD.taejongdae,10);
+      return JSON.stringify([a&&a.id,b===null,c,d&&d.id,e,stampDone(),stampLoad().s.length])})()`,
     expect: `["heilleu",true,null,"momos",null,true,3]`,
   },
   {
@@ -1957,6 +1957,29 @@ export const CASES = [
       const wide=Object.keys(STAMP_WIDE),only=id=>{const f=stampSpots;stampSpots=()=>[findPlace(id)];try{return go(140,5,id)+go(190,100,id)}finally{stampSpots=f}};
       try{return [go(40,5),go(90,5),go(65,100),go(90,100),wide.length,wide.every(id=>only(id)===id+"-")].join()}finally{stampData=keep;stampSave()}})()`,
     expect: "museum,-,museum,-,5,true",
+  },
+  {
+    name: "스탬프: 헤일르·바다상점에 있으면(이미 찍었어도) 흰여울문화마을은 안 찍힘. 마을 쪽으로 가면 찍힘",
+    src: "2026-12-14 사용자 요청 (넓은 곳 150m 때문에 근처 가게에서 같이 찍힘, js/20-stamp.js stampAt)",
+    code: `(()=>{const keep=stampData,at=(...lls)=>{stampData={d:stDay(),on:true,s:[]};for(const ll of lls)for(let i=0;i<4;i++)stampAt(ll,20);return stampData.s.map(x=>x.id).sort().join("+")};
+      const H=COORD.heilleu,B=COORD.badashop,V=COORD.huinnyeoul;
+      try{return [at(H).includes("huinnyeoul"),at(B).includes("huinnyeoul"),at(H).includes("heilleu"),at(B).includes("badashop"),at(V),at([V[0]-100/111195,V[1]]),at(H,V).includes("huinnyeoul")].join()}
+      finally{stampData=keep;stampSave()}})()`,
+    expect: "false,false,true,true,huinnyeoul,huinnyeoul,true",
+  },
+  {
+    name: "스탬프: 헤일르와 바다상점(약 35m)은 있는 쪽만 찍힘(위치가 몇 m 흔들려도). 옆 가게로 옮겨 가면 찍히고, 영도의 모든 장소는 그 자리에서 찍을 수 있음",
+    src: "2026-12-14 사용자 요청 (js/20-stamp.js stampAt)",
+    code: `(()=>{const keep=stampData,set=s=>{stampData={d:stDay(),on:true,s}},ids=()=>stampData.s.map(x=>x.id).join("+");
+      const H=COORD.heilleu,B=COORD.badashop,mid=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
+      const stay=(a,b)=>{set([]);for(const k of [0,.2,.4,.6,.1,.6])stampAt(mid(a,b,k),20);return ids()};
+      try{const h=stay(H,B),b=stay(B,H);set([]);stampAt(H,10);stampAt(B,10);const both=ids();
+        const bad=PLACES.filter(p=>COORD[p.id]&&!p.out).filter(p=>{
+          const near=PLACES.filter(q=>q.id!==p.id&&COORD[q.id]&&distM(COORD[p.id],COORD[q.id])<200).slice(0,2);
+          set(near.map(q=>({id:q.id,name:q.name,at:1})));const r=stampAt(COORD[p.id],10);return !r||r.id!==p.id}).map(p=>p.id);
+        return [h,b,both,bad.join("+")||"-"].join()}
+      finally{stampData=keep;stampSave()}})()`,
+    expect: "heilleu,badashop,heilleu+badashop,-",
   },
   {
     name: "혼잡 분산 서버(/crowd): 기기마다 마지막 코스만 세고, 5명보다 적으면 장소별 수를 안 보냄",

@@ -57,8 +57,12 @@ function stampSpots(){
 function stampAt(ll,acc){
   const d=stampLoad();if(d.s.length>=STAMP_N||!ll)return null;
   const slack=Math.min(+acc||0,STAMP_SLACK),got=new Set(d.s.map(x=>x.id));
-  let best=null,bd=Infinity;
-  stampSpots().forEach(p=>{if(got.has(p.id))return;const m=distM(ll,stampLL(p));if(m<=(STAMP_WIDE[p.id]||STAMP_M)+slack&&m<bd){bd=m;best=p}});
+  const near=stampSpots().map(p=>({p,m:distM(ll,stampLL(p))})).filter(({p,m})=>m<=(STAMP_WIDE[p.id]||STAMP_M)+slack);
+  /* 지금 가장 가까운 곳 하나만 찍음 (2026-12-14 사용자 요청: 헤일르에 있는데 바다상점·흰여울문화마을도 같이 찍히던 것)
+     이미 찍은 곳이 옆에 있으면, 새 곳이 그보다 확실히 더 가까워야 찍음 → 휴대폰 위치가 몇 m 흔들려도 옆 가게가 안 찍히게.
+     확실히 = 두 곳 사이 거리의 40%(최대 15m)만큼 더 가까움 */
+  const clear=(x,y)=>got.has(y.p.id)?Math.min(15,distM(stampLL(x.p),stampLL(y.p))*.4):0;
+  const best=(near.find(x=>!got.has(x.p.id)&&near.every(y=>y===x||x.m+clear(x,y)<=y.m))||{}).p;
   if(!best)return null;
   d.s.push({id:best.id,name:best.name,src:photoSrc(best),at:Date.now()});stampSave();
   return best;

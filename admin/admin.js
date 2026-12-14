@@ -103,7 +103,6 @@ function shareRows(pairs,total,label){return pairs.map(([k,n])=>({name:label(k),
 /* ---------- 화면 ---------- */
 function renderAll(){
   const d=data,P=d.plans,V=d.visits,F=d.finals||[]; // F: 최종 코스 (휴대폰·크루즈 날짜마다 출항 전 마지막 1건, admin-worker/src/index.js finalPlans)
-  const planUsers=new Set(P.map(p=>p.sid)).size;
   const avgStops=P.length?(P.reduce((n,p)=>n+p.stops.length,0)/P.length).toFixed(1):"-";
 
   // 일별: 빠진 날짜도 0으로 채움
@@ -138,7 +137,6 @@ function renderAll(){
   <div class="kpis">
     ${kpi(V.total.toLocaleString(),"접속 수")}
     ${kpi(P.length.toLocaleString(),"만든 코스",`평균 ${avgStops}곳`)}
-    ${kpi(pct(planUsers,V.users)+"%","코스까지 간 비율","코스 만든 기기 ÷ 접속 기기")}
     ${kpi(pct(P.filter(p=>p.ai).length,P.length)+"%","AI로 물어본 코스","")}
     ${kpi(pct(P.filter(p=>p.custom).length,P.length)+"%","경로 직접 수정","순서·장소를 바꾼 코스")}
     ${kpi(pct(P.filter(p=>p.over).length,P.length)+"%","귀선 시간 초과","수정 후 시간이 넘친 코스")}
