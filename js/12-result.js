@@ -327,12 +327,7 @@ function openPrefModal(key,s,a,opener){
    - 새 블록은 번호 사이(예: 75)에 끼움 */
 const RESULT_HOOKS=[];
 function onResult(h){RESULT_HOOKS.push(h)}
-function renderResult(s,a){
-  const hs=[...RESULT_HOOKS].sort((x,y)=>x.order-y.order);
-  for(const h of hs)if(h.before)try{h.before(s,a)}catch(e){console.error("onResult",h.id,e)}
-  drawResult(s,a);
-  for(const h of hs)if(h.after)try{h.after(s,a)}catch(e){console.error("onResult",h.id,e)}
-}
+function renderResult(s,a){screenRun("onResult",RESULT_HOOKS,drawResult,s,a)} // js/06-app.js screenRun
 
 function drawResult(s,a){
   const x=t(),r=plan(),L=state.lang;
