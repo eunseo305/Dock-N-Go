@@ -97,6 +97,11 @@ function hbarHTML(rows,max){
   max=max||Math.max(1,...rows.map(r=>r.v));
   return `<div class="hb">${rows.map(r=>`<span class="nm" title="${esc(r.name)}">${esc(r.name)}</span><span class="tr" data-tip="${esc(r.tip||"")}"><b style="width:${r.v/max*100}%"></b></span><span class="v">${r.text??r.v}</span>`).join("")}</div>`;
 }
+// 좁은 칸: 막대 없이 이름과 숫자만 (2026-12-14 사용자 요청). 마우스를 올리면 건수
+function numsHTML(rows){
+  if(!rows.length)return `<p class="empty">아직 기록이 없어요</p>`;
+  return `<div class="nums">${rows.map(r=>`<div data-tip="${esc(r.tip||"")}"><span>${esc(r.name)}</span><b>${r.text??r.v}</b></div>`).join("")}</div>`;
+}
 function countBy(list,keyFn){const m=new Map();list.forEach(x=>[].concat(keyFn(x)).forEach(k=>{if(k!=null)m.set(k,(m.get(k)||0)+1)}));return [...m].sort((a,b)=>b[1]-a[1])}
 function shareRows(pairs,total,label){return pairs.map(([k,n])=>({name:label(k),v:n,text:`${pct(n,total)}%`,tip:`${label(k)}: ${n}건 (${pct(n,total)}%)`}))}
 
@@ -142,15 +147,15 @@ function renderAll(){
   </div>
 
   <section class="card">
-    <h2>최종 코스에 담긴 장소</h2><p class="sub">손님이 출항 전 마지막으로 본 코스 ${F.length}건에 들어 있던 장소 · 휴대폰마다 크루즈 날짜별로 1건 · 앱이 추천한 곳도 들어 있고, 실제로 들렀는지는 알 수 없어요</p>
+    <h2>최종 코스에 담긴 장소</h2><p class="sub">손님이 출항 전 마지막으로 본 코스 ${F.length}건에 들어 있던 장소 · 휴대폰마다 크루즈 날짜별로 1건 · 앱이 추천한 곳도 들어 있어요</p>
     ${placeRows.length?hbarHTML(placeRows.map(r=>({name:r.label,v:r.n,text:`${r.n}건`,tip:`${r.label}: ${r.n}건 (최종 코스의 ${pct(r.n,F.length)}%)`}))):`<p class="empty">이 기간에 최종 코스가 없어요. 크루즈 날 앱을 연 손님의 배가 떠나면 여기에 쌓여요.</p>`}
   </section>
 
   <div class="grid3">
-    <section class="card"><h2>크루즈별 코스</h2><p class="sub">어느 배 손님이 많이 썼는지</p>${hbarHTML(ships.slice(0,10).map(([k,n])=>({name:k,v:n,tip:`${k}: 코스 ${n}개`})))}</section>
-    <section class="card"><h2>화면 언어</h2><p class="sub">접속 기준</p>${hbarHTML(shareRows(langs,V.total,k=>LANG_KO[k]||k),V.total)}</section>
-    <section class="card"><h2>누구와 왔나</h2><p class="sub">코스 기준</p>${hbarHTML(shareRows(comps,P.length,k=>KO.comp[k]||k),P.length)}</section>
-    <section class="card"><h2>관심사</h2><p class="sub">코스 기준 · 여러 개 고를 수 있어 합이 100%를 넘어요</p>${hbarHTML(shareRows(ints,P.length,k=>KO.int[k]||k),P.length)}</section>
+    <section class="card"><h2>크루즈별 코스</h2><p class="sub">어느 배 손님이 많이 썼는지</p>${numsHTML(ships.slice(0,10).map(([k,n])=>({name:k,v:n,tip:`${k}: 코스 ${n}개`})))}</section>
+    <section class="card"><h2>화면 언어</h2><p class="sub">접속 기준</p>${numsHTML(shareRows(langs,V.total,k=>LANG_KO[k]||k))}</section>
+    <section class="card"><h2>누구와 왔나</h2><p class="sub">코스 기준</p>${numsHTML(shareRows(comps,P.length,k=>KO.comp[k]||k))}</section>
+    <section class="card"><h2>관심사</h2><p class="sub">코스 기준 · 여러 개 고를 수 있어 합이 100%를 넘어요</p>${numsHTML(shareRows(ints,P.length,k=>KO.int[k]||k))}</section>
   </div>
 
   <section class="card">

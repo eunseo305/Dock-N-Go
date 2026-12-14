@@ -55,6 +55,11 @@ main{max-width:1180px;margin:0 auto;padding:24px;display:flex;flex-direction:col
 .hb .tr{height:14px;background:var(--grid);border-radius:4px;overflow:hidden}
 .hb .tr b{display:block;height:100%;background:var(--sea);border-radius:0 4px 4px 0}
 .hb .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+/* 막대 없이 이름·숫자만 (좁은 칸) */
+.nums{display:flex;flex-direction:column;gap:6px}
+.nums>div{display:flex;justify-content:space-between;gap:10px}
+.nums span{overflow-wrap:anywhere}
+.nums b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .hb .v small{font-weight:400;color:var(--muted)}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
