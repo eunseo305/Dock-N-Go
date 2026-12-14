@@ -1496,7 +1496,7 @@ export const CASES = [
     src: "2026-12-08",
     code: `JSON.stringify([teamRead("여기 너무 비싸요").wx,teamRead("준비 오래 걸려요").wx,teamRead("영도 다리 보여요").tired,teamRead("비 그쳤어요").wx,
       teamRead("태종대 빼줘").remove,teamRead("태종대 넣어줘").add,teamRead("흰여울마을인데 비 와요").here,teamRead("It's raining and my legs hurt").tired])`,
-    expect: `[null,null,false,"sun",["taejongdae"],["taejongdae"],"huinnyeoul",true]`,
+    expect: `[null,null,false,"sun",["taejongdae","zipline"],["taejongdae"],"huinnyeoul",true]`, // 태종대를 빼면 짚라인도 (2026-12-14 사용자 요청)
   },
   {
     name: "팀: 예시 버튼 문구를 4개 언어 모두 단어 찾기만으로 읽음",
@@ -1613,12 +1613,19 @@ export const CASES = [
     expect: `[true,true,true,["museum"],["lotte"],["badashop"],["arte"],true,true,null]`,
   },
   {
+    name: "팀: '음식과 카페는 가고 싶지 않아' → 음식·카페 모두 뺌(음식 전체를 말할 때만), '태종대 빼줘' → 짚라인도, 짚라인을 따로 원하면 그대로",
+    src: "2026-12-14 사용자 제보 '챗봇에 음식과 카페는 가고 싶지 않아 라고 하니 하나만 빼줌' + 요청 'AI 기항지도 똑같이' (js/18-team.js teamNoKinds·teamRead)",
+    code: `JSON.stringify([["음식과 카페는 가고 싶지 않아","카페랑 음식이랑 박물관 말고","맛집은 별로예요","해산물은 안 먹어요","배고파요","No food please"].map(t=>teamNoKinds(t).sort().join("+")),
+      teamRead("음식과 카페는 가고 싶지 않아").noKinds.includes("food"),teamRead("태종대 빼줘").remove.includes("zipline"),teamRead("태종대는 빼고 짚라인은 탈래요").remove.includes("zipline")])`,
+    expect: `[["cafe+food","cafe+culture+food","food","","","food"],true,true,false]`,
+  },
+  {
     name: "팀: '짚라인 빼줘' → 짚라인만 빼고 다른 체험은 남김, '체험 빼줘'는 모두 뺌",
     src: "2026-12-08 사용자 요청 (js/18-team.js teamNoKinds·teamNoPlay)",
     code: `(()=>{${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"dongsam","zipline","taejongdae"`)}
       const gone=t=>{state.team=null;const b=say(t,"T"),ids=b.prop?b.prop.ids:b.steps.some(x=>x.txt.includes(teamT().empty))?[]:IDS;return IDS.filter(x=>!ids.includes(x)).join()};
       return JSON.stringify(["짚라인 빼줘","짚라인은 싫어요","skip the zipline","ジップラインはいらない","不要滑索","낚시는 빼줘","어촌체험 빼줘","동삼어촌체험마을 빼줘","다누비열차 빼줘","no zipline or fishing","짚라인 말고 다른 체험 하고 싶어","체험은 빼줘","no activities please"].map(gone))})()`,
-    expect: `["zipline","zipline","zipline","zipline","zipline","dongsam","dongsam","dongsam","taejongdae","dongsam,zipline","zipline","dongsam,zipline,taejongdae","dongsam,zipline,taejongdae"]`,
+    expect: `["zipline","zipline","zipline","zipline","zipline","dongsam","dongsam","dongsam","zipline,taejongdae","dongsam,zipline","zipline","dongsam,zipline,taejongdae","dongsam,zipline,taejongdae"]`, // 다누비열차(태종대)를 빼면 짚라인도 (2026-12-14 사용자 요청)
   },
   {
     name: "팀: '다이소 빼줘'·'국립해양박물관 빼줘' → 그곳만 빼고 다른 쇼핑·전시는 남김, '쇼핑·박물관 빼줘'는 모두 뺌",
