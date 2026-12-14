@@ -18,7 +18,7 @@
 
    붙이는 법
    - index.html 에서 14-start.js 다음 줄에 <script src="15-weather.js"></script>
-     (12-result.js 의 renderResult 를 감싸서 쓰므로 그보다 뒤에 있어야 함) */
+     (12-result.js 의 onResult 로 등록하므로 그보다 뒤에 있어야 함. 실행 순서는 order 번호로 정해짐) */
 
 const WX_FILE="weather.json";
 const WX_RAW="https://raw.githubusercontent.com/eunseo305/Dock-N-Go/main/weather.json";
