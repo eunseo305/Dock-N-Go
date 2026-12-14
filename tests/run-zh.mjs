@@ -1,4 +1,4 @@
-// 중국어 손님 글 테스트 실행: node tests/run-zh.mjs (tests/zh-cases.mjs, js/16f-zh-fix.js)
+// 중국어 손님 글 테스트 실행: node tests/run-zh.mjs (tests/zh-cases.mjs. 중국어 읽기는 js/07-ai.js·07b-ai-hours.js·16c-custom-mood.js의 ZH_ 규칙)
 // tests/run.mjs와 같고, 화면 언어만 중국어(zh)로 바꿔서 돌림. 자동 테스트(GitHub Actions)에는 들어가 있지 않음
 // - 경우마다 앱을 새로 불러옴(서로 영향 없게). 크루즈는 2027-01-01 ADORA MAGIC CITY(10:00 입항~22:00 출항)로 고정
 // - AI 서버는 부르지 않음 → AI가 실패했을 때의 길(단어 찾기 + 추천 엔진)을 확인
