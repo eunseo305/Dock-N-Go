@@ -118,7 +118,9 @@ const MOOD_KW_MORE={
   drink:["술집","포차","호프","bar ","バー","酒吧","喝点酒","喝點酒","喝两杯","喝兩杯","喝几杯","喝幾杯","小酌","喝一点","喝一點"],
   beer:["호프","펍"],
   wine:["와인바"],
-  sea:["복요리","해물","조개구이","조개","장어","꼼장어","아귀","아구","대게","꽃게","게장","새우","오징어","낙지","문어","전복","멍게","해삼","성게","굴국밥","석화","갈치","고등어","생선구이","복어","복국","해녀","회덮밥","해물파전","해물찜",/\bfish(?!ing|erm[ae]n|ery|eries)/,"crab","shrimp","octopus","abalone",/\beels?\b/,"oyster","カニ","エビ","タコ","アワビ","ウナギ","牡蠣","螃蟹","虾","章鱼","鲍鱼","鳗鱼","生蚝",
+  sea:["복요리","해물","조개구이","조개","장어","꼼장어","아귀","아구","대게","꽃게","게장","새우","오징어","낙지","문어","전복","멍게","해삼","성게","굴국밥","석화",
+    "갈치","고등어","생선구이","복어","복국","해녀","회덮밥","해물파전","해물찜",/\bfish(?!ing|erm[ae]n|ery|eries)/,"crab","shrimp","octopus",
+    "abalone",/\beels?\b/,"oyster","カニ","エビ","タコ","アワビ","ウナギ","牡蠣","螃蟹","虾","章鱼","鲍鱼","鳗鱼","生蚝",
     // 2026-12-08 제보: 「想吃海鲜」 해산물 말 점검 → 번체·일본어 표기 추가
     "海產","海产","海産","魚介","蝦","章魚","鮑魚","鰻魚","生蠔"],
   soup:["복국","곰탕","설렁탕","갈비탕","해장국","순대국","순댓국","돼지국밥","따로국밥","수육","따끈","따뜻한 국","시원한 국","warm soup","hot soup","ramyeon soup","温かい","热乎"],
@@ -274,10 +276,22 @@ function moodScan(raw){
   return {...out,pos:[...pos],neg:[...neg]};
 }
 const MOODT={
-  ko:{drink:"술 한잔",soju:"소주",beer:"맥주",wine:"와인",cocktail:"칵테일·위스키",trad:"전통주·증류주",sea:"해산물",raw:"회",soup:"국밥·해장",stew:"매운탕·해물탕",spicy:"매운 것",meat:"고기",noodle:"면",vegan:"비건",cheap:"가볍고 저렴",dessert:"디저트·빵",view:"바다 전망",western:"양식",italian:"파스타·이탈리안",japanese:"일식",chinese:"중식",korean:"한식",snack:"분식",chicken:"치킨·피자",ai:"AI 추천",fit:l=>`${l}에 맞춘 곳`},
-  en:{drink:"Drinks",soju:"Soju",beer:"Beer",wine:"Wine",cocktail:"Cocktails & whisky",trad:"Korean traditional liquor",sea:"Seafood",raw:"Sashimi",soup:"Hot soup",stew:"Spicy fish stew",spicy:"Spicy",meat:"Meat",noodle:"Noodles",vegan:"Vegan",cheap:"Cheap & quick",dessert:"Desserts",view:"Sea view",western:"Western",italian:"Pasta & Italian",japanese:"Japanese",chinese:"Chinese",korean:"Korean",snack:"Street food",chicken:"Chicken & pizza",ai:"AI pick",fit:l=>`Picks for: ${l}`},
-  ja:{drink:"お酒",soju:"焼酎",beer:"ビール",wine:"ワイン",cocktail:"カクテル・ウイスキー",trad:"韓国の伝統酒",sea:"海鮮",raw:"刺身",soup:"スープ・クッパ",stew:"メウンタン",spicy:"辛いもの",meat:"肉",noodle:"麺",vegan:"ヴィーガン",cheap:"手軽",dessert:"スイーツ",view:"海の眺め",western:"洋食",italian:"パスタ・イタリアン",japanese:"和食",chinese:"中華",korean:"韓国料理",snack:"粉食",chicken:"チキン・ピザ",ai:"AIおすすめ",fit:l=>`${l}に合うお店`},
-  zh:{drink:"喝一杯",soju:"烧酒",beer:"啤酒",wine:"葡萄酒",cocktail:"鸡尾酒·威士忌",trad:"韩国传统酒",sea:"海鲜",raw:"生鱼片",soup:"热汤",stew:"辣鱼汤",spicy:"辣",meat:"肉",noodle:"面食",vegan:"素食",cheap:"实惠",dessert:"甜点",view:"海景",western:"西餐",italian:"意面·意大利菜",japanese:"日料",chinese:"中餐",korean:"韩餐",snack:"小吃",chicken:"炸鸡·披萨",ai:"AI推荐",fit:l=>`适合${l}的店`}
+  ko:{drink:"술 한잔",soju:"소주",beer:"맥주",wine:"와인",cocktail:"칵테일·위스키",trad:"전통주·증류주",sea:"해산물",raw:"회",soup:"국밥·해장",
+    stew:"매운탕·해물탕",spicy:"매운 것",meat:"고기",noodle:"면",vegan:"비건",cheap:"가볍고 저렴",dessert:"디저트·빵",view:"바다 전망",
+    western:"양식",italian:"파스타·이탈리안",japanese:"일식",chinese:"중식",korean:"한식",snack:"분식",chicken:"치킨·피자",ai:"AI 추천",
+    fit:l=>`${l}에 맞춘 곳`},
+  en:{drink:"Drinks",soju:"Soju",beer:"Beer",wine:"Wine",cocktail:"Cocktails & whisky",trad:"Korean traditional liquor",
+    sea:"Seafood",raw:"Sashimi",soup:"Hot soup",stew:"Spicy fish stew",spicy:"Spicy",meat:"Meat",noodle:"Noodles",
+    vegan:"Vegan",cheap:"Cheap & quick",dessert:"Desserts",view:"Sea view",western:"Western",italian:"Pasta & Italian",
+    japanese:"Japanese",chinese:"Chinese",korean:"Korean",snack:"Street food",chicken:"Chicken & pizza",ai:"AI pick",
+    fit:l=>`Picks for: ${l}`},
+  ja:{drink:"お酒",soju:"焼酎",beer:"ビール",wine:"ワイン",cocktail:"カクテル・ウイスキー",trad:"韓国の伝統酒",sea:"海鮮",raw:"刺身",soup:"スープ・クッパ",
+    stew:"メウンタン",spicy:"辛いもの",meat:"肉",noodle:"麺",vegan:"ヴィーガン",cheap:"手軽",dessert:"スイーツ",view:"海の眺め",western:"洋食",
+    italian:"パスタ・イタリアン",japanese:"和食",chinese:"中華",korean:"韓国料理",snack:"粉食",chicken:"チキン・ピザ",ai:"AIおすすめ",
+    fit:l=>`${l}に合うお店`},
+  zh:{drink:"喝一杯",soju:"烧酒",beer:"啤酒",wine:"葡萄酒",cocktail:"鸡尾酒·威士忌",trad:"韩国传统酒",sea:"海鲜",raw:"生鱼片",soup:"热汤",
+    stew:"辣鱼汤",spicy:"辣",meat:"肉",noodle:"面食",vegan:"素食",cheap:"实惠",dessert:"甜点",view:"海景",western:"西餐",
+    italian:"意面·意大利菜",japanese:"日料",chinese:"中餐",korean:"韩餐",snack:"小吃",chicken:"炸鸡·披萨",ai:"AI推荐",fit:l=>`适合${l}的店`}
 };
 const moodT=()=>MOODT[state.lang]||MOODT.en;
 
