@@ -115,6 +115,9 @@ function planWith(places){
   const beauty=state.a.interests.includes("beauty");
   let orders=[["E"],["W"],["E","W"],["W","E"]];
   if(beauty)orders=orders.concat([["E","O"],["W","O"],["E","W","O"]]);
+  // 크루즈 승객이 많은 날: 손님 절반은 서쪽부터 돌게 (js/09d-crowd.js). tie = 점수가 같다고 볼 차이(소수점 계산 오차)
+  const crowded=typeof crowdOn==="function"&&crowdOn(),tie=crowded?1e-9:0;
+  if(crowded)orders=crowdOrders(orders);
   // 카페도 식사처럼 한 코스에 한 곳까지 (2026-12-08 사용자 제보: 카페를 두 번 추천함)
   // 손님이 "카페 두 곳", "카페투어"라고 했으면 그만큼, "카페는 싫어요"면 0곳 (js/07-ai.js cafeCount. AI 버튼을 누른 그 글이 질문 칸에 그대로 있을 때만)
   // 손님이 이름을 말한 카페(want·wantBoost)는 여러 곳이어도 넣고, 남은 수만큼만 다른 카페를 더함
@@ -160,7 +163,7 @@ function planWith(places){
     const total=chosen.reduce((n,p)=>n+(scored.find(y=>y.p===p)?.s||0),0)-(ord.length-1)*1.2;
     // ROUTE_MIN곳 이상인 코스를 먼저 고르고, 그 안에서 점수가 높은 코스
     const ok=chosen.length>=ROUTE_MIN;
-    if(!best||ok>best.ok||(ok===best.ok&&total>best.total))best={ord,chosen,total,ok};
+    if(!best||ok>best.ok||(ok===best.ok&&total>best.total+tie))best={ord,chosen,total,ok};
   }
   if(!best){best={ord:["E"],chosen:[],total:0,none:true}}
   const sim=simulate(best.chosen,start);

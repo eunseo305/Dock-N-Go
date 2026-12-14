@@ -11,7 +11,7 @@ function rsSnap(){
   const c=typeof CRUISES!=="undefined"&&CRUISES.find(x=>x.id===state.ship);
   if(!c||!state.cdate)return null;
   return {v:1,ts:Date.now(),cdate:state.cdate,ship:state.ship,shipName:c.name,a:state.a,route:state.route||null,
-    dwell:state.dwell||{},legMode:state.legMode||{},resTab:state.resTab||"map",aiNote:state.aiNote||""};
+    dwell:state.dwell||{},legMode:state.legMode||{},resTab:state.resTab||"map",aiNote:state.aiNote||"",crowd:typeof crowdLock!=="undefined"?crowdLock:null};
 }
 function rsSave(){
   if(state.screen!=="result")return;
@@ -36,6 +36,7 @@ function rsApply(s,id){
   state.ship=id;state.a={...blankA(),...s.a};
   state.route=Array.isArray(s.route)?s.route:null;state.dwell=s.dwell||{};state.legMode=s.legMode||{};
   state.resTab=s.resTab||"map";state.aiNote=s.aiNote||"";
+  if(typeof crowdLock!=="undefined")crowdLock=s.crowd||null; // 혼잡 분산에 쓴 값도 그대로 → 같은 코스 (js/09d-crowd.js)
   state.addAt=null;state.picking=null;state.editing=false;state.rating=0;state.fbSent=false;
   state.screen="result";
 }

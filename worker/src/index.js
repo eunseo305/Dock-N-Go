@@ -124,6 +124,7 @@ const SCHEMA_SQL = [
   `CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, sid TEXT, lang TEXT, place TEXT, stars INTEGER, text TEXT, ts INTEGER)`,
   `CREATE INDEX IF NOT EXISTS visits_ts ON visits(ts)`,
   `CREATE INDEX IF NOT EXISTS plans_updated ON plans(updated)`,
+  `CREATE INDEX IF NOT EXISTS plans_cdate ON plans(cdate)`, // /crowd (날짜별 집계)
   ...PUSH_SQL, // 🔔 웹 푸시 구독 (push.js)
 ];
 let schemaReady = null;
@@ -175,6 +176,30 @@ async function handleLog(req, env, origin) {
     return reply({ error: "bad_type" }, 400, origin);
   }
   return reply({ ok: true }, 200, origin);
+}
+
+/* ---------- 혼잡 분산 (페이지 js/09d-crowd.js) ----------
+   그 날짜 코스에 어느 장소가 몇 명(기기)에게 들어갔는지 합계만 돌려줌. 기기 번호·개별 코스는 내보내지 않음
+   - 한 기기가 코스를 여러 번 짰으면 마지막 코스만 셈 (SQLite: MAX()와 같이 고른 칸은 그 최댓값 줄의 값)
+   - 이용자가 CROWD_MIN명보다 적으면 장소별 수는 비움
+   - D1 읽기를 아끼려고 날짜마다 1분 동안 기억해 둔 값을 씀 */
+const CROWD_MIN = 5, CROWD_TTL = 60000;
+const crowdCache = new Map();
+export async function crowdCounts(env, d, now = Date.now()) {
+  const hit = crowdCache.get(d);
+  if (hit && now - hit.ts < CROWD_TTL) return hit.v;
+  const { results } = await env.DB.prepare("SELECT stops, MAX(updated) AS u FROM plans WHERE cdate = ? AND sid IS NOT NULL GROUP BY sid LIMIT 3000").bind(d).all();
+  const n = {};
+  for (const r of results) {
+    let st = [];
+    try { st = JSON.parse(r.stops) || []; } catch {}
+    // 맛집은 이름으로, 손님이 직접 찍은 장소(custom)는 세지 않음
+    for (const k of new Set(st.map(s => (s.id === "food" ? s.name : s.id)))) if (k && k !== "custom") n[k] = (n[k] || 0) + 1;
+  }
+  const v = { total: results.length, n: results.length >= CROWD_MIN ? n : {} };
+  if (crowdCache.size > 50) crowdCache.clear();
+  crowdCache.set(d, { ts: now, v });
+  return v;
 }
 
 /* IP별 요청 제한 (wrangler.jsonc ratelimits). 넘으면 429 → 페이지는 AI 대신 단어 찾기로, 이용 기록은 그냥 버림
@@ -400,6 +425,15 @@ export default {
       if (path === "/log" && req.method === "POST") {
         if (await overLimit(env.LOG_LIMITER, req)) return reply({ error: "rate_limited" }, 429, origin);
         return await handleLog(req, env, origin);
+      }
+      // 혼잡 분산 (js/09d-crowd.js): 날짜별 장소 합계
+      if (path === "/crowd" && req.method === "GET") {
+        if (await overLimit(env.LOG_LIMITER, req)) return reply({ error: "rate_limited" }, 429, origin);
+        const d = new URL(req.url).searchParams.get("d") || "";
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return reply({ error: "bad_date" }, 400, origin);
+        if (!env.DB) return reply({ error: "no_db" }, 503, origin);
+        await ensureSchema(env);
+        return reply(await crowdCounts(env, d), 200, origin);
       }
       // 🔔 웹 푸시 (push.js): 공개 키 받기 · 구독 저장 · 끄기 · 테스트 알림
       if (path === "/push/key" && req.method === "GET") {
