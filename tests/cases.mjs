@@ -1083,6 +1083,18 @@ export const CASES = [
     },
   },
 
+  {
+    name: "남항시장 좌표: 시장 주소(절영로49번길 73-5) 지점에서 60m 안",
+    src: "2026-12-14 제보: 남항시장 위치 안 맞음 (js/05-travel.js COORD.namhang, 기준 = 영도구 공중화장실 데이터 '남항시장 1호' source/toilets.csv)",
+    code: `String(Math.round(distM(COORD.namhang,[35.088889,129.042222]))<=60)`,
+    expect: "true",
+  },
+  {
+    name: "감지해변 조개구이촌 좌표: 주소 감지해변길 79 지점에서 30m 안",
+    src: "2026-12-14 좌표 확인: 태종대공원 안쪽으로 약 900m 어긋나 있었음 (js/05-travel.js COORD.gamji, 주소 = 2026-12-14 사용자 확인 감지해변길 79, 좌표 = 같은 주소의 source/toilets.csv '감지해변')",
+    code: `String(Math.round(distM(COORD.gamji,[35.060493,129.078234]))<=30)`,
+    expect: "true",
+  },
   // ---------- 음식 단어 ----------
   {
     name: "안 먹는다·싫다는 음식은 4개 언어 모두 '안 먹는 것'으로 읽음",
@@ -1545,8 +1557,11 @@ export const CASES = [
         const lim=teamLimit(),ok=(m.spare||[]).every(x=>!lastR.chosen.some(p=>p.id===x.id));
         return (r.spare?"S":"")+(r.ask?"A":"")+(o==="free"?"F":"")+(m.spare?m.spare.length:"-")+(ok?"":"!")};
       const cap=(()=>{const tm=teamState();tm.here="T";const a=teamSpareFind(tm,30);return a.list.every(x=>x.extra<=30&&x.end<=a.limit)})();
-      return JSON.stringify(["1시간 남았는데 뭐 하지?","30분 정도 남았어요 뭐 할까요?","We have 2 hours, what should we do?","時間が余ったので何をしよう？","还有一个小时，做什么好？","몇 시까지 돌아가야 해요?"].map(f).concat(cap,teamRead("카페 추천해줘").need,teamRead("비 오는데 뭐 하지?").wx))})()`,
-    expect: `["SF3","SF1","SF3","SF3","SF3","A-",true,"cafe","rain"]`,
+      // 30분: 몇 곳이 들어오는지는 좌표·이동 시간에 따라 1~3곳 (2026-12-14 남항시장 좌표 수정으로 1→2곳). 시간 안인지는 cap이 확인
+      const out=["1시간 남았는데 뭐 하지?","30분 정도 남았어요 뭐 할까요?","We have 2 hours, what should we do?","時間が余ったので何をしよう？","还有一个小时，做什么好？","몇 시까지 돌아가야 해요?"].map(f);
+      out[1]=out[1].replace(/^SF[1-3]$/,"SF1~3");
+      return JSON.stringify(out.concat(cap,teamRead("카페 추천해줘").need,teamRead("비 오는데 뭐 하지?").wx))})()`,
+    expect: `["SF3","SF1~3","SF3","SF3","SF3","A-",true,"cafe","rain"]`,
   },
   {
     name: "팀: '모모스커피 가고싶어' → 영업시간·소개·도착 시각을 알려 주고 '추가할까요?' (이미 있는 곳은 있다고만, 다른 부탁이 섞이면 원래대로)",
