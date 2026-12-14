@@ -29,11 +29,11 @@ Lighting:
 - Mood: open, relaxed, bright.
 Color palette: white and pastel houses, deep sea blue, sky blue, green plants.
 Camera:
-- 0-2.5s: high-angle wide shot from behind and above the path (camera about 3 m high). 28mm lens. The path runs diagonally into the distance, village on the left, sea on the right, seagull small in the lower center. Camera tracks forward with the seagull.
+- 0-2.5s: front tracking shot. The camera is on the path in front of the seagull, a little above its eye level (about 1 m high), 35mm lens, and moves backward along the path at walking speed while the seagull walks toward it. The seagull faces the camera in the center of the frame; the village is on one side, the white railing and the sea on the other, and the path stretches away behind the seagull.
 - 2.5-6s: side medium shot at the seagull's eye level. 50mm lens. Sea and horizon behind. Camera slowly arcs from the side to the front.
 Action:
-- 0-2.5s: walks along the path, the phone tucked under one wing.
+- 0-2.5s: walks forward toward the camera with normal forward steps: each foot steps out in front of the body, the body leans slightly forward, and the seagull keeps coming closer to the camera. The houses and the railing pass by it from front to back. It always faces the way it is moving and never walks backward. The phone is tucked under one wing.
 - 2.5-4s: stops at the railing and raises the phone toward the sea.
 - 4-6s: takes a photo, then lowers the phone and gazes out at the sea with a content smile. The phone screen is never shown in this scene.
 
-NEGATIVE PROMPT: captain hat, sailor hat, any hat, sunglasses over the eyes, missing sunglasses, missing feather tuft, missing eyelashes, missing bow tie, missing backpack, character design change, different body shape, different colors, handheld shake, jerky camera, sudden lighting change within a scene, hazy or grey sky, golden-hour or sunset sky, extra limbs, deformed wings, horizontal frame, subtitles, watermark
+NEGATIVE PROMPT: captain hat, sailor hat, any hat, sunglasses over the eyes, missing sunglasses, missing feather tuft, missing eyelashes, missing bow tie, missing backpack, character design change, different body shape, different colors, handheld shake, jerky camera, sudden lighting change within a scene, extra limbs, deformed wings, horizontal frame, subtitles, watermark, hazy or grey sky, golden-hour or sunset sky, walking backward, moonwalking, sliding feet, moving away from the camera while facing it

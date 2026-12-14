@@ -19,15 +19,15 @@ Character: A cute chubby white seagull mascot, 3D Pixar-style. Soft fluffy white
 Background:
 - Foreground: the edge of the concrete quay, softly blurred.
 - Midground: the wooden gangway and silver railings, seen from the side: it rises diagonally from the quay at the lower left of the frame to an open boarding door in the ship's hull at the upper right. Low wooden steps run along the gangway.
-- Background: the huge white cruise ship, moored right alongside the concrete quay of Busan Yeongdo cruise terminal, its hull only a few meters from the land, mooring ropes tied to bollards on the quay; the ship never moves. The boarding door is open, with warm light spilling out of it. All the ship's windows and deck lights glow. Behind the ship: Yeongdo's hills with warm city lights. Only a narrow strip of dark water between the quay and the hull reflects the lights; the ship is not floating out on open sea.
-Time of day and weather: blue-hour dusk, clear sky.
+- Background: the huge white cruise ship, moored right alongside the concrete quay of Busan Yeongdo cruise terminal, its hull only a few meters from the land, mooring ropes tied to bollards on the quay; the ship never moves. The boarding door is open, with warm light spilling out of it. A few of the ship's windows and deck lights are just turning on. Behind the ship: Yeongdo's hills in the warm evening light. Only a narrow strip of water between the quay and the hull reflects the orange sky; the ship is not floating out on open sea.
+Time of day and weather: just before sunset. The sun is low near the horizon but not yet down; warm orange sky, still bright, not dark.
 Lighting:
-- Key light: warm yellow light from the open boarding door, the ship's windows and deck lights, about 3000K.
-- Fill light: cool blue ambient light from the dusk sky, about 7000K.
-- Rim light: warm glow from the door outlining the seagull's front, beak and backpack as it climbs.
-- Sky: purple-blue with a thin orange glow at the horizon.
+- Key light: low warm orange sun from the side, about 2800K, lighting the ship's white hull and the seagull's side.
+- Fill light: soft warm light from the open boarding door and the first ship lights.
+- Rim light: orange sunlight outlining the seagull's feathers, beak and backpack as it climbs.
+- Sky: warm orange, fading to soft peach and pale gold higher up; no dark or blue night sky.
 - Mood: warm, a little sentimental, satisfied.
-Color palette: deep blue and purple sky, warm yellow ship lights, white feathers, navy backpack.
+Color palette: warm orange sky, orange-tinted white hull, golden light, white feathers, navy backpack.
 Camera:
 - 0-5s: static side-view wide shot from the quay, camera about 1.5 m high, level with the middle of the gangway. 35mm lens. The whole gangway runs diagonally across the frame, quay at the lower left, boarding door at the upper right. The seagull is seen in full side profile the whole time.
 - 5-8s: smooth slow push in toward the boarding door until the door and the seagull fill about half of the frame, 50mm feel. Focus on the seagull in the doorway.
@@ -37,4 +37,4 @@ Action:
 - 5-6s: reaches the top and steps through the boarding door into the ship, disappearing inside.
 - 6-8s: pokes its head and one wing back out around the door frame, looks at the camera, smiles and waves goodbye. Hold on this until the end.
 
-NEGATIVE PROMPT: captain hat, sailor hat, any hat, sunglasses over the eyes, missing sunglasses, missing feather tuft, missing eyelashes, missing bow tie, missing backpack, character design change, different body shape, different colors, different cruise ship design, ship anchored far from land, ship floating in open sea, ship sailing away, ship moving, handheld shake, jerky camera, sudden lighting change within a scene, extra limbs, deformed wings, horizontal frame, subtitles, watermark
+NEGATIVE PROMPT: captain hat, sailor hat, any hat, sunglasses over the eyes, missing sunglasses, missing feather tuft, missing eyelashes, missing bow tie, missing backpack, character design change, different body shape, different colors, different cruise ship design, ship anchored far from land, ship floating in open sea, ship sailing away, ship moving, handheld shake, jerky camera, sudden lighting change within a scene, extra limbs, deformed wings, horizontal frame, subtitles, watermark, dark night sky, blue-hour sky, sun already set
