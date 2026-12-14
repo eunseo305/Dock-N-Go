@@ -10,12 +10,6 @@
    - 손님이 콕 집어 말한 곳(want·wantBoost)과 말한 음식(crowdAsked)은 깎지 않음. 못 먹는 것을 말한 손님에게는 이 기능을 끔. 휴무·계단·날씨·영업시간·복귀 시각 규칙은 그대로
    - 현장의 실제 인원을 재는 것은 아님: 승객 정원과 우리 앱 이용자의 코스로만 어림함 */
 const CROWD_MAX=3,CROWD_JIT=1.5,CROWD_MIN=5;
-const CROWDT={
-  ko:"오늘은 크루즈 승객이 많은 날이라, 한곳에 몰리지 않도록 손님마다 코스를 나눠서 추천해요.",
-  en:"Many cruise passengers are here today, so we spread visitors across different routes to avoid crowding.",
-  ja:"本日はクルーズのお客様が多い日のため、一か所に集中しないようコースを分けておすすめしています。",
-  zh:"今天邮轮乘客较多，为避免扎堆，我们会为不同游客推荐不同路线。"};
-
 // 못 먹는 것·싫은 것을 말한 손님(negNow)에게는 끔: 후보를 넓히면 해물 육수 떡볶이처럼 순위가 낮아 안 나오던 가게가 나올 수 있음 (안전이 먼저)
 const crowdOn=()=>!negNow().length&&crowdOf(CRUISES.reduce((n,c)=>n+(c.pax||0),0))==="high";
 const crowdRnd=k=>seeded(`${statsSid}|${state.cdate}|${k}`)();
@@ -49,7 +43,6 @@ function crowdOrders(orders){
   const w=o=>o[0]==="W"?0:1;
   return crowdOn()&&crowdRnd("dir")<.5?orders.slice().sort((a,b)=>w(a)-w(b)):orders;
 }
-function crowdNote(r){return r.none||r.custom||!crowdOn()?"":CROWDT[state.lang]||CROWDT.en}
 
 // 손님이 먹고 싶은 것(회·국밥 등)을 말했거나 AI가 가게를 골랐으면 음식·카페 쪽은 나누지 않음 → 말한 음식이 먼저
 const crowdAsked=p=>(p.food||p.meal||(p.tags||[]).some(g=>g==="food"||g==="cafe"))&&(moodNow().length>0||picksNow().length>0);

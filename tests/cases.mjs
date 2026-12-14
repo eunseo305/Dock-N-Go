@@ -1257,6 +1257,35 @@ export const CASES = [
     expect: "[true,true,true,true,true]",
   },
   {
+    name: "리롤 시간: 출발 전엔 모두 바뀌고, 여행 중엔 지나간 곳은 그대로·앞으로 갈 곳만 바뀜(출발 시각 고정), 마지막 장소면 흐리게",
+    src: "2026-12-14 사용자 요청 '11시에 누를 때와 15시에 누를 때 장소 차이… 앞으로 가야 하는 코스만 다른곳 버튼으로 수정' (js/12j-reroll-time.js)",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.myPick=[];state.rerollPin=null;
+      state.a={...blankA(),comp:"solo",interests:["food","cafe","beauty","culture"]};
+      let NOW=600;nowMinOfCruiseDay=()=>NOW; // 10:00 (출발 전)
+      lastR=plan();const start0=lastR.start,first=lastR.chosen.map(p=>p.id);
+      // 출발 전: 여러 번 누르면 첫 장소도 바뀔 수 있음
+      let firstChanged=false;
+      for(let k=0;k<20;k++){if(!rerollRun())break;lastR=plan();if(lastR.chosen[0].id!==first[0])firstChanged=true}
+      // 여행 중: 두 번째 장소에 머무는 시각 (뒤쪽 뷰티 3곳·삼진어묵은 원래 바꿀 후보가 없어 카페가 남게)
+      lastR=plan();const pinned=lastR.start===start0;
+      NOW=lastR.sim.stops[1].at+1;lastR=plan();
+      const keepStart=lastR.start===start0,past=lastR.chosen.slice(0,2).map(p=>p.id).join();
+      let pastSame=true,futureChanged=false,neverReset=true;
+      for(let k=0;k<30;k++){
+        const before=lastR.chosen.map(p=>p.id);
+        if(!rerollRun())break;
+        if(!state.route){neverReset=false;break}
+        lastR=plan();
+        if(lastR.chosen.slice(0,2).map(p=>p.id).join()!==past)pastSame=false;
+        if(lastR.chosen.slice(2).some((p,i)=>p.id!==before[i+2]))futureChanged=true;
+      }
+      // 마지막 장소에 있음 → 바꿀 곳 없음
+      NOW=lastR.sim.stops[lastR.sim.stops.length-1].at+1;lastR=plan();
+      const lastLocked=!rerollHas(lastR);
+      JSON.stringify([firstChanged,pinned,keepStart,pastSame,futureChanged,neverReset,lastLocked,lastR.chosen.length>3])`,
+    expect: "[true,true,true,true,true,true,true,true]",
+  },
+  {
     name: "지도 탭 스크롤: 지도가 줄어드는 도중에도 고정 판단이 바뀌지 않음 (떨림 방지)",
     src: "2026-12-08 사용자 제보 '스크롤 내릴 때 렉 걸리는 것처럼' (js/12d-map-sticky.js)",
     code: `JSON.stringify([...new Set([320,300,260,230].map(h=>mapStickyRoom({barTop:620,top:60,boxH:100+h,areaH:h,fullH:320,subH:50})))])`,
@@ -1811,27 +1840,10 @@ export const CASES = [
     expect: "en,en,en,zh,ja,en",
   },
   {
-    name: "추천 이유: 4개 언어·날짜·동행·날씨·관심사 조합마다 이유가 나오고, 터미널 복귀가 출항 2시간 전보다 늦지 않음",
-    src: "2026-12-14 MVP v2 스펙 완료 기준 1·2번 (js/12-result.js whyReasons)",
-    code: `(()=>{let n=0,bad=[];const I=["food","cafe","photo","view","culture","beauty","activity"];
-      for(const d of ["2027-01-01",...new Set(ALLC.map(c=>ymdOf(c.a)))].filter(d=>d>="2027-01-01").slice(0,4)){setCruiseDate(d);
-      for(const c of CRUISES)for(const l of ["ko","en","ja","zh"])for(const k of I)for(const [comp,care] of [["solo",false],["family",false],["fam",true]])for(const w of [null,"rain","hot","cold"]){
-        state.lang=l;state.ship=c.id;state.route=null;state.a={...blankA(),comp,care,weather:w,interests:[k]};
-        const r=plan();if(r.none)continue;n++;const v=whyReasons(r);
-        if(!v.length||v.length>WHY_MAX+1||v.some(s=>!s||/undefined|NaN/.test(s))||r.sim.end>c.dep-120||!v[v.length-1].includes(hmD(r.sim.end)))bad.push([d,l,k,comp,w].join("/"));
-      }}
-      return (n>300)+" "+bad.length})()`,
-    expect: "true 0",
-  },
-  {
-    name: "추천 이유: 코스와 맞지 않는 이유는 안 나옴 (혼자면 아이·계단 이유 없음, 맑으면 비 이유 없음, 직접 고친 경로면 칸이 없음)",
-    src: "2026-12-14 MVP v2 스펙 완료 기준 1번 (그 코스에 실제로 맞는 이유만)",
-    code: `(()=>{setCruiseDate("2027-01-01");state.lang="ko";state.ship=CRUISES[0].id;state.route=null;
-      const R=t().r,go=o=>{state.a={...blankA(),interests:["culture"],...o};return whyReasons(plan())};
-      const solo=go({comp:"solo",weather:"sun"}),kid=go({comp:"family",weather:"rain"}),care=go({comp:"fam",care:true});
-      state.route=plan().chosen.map(p=>p.id);const own=whyReasons(plan()).length;state.route=null;
-      return JSON.stringify([solo.includes(R.family),solo.includes(R.stairs),solo.includes(R.rain),kid.includes(R.family),kid.includes(R.rain),care.includes(R.stairs),own])})()`,
-    expect: "[false,false,false,true,true,true,0]",
+    name: "결과 화면: 없애기로 한 \"이렇게 추천한 이유\" 칸이 다시 생기지 않음",
+    src: "2026-12-14 사용자 요청 (2026-11-25에 뺐는데 2026-12-14에 다시 들어감, js/12-result.js)",
+    code: `[renderResult.toString(),typeof whyHTML,typeof whyReasons].some(s=>/whyT|function$/.test(s))`,
+    expect: false,
   },
   {
     name: "혼잡 분산: 승객이 많은 날은 같은 답이라도 손님(기기)마다 코스가 갈리고 동·서로 나뉨, 복귀 시각은 지킴. 같은 손님은 늘 같은 코스",
@@ -1844,13 +1856,13 @@ export const CASES = [
     expect: "true,2,0",
   },
   {
-    name: "혼잡 분산: 승객이 적은 날은 점수를 안 바꾸고 안내도 없음. 많은 날도 콕 집어 말한 곳은 안 깎음",
+    name: "혼잡 분산: 승객이 적은 날은 점수를 안 바꿈. 많은 날도 콕 집어 말한 곳은 안 깎음",
     src: "2026-12-14 사용자 요청 (js/09d-crowd.js)",
     code: `(()=>{setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.lang="ko";state.route=null;state.a={...blankA(),comp:"solo",interests:["view"]};
-      const p=findPlace("museum"),busy=score(p),n1=!!crowdNote(plan());
+      const p=findPlace("museum"),busy=score(p);
       state.a.want=["museum"];const w1=score(p);CRUISES[0].pax=1000;const w0=score(p);state.a.want=[];
-      const calm=score(p);return [busy<calm,n1,w1===w0,crowdNote(plan())===""].join()})()`,
-    expect: "true,true,true,true",
+      const calm=score(p);return [busy<calm,w1===w0].join()})()`,
+    expect: "true,true",
   },
   {
     name: "혼잡 분산: 이용자가 많이 고른 곳은 점수가 내려가고(후보에서는 안 빠짐), 결과를 본 뒤 새 집계가 와도 코스는 그대로",
@@ -1860,6 +1872,49 @@ export const CASES = [
       state.screen="result";crowdLock=null;const c=score(p);crowdData[D]={total:10,n:{arte:10}};const d=score(p);
       return [b<a,b>0,c===a,d===a].join()})()`,
     expect: "true,true,true,true",
+  },
+  {
+    name: "최종 코스(손님 화면): 다시 열어 앱이 저절로 새로 짠 코스는 안 보내고, 손님이 고치면 같은 기록으로 보냄. 출항 시각도 보냄",
+    src: "2026-12-14 사용자 요청 (관리자 페이지 '최근 코스' → '최종 코스', js/13d-stats.js·js/19d-resume.js)",
+    code: `(()=>{const NOW=Date.now,ids=[];const at=h=>{const b=+new Date("2027-01-01T00:00");Date.now=()=>b+h*36e5};
+      const send=()=>{const was=statsPending;statsPending=null;statsPlan();const o=statsPending;clearTimeout(statsTimer);if(o){statsFlush();return o}return null};
+      try{at(9);setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.dwell={};state.legMode={};state.planId=null;statsIn="";statsLast="";
+        state.a={...blankA(),comp:"couple",interests:["culture"]};state.screen="result";
+        const dep=CRUISES[0].dep;lastR=plan();const first=send();
+        // 오후에 닫았다 다시 엶: 남은 시간에 맞춰 코스가 저절로 짧아짐
+        const snap=JSON.parse(JSON.stringify(rsSnap()));state.planId=null;statsIn="";statsLast="";at(dep/60-3.5);
+        rsApply(snap,CRUISES[0].id);lastR=plan();const shrunk=lastR.chosen.length<first.stops.length,auto=send();
+        // 손님이 직접 고침
+        state.route=[lastR.chosen[0]?lastR.chosen[0].id:"museum"];lastR=plan();const mine=send();
+        return [first.dep===dep,shrunk,auto===null,!!mine&&mine.id===first.id].join()}
+      finally{Date.now=NOW;state.route=null;state.planId=null;state.screen="home";lastR=null;statsIn="";statsPending=null;clearTimeout(statsTimer)}})()`,
+    expect: "true,true,true,true",
+  },
+  {
+    name: "최종 코스(관리자): 휴대폰·크루즈 날짜마다 1건, 출항 전 마지막 코스만. 아직 안 떠난 배·당일에 안 연 손님·빈 코스·출항 뒤 기록은 뺌",
+    src: "2026-12-14 사용자 요청 (admin-worker/src/index.js finalPlans)",
+    code: JSON.stringify(await (async () => {
+      const { DatabaseSync } = await import("node:sqlite");
+      const { finalPlans } = await import("../admin-worker/src/index.js");
+      const db = new DatabaseSync(":memory:");
+      db.exec(`CREATE TABLE visits (id INTEGER PRIMARY KEY AUTOINCREMENT, sid TEXT, lang TEXT, src TEXT, ts INTEGER);
+        CREATE TABLE plans (id TEXT PRIMARY KEY, sid TEXT, lang TEXT, ship TEXT, ship_name TEXT, cdate TEXT, comp TEXT, interests TEXT, weather TEXT, ai INTEGER,
+          custom INTEGER, over INTEGER, stops TEXT, start_min INTEGER, end_min INTEGER, created INTEGER, updated INTEGER)`); // dep_min 칸이 없는 예전 표
+      const env = { DB: { prepare: (q) => ({ bind: (...v) => ({ all: async () => ({ results: db.prepare(q).all(...v) }) }), run: async () => db.prepare(q).run() }) } };
+      const T = (s) => Date.parse(s + ":00+09:00");
+      await finalPlans(env, T("2027-01-01T00:00"), T("2027-01-03T12:00")); // 처음 부르면 칸을 더함
+      const plan = (id, sid, d, dep, u, stops = [{ id: "arte", dw: 60 }]) => db.prepare("INSERT INTO plans (id,sid,cdate,dep_min,stops,interests,created,updated) VALUES (?,?,?,?,?,'[]',?,?)").run(id, sid, d, dep, JSON.stringify(stops), u, u);
+      const visit = (sid, t) => db.prepare("INSERT INTO visits (sid, ts) VALUES (?,?)").run(sid, t);
+      plan("a1", "A", "2027-01-02", 1080, T("2027-01-02T10:00")); plan("a2", "A", "2027-01-02", 1080, T("2027-01-02T15:00"));
+      plan("a3", "A", "2027-01-02", 1080, T("2027-01-02T16:00"), []); plan("a4", "A", "2027-01-02", 1080, T("2027-01-02T18:30"));
+      plan("b1", "B", "2027-01-02", 1080, T("2026-12-30T20:00")); visit("B", T("2027-01-02T11:00")); // 며칠 전에 만들고 당일에 다시 엶
+      plan("c1", "C", "2027-01-02", 1080, T("2026-12-30T20:00")); // 당일에 안 엶
+      plan("d1", "D", "2027-01-03", 1200, T("2027-01-03T10:00")); // 아직 출항 전
+      plan("e1", "E", "2027-01-02", null, T("2027-01-02T12:00")); // 출항 시각이 없는 예전 기록 → 그날이 지나면 셈
+      plan("f1", "F", "2027-01-02", 1560, T("2027-01-03T01:00")); // 다음 날 새벽 2시 출항
+      return JSON.stringify((await finalPlans(env, T("2027-01-01T00:00"), T("2027-01-03T12:00"))).map((p) => p.id).sort());
+    })()),
+    expect: JSON.stringify(["a2", "b1", "e1", "f1"]),
   },
   {
     name: "혼잡 분산 서버(/crowd): 기기마다 마지막 코스만 세고, 5명보다 적으면 장소별 수를 안 보냄",
@@ -1892,5 +1947,26 @@ export const CASES = [
       }finally{seeded=seed0}
       return bad+","+soup})()`,
     expect: "0,30",
+  },
+  {
+    name: "해산물을 못 먹는다고 하면('알레르기'라는 말이 없어도) 해물 육수·오징어·어묵이 든 가게까지 뺌. 다른 것을 못 먹으면 그대로",
+    src: "2026-12-14 사용자 요청 (js/16c-custom-mood.js moodScan avoid)",
+    code: `(()=>{const left=x=>{state.aiText=x;const r=moodScan(x);state.aiMood={...r,text:x,moods:r.pos};
+        return [...FOOD.map(f=>f.n),...PLACES.map(p=>p.id)].filter(k=>allergyHit(k,"sea")&&!moodNegOf(k)).length};
+      const no=["새우 못 먹어요","해산물은 안 먹어요","생선 싫어요","새우 먹으면 탈 나요","I can't eat shrimp","no seafood please","エビが食べられません","魚が苦手です","我不能吃虾","我不吃海鲜"].filter(x=>left(x));
+      const ok=["매운 거 못 먹어요","새우 좋아해요","술 못 마셔요"].filter(x=>!left(x));
+      return JSON.stringify([no,ok])})()`,
+    expect: "[[],[]]",
+  },
+  {
+    name: "팀 대화: '새우 못 먹어요'는 다음 말에도 기억해 해산물 든 가게를 안 권함. '해산물 말고'는 그때만이고, 나중에 회를 원하면 다시 권함",
+    src: "2026-12-14 사용자 요청 (js/18-team.js teamAvoid)",
+    code: `(()=>{${TEAM_SET}
+      const q=(...talk)=>{state.team=null;state.route=["huinnyeoul","isongdo","kkangkkangi"];lastR=plan();let l;for(const x of talk)l=say(x,"huinnyeoul");
+        return {p:(l.prop?l.prop.rest:[]).map(x=>foodById(x.id)?.n||x.id),tm:teamState()}};
+      const sea=o=>o.p.filter(k=>allergyHit(k,"sea")).length;
+      const a=q("새우 못 먹어요","배고파요"),b=q("I can't eat shrimp","I'm hungry"),c=q("해산물 말고 고기 먹고 싶어요"),d=q("새우 못 먹어요","회 먹고 싶어요");
+      return JSON.stringify([a.p.length>0,sea(a),b.p.length>0,sea(b),sea(c),teamAvoid(c.tm,{}).length,sea(d)>0])})()`,
+    expect: "[true,0,true,0,0,0,true]",
   },
 ];

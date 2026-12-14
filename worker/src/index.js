@@ -116,7 +116,7 @@ const SCHEMA_SQL = [
   `CREATE TABLE IF NOT EXISTS visits (id INTEGER PRIMARY KEY AUTOINCREMENT, sid TEXT, lang TEXT, src TEXT, ts INTEGER)`,
   `CREATE TABLE IF NOT EXISTS plans (id TEXT PRIMARY KEY, sid TEXT, lang TEXT, ship TEXT, ship_name TEXT, cdate TEXT,
      comp TEXT, interests TEXT, weather TEXT, ai INTEGER, custom INTEGER, over INTEGER, stops TEXT,
-     start_min INTEGER, end_min INTEGER, created INTEGER, updated INTEGER)`,
+     start_min INTEGER, end_min INTEGER, created INTEGER, updated INTEGER, dep_min INTEGER)`,
   `CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, sid TEXT, lang TEXT, place TEXT, stars INTEGER, text TEXT, ts INTEGER)`,
   `CREATE INDEX IF NOT EXISTS visits_ts ON visits(ts)`,
   `CREATE INDEX IF NOT EXISTS plans_updated ON plans(updated)`,
@@ -125,7 +125,10 @@ const SCHEMA_SQL = [
 ];
 let schemaReady = null;
 function ensureSchema(env) {
-  if (!schemaReady) schemaReady = env.DB.batch(SCHEMA_SQL.map(q => env.DB.prepare(q))).catch(e => { schemaReady = null; throw e; });
+  if (!schemaReady) schemaReady = env.DB.batch(SCHEMA_SQL.map(q => env.DB.prepare(q)))
+    // 예전에 만든 표에는 dep_min(출항 시각) 칸이 없음 → 더함. 이미 있으면 오류가 나고 그냥 지나감
+    .then(() => env.DB.prepare("ALTER TABLE plans ADD COLUMN dep_min INTEGER").run().catch(e => { if (!/duplicate column/i.test(String(e))) throw e; }))
+    .catch(e => { schemaReady = null; throw e; });
   return schemaReady;
 }
 
@@ -154,15 +157,19 @@ async function handleLog(req, env, origin) {
       .map(s => ({ id: id(s && s.id), dw: int(s && s.dw, 0, 600), ...(s && s.id === "food" ? { name: str(s.name, 40) } : {}) }))
       .filter(s => s.id);
     const interests = (Array.isArray(b.interests) ? b.interests : []).filter(v => INTERESTS.includes(v));
-    await env.DB.prepare(`INSERT INTO plans (id, sid, lang, ship, ship_name, cdate, comp, interests, weather, ai, custom, over, stops, start_min, end_min, created, updated)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    // 출항한 뒤에는 이미 있는 기록을 덮어쓰지 않음 → 출항 전 마지막 코스가 남음 (관리자 페이지 "최종 코스")
+    const cdate = str(b.cdate, 10), dep = int(b.dep, 0, 10080), day = Date.parse(cdate + "T00:00:00+09:00");
+    const depAt = dep != null && Number.isFinite(day) ? day + dep * 6e4 : Number.MAX_SAFE_INTEGER;
+    await env.DB.prepare(`INSERT INTO plans (id, sid, lang, ship, ship_name, cdate, comp, interests, weather, ai, custom, over, stops, start_min, end_min, created, updated, dep_min)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET lang=excluded.lang, ship=excluded.ship, ship_name=excluded.ship_name, cdate=excluded.cdate,
         comp=excluded.comp, interests=excluded.interests, weather=excluded.weather, ai=excluded.ai, custom=excluded.custom,
-        over=excluded.over, stops=excluded.stops, start_min=excluded.start_min, end_min=excluded.end_min, updated=excluded.updated`)
-      .bind(pid, sid, lang, id(b.ship), str(b.shipName, 60), str(b.cdate, 10),
+        over=excluded.over, stops=excluded.stops, start_min=excluded.start_min, end_min=excluded.end_min, updated=excluded.updated, dep_min=excluded.dep_min
+      WHERE excluded.updated <= ?`)
+      .bind(pid, sid, lang, id(b.ship), str(b.shipName, 60), cdate,
         COMP.includes(b.comp) ? b.comp : null, JSON.stringify(interests), str(b.weather, 10),
         b.ai ? 1 : 0, b.custom ? 1 : 0, b.over ? 1 : 0, JSON.stringify(stops),
-        int(b.start, 0, 2880), int(b.end, 0, 2880), now, now).run();
+        int(b.start, 0, 2880), int(b.end, 0, 2880), now, now, dep, depAt).run();
   } else if (b.type === "review") {
     const stars = int(b.stars, 1, 5);
     if (!stars) return reply({ error: "bad_stars" }, 400, origin);
