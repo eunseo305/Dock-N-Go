@@ -683,7 +683,9 @@ function courseFoodCands(){
     const cands=FOOD.filter(f=>ok(f)&&myIsCafeFood(f)===cafe).map(f=>({key:f.n,f,rv:f.rv}));
     if(ms.length||cands.some(c=>picksNow().includes(c.key))){for(const c of moodRank(cands,ms,top).slice(0,n))add(c.f,0,c.hit);return}
     if(!ints.includes(cafe?"cafe":"food"))return;
-    let k=0;for(const [name] of top){if(k>=n)break;const f=FOOD.find(x=>x.n===name);if(f&&ok(f)&&myIsCafeFood(f)===cafe){add(f,0,null);k++}}
+    // 크루즈 승객이 많은 날은 후보를 두 배로 넓혀 손님을 나눔 (js/09d-crowd.js)
+    const m=typeof crowdOn==="function"&&crowdOn()?n*2:n;
+    let k=0;for(const [name] of top){if(k>=m)break;const f=FOOD.find(x=>x.n===name);if(f&&ok(f)&&myIsCafeFood(f)===cafe){add(f,0,null);k++}}
   };
   pick(false,MOOD_FOOD,MY_TOP,COURSE_FOOD_N);
   pick(true,MOOD_CAFE,MY_CAFE_TOP,COURSE_CAFE_N);

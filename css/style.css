@@ -149,6 +149,9 @@ button.chip:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
 .meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
 .meter i{display:block;height:100%;background:var(--sea)}
 .reasons{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+/* 결과 화면 "이렇게 추천한 이유" 칸 (js/12-result.js whyHTML) */
+.card.why{padding:12px 14px;gap:8px}
+html[data-skin] .card.why h2{font-size:16px}
 .demo{font-size:13px;color:var(--muted);text-align:center}
 .stars{display:flex;gap:6px}
 .stars button{flex:1;border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:10px 0;font-size:18px;cursor:pointer;color:var(--warn);min-height:44px}

@@ -1153,6 +1153,20 @@ export const CASES = [
 
   // ---------- 화면 ----------
   {
+    name: "날씨 예보를 못 불러오면 몇 분 뒤 다시 불러옴 (새로고침 안 해도 됨)",
+    src: "2026-12-14 사용자 제보 'Run workflow 했는데도 안 되네' — 처음 한 번만 불러와서 실패가 계속 남음 (js/15-weather.js loadWeather)",
+    code: `(async()=>{
+      const q=[];setTimeout=(f,ms)=>{q.push([f,ms]);return q.length};
+      fetch=()=>Promise.reject(new Error("off"));
+      wxState="idle";await loadWeather();
+      const st1=wxState,retry=q.find(([,ms])=>ms>=60e3&&ms<=10*60e3);
+      fetch=()=>Promise.resolve({ok:true,json:async()=>({updated:new Date().toISOString(),hourly:{}})});
+      if(retry)await retry[0]();
+      return JSON.stringify([st1,!!retry,wxState]);
+    })()`,
+    expect: `["fail",true,"ok"]`,
+  },
+  {
     name: "맛집·장소 탭: 맞춤 탭에 있던 장소(풍경·문화·액티비티·쇼핑, 맛집 목록에 없는 음식·카페)를 고를 수 있음",
     src: "2026-12-10 사용자 제보 '이전 맞춤에 있었던 액티비티 등이 들어가지 않았다' (js/16h-place-pick.js)",
     code: `JSON.stringify([ppList("p_activity").map(p=>p.id).sort(),ppList("p_view").length,ppList("p_culture").length,ppList("p_beauty").length,
@@ -1222,6 +1236,25 @@ export const CASES = [
       state.route=["isongdo","daiso"];const r=plan();state.route=null;
       JSON.stringify([rerollHas(r),rerollKind(PLACES.find(p=>p.id==="daiso")),rerollKind(PLACES.find(p=>p.id==="isongdo"))])`,
     expect: `[true,"beauty","view"]`,
+  },
+  {
+    name: "리롤 반복: 안 나온 곳으로만 바꾸고, 다 나오면 처음 추천 코스로 돌아간 뒤 다시 바뀜 (잠기지 않음)",
+    src: "2026-12-14 사용자 제보 '다른곳 버튼을 누르니까 몇번 눌러지다가 잠기는데' → '반복이 되게 해달라' (js/12g-reroll.js rerollSeen)",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.myPick=[];
+      state.a={...blankA(),comp:"solo",interests:["food","cafe","beauty","culture"]};
+      lastR=plan();const first=lastR.chosen.map(p=>p.id).join();
+      const shown=new Set(lastR.chosen.map(p=>p.id));let noRepeat=true,back=false,k=0;
+      for(;k<200;k++){
+        const prev=new Set(lastR.chosen.map(p=>p.id));
+        if(!rerollRun())break;
+        lastR=plan();
+        if(state.route===null){back=true;break}
+        for(const p of lastR.chosen)if(!prev.has(p.id)){if(shown.has(p.id))noRepeat=false;shown.add(p.id)}
+      }
+      const same=lastR.chosen.map(p=>p.id).join()===first;
+      const again=rerollHas(lastR)&&rerollRun()&&!!state.route;
+      JSON.stringify([back,same,noRepeat,again,k>1])`,
+    expect: "[true,true,true,true,true]",
   },
   {
     name: "지도 탭 스크롤: 지도가 줄어드는 도중에도 고정 판단이 바뀌지 않음 (떨림 방지)",
@@ -1776,5 +1809,88 @@ export const CASES = [
       }finally{clr();navigator.language=n0}
       return out.join(",")})()`,
     expect: "en,en,en,zh,ja,en",
+  },
+  {
+    name: "추천 이유: 4개 언어·날짜·동행·날씨·관심사 조합마다 이유가 나오고, 터미널 복귀가 출항 2시간 전보다 늦지 않음",
+    src: "2026-12-14 MVP v2 스펙 완료 기준 1·2번 (js/12-result.js whyReasons)",
+    code: `(()=>{let n=0,bad=[];const I=["food","cafe","photo","view","culture","beauty","activity"];
+      for(const d of ["2027-01-01",...new Set(ALLC.map(c=>ymdOf(c.a)))].filter(d=>d>="2027-01-01").slice(0,4)){setCruiseDate(d);
+      for(const c of CRUISES)for(const l of ["ko","en","ja","zh"])for(const k of I)for(const [comp,care] of [["solo",false],["family",false],["fam",true]])for(const w of [null,"rain","hot","cold"]){
+        state.lang=l;state.ship=c.id;state.route=null;state.a={...blankA(),comp,care,weather:w,interests:[k]};
+        const r=plan();if(r.none)continue;n++;const v=whyReasons(r);
+        if(!v.length||v.length>WHY_MAX+1||v.some(s=>!s||/undefined|NaN/.test(s))||r.sim.end>c.dep-120||!v[v.length-1].includes(hmD(r.sim.end)))bad.push([d,l,k,comp,w].join("/"));
+      }}
+      return (n>300)+" "+bad.length})()`,
+    expect: "true 0",
+  },
+  {
+    name: "추천 이유: 코스와 맞지 않는 이유는 안 나옴 (혼자면 아이·계단 이유 없음, 맑으면 비 이유 없음, 직접 고친 경로면 칸이 없음)",
+    src: "2026-12-14 MVP v2 스펙 완료 기준 1번 (그 코스에 실제로 맞는 이유만)",
+    code: `(()=>{setCruiseDate("2027-01-01");state.lang="ko";state.ship=CRUISES[0].id;state.route=null;
+      const R=t().r,go=o=>{state.a={...blankA(),interests:["culture"],...o};return whyReasons(plan())};
+      const solo=go({comp:"solo",weather:"sun"}),kid=go({comp:"family",weather:"rain"}),care=go({comp:"fam",care:true});
+      state.route=plan().chosen.map(p=>p.id);const own=whyReasons(plan()).length;state.route=null;
+      return JSON.stringify([solo.includes(R.family),solo.includes(R.stairs),solo.includes(R.rain),kid.includes(R.family),kid.includes(R.rain),care.includes(R.stairs),own])})()`,
+    expect: "[false,false,false,true,true,true,0]",
+  },
+  {
+    name: "혼잡 분산: 승객이 많은 날은 같은 답이라도 손님(기기)마다 코스가 갈리고 동·서로 나뉨, 복귀 시각은 지킴. 같은 손님은 늘 같은 코스",
+    src: "2026-12-14 사용자 요청 (크루즈 승객이 많으면 혼잡하지 않게 추천, js/09d-crowd.js)",
+    code: `(()=>{setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.a={...blankA(),comp:"couple",interests:["food"]};
+      const seed0=seeded;let who=0,bad=0;const all=new Set(),first=new Set();
+      const go=()=>{state.route=null;const r=plan();if(r.sim.end>r.allAboard||r.sim.late)bad++;first.add(r.chosen[0].zone);return r.chosen.map(p=>p.id).join()};
+      try{seeded=k=>seed0(who+k);for(who=0;who<40;who++){const x=go();if(go()!==x)bad++;all.add(x)}}finally{seeded=seed0}
+      return [all.size>=10,first.size,bad].join()})()`,
+    expect: "true,2,0",
+  },
+  {
+    name: "혼잡 분산: 승객이 적은 날은 점수를 안 바꾸고 안내도 없음. 많은 날도 콕 집어 말한 곳은 안 깎음",
+    src: "2026-12-14 사용자 요청 (js/09d-crowd.js)",
+    code: `(()=>{setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.lang="ko";state.route=null;state.a={...blankA(),comp:"solo",interests:["view"]};
+      const p=findPlace("museum"),busy=score(p),n1=!!crowdNote(plan());
+      state.a.want=["museum"];const w1=score(p);CRUISES[0].pax=1000;const w0=score(p);state.a.want=[];
+      const calm=score(p);return [busy<calm,n1,w1===w0,crowdNote(plan())===""].join()})()`,
+    expect: "true,true,true,true",
+  },
+  {
+    name: "혼잡 분산: 이용자가 많이 고른 곳은 점수가 내려가고(후보에서는 안 빠짐), 결과를 본 뒤 새 집계가 와도 코스는 그대로",
+    src: "2026-12-14 사용자 요청 (js/09d-crowd.js crowdCounts)",
+    code: `(()=>{const D="2027-01-01";setCruiseDate(D);state.ship=CRUISES[0].id;state.route=null;state.a={...blankA(),comp:"solo",interests:["culture"]};
+      const p=findPlace("arte"),a=score(p);crowdData[D]={total:10,n:{arte:10}};const b=score(p);delete crowdData[D];
+      state.screen="result";crowdLock=null;const c=score(p);crowdData[D]={total:10,n:{arte:10}};const d=score(p);
+      return [b<a,b>0,c===a,d===a].join()})()`,
+    expect: "true,true,true,true",
+  },
+  {
+    name: "혼잡 분산 서버(/crowd): 기기마다 마지막 코스만 세고, 5명보다 적으면 장소별 수를 안 보냄",
+    src: "2026-12-14 사용자 요청 (worker/src/index.js crowdCounts)",
+    code: JSON.stringify(await (async () => {
+      const { DatabaseSync } = await import("node:sqlite");
+      const { crowdCounts } = await import("../worker/src/index.js");
+      const db = new DatabaseSync(":memory:");
+      db.exec("CREATE TABLE plans (id TEXT PRIMARY KEY, sid TEXT, cdate TEXT, stops TEXT, updated INTEGER)");
+      const env = { DB: { prepare: (q) => ({ bind: (...v) => ({ all: async () => ({ results: db.prepare(q).all(...v) }) }) }) } };
+      const add = (id, sid, d, stops, u) => db.prepare("INSERT INTO plans VALUES (?,?,?,?,?)").run(id, sid, d, JSON.stringify(stops), u);
+      for (let i = 0; i < 5; i++) add("a" + i, "s" + i, "2027-01-01", [{ id: "arte" }, { id: "food", name: "목장원" }, { id: "custom" }], 10);
+      add("b0", "s0", "2027-01-01", [{ id: "museum" }], 20); // s0은 코스를 다시 짬
+      add("c0", "s0", "2027-01-05", [{ id: "arte" }], 10);
+      const r = [await crowdCounts(env, "2027-01-01"), await crowdCounts(env, "2027-01-05")];
+      return JSON.stringify(r.map((x) => [x.total, Object.entries(x.n).sort()]));
+    })()),
+    expect: JSON.stringify([[5, [["arte", 4], ["museum", 1], ["목장원", 4]]], [1, []]]),
+  },
+  {
+    name: "혼잡 분산: 못 먹는 것을 말한 손님에게는 해산물 든 가게가 어떤 기기에서도 안 나오고, 먹고 싶다고 한 국밥은 늘 나옴",
+    src: "2026-12-14 개발 중 발견 (혼잡한 날 맛집 후보를 넓히자 '새우 못 먹어요'에 해물 육수 떡볶이가 나옴, js/09d-crowd.js)",
+    code: `(async()=>{setCruiseDate("2027-01-01");const seed0=seeded;let who=0,bad=0,soup=0;
+      const ask=async x=>{state.a=blankA();state.aiText=x;await askAI();state.ship=CRUISES[0].id;state.route=null};
+      try{seeded=k=>seed0(who+k);
+        await ask("새우 못 먹어요. 혼자 왔어요. 맛있는 거 먹고 싶어요");
+        for(who=0;who<30;who++)if(plan().chosen.some(p=>allergyHit(p.moodKey||p.id,"sea")))bad++;
+        await ask("남편이랑 국밥");
+        for(who=0;who<30;who++)if(plan().chosen.some(p=>moodHit(p.moodKey||p.id,["soup"]).score>0))soup++;
+      }finally{seeded=seed0}
+      return bad+","+soup})()`,
+    expect: "0,30",
   },
 ];

@@ -35,9 +35,19 @@ function rerollKind(p){
 function rerollLocked(p){
   return p.zone==="C"||(p.wantBoost||0)>=8||!!state.a.want?.includes(p.id)||!!state.myPick?.includes(p.id);
 }
+/* 반복 (2026-12-14 사용자 제보 "몇번 눌러지다가 잠기는데" → "반복이 되게 해달라")
+   - 이번 바퀴에 이미 나온 곳(rerollSeen)은 다시 넣지 않음 → 누를 때마다 안 나온 곳으로
+   - 더 바꿀 곳이 없으면 잠그지 않고 처음 추천 코스로 돌아감(state.route=null). 그다음 누르면 다시 처음부터 돎
+   - 처음 추천 코스(state.route 없음)일 때마다 기억을 그 코스로 새로 시작 */
+let rerollSeen=new Set(),rerollDid=false;
+function rerollSync(r){
+  if(!state.route){rerollSeen=new Set((r&&r.chosen||[]).map(p=>p.id));rerollDid=false}
+}
 // 코스에서 한 곳이라도 바꿀 수 있는지 (미리 바꿔 봄). 없으면 버튼을 흐리게
+// "다른 곳"으로 바꾼 코스라면 처음 코스로 돌아갈 수 있으므로 켜 둠
 function rerollHas(r){
-  return !!rerollPlan(r);
+  rerollSync(r);
+  return !!rerollPlan(r)||(rerollDid&&!!state.route);
 }
 function rerollShuffle(arr){
   for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}
@@ -101,6 +111,7 @@ function rerollPlan(r){
     const p=route[i],kind=rerollKind(p);
     if(!kind||rerollLocked(p))continue;
     for(const c of rerollCands(kind,COORD[p.id]||p.ll,used,usedLL)){
+      if(rerollSeen.has(c.p?c.p.id:c.id))continue; // 이번 바퀴에 이미 나온 곳
       const q=c.p||rerollFoodObj(c);
       if(used.has(q.id))continue;
       // 비·추위·더위엔 실내(지붕 있는 곳)를 야외로 바꾸지 않음
@@ -117,8 +128,17 @@ function rerollPlan(r){
   return swapped.size?{route,addFood}:null;
 }
 function rerollRun(){
-  const x=rerollPlan(lastR);if(!x)return false;
+  rerollSync(lastR);
+  const x=rerollPlan(lastR);
+  if(!x){
+    if(!rerollDid||!state.route)return false;
+    // 다 나왔음 → 처음 추천 코스로 돌아가 다시 시작
+    state.route=null;state.addAt=null;state.picking=null;rerollDid=false;
+    return true;
+  }
   const {route,addFood}=x;
+  for(const p of route)rerollSeen.add(p.id);
+  rerollDid=true;
   // 새로 넣은 맛집은 '내가 추가한 곳'에 저장해 둬야 일정 탭·지도에서 찾을 수 있음
   let saved=false;
   for(const q of addFood)if(!state.customPlaces.some(x=>x.id===q.id)){state.customPlaces.push(q);saved=true}
