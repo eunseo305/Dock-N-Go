@@ -2,12 +2,13 @@
 
 - 작성일: 2026-12-14 · 브랜치 `v2-eunseo`
 - 근거: `spec/mvp-audit.md` 부채 1번 · 코드 직접 읽음 (`js/12-result.js` 322줄 `renderResult` + 감싸는 파일 15개)
-- 상태: **초안: 확인받은 뒤 코드 정비 시작**
+- 상태: **정비 완료 (2026-12-14)**: 감싸기 17겹 → 0겹, 모두 `onResult` 등록. 아래 3절 표가 실제 등록 id·번호
 
 ## 1. 지금 구조 (문제)
 
 `renderResult(s,a)`를 파일 15개가 차례로 감쌈(`const orig=renderResult; renderResult=function(){…}`).
 `15b-weather-fold.js`는 두 번 감싸서 **감싸기는 모두 16겹**.
+정비 직전 `main`을 합치며 `12j-reroll-time.js`(그리기 전만)가 더해져 **17겹**이었음.
 
 - 실행 순서는 `index.html`의 `<script>` 순서로만 정해짐. 어디에도 적혀 있지 않음
 - 순서가 바뀌면 에러 없이 기능이 빠지거나 틀어짐 (아래 4절)
@@ -44,17 +45,19 @@
 
 **그리기 전** (바깥부터, 즉 `index.html`에서 아래쪽 파일부터 실행)
 
-| 순서 | 파일 | 하는 일 |
-|---|---|---|
-| B1 | 15-weather | `applyAutoWeather()`: 오늘 날씨를 `state.a.weather`에 채움 |
-| B2 | 12d-hours-chip | 머무는 시간이 바뀌었으면 고쳐 둔 경로(`state.route`) 비움 |
-| B3 | 12h-stop-swap | 넣기 상자가 열려 있으면 바꾸기 상자 닫음 |
-| B4 | 12g-reroll | `rerollPrefCheck()`: 선택(날씨 포함)이 바뀌었으면 경로 비움 |
+| 순서 | 등록 id (order) | 파일 | 하는 일 |
+|---|---|---|---|
+| B1 | `weather-fill` (10) | 15-weather | `applyAutoWeather()`: 오늘 날씨를 `state.a.weather`에 채움 |
+| B1.5 | `reroll-unpin` (15) | 12j-reroll-time | 경로가 없으면(처음 코스) "다른 곳" 출발 시각 고정(`state.rerollPin`)을 풂 |
+| B2 | `hours-reset` (20) | 12d-hours-chip | 머무는 시간이 바뀌었으면 고쳐 둔 경로(`state.route`) 비움 |
+| B3 | `swap-close` (30) | 12h-stop-swap | 넣기 상자가 열려 있으면 바꾸기 상자 닫음 |
+| B4 | `reroll-pref` (40) | 12g-reroll | `rerollPrefCheck()`: 선택(날씨 포함)이 바뀌었으면 경로 비움 |
 
 **그린 뒤** (안쪽부터, 즉 `index.html`에서 위쪽 파일부터 실행)
 
 | 순서 | 파일 | 하는 일 |
 |---|---|---|
+| | | 등록 id (order): A1 `review-btn`(10) · A2 `reroll-btn`(20) · A3 `swap-wire`(30) · A4 `hours-chip`(40) · A5 `stats`(50) · A6 `banner-move`(60) · A7 `tl-hours`(70) · A8 `map-sticky`(80) · A9 `team-ship`(90) · A10 `return-alert`(100) · A11 `stamp-btn`(110) · A12 `mysel-fold`(120) · A13 `weather-box`(130) · A14 `weather-fold`(140) · A15 `terminal-box-hide`(150) · A16 `resume-save`(160) |
 | A1 | 12c-review-popup | `#reviewBtn` 붙이기, 후기 팝업 타이머 |
 | A2 | 12g-reroll | `#backBtn` → `#rerollBtn` |
 | A3 | 12h-stop-swap | `swapWire()` 일정 카드 바꾸기 버튼 연결 |
@@ -108,10 +111,10 @@ function renderResult(s,a){
 
 ## 6. 지킬 것 · 확인 방법
 
-- [ ] `node tests/run.mjs` 243/243, `run-ko.mjs` 156/156, `run-zh.mjs` 21/21 유지
-- [ ] **새 회귀 테스트**: `RESULT_HOOKS`의 id 순서가 3절 표와 같은지 (화면 없이도 확인 가능)
-- [ ] 브라우저에서 확인: 블록 순서 2절과 같음, 버튼 줄 `[다른 곳][처음부터][스탬프]`, ⏱칩이 접힌 요약에 보임, 날씨 한 줄, 다른 곳·카드 바꾸기 누른 뒤에도 같음
-- [ ] 한 번에 다 옮기지 않음: 파일 몇 개씩 옮기고 매번 위 확인
+- [x] `node tests/run.mjs` 262/262 (정비 전 258 + 새 테스트 4), `run-ko.mjs` 156/156, `run-zh.mjs` 21/21
+- [x] **새 회귀 테스트** (`tests/cases.mjs`): 감싸는 파일 없음 · 그리기 전/뒤 id 순서가 3절 표와 같음 · 번호 겹침 없음. "이렇게 추천한 이유" 테스트는 본문이 옮겨 간 `drawResult`도 보도록 고침
+- [x] 브라우저에서 확인 (정비 전 코드와 결과 화면 HTML을 16장면 비교, 모두 같음: ko·en × 코스 없는 배·있는 배 × 첫 화면·다른 곳 2번·일정 탭·머무는 시간 변경. 콘솔 오류 없음): 블록 순서 2절과 같음, 버튼 줄 `[다른 곳][처음부터][스탬프]`, ⏱칩이 접힌 요약에 보임, 날씨 한 줄, 다른 곳·카드 바꾸기 누른 뒤에도 같음
+- [x] 한 번에 다 옮기지 않음: 안쪽 파일부터 3번에 나눠 옮기고 매번 테스트 (안쪽부터 옮기면 중간 단계에서도 실행 순서가 같음)
 
 ## 7. 이번에 안 하는 것
 

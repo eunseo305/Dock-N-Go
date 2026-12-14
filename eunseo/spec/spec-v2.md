@@ -79,9 +79,9 @@
 
 ## 4. 완료 기준(체크리스트 3~5개)
 
-- [ ] **기존 테스트 유지:** `node tests/run.mjs` 243/243, `node tests/run-ko.mjs` 156/156, `node tests/run-zh.mjs` 21/21
-- [ ] **브라우저 확인 (흐름 2~5단계):** 결과 화면 블록 순서가 `result-screen.md` 2절과 같고, 버튼 줄이 `[다른 곳][처음부터][스탬프]`입니다. ⏱칩이 접힌 요약에 보이고 날씨는 한 줄입니다. [다른 곳]과 카드 바꾸기를 누른 뒤에도 똑같고, 스탬프 여권과 터미널 복귀 알림 상자가 그대로 나옵니다.
-- [ ] **감싸기 없애기:** `renderResult` 감싸기를 16겹에서 **0겹**으로 줄입니다. 15개 파일 모두 `onResult({id, order, before, after})`로 등록하고, `js/` 안에 `renderResult=function`으로 다시 넣는 곳이 하나도 남지 않아야 합니다 (`result-screen.md` 5절).
+- [x] **기존 테스트 유지:** `node tests/run.mjs` 262/262 (작성 당시 243), `node tests/run-ko.mjs` 156/156, `node tests/run-zh.mjs` 21/21
+- [x] **브라우저 확인 (흐름 2~5단계):** 결과 화면 블록 순서가 `result-screen.md` 2절과 같고, 버튼 줄이 `[다른 곳][처음부터][스탬프]`입니다. ⏱칩이 접힌 요약에 보이고 날씨는 한 줄입니다. [다른 곳]과 카드 바꾸기를 누른 뒤에도 똑같고, 스탬프 여권과 터미널 복귀 알림 상자가 그대로 나옵니다.
+- [x] **감싸기 없애기:** `renderResult` 감싸기를 16겹(합친 뒤 17겹)에서 **0겹**으로 줄입니다. 16개 파일 모두 `onResult({id, order, before, after})`로 등록하고, `js/` 안에 `renderResult=function`으로 다시 넣는 곳이 하나도 남지 않아야 합니다 (`result-screen.md` 5절).
 
 ## 5. 오늘 하지 않을 것(제외 범위)
 
