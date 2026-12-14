@@ -4,47 +4,189 @@
 
 ## 폴더 구조와 담당
 
-| 파일 | 하는 일 | 담당 |
+| 폴더·파일 | 하는 일 | 담당 |
 |---|---|---|
-| `index.html` | 뼈대. CSS와 JS 파일을 순서대로 불러옴 | ② 화면 |
+| `index.html` | 뼈대. CSS와 JS 72개를 정해진 순서대로 불러옴 | ② 화면 |
 | `css/style.css` | 기본 디자인 | ② 화면 |
 | `css/skin-a.css` | 디자인 A "클린 블루" 덮어쓰기 | ② 화면 |
 | `css/skin-cruise.css` | 디자인 "크루즈" (skin-a 위에 덮어씀: 색은 skin-a 그대로, 모양만 크루즈·탑승권 카드) | ② 화면 |
+| `css/xmas.css` | 크리스마스 테마 (`js/xmas.js`가 켤 때만) | ② 화면 |
+| `worker/` | Cloudflare Worker: AI 중계 + 이용 기록 저장(D1) + 웹 푸시. AI 허용값은 `worker/src/values.js` | ③·④ |
+| `admin/` | 관리자 화면 (관리자 전용 Worker가 내보냄, GitHub 로그인) | ④ 데이터·운영 |
+| `admin-worker/` | 관리자 전용 Worker (GitHub 팀원 확인, 1시간 자동 로그아웃, 통계 API) | ④ 데이터·운영 |
+| `tests/` | 회귀 테스트 (아래 "회귀 테스트") | 모두 |
+| `cruises.json` · `foods.json` · `routes.json` · `route-dist.json` · `bus-*.json` · `weather.json` | 크루즈 일정, 맛집, 이동 경로·거리, 버스, 날씨 데이터 | ③·④ |
+
+### JS 파일 (`index.html`에서 불러오는 순서대로)
+
+담당 칸이 비어 있는 파일은 파일 안에 담당이 적혀 있지 않은 것이에요.
+
+**바탕: 문구·데이터·공통**
+
+| 파일 | 하는 일 | 담당 |
+|---|---|---|
+| `js/xmas.js` | 🎄 크리스마스 테마 스위치 (`index.html` 머리의 `XMAS`: auto·on·off) | |
+| `js/00-splash.js` | 로딩 화면 (처음 들어올 때 앱 소개) | ② 화면 |
 | `js/01-text.js` | 화면 문구 (한·영·일·중) | ① 기획·콘텐츠 |
 | `js/02-places.js` | 영도 관광지 목록 | ① 기획·콘텐츠 |
 | `js/03-cruises.js` | 크루즈 입출항 일정, `cruises.json` 불러오기 | ④ 데이터·운영 |
-| `js/04-sample-data.js` | 장소 별점 시연 데이터 | ④ 데이터·운영 |
-| `js/05-travel.js` | 장소 좌표, 이동시간 계산 | ③ AI·동선 |
-| `js/06-app.js` | 공통 상태(state), 도구 함수, 화면 전환, 첫 화면 | ② 화면 |
-| `js/07-ai.js` | "AI에게 말로 물어보기" | ③ AI·동선 |
-| `js/08-questions.js` | 질문 화면 | ② 화면 |
-| `js/09-engine.js` | 추천 엔진 (코스 고르기, 시간표) | ③ AI·동선 |
-| `js/09d-crowd.js` | 👥 혼잡 분산: 크루즈 승객이 많은 날(정원 합 3000명 이상) 손님마다 코스를 나눠 추천. 같은 날 이용자들이 고른 장소 합계는 Worker의 `/crowd` | ③ AI·동선 |
-| `js/10-map.js` | 약도, 네이버 지도, 광고 식당 | ③ AI·동선 |
-| `js/11-food.js` | 맛집 목록, `foods.json` 불러오기 | ④ 데이터·운영 |
-| `js/12-result.js` | 결과 화면 | ② 화면 |
+| `js/04-sample-data.js` | 관광지 별점 | ④ 데이터·운영 |
+| `js/05-travel.js` | 장소 좌표, 이동시간 계산 (도보·택시·버스) | ③ AI·동선 |
+| `js/06-app.js` | 공통 상태(`state`), 도구 함수, 언어 버튼, 화면 전환(`render`), 첫 화면 | ② 화면 |
+
+**손님 글 읽기·질문·추천 엔진**
+
+| 파일 | 하는 일 | 담당 |
+|---|---|---|
+| `js/07-ai.js` | "AI에게 말로 물어보기": 자유 입력을 질문 답으로 바꿈 (중국어 동행·국적 읽기 포함, `tests/run-zh.mjs`) | ③ AI·동선 |
+| `js/07b-ai-hours.js` | 글에서 원하는 코스 길이(몇 시간) 읽기 | ③ AI·동선 |
+| `js/08-questions.js` | 질문 화면 (동행·크루즈·관심사, 날짜 선택 줄) | ② 화면 |
+| `js/08b-q-hours.js` | "몇 시간 머무를 예정인가요?" 질문 | ② 화면 |
+| `js/09-engine.js` | 추천 엔진 (장소 점수, 코스 고르기, 시간표) | ③ AI·동선 |
+| `js/09b-now-start.js` | 입항 뒤에 켜면 지금 시각부터 코스를 짬 | ③ AI·동선 |
+| `js/10-map.js` | 약도(SVG), 네이버 지도 | ③ AI·동선 |
+| `js/10e-no-ads.js` | 시연용 광고(제휴) 가게 9곳을 앱에서 뺌 | ② 화면 |
+| `js/11-food.js` | 맛집 목록, `foods.json` 불러오기, 맛집 화면 | ④ 데이터·운영 |
+| `js/11b-food-off.js` | 맛집 휴무일 읽기 | |
+| `js/11c-food-break.js` | 맛집 브레이크타임을 동선 계산에 반영 | |
+
+**결과 화면** (붙이는 법은 아래 "화면에 무언가 붙이려면")
+
+| 파일 | 하는 일 | 담당 |
+|---|---|---|
+| `js/12-result.js` | 결과 화면 본문(`drawResult`)과 등록 목록(`onResult`) | ② 화면 |
+| `js/12b-spare-popup.js` | 코스가 일찍 끝나 1시간 이상 남으면 알려 주는 팝업 | ② 화면 |
+| `js/12c-review-popup.js` | 앱 후기 팝업과 ⭐ 버튼 | ② 화면 |
+| `js/12g-reroll.js` | 🎲 "다른 곳" 버튼: 같은 종류 안에서 장소 바꾸기 | ② 화면 |
+| `js/12h-stop-swap.js` | 일정 카드마다 "⇄ 바꾸기" | ② 화면 |
+| `js/12d-hours-chip.js` | "내 선택"에 ⏱ 머무는 시간 칩 | ② 화면 |
+
+**맞춤·맛집 고르기, 화장실, 위치, 기록**
+
+| 파일 | 하는 일 | 담당 |
+|---|---|---|
+| `js/16-custom.js` | 손님이 카테고리를 보고 가고 싶은 곳을 직접 고름 | ③ AI·동선 |
+| `js/16b-custom-top10.js` | 음식·카페 구글 맵 리뷰 수 TOP 5 | ③ AI·동선 |
+| `js/16c-custom-mood.js` | 손님이 말한 상황("소주 먹고 싶어요")에 맞춰 맛집 추천을 바꿈. 다녀온 곳·빼 달라는 곳 읽기, 한국어 "못 먹는 것" 읽기(`tests/run-ko.mjs`) 포함 | ③ AI·동선 |
+| `js/09c-order-words.js` | "A 먹고 B" → 말한 순서대로 코스 짜기 | ③ AI·동선 |
+| `js/12e-fill-popup.js` | 시간을 채우려고 넣은 곳이 있으면 알려 주는 팝업 | ② 화면 |
+| `js/12f-fill-short.js` | 위 팝업 줄이기 | ② 화면 |
+| `js/13b-toilets.js` | 지도에 가까운 공중화장실 5곳 | ③ AI·동선 |
+| `js/13e-toilet-names.js` | 공중화장실 이름 번역 | ③ AI·동선 |
+| `js/13f-toilet-hours.js` | 공중화장실 개방시간 번역 | ③ AI·동선 |
+| `js/13c-myloc.js` | ⌖ 내 위치 버튼 | ③ AI·동선 |
 | `js/13d-stats.js` | 이용 기록(접속·코스·후기)을 Worker로 보내기 | ④ 데이터·운영 |
-| `js/18-team.js` | AI 기항지 팀: 여행 중에 한 말로 남은 일정을 다시 짜서 제안 (내 컴퓨터에서 AI까지 보려면 `worker` 폴더에서 `npx wrangler dev --port 8788`) | ③ AI·동선 |
-| `js/18b-team-chat.js` | AI 기항지 팀 문구와 대화 화면 | ② 화면 |
-| `js/18d-team-where.js` | 📍 AI 기항지 팀이 지금 있는 곳을 묻지 않고 찾음 (GPS → 손님이 말한 곳 → 일정 시간) | ③ AI·동선 |
-| `js/18e-team-spare.js` | ⏰ "1시간 남았는데 뭐 하지?" → 승선 시각 안에 다녀올 곳 카드 + 일정에 넣기 버튼, AI 가이드가 설명 | ③ AI·동선 |
-| `js/18f-team-addask.js` | 📌 "모모스커피 가고싶어" → 영업시간·소개·도착 시각 + "일정에 추가할까요?" 버튼 | ③ AI·동선 |
-| `js/18g-team-near.js` | 📍 "근처 카페·밥집 찾아줘" → 지금 위치에서 가까운 순 5곳 카드 + 일정에 넣기 | ③ AI·동선 |
-| `js/18c-team-ask.js` | ✨ AI 가이드: 대화창에서 GPT처럼 아무거나 물어보기 (앞 대화 기억, 답이 써지는 게 바로 보임). Worker의 `/ask` | ③ AI·동선 |
-| `js/20-stamp.js` | 🐦 영도 스탬프 투어 (아래 버튼 줄 🛂 스탬프 → 여권이 열림): GPS로 장소 3곳(약 50m 안, 넓은 곳 5곳은 150m, 헤일르·바다상점은 근처에서 손님이 들른 가게를 버튼으로 고름) 스탬프 → 갈매기 도고 엽서. 사진은 Worker `/style`(AI)이 옷 색·모자·안경만 읽고 저장 안 함 | ②·③ |
-| `js/14-start.js` | 앱 시작 | ② 화면 |
-| `admin/` | 관리자 화면 (관리자 전용 Worker가 내보냄, GitHub 로그인) | ④ 데이터·운영 |
-| `admin-worker/` | 관리자 전용 Worker (GitHub 팀원 확인, 1시간 자동 로그아웃, 통계 API) | ④ 데이터·운영 |
-| `worker/` | Cloudflare Worker: AI 중계 + 이용 기록 저장(D1) + 관리자 통계 | ③·④ |
+| `js/09d-crowd.js` | 👥 혼잡 분산: 승객 정원 합이 3000명 이상인 날 손님마다 코스를 나눠 추천 (Worker `/crowd`) | ③ AI·동선 |
+| `js/09e-even.js` | 고르게 추천: 관심사에 맞는 곳을 먼저 넣고, 같은 순위 안에서 장소가 비슷하게 나오도록 보정 + 손님마다 섞기 | ③ AI·동선 |
+| `js/10c-google-links.js` | "네이버 지도" 옆에 "구글 지도" 버튼 | ② 화면 |
+| `js/17-banner-songdo.js` | 지도 밑 배너 슬라이드 (지금 꺼져 있음) | ② 화면 |
+| `js/xmas-hat-fit.js` | 🎅 배너 산타 모자를 화면 폭에 맞춤 | |
+| `js/11d-food-names.js` | 맛집 이름·소개·영업시간 번역 | ④ 데이터·운영 |
+| `js/11e-food-addr-en.js` | 맛집 주소 영문 표기 | ③ AI·동선 |
+| `js/11f-food-photo.js` | 🍽️ 맛집 사진 (`img/food/`) | |
+| `js/16d-custom-hours.js` | 맞춤 탭 장소 밑에 영업시간 | 황민수 |
+| `js/12f-tl-hours.js` | 일정 탭 카드에 🕒 영업시간 | 황민수 |
+| `js/12e-place-kind.js` | 이름 옆에 "카페", "전망대" 같은 장소 종류 | |
+| `js/12d-map-sticky.js` | 지도 탭: 지도와 하위 탭을 위에 고정 | ② 화면 |
+| `js/10d-photo-fit.js` | 지도 사진 확대 카드가 밖으로 잘리지 않게 | ② 화면 |
+
+**AI 기항지 팀** (내 컴퓨터에서 AI까지 보려면 아래 "내 컴퓨터에서 AI 서버 켜기")
+
+| 파일 | 하는 일 | 담당 |
+|---|---|---|
+| `js/18-team.js` | 여행 중에 한 말로 남은 일정을 다시 짜서 제안 | ③ AI·동선 |
+| `js/18b-team-chat.js` | AI 팀 문구와 대화 화면, 떠 있는 버튼 | ② 화면 |
+| `js/18f-dokgo-fab.js` | 떠 있는 버튼 그림을 마스코트 '독고'로 | |
+| `js/18c-team-ask.js` | ✨ AI 가이드: 아무거나 물어보기 (Worker `/ask`) | ③ AI·동선 |
+| `js/18d-team-where.js` | 📍 지금 있는 곳을 묻지 않고 찾음 (GPS → 말한 곳 → 일정 시간) | ③ AI·동선 |
+| `js/18e-team-spare.js` | ⏰ "1시간 남았는데 뭐 하지?" → 다녀올 곳 카드 | ③ AI·동선 |
+| `js/18f-team-addask.js` | 📌 "○○ 가고 싶어" → 정보 + "일정에 추가할까요?" | ③ AI·동선 |
+| `js/18g-team-near.js` | 📍 "근처 카페 찾아줘" → 가까운 순 5곳 | ③ AI·동선 |
+| `js/18h-team-other.js` | "다른 추천 코스 받고 싶어요" → 바꾸는 방법 안내 (AI 안 부름) | ③ AI·동선 |
+| `js/18i-team-faq.js` | 앱 사용법 자주 묻는 질문에 정해진 답 (AI 안 부름) | ③ AI·동선 |
+
+**알림·언어 고침·스탬프·마무리**
+
+| 파일 | 하는 일 | 담당 |
+|---|---|---|
+| `js/19-return-alert.js` | ⏰ 결과 화면 복귀 알림 상자(`#raBox`), 출발 알림 | ③ AI·동선 |
+| `js/19-push.js` | 🔔 웹 푸시 알림 켜기·끄기 (`sw.js`, Worker `/push`) | |
+| `js/19b-calendar.js` | 📅 캘린더에 넣기 (웹 푸시가 안 되는 아이폰용) | |
+| `js/16e-food-pick.js` | 맞춤 탭 기능을 맛집 탭으로 옮김 | 황민수 |
+| `js/16h-place-pick.js` | 맛집 탭 → "맛집·장소" 탭 (영도 장소도 고르기) | ③ AI·동선 |
+| `js/20-stamp.js` | 🐦 영도 스탬프 투어 (🛂 스탬프 → 여권): GPS로 장소 3곳(약 50m 안, 넓은 곳 5곳은 150m, 헤일르·바다상점은 들른 가게를 버튼으로 고름) → 갈매기 도고 엽서. 사진은 Worker `/style`(AI)이 옷 색·모자·안경만 읽고 저장 안 함 | ②·③ |
+| `js/19e-back-button.js` | 뒤로 가기: 앱을 나가지 않고 전 화면·탭으로 | |
+| `js/12i-mysel-fold.js` | 결과 화면 "내 선택" 접기·펴기 | ② 화면 |
+| `js/12j-reroll-time.js` | "다른 곳"을 시간에 맞게: 여행 중에는 앞으로 갈 곳만 바꿈 | ② 화면 |
+| `js/14-start.js` | 앱 시작: 첫 화면, 크루즈·맛집 데이터 불러오기 | ② 화면 |
+| `js/15-weather.js` | 오늘 영도 날씨 → 동선 반영 (기상청 예보, `weather.json`) | ③ AI·동선 |
+| `js/15b-weather-fold.js` | 날씨 칸을 한 줄로, 터미널 도착 기한 상자 줄이기 | ③ AI·동선 |
+| `js/19d-resume.js` | 결과 화면 이어 보기 (아이폰에서 돌아오면 첫 화면이던 문제) | |
 
 ## 함께 지킬 규칙
 
 1. **JS 파일 순서를 바꾸지 마세요.** 뒤 파일이 앞 파일에서 만든 것을 씁니다. 새 파일은 `14-start.js` 바로 위에 넣어요.
+   그 아래 네 파일(`14-start.js`, `15-weather.js`, `15b-weather-fold.js`, `19d-resume.js`)은 앱 시작과 그 뒤에 돌아야 해서 일부러 맨 끝에 있어요. `19d-resume.js`는 다른 파일이 바꾼 `render`를 감싸므로 늘 마지막이에요.
 2. **모든 파일이 이름을 함께 씁니다.** 다른 파일에 이미 있는 이름(`state`, `t`, `esc`, `PLACES` 등)으로 새 `const`/`let`/`function`을 만들면 앱이 멈춰요. 새 이름을 만들 땐 `Ctrl+Shift+F`로 먼저 검색하세요.
 3. **공통 파일(`06-app.js`의 `state`, `01-text.js`의 문구 구조)을 바꿀 땐 팀에 먼저 알려주세요.** 여러 사람의 코드가 함께 쓰는 곳이에요.
-4. 각자 **자기 브랜치**에서 작업하고, Pull Request로 `main`에 합쳐요. `main`에 올라가면 Vercel(`dockngo.vercel.app`)과 GitHub Pages가 자동으로 사이트를 업데이트해요.
-5. 확인은 VS Code **Live Server**(`http://127.0.0.1:5500`)로 해요. 파일을 더블클릭해서 열면 `cruises.json`, `foods.json`과 지도가 동작하지 않아요.
-6. **제보를 고쳤으면 `tests/cases.mjs`에 그 문장을 한 줄 넣어요.** PR을 올리면 GitHub Actions가 회귀 테스트를 자동으로 돌려요.
+4. **화면 함수 `renderHome`·`renderQ`·`renderResult`를 감싸지 마세요** (`const orig=renderResult; renderResult=function(){…}`). 아래 "화면에 무언가 붙이려면"처럼 `onHome`·`onQuestions`·`onResult`로 등록해요. 회귀 테스트가 감싼 곳이 생기면 실패로 알려 줘요.
+5. **`main`은 잠겨 있어요** (2026-12-14부터). `main`에 올라가면 Vercel(`yeongdoroot.vercel.app`)과 GitHub Pages가 바로 바뀌는 실제 사이트라서요.
+   각자 개인 브랜치에서 작업 → 팀 브랜치 `v2-team`에서 합치고 Vercel 미리보기로 확인 → Pull Request로 `main`에 합쳐요.
+6. 확인은 VS Code **Live Server**(`http://127.0.0.1:5500`)로 해요. 파일을 더블클릭해서 열면 `cruises.json`, `foods.json`과 지도가 동작하지 않아요.
+7. **제보를 고쳤으면 `tests/cases.mjs`에 그 문장을 한 줄 넣어요.** PR을 올리면 GitHub Actions가 회귀 테스트를 자동으로 돌려요.
+8. JS 파일을 고치면 `index.html`의 그 파일 줄 끝 `?v=` 숫자를 하나 올려요. 손님 휴대폰에 남은 예전 파일 대신 새 파일을 받게 하려는 거예요.
+
+## 화면에 무언가 붙이려면
+
+화면 세 개는 각자 그리는 함수가 있고, 다른 파일은 그 함수를 감싸지 않고 **등록**만 해요. 세 화면 모두 `js/06-app.js`의 `screenRun`이 같은 규칙으로 돌려요.
+
+| 화면 | 그리는 함수 | 등록 |
+|---|---|---|
+| 첫 화면 | `renderHome` (`js/06-app.js`, 본문 `drawHome`) | `onHome` |
+| 질문 화면 | `renderQ` (`js/08-questions.js`, 본문 `drawQ`) | `onQuestions` |
+| 결과 화면 | `renderResult` (`js/12-result.js`, 본문 `drawResult`) | `onResult` |
+
+결과 화면 예:
+
+```js
+// 그리기 전에 할 일 (예: 상태 값 고치기)
+onResult({id:"my-check", order:25, before(s,a){ /* ... */ }});
+// 그린 뒤에 할 일 (예: 화면에 상자 끼워 넣기). s = 화면(#screen), a = 아래 버튼 줄(#actions)
+onResult({id:"my-box", order:75, after(s,a){ /* ... */ }});
+```
+
+- `order`가 작은 것부터 실행돼요. `index.html`의 파일 순서와는 상관없어요
+- 새 블록은 지금 번호 **사이**에 끼워요 (예: 70과 80 사이면 75). 번호가 겹치면 테스트가 실패해요
+- 등록 하나가 오류를 내도 나머지는 계속 실행돼요 (오류는 콘솔에 `onResult 이름`으로 찍힘)
+- 추가했으면 `tests/cases.mjs`의 등록 순서 테스트("결과 화면: 그리기 전/그린 뒤 등록 순서", "첫 화면: 그리기 전 등록 순서") 기대값에도 id를 넣어요
+
+첫 화면·질문 화면에 지금 등록된 것 (모두 그리기 전):
+
+- 첫 화면: 10 `team-reset` AI 팀 대화 지우기 (18b) → 20 `crowd-unlock` 혼잡 분산 잠금 풀기 (09d) → 30 `stats-new` 이용 기록 보내고 새로 시작 (13d)
+- 질문 화면: 10 `team-hide` AI 팀 버튼 숨기기 (18b)
+
+결과 화면에 지금 등록된 순서:
+
+| 그리기 전 (before) | 그린 뒤 (after) |
+|---|---|
+| 10 `weather-fill` 오늘 날씨 채우기 (15-weather) | 10 `review-btn` ⭐ 후기 버튼 (12c) |
+| 15 `reroll-unpin` 다른 곳 출발 시각 고정 풀기 (12j) | 20 `reroll-btn` 이전 → 🎲 다른 곳 (12g) |
+| 20 `hours-reset` 머무는 시간이 바뀌면 경로 비우기 (12d-hours-chip) | 30 `swap-wire` 일정 카드 바꾸기 버튼 (12h) |
+| 30 `swap-close` 넣기 상자가 열려 있으면 바꾸기 상자 닫기 (12h) | 40 `hours-chip` ⏱ 칩 (12d-hours-chip) |
+| 40 `reroll-pref` 선택이 바뀌면 경로 비우기 (12g) | 50 `stats` 이용 기록 (13d) |
+| | 60 `banner-move` 배너를 탭 위로 (17) |
+| | 70 `tl-hours` 🕒 영업시간 (12f-tl-hours) |
+| | 80 `map-sticky` 지도 고정 위치 (12d-map-sticky) |
+| | 90 `team-ship` AI 팀 버튼 (18b) |
+| | 100 `return-alert` 복귀 알림 상자 (19-return-alert) |
+| | 110 `stamp-btn` 후기 → 🛂 스탬프 (20-stamp) |
+| | 120 `mysel-fold` 내 선택 접기 (12i) |
+| | 130 `weather-box` 날씨 상자 넣기 (15-weather) |
+| | 140 `weather-fold` 날씨 한 줄로 (15b) |
+| | 150 `terminal-box-hide` 도착 기한 상자 숨기기 (15b) |
+| | 160 `resume-save` 이어 보기 저장 (19d) |
+
+순서에 숨은 약속: 후기 버튼(10)이 있어야 스탬프(110)가 그 자리를 차지하고, ⏱칩(40)이 먼저 붙어야 접힌 요약(120)에 들어가고, 저장(160)은 늘 맨 끝이에요.
 
 ## 회귀 테스트
 

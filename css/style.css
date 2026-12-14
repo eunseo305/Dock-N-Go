@@ -586,8 +586,11 @@ html[data-skin] .pp-page h2,.pp-lead{padding-right:58px}
 /* 🛂 여권·엽서 디자인 정리 (2026-12-10): 남색·금색·아이보리(엽서·도고 캐릭터 색) + 한 화면에 하나만 */
 /* 여권 안쪽: 도장은 위 2개 + 아래 가운데 1개 (한 줄로 놓으니 너무 일자라 원래 배치로, 2026-12-14) */
 /* 스크롤 없이: 화면이 작거나 글이 길면 도장이 104px에서 알아서 작아짐 */
-.pp-book{min-height:min(580px,calc(100vh - 60px))}
-@supports (height:100dvh){.pp-book{min-height:min(580px,calc(100dvh - 60px))}}
+/* 여권 높이는 도장·버튼에 맞춤 (2026-12-14 사용자 요청: 580px로 고정돼 도장 아래가 많이 비었음). 화면보다 커지지는 않게 */
+.pp-book{min-height:0}
+.pp-page{position:relative;inset:auto;max-height:calc(100vh - 60px)}
+.pp-page .pp-act{margin-top:8px}
+@supports (height:100dvh){.pp-page{max-height:calc(100dvh - 60px)}}
 .pp-grid{flex:0 1 auto;min-height:212px;grid-template-rows:repeat(2,minmax(0,1fr));gap:8px 10px}
 .pp-slot{min-height:0}
 .pp-ink{flex:0 1 104px;height:auto;min-height:48px}
@@ -595,8 +598,7 @@ html[data-skin] .pp-page h2,.pp-lead{padding-right:58px}
 .pp-page>:not(.pp-grid),.pp-nm{flex-shrink:0}
 /* 짧거나 좁은 화면: 글씨·여백을 줄이고 이름은 한 줄 (전체 이름은 도장 둘레에 있음) */
 @media (max-height:630px),(max-width:345px){
-.pp-book{min-height:min(580px,calc(100vh - 36px))}
-.pp-page{padding:14px 16px 14px 22px;gap:6px}
+.pp-page{padding:14px 16px 14px 22px;gap:6px;max-height:calc(100vh - 36px)}
 html[data-skin] .pp-page h2{font-size:19px}
 .pp-page .pp-lead{font-size:13px;line-height:1.4}
 .pp-grid{min-height:180px;gap:4px 10px;margin-top:0}
@@ -608,7 +610,7 @@ html[data-skin] .pp-page .btn{font-size:15px;padding:10px 8px;min-height:44px}
 .pp-dogo{top:30px}
 .pp-top{padding-right:24px}
 }
-@supports (height:100dvh){@media (max-height:630px),(max-width:345px){.pp-book{min-height:min(580px,calc(100dvh - 36px))}}}
+@supports (height:100dvh){@media (max-height:630px),(max-width:345px){.pp-page{max-height:calc(100dvh - 36px)}}}
 .pp-nm{font-size:12px;line-height:1.3}
 .pp-lead{font-size:14.5px;color:#4a4436}
 /* 엽서 창 */

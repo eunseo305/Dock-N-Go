@@ -115,7 +115,7 @@ const MOOD_KW={
 // 한 낱말이 여러 태그에 들어갈 수 있음 (예: 아귀찜 → 회·해산물 + 매운 것, 복국 → 회·해산물 + 국밥)
 // 다른 말 속에 들어가기 쉬운 짧은 말(게·굴·전·뷰 등)은 넣지 않거나 정규식으로
 const MOOD_KW_MORE={
-  drink:["술집","포차","호프","bar ","バー","酒吧"],
+  drink:["술집","포차","호프","bar ","バー","酒吧","喝点酒","喝點酒","喝两杯","喝兩杯","喝几杯","喝幾杯","小酌","喝一点","喝一點"],
   beer:["호프","펍"],
   wine:["와인바"],
   sea:["복요리","해물","조개구이","조개","장어","꼼장어","아귀","아구","대게","꽃게","게장","새우","오징어","낙지","문어","전복","멍게","해삼","성게","굴국밥","석화","갈치","고등어","생선구이","복어","복국","해녀","회덮밥","해물파전","해물찜",/\bfish(?!ing|erm[ae]n|ery|eries)/,"crab","shrimp","octopus","abalone",/\beels?\b/,"oyster","カニ","エビ","タコ","アワビ","ウナギ","牡蠣","螃蟹","虾","章鱼","鲍鱼","鳗鱼","生蚝",
@@ -125,16 +125,19 @@ const MOOD_KW_MORE={
   stew:["동태탕","꽃게탕","아귀탕","연포탕","해물찜","아귀찜","아구찜"],
   spicy:["매콤","화끈","얼얼","땡초","불닭","마라","아귀찜","아구찜","해물찜","hot and spicy","ピリ辛","麻辣"],
   meat:["한우","한돈","소고기","돼지고기","목살","항정","불고기","함박","바베큐","beef","pork","牛肉","猪肉","豚肉","ステーキ"],
-  noodle:["우동","라면","쫄면","비빔면","잔치국수","수제비","소바","메밀","온면","noodles","udon","soba","うどん","そば","乌冬","荞麦"],
+  noodle:["우동","라면","쫄면","비빔면","잔치국수","수제비","소바","메밀","온면","noodles","udon","soba","うどん","そば","乌冬","荞麦",/(^|[\s,.])면(?=\s|$|[,.]|이|은|을|도|랑|이랑|하고|요리|류|으로)/,"밀가루","글루텐"],
   western:["함박","카레","브런치","버거","햄버거","샐러드","샌드위치","오므라이스","curry","brunch","burger","salad","sandwich","カレー","ハンバーグ","ハンバーガー","咖喱","汉堡","沙拉"],
   japanese:["텐동","규동","사케동","카츠","돈카츠","오코노미","타코야키","야키토리","이자카야","사시미","izakaya","居酒屋","天丼","牛丼","刺身"],
-  korean:["비빔밥","정식","쌈밥","보쌈","떡국","한상","반찬","찌개","전골","bibimbap","jjigae","stew","hot pot","hotpot","ビビンバ","チゲ","鍋","拌饭","火锅"],
+  korean:["비빔밥","정식","쌈밥","보쌈","떡국","한상","반찬","찌개","전골","bibimbap","jjigae","stew","hot pot","hotpot","ビビンバ","チゲ","鍋","拌饭","火锅","韩国传统","韓國傳統","传统料理","傳統料理","韩国料理","韓國料理","韩式","韓式","韓餐"],
   snack:["튀김","라볶이","핫도그","호떡","씨앗호떡","비빔당면","꼬치","오뎅","ssiat hotteok","hotteok","ホットク","糖饼"],
   dessert:["에그타르트","타르트","마카롱","쿠키","아이스크림","빙수","젤라또","와플","크로플","스콘","도넛","휘낭시에","푸딩","달콤","단 거","단것","케잌","고구마","egg tart","ice cream","waffle","donut","bingsu","エッグタルト","かき氷","アイス","蛋挞","冰淇淋","刨冰"],
   cheap:["싸게","혼밥","빨리","후딱","한 끼","quick",/\bfast\b/,"さっと","快餐"],
   vegan:["베지","veggie","野菜だけ","不吃肉"],
   view:[/(^|[^리])뷰/,"해변","해안","조망","풍경","야경","노을","석양","창가","루프탑","rooftop","sunset","night view","夜景","夕日","日落"]
 };
+// 날것: 중국어 生的(发生的·学生的·人生的 등은 아님)·生食 (2026-12-08), 한국어 날것·생것 (2026-12-09)
+// 면: 한 글자 "면"은 먹으면·라면·면세점 속에 들어가므로 앞이 빈칸이고 뒤가 조사·빈칸일 때만 (위 noodle 끝, 2026-12-09)
+MOOD_KW_MORE.raw=[/(?:^|[^发發学學先医醫产產卫衛天出人陌卖賣])生的/,"生食","生鱼","生魚","날것","날 것","생것","날음식","날 음식"];
 for(const [k,list] of Object.entries(MOOD_KW_MORE))MOOD_KW[k].push(...list);
 
 /* 안 먹는다는 말 (2026-12-03): "안 매운 거", "회 말고", "짬뽕 빼고", "해산물 못 먹어요", "no seafood"
@@ -206,7 +209,7 @@ function allergyHit(key,k){
 const NO_FISH_RE=/魚(?:介)?[はがをも]?(?:食べられ|食べな|食べませ|苦手|嫌い|ダメ|抜き)|(?:不吃|不能吃|不想吃|不喜欢吃?|不爱吃|不要)鱼(?!糕)/;
 // "못 먹는다"는 말 (싫다·말고 같은 취향 말과 구분)
 const CANT_EAT_RE=/못 ?먹(?!었)|먹으면 ?(?:안 ?[되돼]|탈)|탈 ?나|can(?:'t|not| not) (?:eat|have)|unable to eat|食べられ(?:な|ま)|食べれ(?:な|ま)|不能吃|吃不了|不可以吃/;
-function moodScan(raw){
+function moodScanWords(raw){
   const txt=" "+(raw||"").toLowerCase().replace(/[‘’]/g,"'").replace(/\bnot allergic to|(?:알레르기|알러지)(?:는|은|가)?\s?없/g,x=>" ".repeat(x.length))+" ",pos=new Set(),neg=new Set();let noDrink=false; // 휴대폰이 넣는 둥근 따옴표(can’t)도 can't로
   const hits=[];
   for(const [k,list] of Object.entries(MOOD_KW))for(const w of list)for(const [a,b,pre] of kwHits(txt,w))hits.push([k,a,b,pre||0]); // pre = 정규식이 낱말 앞에서 같이 잡은 글자 수 ((^|[s,.])회 의 빈칸)
@@ -229,6 +232,46 @@ function moodScan(raw){
   // 술을 안 마신다는 말 (2026-12-08: "We don't drink alcohol"인데 술집이 코스에). 국밥집의 소주처럼 곁들이는 곳은 빼지 않고, 술이 대표인 곳만 뺌 (barOf)
   if(pos.has("drink")||MOOD_DRINKS.some(k=>pos.has(k)))noDrink=false;
   return {pos:[...pos],neg:[...neg],noDrink,allergy,avoid,cant};
+}
+/* 한국어 "못 먹는 것" 읽기 (2026-12-09 사용자 요청: "뭘 못 먹는다고 했는데 그걸 추천해 주는 걸 막는 용도로")
+   - "해산물 먹으면 탈 나요", "몸에 안 맞아요" → "못 먹어"로 바꿔서 읽음. "술은 안 마시는데" → "안 먹"
+   - "해산물이랑 고기 둘 다 못 먹어요" → 해산물도 안 먹는 것 (못 먹어요·빼고·말고·싫어요·알레르기가 랑·하고·와·과·쉼표를 넘어감)
+     그 낱말에 따로 "먹고 싶어요·좋아요"가 붙어 있으면 그대로 원하는 것
+     (2026-12-03에 정한 "고기랑 회 말고 → 고기는 원함"도 둘 다 빼는 것으로 바뀜, 2026-12-09 사용자 확인)
+   테스트: node tests/run-ko.mjs (tests/ko-cases.mjs) */
+// 먹으면/먹고 나면 + (배)탈·두드러기·체해요·안 맞아요·아파요·토해요·설사·가려워요
+const KO_SICK_RE=/먹(?:으면|고 ?나면|기만 ?하면|으니까|었더니)\s?(?:배\s?)?(?:탈|두드러기|체해|체하|체했|안 ?맞|아파|아프|토해|토하|설사|가려|간지러|힘들)[가-힣]*/g;
+// "해산물은 몸에 안 맞아요", "체질에 안 맞아요"
+const KO_NOFIT_RE=/(?:몸에|체질에|체질상)\s?(?:잘\s?)?안 ?맞[가-힣]*/g;
+// "술은 안 마시는데" → "안 먹" (2026-12-09: 수제맥주가 대표인 스페이스 원지가 코스에 들어갔음)
+const KO_NODRINK_RE=/(안|못)\s?마(?:시|셔|셨)/g;
+const koSick=s=>String(s||"").replace(KO_SICK_RE," 못 먹어 ").replace(KO_NOFIT_RE," 못 먹어 ").replace(KO_NODRINK_RE,"$1 먹");
+// 한 덩어리(문장)를 나누는 말: 문장 끝, 는데·지만·근데·그런데
+const KO_CLAUSE_RE=/[.!?\n。！？]|는데|지만|근데|그런데|그렇지만/;
+// 안 먹는다는 말 (위 MOOD_NEG_AFTER의 한국어 쪽과 같게)
+const KO_NEG_RE=/못 ?먹|안 ?먹|알레르기|알러지|싫|별로|빼고|빼 ?줘|빼 ?주|말고|제외/;
+// 이어 주는 말: 이랑·랑·하고·와·과·및 + 빈칸, 또는 쉼표
+const KO_LIST_RE=/(?:이랑|랑|하고|및)\s*|(?:와|과)\s+|\s*[,，、]\s*/;
+// 그 낱말에 따로 원한다는 말이 붙어 있으면 그대로 둠
+const KO_WANT_RE=/싶|좋아|좋고|원해|땡겨|당겨/;
+function moodScan(raw){
+  const fixed=koSick(raw);
+  const out=moodScanWords(fixed);
+  const pos=new Set(out.pos),neg=new Set(out.neg);
+  for(const clause of String(fixed).toLowerCase().split(KO_CLAUSE_RE)){
+    const m=KO_NEG_RE.exec(clause||"");if(!m)continue;
+    const items=clause.slice(0,m.index).split(KO_LIST_RE).filter(x=>x&&x.trim());
+    if(items.length<2)continue;
+    // 맨 끝 낱말은 moodScanWords가 이미 안 먹는 것으로 읽음 → 그 앞 낱말들만
+    for(const it of items.slice(0,-1)){
+      if(KO_WANT_RE.test(it))continue;
+      for(const k of moodScanWords(it).pos){
+        if(MOOD_NO_NEG.includes(k))continue; // 바다 전망·저렴·술은 원하는 것에서만 뺌 (위 규칙과 같게)
+        pos.delete(k);neg.add(k);
+      }
+    }
+  }
+  return {...out,pos:[...pos],neg:[...neg]};
 }
 const MOODT={
   ko:{drink:"술 한잔",soju:"소주",beer:"맥주",wine:"와인",cocktail:"칵테일·위스키",trad:"전통주·증류주",sea:"해산물",raw:"회",soup:"국밥·해장",stew:"매운탕·해물탕",spicy:"매운 것",meat:"고기",noodle:"면",vegan:"비건",cheap:"가볍고 저렴",dessert:"디저트·빵",view:"바다 전망",western:"양식",italian:"파스타·이탈리안",japanese:"일식",chinese:"중식",korean:"한식",snack:"분식",chicken:"치킨·피자",ai:"AI 추천",fit:l=>`${l}에 맞춘 곳`},
@@ -528,7 +571,11 @@ const VISIT_ALIAS={
   haenyeo:["해녀촌","해녀문화전시관"],gamji:["감지해변","조개구이"],museum:["해양박물관","maritime museum"],
   arte:["아르떼","arte museum"],zipline:["짚라인","zipline","zip line"],kkangkkangi:["깡깡이"],
   peak:["피아크","p.ark"],momos:["모모스","momos"],heilleu:["헤일르"],bridge:["영도대교"],
-  "아델라베일리 부산":["아델라","adela"],"빨간등대 영도본점":["빨간등대"],"선인장식당 영도본점":["선인장식당"]
+  "아델라베일리 부산":["아델라","adela"],"빨간등대 영도본점":["빨간등대"],"선인장식당 영도본점":["선인장식당"],
+  // 장소 이름이 "삼진어묵 본점", "올리브영 부산영도점"처럼 길어서 손님이 쓰는 짧은 이름을 더함 (2026-12-03 제보)
+  samjin:["삼진어묵","삼진 어묵","samjin"],oliveyoung:["올리브영","올영","olive young","oliveyoung"],daiso:["다이소","daiso"],
+  badashop:["바다상점","바다 상점"],lotte:["롯데백화점","롯데 백화점","lotte department"],isongdo:["이송도"],
+  jonaegi:["조내기","고구마 역사공원","고구마역사공원"],dongsam:["동삼어촌"],namhang:["남항 시장"],bongnae:["봉래 시장"]
 };
 // 2026-12-08: "already did Taejongdae", "we did Taejongdae yesterday"도 다녀온 곳으로 (영어 did·saw·toured는 yesterday·already·before 등이 같은 마디에 있을 때만)
 // 2026-12-03 짝팀 요청: "방문한 경험이 있으니"도 다녀온 곳으로 (방문한·방문 경험·경험이 있). "가 본 적 없어요"는 다녀온 게 아님 (적 없·경험이 없 → VISIT_NOT)
@@ -560,8 +607,33 @@ function avoidArea(s,RE){
   if(/[一-鿿]/.test(first[0]))return s;
   return s.slice(first.index);
 }
+// "가봐서", "가 봐서", "이미 가봄", "먹어봐서"도 다녀왔다는 말 (2026-12-03 제보) → 위 VISIT_RE가 읽는 말로 바꿈
+// "다녀와서"는 "다녀와서 밥 먹자"처럼 앞으로 할 일에도 써서 바꾸지 않음
+const avoidNorm=raw=>String(raw||"")
+  .replace(/가 ?봐 ?서/g,"가 봤어서")
+  .replace(/가 ?봄/g,"가 봤음")
+  .replace(/먹어 ?봐 ?서/g,"먹어 봤어서");
+// 이름을 쉼표·and로 나열하면 마디가 그 자리에서 끊겨 앞 이름을 놓쳤음
+//   "삼진어묵, 올리브영은 가 봤으니" → 삼진어묵만 따로 떨어짐 / "visited Samjin and Olive Young" → Olive Young만 따로 떨어짐
+// - 쉼표 앞 조각이 장소 이름(+ 랑·하고·도 같은 토씨)뿐이면 뒤 조각과 붙임 (한국어·일본어는 말이 이름 뒤에 옴)
+// - and 뒤 조각이 장소 이름뿐이면 앞 조각과 붙임 (영어는 말이 이름 앞에 옴)
+// - "태종대 좋아요, 흰여울 빼고"처럼 이름 말고 다른 말이 있으면 붙이지 않음 (태종대까지 빠지지 않게)
+const avoidOnlyNames=s=>{
+  let t=String(s||"").toLowerCase();
+  for(const [,,re] of visitNameList()){re.lastIndex=0;t=t.replace(re," ")}
+  return /\S/.test(s)&&!t.replace(/이랑|랑|하고|그리고|및|와|과|도|은|는|&|\band\b|\bthe\b|\s/g,"").length;
+};
+const avoidJoinLists=txt=>{
+  const bits=txt.split(/([,，、])/);let out="";
+  for(let i=0;i<bits.length;i++){
+    const b=bits[i];
+    out+=/^[,，、]$/.test(b)&&avoidOnlyNames(bits[i-1])?" ":b;
+  }
+  return out.replace(/\band\b(?=([^,.!?;]*))/gi,(m,after)=>avoidOnlyNames(after)?"&":m);
+};
 // 글을 마디로 나눠, 다녀왔다/빼 달라는 마디에 나온 장소 → {ids: 뺄 장소, names: 글에서 찾은 이름 정규식}
 function avoidScan(raw){
+  raw=avoidJoinLists(avoidNorm(raw));
   const ids=new Set(),res=[];
   // "미피카페는 경험이 있으니 카페 385 넣어줘": 있으니·있어서 같은 이음말에서도 끊음 → 뒤쪽 카페 385까지 다녀온 곳으로 빼지 않게 (2026-12-03)
   for(let part of (raw||"").toLowerCase().split(/[.,!?;\n。！？、，]|는데|지만|그리고|으니까|니까|으니|어서|아서|해서|므로|\band\b|\bbut\b|けど|但是/)){
