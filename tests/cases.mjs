@@ -1238,6 +1238,25 @@ export const CASES = [
     expect: `[true,"beauty","view"]`,
   },
   {
+    name: "리롤 반복: 안 나온 곳으로만 바꾸고, 다 나오면 처음 추천 코스로 돌아간 뒤 다시 바뀜 (잠기지 않음)",
+    src: "2026-12-14 사용자 제보 '다른곳 버튼을 누르니까 몇번 눌러지다가 잠기는데' → '반복이 되게 해달라' (js/12g-reroll.js rerollSeen)",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.myPick=[];
+      state.a={...blankA(),comp:"solo",interests:["food","cafe","beauty","culture"]};
+      lastR=plan();const first=lastR.chosen.map(p=>p.id).join();
+      const shown=new Set(lastR.chosen.map(p=>p.id));let noRepeat=true,back=false,k=0;
+      for(;k<200;k++){
+        const prev=new Set(lastR.chosen.map(p=>p.id));
+        if(!rerollRun())break;
+        lastR=plan();
+        if(state.route===null){back=true;break}
+        for(const p of lastR.chosen)if(!prev.has(p.id)){if(shown.has(p.id))noRepeat=false;shown.add(p.id)}
+      }
+      const same=lastR.chosen.map(p=>p.id).join()===first;
+      const again=rerollHas(lastR)&&rerollRun()&&!!state.route;
+      JSON.stringify([back,same,noRepeat,again,k>1])`,
+    expect: "[true,true,true,true,true]",
+  },
+  {
     name: "지도 탭 스크롤: 지도가 줄어드는 도중에도 고정 판단이 바뀌지 않음 (떨림 방지)",
     src: "2026-12-08 사용자 제보 '스크롤 내릴 때 렉 걸리는 것처럼' (js/12d-map-sticky.js)",
     code: `JSON.stringify([...new Set([320,300,260,230].map(h=>mapStickyRoom({barTop:620,top:60,boxH:100+h,areaH:h,fullH:320,subH:50})))])`,
