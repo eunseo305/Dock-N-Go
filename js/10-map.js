@@ -345,7 +345,7 @@ let naverP=null,nmapObj=null,nmapEl=null,nmapPark=null,nAds=[],nRoute=[],mapToke
    경로는 좌표("위도,경도" 소수 4자리)로 찾아서 관광지·맛집 모두 같은 방식으로 씀.
    고른 교통수단 경로가 없으면 다른 쪽 경로, 그것도 없으면(직접 찍은 곳 등) 지금처럼 직선 */
 let ROUTES=null,routesP=null;
-function loadRoutes(){return routesP||(routesP=fetch("routes.json?v=3").then(r=>r.ok?r.json():null).catch(()=>null).then(j=>(ROUTES=j)))}
+function loadRoutes(){return routesP||(routesP=fetch("routes.json?v=4").then(r=>r.ok?r.json():null).catch(()=>null).then(j=>(ROUTES=j)))}
 // routes.json 좌표 풀기: [위도×10만, 경도×10만, 다음 점과의 차이...] → [[위도,경도],...]
 function unpack(o){const out=[];let y=0,x=0;for(let i=0;i<o.length;i+=2){y+=o[i];x+=o[i+1];out.push([y/1e5,x/1e5])}return out}
 function legPath(a,b,mode){

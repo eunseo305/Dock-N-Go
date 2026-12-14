@@ -5,7 +5,7 @@
 // T = 부산항 영도 크루즈터미널
 const COORD={T:[35.0808,129.0792],
  // 음식
- samjin:[35.0932,129.0429],haenyeo:[35.0670,129.0660],namhang:[35.0879,129.0440],
+ samjin:[35.0932,129.0429],haenyeo:[35.0670,129.0660],namhang:[35.0889,129.0422],
  // 카페
  momos:[35.0960,129.0426],peak:[35.0864,129.0767],heilleu:[35.0780,129.0450],
  // 풍경·사진
@@ -17,7 +17,7 @@ const COORD={T:[35.0808,129.0792],
  // 액티비티
  zipline:[35.0620,129.0792],taejongdae:[35.0596,129.0800],dongsam:[35.0693,129.0807],
  // 예비 장소
- gamji:[35.0553,129.0852],bongnae:[35.0912,129.0430],kkangkkangi:[35.0918,129.0360],trail:[35.0748,129.0466],bridge:[35.0950,129.0355]};
+ gamji:[35.0605,129.0782],bongnae:[35.0912,129.0430],kkangkkangi:[35.0918,129.0360],trail:[35.0748,129.0466],bridge:[35.0950,129.0355]};
 function km(a,b){const R=6371,r=Math.PI/180,[la1,lo1]=COORD[a],[la2,lo2]=COORD[b];const dl=(la2-la1)*r,dn=(lo2-lo1)*r;
   const h=Math.sin(dl/2)**2+Math.cos(la1*r)*Math.cos(la2*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))*1.35}
 /* 실제 길 거리 (route-dist.json — scripts/fetch-routes.mjs 가 routes.json 과 함께 만듦)
@@ -30,7 +30,7 @@ function km(a,b){const R=6371,r=Math.PI/180,[la1,lo1]=COORD[a],[la2,lo2]=COORD[b
    0 = 바로 가는 버스 없음. 키가 없으면(새 장소·내 위치) 예전처럼 어림셈. route-dist.json 과 같이 받음 */
 let RDIST,BUST=null,rdistP=null;
 const getJson=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
-function loadDist(){return rdistP||(rdistP=Promise.all([getJson("route-dist.json?v=3"),getJson("bus-times.json?v=1")]).then(([d,b])=>{BUST=b?.t||null;return RDIST=d}))}
+function loadDist(){return rdistP||(rdistP=Promise.all([getJson("route-dist.json?v=4"),getJson("bus-times.json?v=2")]).then(([d,b])=>{BUST=b?.t||null;return RDIST=d}))}
 loadDist();
 // 실제 길 {km, min}. min = TMAP 예상 시간(분), 없으면 null.
 // 경로가 없거나 직선보다 5배 넘게 돌아가면(엉뚱한 길) null → 직선거리로 (지도 legPath와 같은 기준)
