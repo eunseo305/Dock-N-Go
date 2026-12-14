@@ -56,6 +56,5 @@ const crowdAsked=p=>(p.food||p.meal||(p.tags||[]).some(g=>g==="food"||g==="cafe"
   };
   const crowdBaseDate=setCruiseDate;
   setCruiseDate=function(ds){crowdBaseDate(ds);crowdLoad(ds)};
-  const crowdBaseHome=renderHome;
-  renderHome=function(s,a){crowdLock=null;crowdBaseHome(s,a)};
+  onHome({id:"crowd-unlock",order:20,before(){crowdLock=null}});
 }

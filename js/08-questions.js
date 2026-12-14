@@ -180,7 +180,10 @@ function compOptsHTML(){
     ${chk("care",x.careOpt,x.careOptS)}`;
 }
 
-function renderQ(s,a){
+const Q_HOOKS=[];
+function onQuestions(h){Q_HOOKS.push(h)}
+function renderQ(s,a){screenRun("onQuestions",Q_HOOKS,drawQ,s,a)} // js/06-app.js screenRun
+function drawQ(s,a){
   // 어디까지 펼칠지: 첫 미응답 질문까지 (이미 답한 뒷 질문이 있으면 거기까지)
   const fu=qList().findIndex(k=>!qFilled(k));
   let lf=-1;qList().forEach((k,i)=>{if(qFilled(k))lf=i});

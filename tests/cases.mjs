@@ -1907,10 +1907,22 @@ export const CASES = [
     expect: "review-btn,reroll-btn,swap-wire,hours-chip,stats,banner-move,tl-hours,map-sticky,team-ship,return-alert,stamp-btn,mysel-fold,weather-box,weather-fold,terminal-box-hide,resume-save",
   },
   {
-    name: "결과 화면: 등록 번호가 겹치지 않음 (겹치면 순서가 불러온 순서에 따라 달라짐)",
-    src: "2026-12-14 결과 화면 정비 (js/12-result.js)",
-    code: `["before","after"].map(k=>{const o=RESULT_HOOKS.filter(h=>h[k]).map(h=>h.order);return new Set(o).size===o.length}).join(",")`,
+    name: "첫 화면·질문 화면: renderHome·renderQ를 감싸는 파일이 없음 (모두 onHome·onQuestions 등록 목록으로)",
+    src: "2026-12-14 화면 정비 (js/06-app.js screenRun, js/08-questions.js)",
+    code: `[renderHome.toString().includes("HOME_HOOKS"),renderQ.toString().includes("Q_HOOKS")].join(",")`,
     expect: "true,true",
+  },
+  {
+    name: "첫 화면: 그리기 전 등록 순서 (AI 팀 대화 지우기 → 혼잡 분산 잠금 풀기 → 이용 기록 새로 시작)",
+    src: "2026-12-14 화면 정비 (js/18b-team-chat.js, js/09d-crowd.js, js/13d-stats.js)",
+    code: `[...HOME_HOOKS].sort((x,y)=>x.order-y.order).map(h=>h.id+(h.before?"":"(after)")).join(",")+" | "+[...Q_HOOKS].sort((x,y)=>x.order-y.order).map(h=>h.id).join(",")`,
+    expect: "team-reset,crowd-unlock,stats-new | team-hide",
+  },
+  {
+    name: "결과·첫·질문 화면: 등록 번호가 겹치지 않음 (겹치면 순서가 불러온 순서에 따라 달라짐)",
+    src: "2026-12-14 결과 화면 정비 (js/12-result.js)",
+    code: `[RESULT_HOOKS,HOME_HOOKS,Q_HOOKS].flatMap(L=>["before","after"].map(k=>{const o=L.filter(h=>h[k]).map(h=>h.order);return new Set(o).size===o.length})).join(",")`,
+    expect: "true,true,true,true,true,true",
   },
   {
     name: "혼잡 분산: 승객이 많은 날은 같은 답이라도 손님(기기)마다 코스가 갈리고 동·서로 나뉨, 복귀 시각은 지킴. 같은 손님은 늘 같은 코스",
