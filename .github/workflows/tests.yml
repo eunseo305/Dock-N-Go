@@ -28,5 +28,7 @@ jobs:
           node-version: 22
       - name: 회귀 테스트
         run: node tests/run.mjs
+      - name: AI 허용값 (서버·페이지가 같은지)
+        run: node tests/ai-values.mjs
       - name: 웹 푸시 서버 코드 (암호화·서명·구독)
         run: node tests/push.mjs

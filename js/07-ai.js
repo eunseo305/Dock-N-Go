@@ -27,6 +27,9 @@ const KW={
    "아빠","엄마","아버님","어머님","with dad","with mom","with my dad","with my mom","my father","my mother","my mom","father","mother","お父さん","お母さん","父親","母親","パパ","ママ","爸爸","妈妈","老爸","老妈"],solo:["혼자","alone","solo","myself","ひとり","一人","独自","自己","一个人","一個人"]},
  nat:{ja:["일본","japan","日本"],zh:["중국","china","中国"],tw:["대만","taiwan","台湾"],us:["미국","america","usa"],kr:["한국","korea","韓国","韩国"]}
 };
+// AI 답에 허용하는 값: 단어 찾기 목록(KW)의 키에서 만듦 → 목록을 따로 적지 않음
+// other(나라 모름)·both(노약자+아이)는 단어로 찾는 값이 아니라 더함. 중계 서버(worker/src/values.js)와 같은지는 tests/ai-values.mjs가 확인
+const AI_NAT=[...Object.keys(KW.nat),"other"],AI_COMP=[...Object.keys(KW.comp),"both"],AI_INTERESTS=Object.keys(KW.interests);
 // 손님이 콕 집어 말한 곳: 이 말이 있으면 그 장소를 코스에 꼭 넣으려고 점수를 크게 올림 (09-engine.js score의 want)
 // 장소 이름(괄호 앞 부분)을 그대로 말해도 잡힘
 const WANT=[
@@ -309,8 +312,8 @@ async function askAI(){
   if(AI_PROXY&&hasWord)j=await askProxy(txt);
   if(j&&typeof j==="object"){
     const ok=(v,list)=>list.includes(v)?v:null;
-    res={a:{nat:ok(j.nat,["ja","zh","tw","us","kr","other"]),comp:ok(j.comp,["solo","couple","friends","family","care","both","fam"]),
-      interests:Array.isArray(j.interests)?j.interests.filter(v=>["food","cafe","photo","view","culture","beauty","activity"].includes(v)):[],weather:null},
+    res={a:{nat:ok(j.nat,AI_NAT),comp:ok(j.comp,AI_COMP),
+      interests:Array.isArray(j.interests)?j.interests.filter(v=>AI_INTERESTS.includes(v)):[],weather:null},
       ship:ok(j.ship,CRUISES.map(c=>c.id)),note:typeof j.note==="string"?j.note.slice(0,200):"",
       moods:Array.isArray(j.moods)?j.moods:[], // 먹고 싶은 것(파스타·일식·국밥 등). 16c-custom-mood.js moodMergeAI가 검사해서 씀
       picks:Array.isArray(j.picks)?j.picks:[]}; // AI가 고른 맛집 이름. moodMergeAI가 목록에 있는 이름만 남김
