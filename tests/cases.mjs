@@ -1257,6 +1257,35 @@ export const CASES = [
     expect: "[true,true,true,true,true]",
   },
   {
+    name: "리롤 시간: 출발 전엔 모두 바뀌고, 여행 중엔 지나간 곳은 그대로·앞으로 갈 곳만 바뀜(출발 시각 고정), 마지막 장소면 흐리게",
+    src: "2026-12-14 사용자 요청 '11시에 누를 때와 15시에 누를 때 장소 차이… 앞으로 가야 하는 코스만 다른곳 버튼으로 수정' (js/12j-reroll-time.js)",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.myPick=[];state.rerollPin=null;
+      state.a={...blankA(),comp:"solo",interests:["food","cafe","beauty","culture"]};
+      let NOW=600;nowMinOfCruiseDay=()=>NOW; // 10:00 (출발 전)
+      lastR=plan();const start0=lastR.start,first=lastR.chosen.map(p=>p.id);
+      // 출발 전: 여러 번 누르면 첫 장소도 바뀔 수 있음
+      let firstChanged=false;
+      for(let k=0;k<20;k++){if(!rerollRun())break;lastR=plan();if(lastR.chosen[0].id!==first[0])firstChanged=true}
+      // 여행 중: 두 번째 장소에 머무는 시각 (뒤쪽 뷰티 3곳·삼진어묵은 원래 바꿀 후보가 없어 카페가 남게)
+      lastR=plan();const pinned=lastR.start===start0;
+      NOW=lastR.sim.stops[1].at+1;lastR=plan();
+      const keepStart=lastR.start===start0,past=lastR.chosen.slice(0,2).map(p=>p.id).join();
+      let pastSame=true,futureChanged=false,neverReset=true;
+      for(let k=0;k<30;k++){
+        const before=lastR.chosen.map(p=>p.id);
+        if(!rerollRun())break;
+        if(!state.route){neverReset=false;break}
+        lastR=plan();
+        if(lastR.chosen.slice(0,2).map(p=>p.id).join()!==past)pastSame=false;
+        if(lastR.chosen.slice(2).some((p,i)=>p.id!==before[i+2]))futureChanged=true;
+      }
+      // 마지막 장소에 있음 → 바꿀 곳 없음
+      NOW=lastR.sim.stops[lastR.sim.stops.length-1].at+1;lastR=plan();
+      const lastLocked=!rerollHas(lastR);
+      JSON.stringify([firstChanged,pinned,keepStart,pastSame,futureChanged,neverReset,lastLocked,lastR.chosen.length>3])`,
+    expect: "[true,true,true,true,true,true,true,true]",
+  },
+  {
     name: "지도 탭 스크롤: 지도가 줄어드는 도중에도 고정 판단이 바뀌지 않음 (떨림 방지)",
     src: "2026-12-08 사용자 제보 '스크롤 내릴 때 렉 걸리는 것처럼' (js/12d-map-sticky.js)",
     code: `JSON.stringify([...new Set([320,300,260,230].map(h=>mapStickyRoom({barTop:620,top:60,boxH:100+h,areaH:h,fullH:320,subH:50})))])`,
