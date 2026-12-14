@@ -2040,6 +2040,44 @@ export const CASES = [
     expect: "0,2,true,2,true,2,true,2,true,1,true",
   },
   {
+    name: "삼진어묵: 코스에 음식점이 있으면 맨 나중 순서(다른 장소가 먼저), 음식점이 없거나 손님이 말했거나 카페를 빼 달라고 했으면 그대로",
+    src: "2026-12-14 사용자 요청 '음식점이 있을 때만 삼진어묵 점수 낮춰줘' (js/09-engine.js SNACK_LOW)",
+    code: `(()=>{const keep=[state.ship,state.a,state.route,state.cdate,state.aiMood,state.aiText],low=(ids,a={})=>{state.a={...blankA(),...a};return snackLow(ids.map(id=>PLACES.find(p=>p.id===id)),a.cafe??1)};
+      try{const o=[low(["samjin","haenyeo"]),low(["samjin","museum"]),low(["haenyeo","museum"]),low(["samjin","haenyeo"],{want:["samjin"]}),low(["samjin","haenyeo"],{cafe:0})];
+        setCruiseDate("2027-02-24");state.ship=CRUISES[0].id;state.route=null;let n=0,both=0;
+        for(const comp of ["solo","couple","friends"])for(const weather of ["sun","rain","cold",null])for(const i of ["food","cafe","photo","view","culture","activity"]){
+          state.a={...blankA(),comp,weather,interests:[i]};const c=plan().chosen;n++;if(c.some(p=>p.id==="samjin")&&c.some(p=>p.meal))both++}
+        state.a={...blankA(),comp:"couple",interests:["food"],want:["samjin"]};
+        return [...o,both/n<.35,plan().chosen.some(p=>p.id==="samjin")].join()}
+      finally{setCruiseDate(keep[3]);[state.ship,state.a,state.route,,state.aiMood,state.aiText]=keep}})()`,
+    expect: "true,false,false,false,false,true,true",
+  },
+  {
+    name: "고르게 추천: 관심사에 맞는 곳이 늘 안 맞는 곳보다 먼저. 못 먹는 것을 말한 손님은 예전 점수 그대로",
+    src: "2026-12-14 사용자 요청 '관심사에 맞는 장소를 1순위로 하고 고르게' (js/09e-even.js)",
+    code: `(()=>{const neg=negNow,keep=[state.a,state.cdate];let bad=0,n=0;
+      try{for(const d of ["2027-01-01","2027-02-24"]){setCruiseDate(d);for(const comp of ["solo","family","care"])for(const weather of ["sun","rain","cold",null])for(const i of ["food","cafe","photo","view","culture","activity"]){
+          state.a={...blankA(),comp,weather,interests:[i]};
+          const L=PLACES.filter(p=>!p.shop&&!p.out).map(p=>({m:p.tags.includes(i),s:score(p),e:evenScore(p,score(p))})).filter(x=>x.s>0);
+          n++;if(Math.min(...L.filter(x=>x.m).map(x=>x.e),1e9)<=Math.max(...L.filter(x=>!x.m).map(x=>x.e),-1e9))bad++}}
+        negNow=()=>["x"];return [n>100,bad,evenScore(PLACES[0],4)].join()}
+      finally{negNow=neg;state.a=keep[0];setCruiseDate(keep[1])}})()`,
+    expect: "true,0,4",
+  },
+  {
+    name: "고르게 추천: 손님·관심사·날씨를 섞어 짜면 장소마다 나오는 비율의 표준편차가 18%p 이하(예전 21%p)이고, 기본 장소는 모두 10% 넘게 나옴(예전 최소 7%). 관심사에 맞는 곳이 65% 넘음",
+    src: "2026-12-14 사용자 요청 (js/09e-even.js EVEN. 장소·점수 규칙을 바꿔서 실패하면 보정값을 다시 맞출 것)",
+    code: `(()=>{const R=seeded,keep=[state.a,state.cdate,state.ship,state.route];let sid="",N=0,hit=0,len=0;const n={};
+      const I=["food","cafe","photo","view","culture","activity"],C=[];I.forEach((x,i)=>{C.push([x]);I.slice(i+1).forEach(y=>C.push([x,y]))});
+      try{seeded=k=>R(sid+k);for(const d of ["2027-01-01","2027-02-24"]){setCruiseDate(d);for(const comp of ["solo","couple","friends","family","care"])for(const weather of ["sun","rain","hot","cold",null])for(const it of C){
+          sid="t"+N;state.ship=CRUISES[0].id;state.route=null;state.a={...blankA(),comp,weather,interests:it,hours:N%3?null:240};
+          N++;for(const p of plan().chosen){n[p.id]=(n[p.id]||0)+1;len++;if(p.tags.some(t=>it.includes(t)))hit++}}}
+        const v=PLACES.filter(p=>!p.out&&!p.shop&&!p.askOnly&&!p.alt).map(p=>(n[p.id]||0)/N);
+        const m=v.reduce((a,b)=>a+b)/v.length;return [Math.sqrt(v.reduce((a,x)=>a+(x-m)**2,0)/v.length)<=.18,Math.min(...v)>.1,hit/len>.65].join()}
+      finally{seeded=R;[state.a,,state.ship,state.route]=keep;setCruiseDate(keep[1])}})()`,
+    expect: "true,true,true",
+  },
+  {
     name: "혼잡 분산 서버(/crowd): 기기마다 마지막 코스만 세고, 5명보다 적으면 장소별 수를 안 보냄",
     src: "2026-12-14 사용자 요청 (worker/src/index.js crowdCounts)",
     code: JSON.stringify(await (async () => {

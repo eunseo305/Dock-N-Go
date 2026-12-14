@@ -90,6 +90,17 @@ function plan(){
   const alt=planWith(PLACES);
   return alt.none?main:{...alt,alt:true};
 }
+/* 삼진어묵은 식사가 아니라 간식이라 '식사는 한 곳까지'에 안 걸려서 코스의 60%에 나왔음
+   → 코스에 음식점(meal)이 같이 들어가면 점수를 SNACK_LOW로 낮춰 다시 짬: 다른 장소가 먼저 들어가고, 그래도 시간이 남으면 들어감 (2026-12-14 사용자 요청)
+   그대로 두는 경우: 음식점이 없을 때, 손님이 이름·어묵·분식 등을 말했을 때, 카페를 빼 달라고 했을 때(쉬어 갈 곳) */
+const SNACK_LOW=.1;
+function snackLow(chosen,cafeMax){
+  if(typeof evenOff!=="undefined"&&evenOff)return false; // 3곳이 안 돼서 예전 방식으로 다시 짜는 중 (js/09e-even.js)
+  const p=chosen.find(x=>x.id==="samjin");
+  if(!p||!chosen.some(x=>x.meal)||cafeMax===0||state.a.want?.includes(p.id)||p.wantBoost>0)return false;
+  if(typeof picksNow==="function"&&picksNow().includes(p.id))return false;
+  return !(typeof moodNow==="function"&&moodNow().length&&moodHit(p.id,moodNow()).score>0);
+}
 function planWith(places){
   const c=CRUISES.find(x=>x.id===state.ship);
   // 입항 1시간 뒤가 원래 출발. 그보다 늦게 앱을 켰으면 지금 시각부터 (js/09b-now-start.js)
@@ -111,7 +122,8 @@ function planWith(places){
   const W=state.a.weather,OUTMAX={rain:1,cold:2,hot:3}[W]??99;
   const isOut=p=>(ENV[p.id]||"out")==="out";
   // 비 오는 날 야외는 관심사와 아주 잘 맞는 곳(점수 3 이상) 한 곳까지만
-  const scored=places.map(p=>({p,s:score(p)})).filter(x=>x.s>0&&!(W==="rain"&&isOut(x.p)&&x.s<3));
+  const scored=places.map(p=>({p,s:score(p)})).filter(x=>x.s>0&&!(W==="rain"&&isOut(x.p)&&x.s<3))
+    .map(x=>typeof evenScore==="function"?{p:x.p,s:evenScore(x.p,x.s)}:x); // 관심사에 맞는 곳 먼저, 그 안에서 고르게 (js/09e-even.js)
   const beauty=state.a.interests.includes("beauty");
   let orders=[["E"],["W"],["E","W"],["W","E"]];
   if(beauty)orders=orders.concat([["E","O"],["W","O"],["E","W","O"]]);
@@ -124,8 +136,10 @@ function planWith(places){
   const am=state.aiMood,cafeMax=am&&am.text&&am.text===(state.aiText||"").trim()?am.cafe??1:1;
   const isCafe=p=>(p.tags||[]).includes("cafe"),named=p=>!!state.a.want?.includes(p.id)||(p.wantBoost||0)>0;
   let best=null;
-  for(const ord of orders){
-    const pool=scored.filter(x=>ord.includes(x.p.zone)).sort((a,b)=>b.s-a.s);
+  const jobs=orders.map(ord=>({ord,low:false}));
+  for(const job of jobs){
+    const {ord,low}=job;
+    const pool=scored.filter(x=>ord.includes(x.p.zone)).map(x=>low&&x.p.id==="samjin"?{p:x.p,s:Math.min(x.s,SNACK_LOW)}:x).sort((a,b)=>b.s-a.s);
     let chosen=[],meal=false;
     const cafeFree=cafeMax-pool.filter(x=>isCafe(x.p)&&named(x.p)).length;
     const tail=new Set(); // 코스 끝으로 옮긴 곳 (저녁에 여는 맛집 등). 다음 장소를 넣을 때도 끝에 둠
@@ -159,8 +173,9 @@ function planWith(places){
       const extra=places.filter(p=>ord.includes(p.zone)&&!chosen.includes(p)&&score(p)!==-1&&!(W==="rain"&&isOut(p))).sort((a,b)=>rt(b)-rt(a));
       for(const p of extra){if(chosen.length>=ROUTE_MIN)break;tryAdd(p)}
     }
+    if(!low&&snackLow(chosen,cafeMax)){jobs.splice(jobs.indexOf(job)+1,0,{ord,low:true});continue} // 같은 방향을 점수를 낮춰 바로 다시 짬
     if(!chosen.length)continue;
-    const total=chosen.reduce((n,p)=>n+(scored.find(y=>y.p===p)?.s||0),0)-(ord.length-1)*1.2;
+    const total=chosen.reduce((n,p)=>n+(pool.find(y=>y.p===p)?.s||0),0)-(ord.length-1)*1.2;
     // ROUTE_MIN곳 이상인 코스를 먼저 고르고, 그 안에서 점수가 높은 코스
     const ok=chosen.length>=ROUTE_MIN;
     if(!best||ok>best.ok||(ok===best.ok&&total>best.total+tie))best={ord,chosen,total,ok};
