@@ -160,11 +160,8 @@ function rerollPrefCheck(){
   return changed;
 }
 
-{
-  const rr=renderResult;
-  renderResult=function(s,a){
-    rerollPrefCheck();
-    rr(s,a);
+onResult({id:"reroll-pref",order:40,before:()=>{rerollPrefCheck()}});
+onResult({id:"reroll-btn",order:20,after(s,a){
     const old=document.getElementById("backBtn");if(!old)return;
     const T=REROLLT[state.lang]||REROLLT.en;
     const b=document.createElement("button");
@@ -174,5 +171,4 @@ function rerollPrefCheck(){
     if(!rerollHas(lastR)){b.disabled=true;b.style.opacity=".45"}
     b.onclick=()=>{if(rerollRun()){renderResult(s,a);document.getElementById("rerollBtn")?.focus()}};
     old.replaceWith(b); // 순서: 다른 곳 · 처음부터 · 후기
-  };
-}
+}});

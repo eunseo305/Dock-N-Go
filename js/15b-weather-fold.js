@@ -36,9 +36,7 @@ const WXF_MORE={ko:"자세히",en:"Details",ja:"詳しく",zh:"详情"};
 })();
 
 (function hookWeatherFold(){
-  const origRender=renderResult;
-  renderResult=function(s,a){
-    origRender(s,a);
+  onResult({id:"weather-fold",order:140,after(s){
     const box=s.querySelector(".wxauto");
     // 예보 칸(.wxa-grid)이 있을 때만 접음
     if(!box||!box.querySelector(".wxa-grid")||box.querySelector(".wxf"))return;
@@ -53,7 +51,7 @@ const WXF_MORE={ko:"자세히",en:"Details",ja:"詳しく",zh:"详情"};
     if(title)line.appendChild(title);
     line.insertAdjacentHTML("beforeend",`<strong class="wxf-t">${WX_ICON[info.cat]||""} ${deg(info.tMax)} / ${deg(info.tMin)}</strong>`);
     box.replaceChildren(line);
-  };
+  }});
 })();
 
 /* ---------- 날씨 칸 밑 "터미널로 출발 / 터미널 도착 기한" 상자 줄이기 ----------
@@ -61,9 +59,7 @@ const WXF_MORE={ko:"자세히",en:"Details",ja:"詳しく",zh:"详情"};
    배를 놓칠 수 있다는 경고(.over: 기한 초과·시간 부족)는 있을 때만 남김.
    경고가 없으면 상자를 통째로 숨김. (도착 기한은 여유 시간 팝업 12b-spare-popup.js 에는 그대로 나옴) */
 (function hookHideTerminalBox(){
-  const origRender=renderResult;
-  renderResult=function(s,a){
-    origRender(s,a);
+  onResult({id:"terminal-box-hide",order:150,after(s){
     const box=s.querySelector(".alert");
     if(!box)return;
     const warn=box.querySelector(".over");
@@ -71,5 +67,5 @@ const WXF_MORE={ko:"자세히",en:"Details",ja:"詳しく",zh:"详情"};
     if(!warn){box.style.display="none";return}
     for(const el of box.children)if(!el.classList.contains("over"))el.style.display="none";
     warn.style.marginTop="0";
-  };
+  }});
 })();

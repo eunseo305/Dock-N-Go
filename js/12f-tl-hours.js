@@ -9,10 +9,8 @@
    붙이는 법
    - index.html 에서 16d-custom-hours.js 바로 아래에 <script src="js/12f-tl-hours.js"></script> */
 
-if(typeof renderResult==="function"){
-  const renderResultTlHrs=renderResult;
-  renderResult=function(s,a){
-    renderResultTlHrs(s,a);
+{
+  onResult({id:"tl-hours",order:70,after(){
     if(typeof placeHoursLine!=="function"||!lastR?.sim?.stops)return;
     const L=state.lang,stops=lastR.sim.stops;
     document.querySelectorAll("#tab-tl .tl.stop[data-i]").forEach(li=>{
@@ -22,6 +20,6 @@ if(typeof renderResult==="function"){
       const d=li.querySelector(".stopcard .d");if(!d)return;
       d.insertAdjacentHTML("afterend",`<span class="tlhrs">🕒 ${esc(t)}</span>`);
     });
-  };
+  }});
   document.head.insertAdjacentHTML("beforeend",`<style>.stopcard .tlhrs{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}</style>`);
 }

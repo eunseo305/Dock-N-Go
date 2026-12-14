@@ -222,10 +222,7 @@ function raTick(){
   raPopup(stage,txt);
 }
 
-if(typeof renderResult==="function"){
-  const rrRA=renderResult;
-  renderResult=function(s,a){
-    const out=rrRA(s,a);
+onResult({id:"return-alert",order:100,after(s){
     try{
       const at=s.querySelector&&s.querySelector(".mysel"),r=raPlan();
       if(at&&at.insertAdjacentHTML&&r)at.insertAdjacentHTML("beforebegin",raBoxHTML(r));
@@ -234,9 +231,7 @@ if(typeof renderResult==="function"){
       setTimeout(raTick,0);
       if(r&&typeof pnAuto==="function")pnAuto(); // 출발 알림 자동 (허락 창·서버 일정)
     }catch(e){}
-    return out;
-  };
-}
+}});
 try{
   setInterval(raTick,RA_EVERY);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)raTick()});

@@ -129,12 +129,10 @@ bannerHTML=function(){
   // #screen 은 칸 사이가 16px(flex gap)이라, 배너 위아래를 -8px 씩 당겨서 8px 로 좁힘 (2026-12-03 사용자 요청)
   st.textContent=`.yj-slider.yj-top-of-tabs{margin:-8px 0}`;
   document.head.appendChild(st);
-  const orig=renderResult;
-  renderResult=function(s,a){
-    orig(s,a);
+  onResult({id:"banner-move",order:60,after(s){
     const sl=s.querySelector(".rpanel .yj-slider"),tabs=s.querySelector("#rtabs");
     if(sl&&tabs){sl.classList.add("yj-top-of-tabs");tabs.before(sl)}
-  };
+  }});
 })();
 
 // i번째 배너로 넘김 (화면에 슬라이드가 있을 때만). 앞 번호로 갈 때도 항상 오른쪽에서 들어옴

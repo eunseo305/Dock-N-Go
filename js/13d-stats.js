@@ -68,8 +68,7 @@ function statsFlush(){
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")statsFlush()});
 
 {
-  const rr=renderResult;
-  renderResult=function(s,a){rr(s,a);try{statsPlan()}catch(e){}};
+  onResult({id:"stats",order:50,after:()=>statsPlan()});
   // 첫 화면으로 돌아가면 다음 코스는 새 기록으로
   const rh=renderHome;
   renderHome=function(s,a){statsFlush();state.planId=null;statsIn="";rh(s,a)};
