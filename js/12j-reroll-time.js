@@ -11,16 +11,52 @@
      대신 지금 코스를 그대로 두고 "이미 나온 곳" 기억(rerollSeen)만 비워 다시 돎
    - 앞으로 갈 곳이 하나도 없으면(마지막 장소에 있음) 버튼이 흐려짐 */
 
+/* 스탬프 (2026-12-14 사용자 요청 "스탬프 찍은 곳은 지도에서도 스탬프에서도 빠지지 않게. 스탬프 찍힌 곳은 고정, 다음 코스부터 바꿔. 시간도 같이 고려")
+   - 스탬프를 찍은 곳과 코스에서 그 앞에 있는 곳은 다녀온 곳 → "다른 곳"으로 바꾸지 않음
+   - 스탬프를 찍는 순간 코스를 고정(state.route)하고, 출발 시각을 찍은 시각에 맞춤
+     → 엔진이 "지금 출발"로 다시 짜면서 찍은 곳이 코스·지도에서 빠지는 일이 없고, 다음 장소 시간이 실제 시각 기준이 됨
+   - "다른 곳"을 누를 때도 마지막으로 찍은 곳의 도착 시각 = 찍은 시각이 되도록 출발 시각을 다시 맞춤 */
 let rrtPast=new Set(); // 지금 바꾸면 안 되는 지나간 곳 (rerollPlan을 도는 동안만 채움)
 
-// 지나간 곳 (도착 시각 ≤ 지금). 크루즈 날 여행 시간이 아니면 빈 목록
+// 크루즈 날 0시부터 분 (ms 시각 → nowMinOfCruiseDay와 같은 단위)
+function rrtMinOf(ms){
+  const base=state.cdate?new Date(state.cdate+"T00:00"):new Date(new Date(ms).setHours(0,0,0,0));
+  const m=Math.floor((ms-base)/6e4);
+  return isNaN(m)?null:m;
+}
+// 코스에서 마지막으로 스탬프를 찍은 곳의 순서 (없으면 -1)
+function rrtStampIdx(r){
+  if(!r||!r.chosen||typeof stampLoad!=="function")return -1;
+  const got=new Set(stampLoad().s.map(x=>x.id));let k=-1;
+  r.chosen.forEach((p,i)=>{if(got.has(p.id))k=i});
+  return k;
+}
+// 마지막으로 찍은 곳에 찍은 시각에 도착하도록 하는 출발 시각 (찍은 곳이 없으면 null)
+function rrtStampStart(r){
+  const k=rrtStampIdx(r);if(k<0||!r.sim||!r.c)return null;
+  const id=r.chosen[k].id,x=stampLoad().s.find(s=>s.id===id),st=r.sim.stops.find(s=>s.p.id===id);
+  const m=x&&x.at?rrtMinOf(x.at):null;
+  if(m==null||!st)return null;
+  return Math.max(r.c.arr,r.start+(m-st.at));
+}
+
+// 지나간 곳: 스탬프를 찍은 곳과 그 앞 + 도착 시각 ≤ 지금인 곳 (크루즈 날 여행 시간일 때만)
 function rrtPastOf(r){
   const out=new Set();
-  if(!r||!r.sim||!r.c||typeof nowMinOfCruiseDay!=="function")return out;
-  const now=nowMinOfCruiseDay();
+  if(!r||!r.sim||!r.c)return out;
+  const k=rrtStampIdx(r);
+  for(let i=0;i<=k;i++)out.add(r.chosen[i].id);
+  const now=typeof nowMinOfCruiseDay==="function"?nowMinOfCruiseDay():null;
   if(now==null||now<=r.start||now>=r.c.dep)return out;
   for(const st of r.sim.stops)if(st.at<=now)out.add(st.p.id);
   return out;
+}
+// 출발 시각을 고정 (같은 배·같은 날). 코스도 지금 순서로 고정됨
+function rrtPinTo(r,start){
+  if(!r||!r.chosen||state.teamPin)return false;
+  state.route=r.chosen.map(p=>p.id);state.addAt=null;
+  state.rerollPin={ship:state.ship,cdate:state.cdate,start,now:!!r.fromNow};
+  return true;
 }
 
 // 고정한 출발 시각을 쓸 수 있는지 (같은 배·같은 날, "다른 곳"으로 고친 경로가 있을 때)
@@ -63,19 +99,40 @@ function rrtPinOk(){
 {
   const runBase=rerollRun;
   rerollRun=function(){
-    const r=lastR;
+    let r=lastR;
+    if(!r)return runBase();
+    rerollSync(r);
+    // 스탬프를 찍었으면 마지막으로 찍은 곳의 도착 = 찍은 시각이 되게 출발 시각을 맞추고 다시 계산
+    const old={route:state.route,pin:state.rerollPin},ss=rrtStampStart(r);
+    if(ss!=null&&ss!==r.start&&rrtPinTo(r,ss))lastR=r=plan();
+    const undo=()=>{state.route=old.route;state.rerollPin=old.pin;lastR=plan();return false};
     if(rrtPastOf(r).size){
-      rerollSync(r);
       // 다 돌았으면 지금 코스만 남기고 기억을 비움 → 다시 돎
       if(!rerollPlan(r))rerollSeen=new Set((r.chosen||[]).map(p=>p.id));
-      if(!rerollPlan(r))return false;
+      if(!rerollPlan(r))return undo();
     }
     // 처음 누를 때 출발 시각을 고정 (바꾼 뒤에도 지나간 곳이 지나간 시간에 남게)
     const hadPin=rrtPinOk();
     const pin=hadPin?state.rerollPin:(r&&r.start!=null?{ship:state.ship,cdate:state.cdate,start:r.start,now:!!r.fromNow}:null);
     const ok=runBase();
     if(ok&&state.route&&!state.teamPin)state.rerollPin=pin;
+    if(!ok&&ss!=null)return undo();
     return ok;
+  };
+}
+// 스탬프를 찍는 순간 코스를 고정 → 찍은 곳이 코스·지도·여권에서 빠지지 않음
+if(typeof stampAt==="function"){
+  const stampAtBase=stampAt;
+  stampAt=function(ll,acc){
+    const p=stampAtBase(ll,acc);
+    try{
+      const r=typeof lastR!=="undefined"?lastR:null;
+      if(p&&r&&r.chosen&&r.chosen.some(q=>q.id===p.id)){
+        const ss=rrtStampStart(r);
+        if(ss!=null&&(!rrtPinOk()||ss!==r.start||!state.route))rrtPinTo(r,ss);
+      }
+    }catch(e){}
+    return p;
   };
 }
 // 처음 추천 코스로 돌아가거나 새로 짜면 고정을 풂

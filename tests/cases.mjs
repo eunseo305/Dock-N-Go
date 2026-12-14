@@ -1286,6 +1286,35 @@ export const CASES = [
     expect: "[true,true,true,true,true,true,true,true]",
   },
   {
+    name: "스탬프: 찍은 곳은 코스·여권에 고정(도착 = 찍은 시각), 다른 곳은 그다음부터 바꾸고 여권 칸이 따라감, 추가한 가게도 찍힘",
+    src: "2026-12-14 사용자 요청 '스탬프 찍은 곳은 지도에서도 스탬프에서도 빠지지 않게… 임의로 사용자가 코스를 짜면 스탬프도 찍힐 수 있게' (js/12j-reroll-time.js, js/20-stamp.js)",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.myPick=[];state.rerollPin=null;
+      state.a={...blankA(),comp:"solo",interests:["food","cafe","beauty","culture"]};
+      const base=new Date("2027-01-01T00:00").getTime();let NOW=600;Date.now=()=>base+NOW*6e4;
+      stampData={d:"2027-01-01",on:true,s:[]};
+      lastR=plan();
+      // 11:40에 첫 장소에 도착해 스탬프
+      NOW=700;lastR=plan();const p0=lastR.chosen[0];
+      const got=stampAt(stampLL(p0),0);
+      lastR=plan();const fixed=!!state.route&&lastR.chosen[0].id===p0.id&&lastR.sim.stops[0].at===700;
+      // 13:00에 "다른 곳"을 여러 번
+      NOW=780;lastR=plan();
+      let keep=true,changed=false,follow=true,customOk=true,customSeen=false,stay=true;
+      for(let k=0;k<20;k++){
+        const before=lastR.chosen.map(p=>p.id).join();
+        if(!rerollRun())break;lastR=plan();
+        if(lastR.chosen[0].id!==p0.id||lastR.sim.stops[0].at!==700)keep=false;
+        if(lastR.chosen.map(p=>p.id).join()!==before)changed=true;
+        const sl=ppSlots(),want=lastR.chosen.filter(p=>!p.out).slice(0,3).map(p=>p.id);
+        if(!(sl[0].x.id===p0.id&&sl[0].at))stay=false;
+        if(sl.map(b=>b.x.id).join()!==want.join())follow=false;
+        const sp=new Set(stampSpots().map(p=>p.id));
+        for(const p of lastR.chosen)if(p.custom&&!p.out){customSeen=true;if(!sp.has(p.id))customOk=false}
+      }
+      JSON.stringify([got&&got.id===p0.id,fixed,keep,changed,stay,follow,customSeen,customOk])`,
+    expect: "[true,true,true,true,true,true,true,true]",
+  },
+  {
     name: "지도 탭 스크롤: 지도가 줄어드는 도중에도 고정 판단이 바뀌지 않음 (떨림 방지)",
     src: "2026-12-08 사용자 제보 '스크롤 내릴 때 렉 걸리는 것처럼' (js/12d-map-sticky.js)",
     code: `JSON.stringify([...new Set([320,300,260,230].map(h=>mapStickyRoom({barTop:620,top:60,boxH:100+h,areaH:h,fullH:320,subH:50})))])`,

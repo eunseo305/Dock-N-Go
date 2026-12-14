@@ -43,10 +43,12 @@ function stampLoad(){
 function stampSave(){try{localStorage.setItem("yd-stamp",JSON.stringify(stampData))}catch(e){}}
 const stampDone=()=>stampLoad().s.length>=STAMP_N;
 
-// 스탬프를 찍을 수 있는 곳: 지금 코스 장소(맛집 포함, 내가 찍은 장소는 뺌) + 영도 관광지 목록
+// 스탬프를 찍을 수 있는 곳: 지금 코스 장소(맛집·내가 추가한 곳 포함) + 영도 관광지 목록
+// (2026-12-14 사용자 요청 "임의로 사용자가 코스를 짜면 스탬프도 찍힐 수 있게": 내가 추가한 곳·다른 곳 버튼으로 들어온 가게도 찍힘. 영도 밖(out)은 그대로 뺌)
+const stampLL=p=>p&&(COORD[p.id]||p.ll);
 function stampSpots(){
   const out=new Map(),r=typeof lastR!=="undefined"?lastR:null;
-  (r&&r.sim?r.sim.stops.map(s=>s.p):[]).concat(PLACES).forEach(p=>{if(p&&!p.custom&&!p.out&&COORD[p.id]&&!out.has(p.id))out.set(p.id,p)});
+  (r&&r.sim?r.sim.stops.map(s=>s.p):[]).concat(PLACES).forEach(p=>{if(p&&!p.out&&stampLL(p)&&!out.has(p.id))out.set(p.id,p)});
   return [...out.values()];
 }
 /* 위치 ll=[위도,경도], acc=정확도(m)에서 가장 가까운 안 찍은 장소에 스탬프. 찍었으면 그 장소, 아니면 null */
@@ -54,7 +56,7 @@ function stampAt(ll,acc){
   const d=stampLoad();if(d.s.length>=STAMP_N||!ll)return null;
   const room=STAMP_M+Math.min(+acc||0,100),got=new Set(d.s.map(x=>x.id));
   let best=null,bd=Infinity;
-  stampSpots().forEach(p=>{if(got.has(p.id))return;const m=distM(ll,COORD[p.id]);if(m<=room&&m<bd){bd=m;best=p}});
+  stampSpots().forEach(p=>{if(got.has(p.id))return;const m=distM(ll,stampLL(p));if(m<=room&&m<bd){bd=m;best=p}});
   if(!best)return null;
   d.s.push({id:best.id,name:best.name,src:photoSrc(best),at:Date.now()});stampSave();
   return best;
@@ -95,7 +97,7 @@ ${w.time?`<text x="60" y="83" font-size="15" font-weight="800" fill="${c}" text-
    그 장소에서 찍으면 그 칸에 색이 입혀지고, 코스 밖·뒤쪽 장소에서 찍으면 뒤에서부터 빈 회색 칸을 그 장소 도장으로 바꿈 */
 function ppSlots(){
   const d=stampLoad(),seen=new Set(),base=[],r=typeof lastR!=="undefined"?lastR:null;
-  (r&&r.sim?r.sim.stops.map(st=>st.p):[]).forEach(p=>{if(base.length<STAMP_N&&p&&!p.custom&&!p.out&&COORD[p.id]&&!seen.has(p.id)){seen.add(p.id);base.push({x:{id:p.id,name:p.name},at:0})}});
+  (r&&r.sim?r.sim.stops.map(st=>st.p):[]).forEach(p=>{if(base.length<STAMP_N&&p&&!p.out&&stampLL(p)&&!seen.has(p.id)){seen.add(p.id);base.push({x:{id:p.id,name:p.name},at:0})}});
   while(base.length<STAMP_N)base.push({x:{id:"yd",name:{ko:"YEONGDO",en:"YEONGDO",ja:"YEONGDO",zh:"YEONGDO"}},at:0});
   d.s.slice(0,STAMP_N).forEach(x=>{
     let k=base.findIndex(o=>o.x.id===x.id);
