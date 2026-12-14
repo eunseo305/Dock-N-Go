@@ -234,14 +234,13 @@ function wxBoxHTML(s){
 /* ---------- 기존 함수 감싸기 (다른 파일 수정 없이 연결) ---------- */
 (function hookWeather(){
   // 결과를 그리기 직전에 오늘 날씨를 채우고, 그린 뒤 날씨 상자를 끼워 넣음
-  const origRender=renderResult;
-  renderResult=function(s,a){
-    const info=applyAutoWeather();
-    origRender(s,a);
+  let info;
+  onResult({id:"weather-fill",order:10,before(){info=applyAutoWeather()}});
+  onResult({id:"weather-box",order:130,after(s){
     // 위쪽 머리말의 "날씨 반영" 줄(없으면 코스 이름) 바로 밑에 끼워 넣음 (내 선택 칩은 터미널 도착 기한 카드 밑 상자로 옮겨 감)
     const at=s.querySelector(".wxbar")||s.querySelector(".course-name");
     if(at)at.insertAdjacentHTML("afterend",wxBoxHTML(info));
-  };
+  }});
 })();
 
 loadWeather();

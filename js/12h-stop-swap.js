@@ -97,10 +97,5 @@ function swapWire(){
     }
   });
 }
-{
-  const rr=renderResult;
-  renderResult=function(s,a){
-    if(state.addAt!=null)state.swapId=null; // 넣기 상자와 바꾸기 상자는 하나만
-    const out=rr(s,a);swapWire();return out;
-  };
-}
+onResult({id:"swap-close",order:30,before(){if(state.addAt!=null)state.swapId=null}}); // 넣기 상자와 바꾸기 상자는 하나만
+onResult({id:"swap-wire",order:30,after:()=>swapWire()});

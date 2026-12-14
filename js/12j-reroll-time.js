@@ -79,10 +79,4 @@ function rrtPinOk(){
   };
 }
 // 처음 추천 코스로 돌아가거나 새로 짜면 고정을 풂
-{
-  const rr=renderResult;
-  renderResult=function(s,a){
-    if(!state.route)state.rerollPin=null;
-    return rr(s,a);
-  };
-}
+onResult({id:"reroll-unpin",order:15,before(){if(!state.route)state.rerollPin=null}});

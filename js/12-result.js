@@ -319,7 +319,22 @@ function openPrefModal(key,s,a,opener){
   (m.querySelector('[aria-pressed="true"]')||m.querySelector("[data-v]")).focus();
 }
 
+/* ---------- 결과 화면 등록 목록 (eunseo/spec/result-screen.md 5절) ----------
+   다른 파일은 renderResult를 감싸지 않고 onResult({id, order, before?, after?})로 등록함.
+   - before: 그리기 전, after: 그린 뒤. 각각 order 숫자가 작은 것부터 실행 (index.html 순서와 상관없음)
+   - before와 after는 따로 돌므로 같은 숫자를 써도 됨. 순서표는 result-screen.md 3절
+   - 한 등록이 오류를 내도 나머지는 계속 실행됨
+   - 새 블록은 번호 사이(예: 75)에 끼움 */
+const RESULT_HOOKS=[];
+function onResult(h){RESULT_HOOKS.push(h)}
 function renderResult(s,a){
+  const hs=[...RESULT_HOOKS].sort((x,y)=>x.order-y.order);
+  for(const h of hs)if(h.before)try{h.before(s,a)}catch(e){console.error("onResult",h.id,e)}
+  drawResult(s,a);
+  for(const h of hs)if(h.after)try{h.after(s,a)}catch(e){console.error("onResult",h.id,e)}
+}
+
+function drawResult(s,a){
   const x=t(),r=plan(),L=state.lang;
   const ordKey=r.ord.includes("O")?"O":r.ord.join("");
   const W=state.a.weather;

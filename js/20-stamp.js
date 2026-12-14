@@ -360,10 +360,7 @@ function pcText(g,s,x,y,sp,right){
 }
 
 /* 결과 화면 아래 버튼 줄: '후기' 버튼 자리에 '스탬프' 버튼 (후기 버튼이 없으면 맨 끝에) */
-if(typeof renderResult==="function"){
-  const rrST=renderResult;
-  renderResult=function(s,a){
-    const out=rrST(s,a);
+onResult({id:"stamp-btn",order:110,after(s,a){
     try{
       if(a&&a.querySelector&&lastR&&!lastR.none){
         const b=document.createElement("button");b.type="button";b.className="btn ghost pp-tab";b.id="stampBtn";b.innerHTML=ppBtnText();
@@ -372,6 +369,4 @@ if(typeof renderResult==="function"){
         if(stampLoad().on&&!stampDone()&&stampWatch===null)stampGps(false); // 전에 켜 둔 손님은 다시 열면 바로 지켜봄
       }
     }catch(e){}
-    return out;
-  };
-}
+}});
