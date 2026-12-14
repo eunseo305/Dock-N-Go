@@ -10,7 +10,7 @@
 
    붙이는 법
    - index.html 에서 15-weather.js 다음 줄에 <script src="js/15b-weather-fold.js"></script>
-     (15-weather.js 가 감싼 renderResult 를 한 번 더 감싸므로 그보다 뒤에 있어야 함) */
+     (onResult 로 등록. 날씨 상자(15-weather, 130)를 넣은 뒤에 접어야 해서 order 140·150) */
 
 let wxFoldOpen=false;
 const WXF_MORE={ko:"자세히",en:"Details",ja:"詳しく",zh:"详情"};
