@@ -29,7 +29,7 @@ function stub(name = "stub") {
 
 // fetch: 진짜 네트워크를 쓰고 싶을 때만 넘김. 안 넘기면 막힘 (AI 서버를 부르지 않아 AI 한도를 쓰지 않음)
 export function loadApp({ date = "2027-01-01T09:00:00+09:00", fetch: realFetch = null } = {}) {
-  const store = new Map();
+  const store = new Map([["yd-sid", process.env.YD_SID || "test"]]); // 기기 번호 고정: 코스가 기기마다 달라서 (js/09d-crowd.js). 다른 손님으로 시험: YD_SID=아무글자
   const errors = [];
   const RealDate = Date;
   const fixed = new RealDate(date).getTime();

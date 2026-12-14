@@ -358,7 +358,8 @@ function whyReasons(r){
   return out;
 }
 function whyHTML(r){
-  const v=whyReasons(r);
+  const v=whyReasons(r),cn=v.length&&typeof crowdNote==="function"?crowdNote(r):"";
+  if(cn)v.unshift(cn); // 승객이 많은 날 안내 (js/09d-crowd.js). 이유 수 제한(WHY_MAX)과 따로
   return v.length?`<section class="card why" aria-labelledby="whyT"><h2 id="whyT">${t().whyT}</h2><ul class="reasons">${v.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></section>`:"";
 }
 
