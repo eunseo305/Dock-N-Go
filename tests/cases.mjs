@@ -1315,6 +1315,20 @@ export const CASES = [
     expect: "[true,true,true,true,true,true,true,true]",
   },
   {
+    name: "스탬프: 문 열 때까지 기다리는 곳에서 늦게 찍어도 도착 시각 = 찍은 시각 (바로 맞음)",
+    src: "2026-12-14 사용자 요청으로 하루 흐름을 시험하다 발견: 12:40에 찍었는데 12:30✔로 나옴 (js/12j-reroll-time.js rrtStampStart)",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.myPick=[];state.rerollPin=null;
+      state.a={...blankA(),comp:"friends",interests:["view","food","cafe"]};
+      const base=new Date("2027-01-01T00:00").getTime();let NOW=700;Date.now=()=>base+NOW*6e4;
+      stampData={d:"2027-01-01",on:true,s:[]};
+      lastR=plan();const s0=lastR.sim.stops[0];
+      NOW=s0.at+10;stampAt(stampLL(s0.p),5);
+      lastR=plan();const at0=lastR.sim.stops[0].at;
+      NOW+=60;lastR=plan();rerollRun();lastR=plan();
+      JSON.stringify([at0===s0.at+10,lastR.sim.stops[0].p.id===s0.p.id&&lastR.sim.stops[0].at===s0.at+10])`,
+    expect: "[true,true]",
+  },
+  {
     name: "지도 탭 스크롤: 지도가 줄어드는 도중에도 고정 판단이 바뀌지 않음 (떨림 방지)",
     src: "2026-12-08 사용자 제보 '스크롤 내릴 때 렉 걸리는 것처럼' (js/12d-map-sticky.js)",
     code: `JSON.stringify([...new Set([320,300,260,230].map(h=>mapStickyRoom({barTop:620,top:60,boxH:100+h,areaH:h,fullH:320,subH:50})))])`,

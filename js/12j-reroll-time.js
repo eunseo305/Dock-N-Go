@@ -37,7 +37,13 @@ function rrtStampStart(r){
   const id=r.chosen[k].id,x=stampLoad().s.find(s=>s.id===id),st=r.sim.stops.find(s=>s.p.id===id);
   const m=x&&x.at?rrtMinOf(x.at):null;
   if(m==null||!st)return null;
-  return Math.max(r.c.arr,r.start+(m-st.at));
+  // 문 열 때까지 기다리는 곳은 출발을 한 번 당겨도 도착이 그대로라서, 찍은 시각에 맞을 때까지 몇 번 다시 계산
+  let s=r.start,at=st.at;
+  for(let n=0;n<6&&at!==m;n++){
+    const ns=Math.max(r.c.arr,s+(m-at));if(ns===s)break;
+    s=ns;const x=simulate(r.chosen,s).stops.find(q=>q.p.id===id);if(!x)break;at=x.at;
+  }
+  return s;
 }
 
 // 지나간 곳: 스탬프를 찍은 곳과 그 앞 + 도착 시각 ≤ 지금인 곳 (크루즈 날 여행 시간일 때만)
