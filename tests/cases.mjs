@@ -2204,6 +2204,18 @@ export const CASES = [
     expect: "0,30",
   },
   {
+    name: "오뎅 = 어묵 = 삼진어묵: 싫다고 하면 다른 분식을 원해도 삼진어묵을 안 넣고, 먹고 싶다고 하면 콕 집은 곳으로 넣음",
+    src: "2026-12-15 사용자 제보 '오뎅 싫다고 하니까 삼진어묵이 들어갔어' (js/07-ai.js noFishCake)",
+    code: `(async()=>{
+      const go=async x=>{setCruiseDate("2027-01-01");state.aiText=x;await askAI();state.ship=CRUISES[0].id;state.a.hours=360;
+        return [state.a.want.includes("samjin"),plan().chosen.some(p=>p.id==="samjin")].join()};
+      const no=[],yes=[];
+      for(const x of ["오뎅 싫다","오뎅 싫고 떡볶이 먹고 싶어","오뎅이랑 순대는 싫고 떡볶이 먹고 싶어","어묵 싫어요","어묵 못 먹어요. 김밥 먹고 싶어요","오뎅 말고 떡볶이","I hate fish cake but I want tteokbokki","おでんは嫌い","不要鱼糕"])if(await go(x)!=="false,false")no.push(x);
+      for(const x of ["오뎅 먹고 싶어요","어묵 먹고 싶어요","회는 싫고 오뎅 먹고 싶어","떡볶이 말고 오뎅 먹고 싶어"])if(await go(x)!=="true,true")yes.push(x);
+      return JSON.stringify([no,yes,teamRead("오뎅 싫어").remove,teamRead("오뎅 먹고 싶어").remove])})()`,
+    expect: `[[],[],["samjin"],[]]`,
+  },
+  {
     name: "해산물을 못 먹는다고 하면('알레르기'라는 말이 없어도) 해물 육수·오징어·어묵이 든 가게까지 뺌. 다른 것을 못 먹으면 그대로",
     src: "2026-12-14 사용자 요청 (js/16c-custom-mood.js moodScan avoid)",
     code: `(()=>{const left=x=>{state.aiText=x;const r=moodScan(x);state.aiMood={...r,text:x,moods:r.pos};

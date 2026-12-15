@@ -72,7 +72,7 @@ function teamCafeText(raw,remove){
 }
 function teamRead(raw){
   // visitedOf: 빼 달라는 곳 + 함께 빼는 곳 (태종대 → 짚라인, js/16c-custom-mood.js AVOID_WITH. 2026-12-14 사용자 요청 "AI 기항지도 똑같이")
-  const remove=[...new Set([...visitedOf(raw).map(teamKeyId).filter(Boolean),...teamNoPlay(raw)])],cafeRaw=teamCafeText(raw,remove);
+  const remove=[...new Set([...visitedOf(raw).map(teamKeyId).filter(Boolean),...teamNoPlay(raw),...(noFishCake(raw)?["samjin"]:[])])],cafeRaw=teamCafeText(raw,remove);
   const noCafe=cafeCount(cafeRaw)===0||teamNoKinds(cafeRaw).includes("cafe"); // "카페는 싫어요" (js/07-ai.js), 「不要咖啡」「不喝咖啡」 (teamNoKinds)
   const R=TEAM_RE,moods=moodsOf(raw).filter(k=>k!=="view"&&k!=="cheap"&&(k!=="dessert"||moodsOf(cafeRaw).includes(k)));
   const all=teamNames(raw),names=all.filter(x=>!remove.includes(x.id));
