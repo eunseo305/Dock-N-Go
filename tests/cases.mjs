@@ -451,6 +451,34 @@ export const CASES = [
     },
   },
   {
+    name: "돌아갈 시각 읽기: 한국어·일본어 (까지·전에 / まで·前)",
+    src: "2026-12-15 '오후 3시까지 터미널에 돌아가야 해요'인데 17:16 복귀 (js/07b-ai-hours.js parseBackBy)",
+    code: `JSON.stringify(["3시까지 돌아와야 해요. 시장 구경","오후 3시까지 터미널에 돌아가야 해요","15시까지 배로 돌아가야 해요","4시 반까지 배에 타야 해요","16:30까지 복귀해야 해요","네 시 전에 배로 가야 해요","복귀는 3시까지예요","2시까지 시장 보고 4시까지 배로 돌아가요",
+      "3時までに船に戻りたい","午後4時半までに港へ帰らないと","15時前に乗船します","１６時までにターミナルに戻ります"].map(parseBackBy))`,
+    expect: `[900,900,900,990,990,960,900,960,900,990,900,960]`,
+  },
+  {
+    name: "돌아갈 시각이 아닌 한국어·일본어 시각은 읽지 않음",
+    src: "2026-12-15 위 규칙이 넓게 잡지 않게",
+    code: `JSON.stringify(["3시간 전에 배에서 내렸어요","출항 2시간 전까지 돌아올게요","3시까지 여는 카페 가고 싶어요","배는 6시에 떠나요","3시까지 안 돌아가도 돼요","3시간 코스로 짜 주세요","3時間前に船を降りました","3時まで営業のカフェ","出港の2時間前までに戻ります"].map(parseBackBy))`,
+    expect: `[null,null,null,null,null,null,null,null,null]`,
+  },
+  {
+    name: "'오후 3시까지 돌아가야 해요' → 코스가 3시 전에 끝남",
+    src: "2026-12-15 17:16에 복귀하는 코스가 나옴",
+    text: "오후 3시까지 터미널에 돌아가야 해요",
+    check: (r) => { if (!(r.back <= 900)) return `복귀가 ${r.back}분`; },
+  },
+  {
+    name: "몸이 힘든 일행이 있으면 짚라인을 넣은 이유(노을 명소)를 4개 언어로 알려 줌, 다른 장소·다른 손님에게는 없음",
+    src: "2026-12-15 사용자 요청 '노을 보여주려고 넣은 거라고 해줘' (js/08-questions.js careNote)",
+    code: `(()=>{const z=findPlace("zipline"),m=findPlace("museum"),o=[];
+      for(const l of ["ko","en","ja","zh"]){state.lang=l;state.a={...blankA(),comp:"couple",care:true};o.push(/노을|sunset|夕日|日落/.test(careNote(z)),careNote(m));
+        state.a={...blankA(),comp:"couple"};o.push(careNote(z))}
+      state.lang="ko";return JSON.stringify(o)})()`,
+    expect: `[true,"","",true,"","",true,"","",true,"",""]`,
+  },
+  {
     name: "돌아갈 시각 읽기 (back by·return by·on board by)",
     src: "2026-12-08 영어 예시 4차 (js/07b-ai-hours.js parseBackBy)",
     code: `JSON.stringify(["We must be back on the ship by 4pm","need to return by 3:30 pm","on board by 5","back to the boat before 14:00","I'll be back by 4 hours"].map(parseBackBy))`,
@@ -1183,6 +1211,18 @@ export const CASES = [
       return JSON.stringify([st1,!!retry,wxState]);
     })()`,
     expect: `["fail",true,"ok"]`,
+  },
+  {
+    name: "새벽·밤에만 오는 비는 비 오는 날로 치지 않음, 육지에 있는 시간에 오면 비",
+    src: "2026-12-15 비가 0~3시뿐인데 하루 종일 실내 코스 (js/15-weather.js wxSummary)",
+    code: `(()=>{
+      setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;const c=CRUISES[0],D=state.cdate,pad=n=>String(n).padStart(2,"0");
+      const on=Math.floor((c.arr+DEPART_AFTER)/60),off=Math.ceil((c.dep-RETURN_BEFORE)/60);
+      const f=(...wet)=>{const hourly={};for(let h=0;h<24;h++){const r=wet.includes(h);hourly[D+"T"+pad(h)+":00"]={t:15,w:2,p:r?60:20,mm:r?2:0,pty:r?1:0}}
+        WXJ={hourly,daily:{}};WXNOW=null;wxState="ok";return wxSummary().cat};
+      return JSON.stringify([f(),f(0,1,2,3),f(off+1),f(on),f(off-1),f(13)]);
+    })()`,
+    expect: `["sun","sun","sun","rain","rain","rain"]`,
   },
   {
     name: "날씨 예보 갱신이 하루쯤 늦어도 받아 둔 예보를 씀, 이틀 넘게 멈추면 쓰지 않음",
