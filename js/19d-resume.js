@@ -4,6 +4,7 @@
    - 다시 열면 크루즈 일정을 받은 뒤(cruisesReady, js/14-start.js) 같은 날짜·배를 찾아 결과 화면으로 바로 감
    - 이어 보지 않는 경우: 24시간이 지남 · 배가 이미 떠남 · 그 배를 일정에서 못 찾음 · 불러오는 사이 손님이 벌써 다른 화면으로 감
    - 손님이 첫 화면으로 돌아가면(다시 하기 등) 지움
+   - 손님이 쓴 글과 그 글에서 읽은 것(aiText·aiMood)도 적어 둠: 없으면 "오뎅 싫어"를 잊고 다시 짜서 삼진어묵이 들어갔음 (2026-12-15 사용자 제보)
    - 코스 시각은 다시 열 때 계산함: 입항 뒤면 지금 시각부터 (js/09b-now-start.js, 결과 화면을 다시 그릴 때와 같음) */
 const RS_KEY="yd-resume",RS_MAX=24*3600e3;
 // 저장할 것 (JSON으로 바꿀 수 있는 값만)
@@ -11,7 +12,7 @@ function rsSnap(){
   const c=typeof CRUISES!=="undefined"&&CRUISES.find(x=>x.id===state.ship);
   if(!c||!state.cdate)return null;
   return {v:1,ts:Date.now(),cdate:state.cdate,ship:state.ship,shipName:c.name,a:state.a,route:state.route||null,
-    dwell:state.dwell||{},legMode:state.legMode||{},resTab:state.resTab||"map",aiNote:state.aiNote||"",planId:state.planId||null,crowd:typeof crowdLock!=="undefined"?crowdLock:null};
+    aiText:state.aiText||"",aiMood:state.aiMood||null,dwell:state.dwell||{},legMode:state.legMode||{},resTab:state.resTab||"map",aiNote:state.aiNote||"",planId:state.planId||null,crowd:typeof crowdLock!=="undefined"?crowdLock:null};
 }
 function rsSave(){
   if(state.screen!=="result")return;
@@ -35,7 +36,7 @@ function rsPick(s,now=Date.now()){
 function rsApply(s,id){
   state.ship=id;state.a={...blankA(),...s.a};
   state.route=Array.isArray(s.route)?s.route:null;state.dwell=s.dwell||{};state.legMode=s.legMode||{};
-  state.resTab=s.resTab||"map";state.aiNote=s.aiNote||"";
+  state.resTab=s.resTab||"map";state.aiNote=s.aiNote||"";state.aiText=s.aiText||"";state.aiMood=s.aiMood||null;
   if(typeof crowdLock!=="undefined")crowdLock=s.crowd||null; // 혼잡 분산에 쓴 값도 그대로 → 같은 코스 (js/09d-crowd.js)
   state.addAt=null;state.picking=null;state.editing=false;state.rating=0;state.fbSent=false;
   state.screen="result";
