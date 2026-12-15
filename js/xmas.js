@@ -3,6 +3,7 @@
 // - 주소 끝 ?xmas=1 / ?xmas=0 은 스위치보다 우선 (미리 보기·비교용)
 // - 켜질 때만: <html data-xmas> 표시 + css/xmas.css 불러오기 + 첫 화면 배 그림에 장식 넣기
 //   꺼져 있으면 css·장식을 아예 안 불러오므로 원래 디자인 그대로
+// - 첫 화면 사진도 켜질 때만 img/home-thum-xmas.jpg로 바뀜 (js/06-app.js drawHome이 data-xmas를 보고 고름)
 // - 테마를 통째로 빼려면 index.html의 스위치 두 줄만 지우면 됨 (js/20-stamp.js의 산타 모자는 data-xmas가 없으면 안 씀)
 const XMAS_CSS_V=18;
 const XMAS_FROM_DAY=21; // "auto"가 켜지는 12월 날짜 (끝은 12월 31일)
