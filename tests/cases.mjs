@@ -1903,6 +1903,12 @@ export const CASES = [
     expect: `{"W":1200,"H":800,"P":false}`,
   },
   {
+    name: "엽서 크게 보기 버튼 이름이 네 언어 모두 있음",
+    src: "2026-12-15 사용자 요청 '만든 갈매기 엽서 사진 누르면 커지면 좋겠어' (js/20-stamp.js pcBigOpen)",
+    code: `JSON.stringify(["ko","en","ja","zh"].map(l=>!!STAMP_S[l].zoom).concat(typeof pcBigOpen,typeof pcBigClose))`,
+    expect: `[true,true,true,true,"function","function"]`,
+  },
+  {
     name: "엽서: AI 스타일 답은 정해진 값만 남기고(이상한 값은 기본 도고), 갈매기 그림에 안경·모자·옷이 입혀짐",
     src: "2026-12-10 사용자 요청 (사진 스타일을 갈매기에 입히기, js/20-stamp.js cleanStyle·gullSVG)",
     code: `(()=>{const a=cleanStyle({top:"red",stripe:"yes",hat:"crown",hatC:"#12ab34",glasses:"sun",hair:"#000"});
