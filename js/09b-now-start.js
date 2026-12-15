@@ -20,5 +20,7 @@ function nowStart(c,start){
 }
 
 const NOWT={ko:"지금 출발 (앱을 연 시각)",en:"Leave now (time you opened the app)",ja:"今から出発（アプリを開いた時刻）",zh:"现在出发（打开应用的时间）"};
+// 손님이 말한 내리는 시각부터 짠 코스 (js/07b-ai-hours.js offAtNow)
+const OFFT={ko:"터미널 출발 (말씀하신 시각)",en:"Leave terminal (time you told us)",ja:"ターミナル出発（ご入力の時刻）",zh:"从码头出发（您说的时间）"};
 // 일정표·지도 목록의 첫 줄 이름
-function startLabel(r){return r&&r.fromNow?(NOWT[state.lang]||NOWT.en):t().disembark}
+function startLabel(r){return r&&r.fromNow?(NOWT[state.lang]||NOWT.en):r&&r.fromOff?(OFFT[state.lang]||OFFT.en):t().disembark}

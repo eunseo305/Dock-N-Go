@@ -56,6 +56,17 @@ function wantIds(txt){
   return [...ids];
 }
 // AI가 아이 동반을 지어내지 않게: 글에 아이를 가리키는 말이 있을 때만 AI 답을 받아들임 (askAI, 김시은 95b4008)
+/* 아이가 모두 열 살 이상이라고 한 글인지 → 짚라인(30kg부터)을 추천해도 됨 (2026-12-15 점검: 4살 아이가 있는데 짚라인이 들어갔음)
+   나이를 말하지 않았거나 어린아이가 한 명이라도 있으면 false. js/09-engine.js score가 씀 */
+const KID_SMALL=/아기|애기|유아|유모차|유치원|어린이집|초등|baby|babies|infant|toddler|stroller|preschool|kindergart|赤ちゃん|幼児|幼稚園|小学生|ベビーカー|宝宝|婴儿|幼儿|小学/i;
+const KID_TEEN=/중학생|고등학생|중고생|십대|10대|\bteen(?:s|agers?|aged?)?\b|中学生|高校生|中高生|初中|高中/i;
+const KID_AGE=/((?:\d{1,2}(?!\d)\s*(?:살|세|歳|才|岁)?\s*(?:,|、|，|&|~|-|and|or|to|이랑|랑|하고|와|과|と|和)?\s*){0,3})(\d{1,2})\s*-?\s*(?:살|세(?!대|기)|歳|才|岁|years?[\s-]*old|yrs?[\s-]*old|y\/?o\b)/gi;
+function kidsBig(raw){
+  const t=String(raw||"");
+  if(KID_SMALL.test(t))return false;
+  const ages=[...t.matchAll(KID_AGE)].flatMap(m=>[...(m[1].match(/\d+/g)||[]),m[2]]).map(Number).filter(n=>n<20);
+  return ages.length?Math.min(...ages)>=10:KID_TEEN.test(t);
+}
 const KID_HINT=/아이|애기|아기|애들|아들|딸|자녀|어린이|유아|초등|유모차|\bkids?\b|child|\bsons?\b|daughter|baby|toddler|子ども|子供|息子|娘|赤ちゃん|孩子|小孩|儿子|女儿|宝宝/i;
 // 부정한 노약자·아이 말은 지우고 읽음: "노약자 아이 없음", "아이는 없고", "no kids", "子供なし", "没有孩子" (2026-12-02 사용자 요청)
 // - 뒤 8글자 안에 없·아니·안 와/왔·なし·いない·没有 등이 있으면 부정. 단 그 사이에 랑·하고·와·과·and·with·和·跟(다른 사람을 잇는 말)이 있으면 아님
@@ -211,6 +222,12 @@ const CARE_NOT=/(?:걷|걸어|다리)[^.,!?\n]{0,10}?(?:(?:지|진)\s?(?:는|도
 function stripAte(txt){
   return txt.replace(/(?:안|못)\s?먹었/g,"음식").replace(/(?:haven['’]?t|have not|hasn['’]?t|not)\s(?:yet\s)?eaten/g,"food").replace(/没有?吃/g,"美食")
     .replace(/(?:(?!싶|좋아|추천|맛집)[^.,!?\n]){0,15}(?:먹었(?!으면)|먹고\s?(?:왔|나왔|내렸)|안\s?먹어도|먹지\s?않아도)/g," ")
+    // 배에서 먹는다·먹고 나간다는 말 (2026-12-15: "점심은 배에서 먹고 나가요"인데 음식이 골라짐). "배에서 내려서 먹어요"는 그대로 음식
+    .replace(/(?:(?:점심|저녁|아침|밥|식사)[은는을도]?\s?)?(?:배|크루즈|선내)(?:\s?안)?에서(?:(?!내[려리릴린]|나[가와]|싶|[.,!?\n]).){0,10}?(?:먹(?:고|을|어|는|기)|식사)/g," ")
+    .replace(/(?:(?!싶|좋아|추천|맛집)[^.,!?\n]){0,15}먹고\s?(?:나가|나갈|내려|내리|내릴|하선)/g," ")
+    .replace(/(?:(?:昼|夕|朝)?(?:食|ご飯|ごはん|ランチ)[はをも]?)?(?:船|クルーズ)(?:の中|内)?で[^。、！？.,!?\n]{0,6}?(?:食べ|済ま|食事)/g," ")
+    .replace(/(?:(?:午|晚|早)[饭餐])?(?:在)?(?:船|邮轮)上[^。，！？.,!?\n]{0,4}?(?:吃|用餐)/g," ")
+    .replace(/\b(?:eat|have (?:lunch|breakfast|brunch|dinner))\sbefore\s(?:(?:we|i)\s)?(?:get(?:ting)?\soff|leav(?:e|ing)|disembark(?:ing)?|go(?:ing)?\sashore)/g," ")
     .replace(/\b(?:(?:we|i)['’]?ll\s|(?:we|i) will\s|going to\s|gonna\s)?(?:eat|have|having|eating)\s(?:(?:our\s|a\s)?(?:lunch|dinner|breakfast|brunch|food)\s)?(?:on|aboard|back on)\s(?:the\s)?(?:ship|boat)\b|\beat(?:ing)? on board\b/g," ") // "we'll eat on the ship" (2026-12-08)
     .replace(/already\s(?:had|ate|eaten)(?:(?!\bbut\b|\band\b|want|like|love)[^.,!?\n]){0,25}|(?:have|['’]ve|had)\s(?:just\s)?eaten/g," ")
     .replace(/(?:(?!たい|好き)[^。、！？.,!?\n]){0,12}(?:食べました|食べた(?!い|く|こと)|食べてき(?:まし|た(?!い))|食事?[はを]?済ま?|食べなくて)/g," ")
@@ -442,6 +459,9 @@ async function askAI(){
     }
     // "노을 맛집"처럼 먹는 곳이 아닌 맛집만 말했으면 AI가 음식을 골라도 뺌 (spotWord)
     if(spotWord(raw)!==raw&&!loc.a.interests.includes("food")&&!moodsOf(txt).some(k=>k!=="view")){res.a.interests=res.a.interests.filter(k=>k!=="food");res.picks=[]}
+    // "배에서 먹어요"·"먹고 왔어요"만 말했으면 AI가 음식을 골라도 뺌 (stripAte, 2026-12-15)
+    {const low=txt.toLowerCase(),left=stripAte(low);
+      if(left!==low&&!loc.a.interests.includes("food")&&!moodsOf(left).some(k=>k!=="view"&&k!=="dessert")){res.a.interests=res.a.interests.filter(k=>k!=="food");res.moods=res.moods.filter(k=>k==="view"||k==="dessert");res.picks=[]}}
     // 관심 없다고 한 관심사는 AI가 골라도 뺌 (2026-12-08: "not into coffee", "Anything but museums")
     {const ni=negInterests(txt);if(ni.length)res.a.interests=res.a.interests.filter(k=>!ni.includes(k))}
     if(!res.a.interests.length)res.a.interests=loc.a.interests;

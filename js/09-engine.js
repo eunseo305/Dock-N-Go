@@ -30,6 +30,8 @@ function score(p){
   let s=m?1+3*m:0.6;
   const care=careOn(),kids=hasKids(comp); // 노약자·아이 동반 (둘 다면 둘 다 적용)
   if(care&&careNo(p)&&!(p.id==="zipline"&&state.a.want?.includes(p.id)))return -1; // 노약자 동반: 계단 많은 곳·짚라인은 아예 뺌 (안내 팝업과 맞춤). 짚라인은 손님이 이름을 말했을 때만 남김
+  // 아이 동반: 짚라인은 30kg부터라 어린아이는 못 탐 → 뺌. 아이가 모두 열 살 이상이거나(js/07-ai.js kidsBig) 손님이 이름을 말했으면 남김 (2026-12-15)
+  if(kids&&p.id==="zipline"&&!state.a.want?.includes(p.id)&&!(typeof moodFlag==="function"&&moodFlag("bigKid")))return -1;
   if(p.stairs&&kids)s-=1;
   if(kids&&p.indoor)s+=2;
   if(kids&&(p.id==="dongsam"||p.id==="arte"))s+=1.5;
@@ -106,8 +108,11 @@ function snackLow(chosen,cafeMax){
 function planWith(places){
   const c=CRUISES.find(x=>x.id===state.ship);
   // 입항 1시간 뒤가 원래 출발. 그보다 늦게 앱을 켰으면 지금 시각부터 (js/09b-now-start.js)
-  const ns=nowStart(c,c.arr+DEPART_AFTER),fromNow=ns.now;
-  const start=ns.start, limit=c.dep-RETURN_BEFORE, allAboard=limit;
+  // 손님이 내리는 시각을 말했으면("오후 2시에 내려요") 그 시각부터 (js/07b-ai-hours.js parseOffAt, 2026-12-15)
+  const limit=c.dep-RETURN_BEFORE, allAboard=limit;
+  const off=typeof offAtNow==="function"?offAtNow():null,offOk=off!=null&&off>c.arr+DEPART_AFTER&&off<limit;
+  const ns=nowStart(c,offOk?off:c.arr+DEPART_AFTER),fromNow=ns.now;
+  const start=ns.start,fromOff=offOk&&!fromNow&&start===off;
   // 손님이 "2~3시간 코스"처럼 길이를 말했으면 터미널 출발부터 복귀까지 그 안에 끝냄 (js/07b-ai-hours.js)
   // 직접 고친 경로(state.route)에는 적용하지 않고 출항 2시간 전만 지킴
   // "back by 4pm"처럼 돌아올 시각을 말했으면 그 시각 전에 터미널 복귀 (js/07b-ai-hours.js parseBackBy, 2026-12-08)
@@ -119,7 +124,7 @@ function planWith(places){
   if(state.route){
     const chosen=state.route.map(findPlace).filter(Boolean);
     const sim=simulate(chosen,start);
-    return {c,start,allAboard,sim,ord:[...new Set(chosen.map(p=>p.zone))],chosen,dur:c.dep-c.arr,free:limit-start,none:false,custom:true,over:sim.end>limit,fromNow};
+    return {c,start,allAboard,sim,ord:[...new Set(chosen.map(p=>p.zone))],chosen,dur:c.dep-c.arr,free:limit-start,none:false,custom:true,over:sim.end>limit,fromNow,fromOff};
   }
   const W=state.a.weather,OUTMAX={rain:1,cold:2,hot:3}[W]??99;
   const isOut=p=>(ENV[p.id]||"out")==="out";
@@ -184,7 +189,7 @@ function planWith(places){
   }
   if(!best){best={ord:["E"],chosen:[],total:0,none:true}}
   const sim=simulate(best.chosen,start);
-  return {c,start,allAboard,sim,ord:best.ord,chosen:best.chosen,dur:c.dep-c.arr,free:limit-start,none:!!best.none,fromNow};
+  return {c,start,allAboard,sim,ord:best.ord,chosen:best.chosen,dur:c.dep-c.arr,free:limit-start,none:!!best.none,fromNow,fromOff};
 }
 // 기본 장소 + 사용자가 추가한 장소에서 id로 찾기
 function findPlace(id){return PLACES.find(p=>p.id===id)||state.customPlaces.find(p=>p.id===id)}

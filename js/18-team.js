@@ -308,7 +308,8 @@ function teamEnv(p){return ENV[p.id]||(p.food?"in":p.custom?"":"out")}
 const TEAM_CAFE={ko:"카페",en:"cafés",ja:"カフェ",zh:"咖啡店"};
 const teamIsCafe=p=>{const f=foodById(p.id);return (p.tags||[]).includes("cafe")||!!f&&myIsCafeFood(f)};
 // 조금이라도 들어가면 빼는 음식: 알레르기 + 전에 못 먹는다고 한 것(cant) + 이번 말에서 안 먹는다고 한 것
-const teamAvoid=(tm,req)=>[...new Set([...(tm.allergy||[]),...(tm.cant||[]),...(req?.avoid||[])])];
+// 할랄(js/16c-custom-mood.js halalBlock)도 다음 말까지 기억. 손님이 이름을 말해 넣어 달라는 곳이 있으면 그 말에서는 막지 않음
+const teamAvoid=(tm,req)=>[...new Set([...(tm.allergy||[]),...(tm.cant||[]),...(tm.halal?["halal"]:[]),...(req?.avoid||[])])].filter(k=>k!=="halal"||!req?.add?.length);
 function teamBlock(p,opt){
   if(opt.allergy?.some(k=>allergyHit(foodById(p.id)?.n||p.id,k)))return "user"; // 팀에게 말한 알레르기 → 남은 일정과 새 후보에서 모두 뺌
   if(opt.remove?.includes(p.id)||(opt.dropCafe&&teamIsCafe(p))||teamRefused(p,opt))return "user"; // "카페는 싫어요" → 남은 일정의 카페도 뺌, 박물관 등 거절한 종류·안 먹는 음식도 뺌
@@ -507,6 +508,7 @@ function teamAnswer(tm,req,byAI){
   if(req.allergy?.length)tm.allergy=[...new Set([...(tm.allergy||[]),...req.allergy])]; // 알레르기도 다음 말까지 기억
   // "새우 못 먹어요"도 기억. 나중에 해산물을 먹고 싶다고 하면 잊음 (새우만 못 먹는 손님도 있음. 알레르기라고 한 것은 안 잊음)
   if(req.cant?.length)tm.cant=req.cant.slice();else if(["sea","raw","stew"].some(k=>req.moods.includes(k)))tm.cant=[];
+  const halal=!!req.avoid?.includes("halal");if(halal)tm.halal=true;
   if(req.noCafe)tm.noCafe=true;else if(req.sayCafe)tm.noCafe=false;
   if(req.mob)tm.mob=true; // 휠체어·계단은 다음 말에도 기억함
   const MT=TEAM_MOB_T[state.lang]||TEAM_MOB_T.en;
@@ -520,8 +522,9 @@ function teamAnswer(tm,req,byAI){
   const nm=id=>{const p=findPlace(id),f=foodById(id);return p?teamName(p):f?foodNameL(f,state.lang):""};
   const got=[req.dep&&DT.got(hmD(tm.dep)),req.wx&&T.wx[req.wx],req.tired&&T.tired,
     req.need&&T.need[req.need]+(req.moods.length?` (${req.moods.map(k=>moodT()[k]).filter(Boolean).join("·")})`:""),
-    ...(req.play?(req.play.ids.length?req.play.ids.map(nm):[MT.kind.activity]).map(T.add):[]),...(req.sights||[]).map(x=>T.add(MT.kind[x.k])),req.hurry&&T.hurry,req.mob&&MT.mob,req.allergy?.length&&T.rm(moodT()[req.allergy[0]]),req.noCafe&&T.rm(TEAM_CAFE[state.lang]||TEAM_CAFE.en),...req.noKinds.map(k=>T.rm(MT.kind[k])),...req.neg.filter(k=>!(req.allergy||[]).includes(k)).map(k=>moodT()[k]).filter(Boolean).map(T.rm),...req.remove.map(id=>T.rm(nm(id))),...req.add.map(id=>T.add(nm(id)))].filter(Boolean);
+    ...(req.play?(req.play.ids.length?req.play.ids.map(nm):[MT.kind.activity]).map(T.add):[]),...(req.sights||[]).map(x=>T.add(MT.kind[x.k])),req.hurry&&T.hurry,req.mob&&MT.mob,req.allergy?.length&&T.rm(moodT()[req.allergy[0]]),halal&&!req.add.length&&T.rm(HALAL_FOOD[state.lang]||HALAL_FOOD.en),req.noCafe&&T.rm(TEAM_CAFE[state.lang]||TEAM_CAFE.en),...req.noKinds.map(k=>T.rm(MT.kind[k])),...req.neg.filter(k=>!(req.allergy||[]).includes(k)).map(k=>moodT()[k]).filter(Boolean).map(T.rm),...req.remove.map(id=>T.rm(nm(id))),...req.add.map(id=>T.add(nm(id)))].filter(Boolean);
   const al=req.allergyRaw?allergyNote(req.allergyRaw):null,alStep=al?[{who:"food",txt:al.txt,card:al.card}]:[]; // 알레르기 안내 (js/18b-team-chat.js)
+  if(halal||(tm.halal&&req.need==="food"))alStep.push({who:"food",txt:halalText()});
   if(!got.length&&al){tm.log.push({steps:alStep});return}
   if(!got.length){
     const lim=teamLimit();
