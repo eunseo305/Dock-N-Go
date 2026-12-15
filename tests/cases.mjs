@@ -2223,6 +2223,16 @@ export const CASES = [
     expect: `[[],[],["samjin"],[]]`,
   },
   {
+    name: "첫 화면: 글을 쓰고 '맞춤 코스 시작'을 눌러도 전송 버튼처럼 글을 읽음. 글이 없으면 질문부터, 이미 읽은 글이면 고른 답을 그대로 둠",
+    src: "2026-12-15 사용자 제보 '오뎅 싫어 분식 좋아 라고 했는데 음식이 선호도에 선정이 안 됐어' (js/06-app.js homeStart)",
+    code: `(async()=>{setCruiseDate("2027-01-01");const out=[];
+      for(const x of ["오뎅 싫어 분식 좋아 ","오뎅 싫어 한식 좋아",""]){state.screen="home";state.a=blankA();state.aiMood=null;state.aiText=x;await homeStart();
+        out.push(state.screen,state.a.interests.join(),isVisited("samjin"))}
+      state.aiText="한식 좋아";state.screen="home";await homeStart();state.a.interests.push("photo");state.screen="home";await homeStart();out.push(state.screen,state.a.interests.join());
+      return JSON.stringify(out)})()`,
+    expect: `["q","food",true,"q","food",true,"q","",false,"q","food,photo"]`,
+  },
+  {
     name: "이어 보기: 다시 열어도 손님이 쓴 글(싫다·좋다)을 기억해 같은 코스를 짬 ('오뎅 싫어'인데 삼진어묵이 들어가지 않음)",
     src: "2026-12-15 사용자 제보 '오뎅 싫어 한식 좋아 라고 했는데 삼진어묵이 들어갔어' (js/19d-resume.js rsSnap)",
     code: `(async()=>{setCruiseDate("2027-01-01");state.aiText="오뎅 싫어 한식 좋아";await askAI();state.ship=CRUISES[0].id;state.screen="result";
