@@ -120,5 +120,43 @@ function parseBackBy(raw){
   const t=String(raw||"");
   return ZH_BACK_CTX.test(t)&&ZH_BACK_BEFORE.test(t)?backClock(t):null;
 }
+/* 배에서 내리는(나가는) 시각 (2026-12-15: "오후 2시에 내려요. 3시간"인데 11:00에 출발해 13:43에 돌아오는 코스)
+   - 시각 + 에·부터·に·から·at 이 내리다·나가다·하선·下船·get off 같은 말과 같은 문장에 가까이 있을 때만
+   - 배가 떠나는 시각("배가 6시에 출발해요"), 돌아올 시각("3시까지"), 가게 여는 시각("2시부터 여는 카페")은 아님
+   - 오전·오후가 없고 8시 전이면 오후 (backClock). js/09-engine.js planWith가 이 시각부터 코스를 짬 */
+const OFF_FROM="\\s*(?:쯤|정도|경|頃|ごろ)?\\s*(?:에|부터|に|から)?\\s*";
+const OFF_KJ=new RegExp("("+KJ_TIME+")(?!"+KJ_BY+")"+OFF_FROM+"(?:(?!까지|まで|전에)[^.,!?。、！？\\n]){0,10}?(?:내려(?!오)|내리|내릴|내립|하선|나가|나갈|나갑|下船|降り|船を出)");
+const OFF_KJ_GO=new RegExp("("+KJ_TIME+")"+OFF_FROM+"(?:출발|出発)");
+const OFF_KJ_PLAY=new RegExp("("+KJ_TIME+")\\s*(?:쯤|정도|頃|ごろ)?\\s*(?:부터|から)\\s*(?:약\\s*)?(?:놀|구경|관광|여행|자유|돌아다|다닐|움직|\\d{1,2}\\s*시간|[한두세네]\\s*시간|観光|自由|遊|回|\\d{1,2}\\s*時間)");
+const OFF_KJ_PRE=new RegExp("(?:하선|下船)(?:\\s*시간|時間|時刻)?\\s*(?:은|는|이|は|が)?\\s*("+KJ_TIME+")(?!"+KJ_BY+")");
+const ZH_OFF_TIME="(?:(?:上午|下午|中午|早上|晚上)\\s*)?(?:\\d{1,2}\\s*:\\s*\\d{2}|(?:\\d{1,2}|[一二两兩三四五六七八九十]{1,3})\\s*[点點]\\s*(?:半|一刻|三刻|\\d{1,2}\\s*分)?)";
+const OFF_ZH=new RegExp("("+ZH_OFF_TIME+")(?!\\s*(?:前|之前|以前))\\s*(?:左右)?[^。，！？.,!?\\n]{0,4}?(?:下船|下邮轮|下郵輪|上岸|出发|出發)");
+const OFF_ZH_PRE=new RegExp("(?:下船|上岸)(?:时间|時間)?(?:是|在|:)?\\s*("+ZH_OFF_TIME+")(?!\\s*(?:前|之前|以前))");
+const OFF_EN=/(?:\b(?:get(?:ting)?|got) off|\bdisembark(?:ing|ation|s)?|\boff the (?:ship|boat)|\bleav(?:e|ing) the (?:ship|boat)|\bgo(?:ing)? ashore|\b(?:we|i)(?:['’]ll| will| can)? start|\bfree from)\b[^.,!?;\n]{0,20}?(?:\b(?:at|around|about|from)\s+(\d{1,2}(?::\d{2})?\s*(?:a\.?m\b|p\.?m\b)?)|\b(\d{1,2}(?::\d{2}|\s*(?:a\.?m\b|p\.?m\b))))(?!\s*(?:hours?|hrs?|minutes?|mins?|h\b))/;
+// 배가 떠난다는 문장 ("배가 6시에 출발", "船下午六点出发"). "배에서"·"下船"은 아님
+const OFF_SHIP=/출항|(?:배|크루즈|선박)(?:가|는|은|이)?\s|出港|(?:^|[^下])船[はが]|出航|(?:^|[^下])(?:船|邮轮|郵輪)(?!上|を|に|で|か)/;
+function parseOffAt(raw){
+  const t=String(raw||"").normalize("NFKC");
+  for(const s of t.split(/[.!?。！？\n](?!\d)|(?:는데|지만)/)){
+    const m=s.match(OFF_KJ)||s.match(OFF_KJ_PRE)||s.match(OFF_KJ_PLAY)||s.match(OFF_KJ_GO)||s.match(OFF_ZH)||s.match(OFF_ZH_PRE);
+    if(m&&!OFF_SHIP.test(s.slice(0,m.index+m[0].length)))return backClock(m[1]);
+    const e=s.toLowerCase().match(OFF_EN);
+    if(e){
+      const x=(e[1]||e[2]).replace(/[.\s]/g,"").match(/^(\d{1,2})(?::(\d{2}))?(am|pm)?$/);
+      if(!x)continue;
+      let h=+x[1];const mi=+(x[2]||0);
+      if(h>23||mi>59)continue;
+      if(x[3]==="pm"&&h<12)h+=12;else if(x[3]==="am"&&h===12)h=0;else if(!x[3]&&h<8)h+=12;
+      return h*60+mi;
+    }
+  }
+  return null;
+}
+// 지금 질문 칸 글에서 읽은 내리는 시각 (js/16c-custom-mood.js askAI가 state.aiMood.offAt에 넣어 둠)
+// 돌아올 시각보다 늦으면 잘못 읽은 것으로 보고 쓰지 않음
+function offAtNow(){
+  const m=state.aiMood;
+  return m&&m.text&&m.text===(state.aiText||"").trim()&&m.offAt&&!(m.backBy&&m.offAt>=m.backBy)?m.offAt:null;
+}
 // 30분보다 짧거나 12시간보다 길면 코스 길이로 보지 않음
 function hrClamp(m){return m>=30&&m<=720?Math.round(m):null}
