@@ -1885,6 +1885,24 @@ export const CASES = [
     expect: `["2026-12-15",true,true,false,false,false,true]`,
   },
   {
+    name: "스탬프 개수는 코스 장소 수에 맞춤: 1곳이면 1칸(1개 찍으면 완료), 2곳이면 2칸, 4곳이어도 3칸, 코스가 없으면 3칸",
+    src: "2026-12-15 사용자 요청 '시간이 없어서 장소 추천이 1개나 2개만 나오는 경우에 스탬프도 그에 맞게 1개나 2개로' (js/20-stamp.js stampNeed)",
+    code: `(()=>{const keepR=lastR,keep=stampData,course=(...ids)=>{lastR={sim:{stops:ids.map(id=>({p:findPlace(id)}))}}};
+      try{const out=[];
+        course("museum");stampData={d:stDay(),on:true,s:[]};out.push(stampNeed(),ppSlots().length);const a=stampAt(COORD.museum,5);out.push(a&&a.id,stampDone(),stampAt(COORD.samjin,5));
+        course("museum","samjin");stampData={d:stDay(),on:true,s:[]};out.push(stampNeed(),ppSlots().length,stampDone());
+        course("museum","samjin","taejongdae","huinnyeoul");out.push(stampNeed());
+        lastR=null;out.push(stampNeed());
+        return out.join()}finally{lastR=keepR;stampData=keep;stampSave()}})()`,
+    expect: "1,1,museum,true,,2,2,false,3,3",
+  },
+  {
+    name: "엽서는 휴대폰에서도 PC와 같은 1200×800 가로",
+    src: "2026-12-15 사용자 요청 '엽서 휴대폰으로 봤을때도 컴퓨터로 보는 것처럼 비율 맞춰서' (js/20-stamp.js pcSize)",
+    code: `JSON.stringify(pcSize())`,
+    expect: `{"W":1200,"H":800,"P":false}`,
+  },
+  {
     name: "엽서: AI 스타일 답은 정해진 값만 남기고(이상한 값은 기본 도고), 갈매기 그림에 안경·모자·옷이 입혀짐",
     src: "2026-12-10 사용자 요청 (사진 스타일을 갈매기에 입히기, js/20-stamp.js cleanStyle·gullSVG)",
     code: `(()=>{const a=cleanStyle({top:"red",stripe:"yes",hat:"crown",hatC:"#12ab34",glasses:"sun",hair:"#000"});
