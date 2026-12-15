@@ -73,6 +73,14 @@ function screenRun(name,hooks,draw,s,a){
 const HOME_HOOKS=[];
 function onHome(h){HOME_HOOKS.push(h)}
 function renderHome(s,a){screenRun("onHome",HOME_HOOKS,drawHome,s,a)}
+// "맞춤 코스 시작": 질문 칸에 글을 썼으면 전송 버튼처럼 그 글을 먼저 읽음 (2026-12-15 사용자 제보: 글을 쓰고 이 버튼을 누르면
+// "오뎅 싫어 분식 좋아"가 통째로 무시돼 음식이 안 골라지고 삼진어묵도 들어갈 수 있었음). 이미 읽은 글이면 고른 답을 지우지 않게 다시 읽지 않음
+function homeStart(){
+  if(state.aiBusy)return;
+  const raw=(state.aiText||"").trim();
+  if(raw&&!(state.aiMood&&state.aiMood.text===raw))return askAI();
+  state.screen="q";state.q=0;state.aiNote="";state.aiFollow=null;render();
+}
 function drawHome(s,a){
   const x=t();
   // 제목의 마지막 덩어리(알차게·sail·たっぷり 등)에 형광펜 밑줄
@@ -111,7 +119,7 @@ function drawHome(s,a){
   </div>
 </section>`;
   a.innerHTML="";
-  document.getElementById("startBtn").onclick=()=>{state.screen="q";state.q=0;state.aiNote="";state.aiFollow=null;render()};
+  document.getElementById("startBtn").onclick=homeStart;
   const ta=document.getElementById("aiText");
   // 입력창 높이: 예시 문장(언어마다 길이가 다름)이나 쓴 글이 스크롤 없이 다 보이게 자동으로 맞춤 (2026-12-11 사용자 요청, 최대 220px)
   const fitTa=()=>{
