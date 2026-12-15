@@ -71,7 +71,7 @@ function teamCafeText(raw,remove){
   return s.replace(new RegExp("(?:"+w+"\\s*)?\u0001(?:\\s*"+w+")?","g")," ");
 }
 function teamRead(raw){
-  const remove=[...new Set([...avoidScan(raw).ids.map(teamKeyId).filter(Boolean),...teamNoPlay(raw)])],cafeRaw=teamCafeText(raw,remove);
+  const remove=[...new Set([...avoidScan(raw).ids.map(teamKeyId).filter(Boolean),...teamNoPlay(raw),...(noFishCake(raw)?["samjin"]:[])])],cafeRaw=teamCafeText(raw,remove);
   const noCafe=cafeCount(cafeRaw)===0||teamNoKinds(cafeRaw).includes("cafe"); // "카페는 싫어요" (js/07-ai.js), 「不要咖啡」「不喝咖啡」 (teamNoKinds)
   const R=TEAM_RE,moods=moodsOf(raw).filter(k=>k!=="view"&&k!=="cheap"&&(k!=="dessert"||moodsOf(cafeRaw).includes(k)));
   const all=teamNames(raw),names=all.filter(x=>!remove.includes(x.id));
