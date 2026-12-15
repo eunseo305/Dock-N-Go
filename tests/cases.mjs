@@ -1279,6 +1279,67 @@ export const CASES = [
     expect: "-,zipline+cafeage,cafeage,zipline,heilleu+badashop,heilleu+badashop+zipline+cafeage,heilleu+badashop,5",
   },
 
+  // ---------- 2026-12-15 점검: 어린아이 짚라인·내리는 시각·할랄·배에서 먹는 말 ----------
+  ...["4살 딸이랑 왔어요. 바다 보고 싶어요", "with our 3 year old toddler, sea view", "带着5岁的孩子，想看海", "5歳の子どもと来ました。海が見たい", "아이랑 왔어요. 체험하고 싶어요", "5살이랑 12살 아이랑 왔어요. 바다 보고 싶어요"].map((text) => ({
+    name: `어린아이가 있으면 짚라인을 추천하지 않음: "${text}"`,
+    src: "2026-12-15 점검, 사용자 승인 (30kg부터 탈 수 있음, js/09-engine.js score)",
+    text, hours: 300,
+    check: (r) => { if (r.a.comp !== "family") return `동행이 ${r.a.comp}`; if (r.stops.some((s) => s.id === "zipline")) return `코스: ${names(r)}`; },
+  })),
+  {
+    name: "짚라인: 열 살 이상 아이뿐이거나 손님이 직접 말하면 후보로 남김",
+    src: "2026-12-15 점검 (js/07-ai.js kidsBig)",
+    code: `JSON.stringify(["15살 아들이랑 왔어요","with our teenagers","12살, 14살 아이들이랑","中学生の息子と来ました","带着13岁的孩子","12살 5살 아이랑","초등학생 아들이랑","아기랑 중학생 딸이랑","kids aged 5 and 12 years old","아이랑 왔어요","우리 아이는 9살이에요"].map(kidsBig))`,
+    expect: "[true,true,true,true,true,false,false,false,false,false,false]",
+  },
+  {
+    name: "아이랑 와서 짚라인을 직접 말하면 넣음",
+    src: "2026-12-15 점검",
+    text: "아이랑 왔는데 짚라인 타고 싶어요",
+    check: (r) => { if (!r.stops.some((s) => s.id === "zipline")) return `코스: ${names(r)}`; },
+  },
+  {
+    name: "배에서 내리는 시각 읽기 (한·영·일·중), 배가 떠나는 시각·돌아올 시각·영업시간은 아님",
+    src: "2026-12-15 점검 (js/07b-ai-hours.js parseOffAt)",
+    code: `JSON.stringify([["오후 2시에 내려요. 3시간 정도요","오후 1시에 나가서 5시까지 돌아올게요","2시부터 4시간 정도 놀 수 있어요","하선은 13시예요","두 시 반에 배에서 내려요","We get off the ship at 1pm, 3 hours","disembarking around 12:30","13時に下船します","下船は午後2時です","下午一点下船","下船时间是下午两点"].map(parseOffAt),
+      ["배가 6시에 출발해요","6시에 출항해요","3시까지 돌아가야 해요","2시부터 여는 카페","3시간 정도 놀 수 있어요","The ship leaves at 6pm","back on the ship by 4pm","船は18時に出発","18時までに船に戻る","船下午六点出发","下午四点前要回到船上","내려서 3시간 놀아요","10시부터 18시까지 여는 카페 가고 싶어요"].map(parseOffAt)])`,
+    expect: "[[840,780,840,780,870,780,750,780,840,780,840],[null,null,null,null,null,null,null,null,null,null,null,null,null]]",
+  },
+  ...[["오후 2시에 내려요. 3시간 정도요", 840, 1020], ["We get off the ship at 1pm, 3 hours, cafes", 780, 960], ["13時に下船します。3時間、カフェ", 780, 960], ["오후 1시에 나가서 5시까지 돌아올게요. 카페 좋아해요", 780, 1020]].map(([text, from, to]) => ({
+    name: `내리는 시각부터 코스를 짬: "${text}"`,
+    src: "2026-12-15 점검, 사용자 승인: 11시에 출발해 13:43에 돌아오는 코스가 나왔음 (js/09-engine.js planWith)",
+    text,
+    check: (r) => { if (!r.stops.length || r.stops[0].at < from) return `첫 곳 ${r.stops[0]?.at}분`; if (r.end > to) return `복귀 ${r.end}분`; },
+  })),
+  ...["할랄 음식만 먹어요", "halal food only please", "무슬림이에요. 밥 먹고 싶어요", "ハラル料理が食べたい", "我是穆斯林，想吃饭", "할랄 한식 먹고 싶어요"].map((text) => ({
+    name: `할랄: 확인된 식당이 없으니 식당을 넣지 않고 안내: "${text}"`,
+    src: "2026-12-15 점검, 사용자 승인 (js/16c-custom-mood.js halalBlock)",
+    code: `(async()=>{setCruiseDate("2027-01-01");state.aiText=${JSON.stringify(text)};await askAI();state.ship=CRUISES[0].id;state.a.hours=300;const r=plan();
+      const bad=r.chosen.filter(p=>p.meal||p.id==="samjin"||(p.food&&!myIsCafeFood(foodById(p.id)||{}))).map(p=>p.id);
+      return JSON.stringify([r.chosen.length>=3,bad,halalNote()!=="",moodClosedNote(),myTopItems("ko").length])})()`,
+    expect: `[true,[],true,"",0]`,
+  })),
+  {
+    name: "할랄: 아니라고 하면 그대로, 이름을 말한 식당은 남김, 안내 글 4개 언어",
+    src: "2026-12-15 점검",
+    code: `(async()=>{setCruiseDate("2027-01-01");const q=async t=>{state.aiText=t;await askAI();state.ship=CRUISES[0].id;return plan()};
+      await q("저는 무슬림이 아니에요. 밥 먹고 싶어요");const a=halalNow();await q("할랄 아니어도 돼요. 밥 먹고 싶어요");const b=halalNow();
+      const r=await q("무슬림인데 목장원은 가고 싶어요"),c=r.chosen.some(p=>p.moodKey==="목장원"),n=["ko","en","ja","zh"].map(l=>{state.lang=l;return halalNote()});state.lang="ko";
+      return JSON.stringify([a,b,c,new Set(n).size])})()`,
+    expect: "[false,false,true,4]",
+  },
+  ...["점심은 배에서 먹고 나가요. 바다 보고 싶어요", "점심 먹고 나갈 거예요. 사진 찍고 싶어요", "밥은 크루즈에서 먹을 거예요. 바다 보고 싶어요", "昼食は船で食べます。海が見たい", "午饭在船上吃，想看海", "We'll eat before we get off. Photo spots please"].map((text) => ({
+    name: `배에서 먹는다는 말은 음식 관심사가 아님: "${text}"`,
+    src: "2026-12-15 점검, 사용자 승인 (js/07-ai.js stripAte)",
+    text, hours: 240,
+    check: (r) => { if (r.a.interests.includes("food")) return `관심사 ${r.a.interests}`; },
+  })),
+  ...["배에서 내려서 밥 먹고 싶어요", "배에서 내리면 회 먹을 거예요", "조개구이 먹고 카페 갈 거예요", "점심은 배에서 먹고 저녁은 맛집에서 먹고 싶어요"].map((text) => ({
+    name: `내려서 먹는다는 말은 그대로 음식: "${text}"`,
+    src: "2026-12-15 점검",
+    text,
+    check: (r) => { if (!r.a.interests.includes("food")) return `관심사 ${r.a.interests}`; },
+  })),
   // ---------- 화면 ----------
   {
     name: "날씨 예보를 못 불러오면 몇 분 뒤 다시 불러옴 (새로고침 안 해도 됨)",

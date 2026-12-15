@@ -202,6 +202,7 @@ function allergyTags(raw){
 }
 // 이 가게·장소에 알레르기 음식(태그 k)이 들어가는지. 안전 쪽으로: 약한 태그(~해산물: 해물 짬뽕)와 소개 글의 "해물 육수"도 봄
 function allergyHit(key,k){
+  if(k==="halal")return halalBlock(key);
   // 생선 알레르기면 분식집·시장도 (떡볶이·김밥에 어묵을 넣는 곳이 많음, 2026-12-08 사용자 요청)
   if(moodTagsOf(key).some(x=>{const t=x.replace(/^[~+]/,"");return t===k||(k==="sea"&&t==="snack")}))return true;
   const f=FOOD.find(x=>x.n===key);
@@ -228,7 +229,7 @@ function moodScanWords(raw){
   // 해산물을 못 먹는다·안 먹는다고 하면 "알레르기"라는 말이 없어도 알레르기처럼 해물 육수·어묵이 든 곳까지 뺌 (2026-12-14 사용자 요청: "새우 못 먹어요"에 해물 육수 떡볶이가 남음)
   // avoid = 조금이라도 들어가면 빼는 것. cant = 그중 취향이 아니라 "못 먹는" 것 (팀 대화가 다음 말까지 기억함, js/18-team.js)
   const noSea=neg.has("sea")?["sea"]:[];
-  const allergy=allergyTags(raw),avoid=[...new Set([...allergy,...noSea])],cant=CANT_EAT_RE.test(txt)?noSea:[];
+  const allergy=allergyTags(raw),avoid=[...new Set([...allergy,...noSea,...(halalAsk(raw)?["halal"]:[])])],cant=CANT_EAT_RE.test(txt)?noSea:[];
   for(const k of allergy){pos.delete(k);neg.add(k)}
   if(pos.has("vegan"))for(const k of VEGAN_NEG)if(!pos.has(k))neg.add(k);
   // 술을 안 마신다는 말 (2026-12-08: "We don't drink alcohol"인데 술집이 코스에). 국밥집의 소주처럼 곁들이는 곳은 빼지 않고, 술이 대표인 곳만 뺌 (barOf)
@@ -322,7 +323,7 @@ askAI=function(){
   const sc=moodScan(raw);
   state.aiMood={text:raw,moods:moodsOf(mr).filter(k=>!ate.includes(k)),ate,neg:sc.neg,allergy:sc.allergy,avoid:sc.avoid,visited:[...new Set([...visitedOf(raw),...negWantIds(raw)])],noInt:negInterests(raw),
     noDrink:sc.noDrink,wheel:WHEEL_RE.test(stripNegComp(raw.toLowerCase())),
-    indoor:INDOOR_RE.test(raw.toLowerCase()),height:HEIGHT_RE.test(raw.toLowerCase()),sunset:SUNSET_RE.test(stripNegInterest(raw.toLowerCase())),stops:typeof parseStopMax==="function"?parseStopMax(raw):null,backBy:typeof parseBackBy==="function"?parseBackBy(raw):null, // 실내만·돌아올 시각 (2026-12-08)
+    indoor:INDOOR_RE.test(raw.toLowerCase()),height:HEIGHT_RE.test(raw.toLowerCase()),sunset:SUNSET_RE.test(stripNegInterest(raw.toLowerCase())),stops:typeof parseStopMax==="function"?parseStopMax(raw):null,backBy:typeof parseBackBy==="function"?parseBackBy(raw):null,offAt:typeof parseOffAt==="function"?parseOffAt(raw):null,bigKid:kidsBig(raw), // 실내만·돌아올 시각 (2026-12-08)
     cafe:cafeCount(raw)}; // 카페를 몇 곳까지 (js/07-ai.js). 코스 짜는 중에는 "카페 385"가 PLACES에 들어와 "카페"를 가게 이름으로 지우므로 여기서 미리 읽음
   return askAIBase();
 };
@@ -359,6 +360,30 @@ function moodMergeAI(raw,ai,picks){
   if(ms.includes("dessert")||pf.some(f=>myIsCafeFood(f)))out.push("cafe");
   return out;
 }
+/* 할랄·무슬림 (2026-12-15 점검, 사용자 승인: 보통 손님처럼 식당을 추천했음)
+   - 할랄인지 확인된 식당 정보가 앱에 없음 → 식당·시장·어묵집은 추천하지 않고 결과 화면에 안내 (halalNote). 카페는 그대로
+   - 확인된 할랄 식당이 생기면 HALAL_OK에 맛집 이름(js/11-food.js)이나 장소 id를 넣으면 그곳은 추천함 */
+const HALAL_OK=[];
+const HALAL_RE=/할랄|하랄|무슬림|이슬람교|\bhalal\b|\bmuslims?\b|\bmoslems?\b|ハラル|ハラール|ムスリム|イスラム教|清真(?!寺)|穆斯林/;
+const HALAL_NOT=/(?:할랄|무슬림|이슬람교도?)(?:이|가|은|는)?\s?(?:아니|아닌|안 ?해도|필요 ?없|상관 ?없)|(?:not|n['’]t|no need for|non)[\s-](?:a |be |need |necessarily )*(?:halal|muslims?)|(?:ハラル|ハラール|ムスリム)(?:では|じゃ)(?:な|あり)|不是(?:穆斯林|清真)|(?:不用|不需要|不必)(?:是)?清真/g;
+const halalAsk=raw=>HALAL_RE.test(String(raw||"").toLowerCase().replace(HALAL_NOT," "));
+const halalNow=()=>{const m=state.aiMood;return !!(m&&m.text&&m.text===(state.aiText||"").trim()&&(m.avoid||[]).includes("halal"))};
+// key = 맛집 이름 또는 장소 id
+function halalBlock(key){
+  if(HALAL_OK.includes(key))return false;
+  const f=FOOD.find(x=>x.n===key);
+  if(f)return !myIsCafeFood(f);
+  const p=PLACES.find(x=>x.id===key);
+  return !!p&&(!!p.meal||p.id==="samjin");
+}
+const halalNamed=key=>!!state.a.want?.includes(key)||wantFoodsNow().some(f=>f.n===key);
+const HALAL_T={ko:"할랄로 확인된 식당 정보가 없어서 식당은 추천하지 않았어요. 식사는 배에서 하시거나, 가게에 재료를 직접 확인해 주세요.",
+  en:"We have no confirmed halal restaurants, so we didn't recommend any. Please eat on the ship, or check the ingredients with the restaurant.",
+  ja:"ハラルと確認できたお店の情報がないため、食堂はおすすめしていません。お食事は船でとるか、お店に材料をご確認ください。",
+  zh:"我们没有已确认的清真餐厅信息，所以没有推荐餐厅。请在船上用餐，或直接向店家确认食材。"};
+const HALAL_FOOD={ko:"식당",en:"restaurants",ja:"食堂",zh:"餐厅"};
+const halalText=()=>HALAL_T[state.lang]||HALAL_T.en;
+const halalNote=()=>halalNow()&&!state.route?halalText():"";
 // 지금 쓸 "안 먹는 것"
 function negNow(){
   const m=state.aiMood;
@@ -369,6 +394,7 @@ function negNow(){
 function moodNegOf(key){
   const neg=negNow();
   if(neg.length&&(state.aiMood.avoid||state.aiMood.allergy||[]).some(k=>allergyHit(key,k)))return true; // 알레르기·못 먹는 해산물은 조금이라도 들어가면 뺌
+  if(halalNow()&&halalBlock(key)&&!halalNamed(key))return true; // 할랄: 확인된 식당이 없음. 이름을 말한 식당은 남김
   return !!neg.length&&moodTagsOf(key).some(t=>t[0]!=="~"&&neg.includes(t.replace(/^\+/,"")));
 }
 // 지금 쓸 AI 추천 가게: AI 버튼을 누른 그 글이 질문 칸에 그대로 있을 때만
@@ -455,7 +481,7 @@ function myTopPlain(list,L,cafe){
 const myTopItemsBase=myTopItems;
 myTopItems=function(L){
   const moods=moodNow().filter(k=>MOOD_FOOD.includes(k));
-  if(!moods.length&&!picksNow().length)return visitedNow().length||negNow().length?myTopPlain(MY_TOP,L,false):myTopItemsBase(L);
+  if(!moods.length&&!picksNow().length)return visitedNow().length||negNow().length||halalNow()?myTopPlain(MY_TOP,L,false):myTopItemsBase(L);
   const cands=FOOD.filter(f=>myFoodOk(f)&&!myIsCafeFood(f)).map(f=>({key:f.n,obj:myFoodObj(f,L),rv:f.rv}))
     .concat(PLACES.filter(p=>MY_CAT[p.id]==="food").map(p=>({key:p.id,obj:p,rv:0})));
   const top=moodRank(cands,moods,MY_TOP);
@@ -481,6 +507,7 @@ function moodClosedObj(c,L){
 }
 // 결과 화면 안내: 말한 음식에 맞는 가게가 그날 모두 휴무면 → "비건에 맞는 아르프은(는) 이날 휴무라 코스에 넣지 못했어요"
 function moodClosedNote(){
+  if(halalNow())return ""; // 휴무 때문이 아님 (halalNote가 안내)
   const moods=moodNow().filter(k=>MOOD_FOOD.includes(k));
   if(!moods.length)return "";
   const open=FOOD.filter(f=>myFoodOk(f)&&!myIsCafeFood(f)).map(f=>({key:f.n,f,rv:f.rv}))

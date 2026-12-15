@@ -153,7 +153,7 @@ function wxCat(s){
 function wxAshore(rows){
   const c=CRUISES.find(x=>x.id===state.ship);
   let from=WX_RULE.dayFrom,to=WX_RULE.dayTo+1;
-  if(c&&c.dep-RETURN_BEFORE>c.arr+DEPART_AFTER){from=Math.floor((c.arr+DEPART_AFTER)/60);to=(c.dep-RETURN_BEFORE)/60}
+  if(c&&c.dep-RETURN_BEFORE>c.arr+DEPART_AFTER){from=Math.floor(Math.max(c.arr+DEPART_AFTER,Math.min((typeof offAtNow==="function"&&offAtNow())||0,c.dep-RETURN_BEFORE-60))/60);to=(c.dep-RETURN_BEFORE)/60}
   const list=rows.filter(r=>r.h>=from&&r.h<to);
   return list.length?list:rows;
 }

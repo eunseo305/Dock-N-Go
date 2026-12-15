@@ -104,7 +104,7 @@ function showFillPopup(r,onDone){
   const late=typeof moodLateInfo==="function"?moodLateInfo(r):null;
   if(!fill&&!late){onDone();return}
   const P=FILLT[state.lang]||FILLT.en;
-  const closedNote=typeof moodClosedNote==="function"?moodClosedNote():"";
+  const closedNote=(typeof halalNote==="function"&&halalNote())||(typeof moodClosedNote==="function"?moodClosedNote():"");
   const m=document.createElement("div");m.className="pmodal";
   m.innerHTML=`<div class="pm-box" role="dialog" aria-modal="true" aria-labelledby="fill-t" aria-describedby="${late?"fill-late ":""}${fill?"fill-p":""}">
     <div class="qhead"><h2 id="fill-t">${fill?`🧭 ${esc(P.h)}`:`⏰ ${esc(P.lateH)}`}</h2>
