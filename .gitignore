@@ -3,3 +3,15 @@ docs
 
 # 비밀 키 (커밋하지 않음)
 .env.local
+.env
+.env.*
+.dev.vars
+
+# 배포 도구가 만드는 임시 폴더
+.vercel/
+node_modules/
+.wrangler/
+
+# 10MB 넘는 영상은 올리지 않음 (포스터 + 외부 링크로 연결)
+*.mp4
+*.mov

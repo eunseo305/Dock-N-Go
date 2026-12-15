@@ -67,10 +67,7 @@ if(typeof render==="function"){
     return out;
   };
 }
-if(typeof renderResult==="function"){
-  const rsRR=renderResult;
-  renderResult=function(){const out=rsRR.apply(this,arguments);try{rsSave()}catch(e){}return out};
-}
+onResult({id:"resume-save",order:160,after:()=>rsSave()});
 // 홈 버튼·다른 앱으로 갈 때 마지막 상태를 한 번 더 (경로를 고친 직후 등)
 try{
   document.addEventListener("visibilitychange",()=>{if(document.hidden)rsSave()});

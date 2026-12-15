@@ -18,11 +18,11 @@
 
    붙이는 법
    - index.html 에서 14-start.js 다음 줄에 <script src="15-weather.js"></script>
-     (12-result.js 의 renderResult 를 감싸서 쓰므로 그보다 뒤에 있어야 함) */
+     (12-result.js 의 onResult 로 등록하므로 그보다 뒤에 있어야 함. 실행 순서는 order 번호로 정해짐) */
 
 const WX_FILE="weather.json";
 const WX_RAW="https://raw.githubusercontent.com/eunseo305/Dock-N-Go/main/weather.json";
-const WX_STALE=12*3600e3; // 12시간 넘게 갱신 안 된 파일은 믿지 않음 (Actions가 멈춘 경우)
+const WX_STALE=48*3600e3; // 이틀 넘게 갱신 안 된 파일은 믿지 않음. 예보는 10일 뒤까지 들어 있고 Actions 예약 실행이 13~18시간씩 비기도 해서, 하루쯤 늦은 예보는 맑음으로 치지 않고 그대로 씀 (2026-12-15)
 // 동선용 날씨 분류 기준 (오늘 하루 예보 기준. 추움은 관광하는 낮 시간 09~18시만 봄)
 const WX_RULE={
   rainProb:60,  // 강수확률 최대 60% 이상 → rain
@@ -234,14 +234,13 @@ function wxBoxHTML(s){
 /* ---------- 기존 함수 감싸기 (다른 파일 수정 없이 연결) ---------- */
 (function hookWeather(){
   // 결과를 그리기 직전에 오늘 날씨를 채우고, 그린 뒤 날씨 상자를 끼워 넣음
-  const origRender=renderResult;
-  renderResult=function(s,a){
-    const info=applyAutoWeather();
-    origRender(s,a);
+  let info;
+  onResult({id:"weather-fill",order:10,before(){info=applyAutoWeather()}});
+  onResult({id:"weather-box",order:130,after(s){
     // 위쪽 머리말의 "날씨 반영" 줄(없으면 코스 이름) 바로 밑에 끼워 넣음 (내 선택 칩은 터미널 도착 기한 카드 밑 상자로 옮겨 감)
     const at=s.querySelector(".wxbar")||s.querySelector(".course-name");
     if(at)at.insertAdjacentHTML("afterend",wxBoxHTML(info));
-  };
+  }});
 })();
 
 loadWeather();

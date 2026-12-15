@@ -708,6 +708,30 @@ export const CASES = [
       .concat(parseLocal("카페 말고 바다 보고 싶어요").a.interests,parseLocal("카페 가고 싶어요").a.interests,parseLocal("I want shopping and coffee").a.interests))`,
     expect: `["view","cafe","cafe","beauty"]`,
   },
+  {
+    name: "'음식과 카페는 가고 싶지 않아' → 음식·카페 둘 다 뺌 (과·와·랑·쉼표로 묶은 말은 함께), 따로 말한 '카페 가고 싶은데'는 그대로",
+    src: "2026-12-14 사용자 제보 '음식과 카페는 가고 싶지 않아 라고 챗봇에 물어보니까 둘다 빼주는게 아니라 하나만 빼주네' (js/07-ai.js INT_NEG_AFTER·stripNegInterest)",
+    code: `const NT=["음식과 카페는 가고 싶지 않아","카페와 음식은 가고 싶지 않아","음식이랑 카페는 싫어","음식, 카페는 별로예요","카페는 가고 싶지 않아요","음식이랑 카페랑 바다는 원하지 않아"];
+      JSON.stringify(NT.map(t=>[parseLocal(t).a.interests.filter(k=>k==="food"||k==="cafe"||k==="view").length,negInterests(t).sort().join("+")])
+        .concat([parseLocal("카페 말고 바다 보고 싶어요").a.interests.includes("view"),parseLocal("카페 가고 싶은데 바다는 가고 싶지 않아").a.interests.sort().join("+")]))`,
+    expect: `[[0,"cafe+food"],[0,"cafe+food"],[0,"cafe+food"],[0,"cafe+food"],[0,"cafe"],[0,"cafe+food+view"],true,"cafe"]`,
+  },
+  {
+    name: "여러 곳을 묶어 '말고·빼줘·가고 싶지 않아' → 묶은 것 모두 뺌 (관심사·장소 이름 모두), 빼 달라는 '해녀촌'으로 음식을 원한다고 읽지 않음",
+    src: "2026-12-14 사용자 요청 '음식과 카페 말고도 어디어디어디 가고 싶지 않다고 하면 다 빼줘' (js/07-ai.js stripNegInterest, js/16c-custom-mood.js askAI moodsOf)",
+    code: `const NT2=["카페랑 음식이랑 박물관 말고 바다 보고 싶어","카페랑 음식 말고 바다 보고 싶어요","카페, 음식, 쇼핑은 빼줘","카페랑 바다 말고 시장"];
+      const r1=NT2.map(t=>parseLocal(t).a.interests.filter(k=>k!=="view"||t.startsWith("카페랑 바다")).join("+"));
+      const r2=["흰여울, 태종대, 해녀촌은 가고 싶지 않아","흰여울이랑 태종대랑 해녀촌 빼줘"].map(t=>visitedOf(t).concat(negWantIds(t)).sort().join("+"));
+      state.aiText="흰여울, 태종대, 해녀촌은 가고 싶지 않아";askAI();
+      JSON.stringify([r1,r2,state.aiMood.moods.length])`,
+    expect: `[["","","","food"],["haenyeo+huinnyeoul+taejongdae+zipline","haenyeo+huinnyeoul+taejongdae+zipline"],0]`,
+  },
+  {
+    name: "태종대를 빼 달라거나 다녀왔다고 하면 짚라인(태종대 오션 플라잉)도 같이 뺌, 짚라인을 따로 원하면 그대로",
+    src: "2026-12-14 사용자 요청 '태종대 말하면 짚라인도 같이 빼줘' (js/16c-custom-mood.js AVOID_WITH·avoidScan)",
+    code: `JSON.stringify(["태종대는 가고 싶지 않아","태종대 다녀왔어요","Skip Taejongdae please","태종대는 빼고 짚라인은 타고 싶어","흰여울 빼줘","짚라인 타고 싶어"].map(t=>visitedOf(t).includes("zipline")))`,
+    expect: "[true,true,true,false,false,false]",
+  },
 
   // ---------- 4개 언어 (2026-12-08: 같은 뜻을 한·영·일·중으로 써도 똑같이 읽는지) ----------
   ...[
@@ -1167,6 +1191,19 @@ export const CASES = [
     expect: `["fail",true,"ok"]`,
   },
   {
+    name: "날씨 예보 갱신이 하루쯤 늦어도 받아 둔 예보를 씀, 이틀 넘게 멈추면 쓰지 않음",
+    src: "2026-12-15 사용자 제보 '날씨 반영 안 된대' — Actions 예약 실행이 13~18시간씩 비어 12시간 기준에 걸림 (js/15-weather.js WX_STALE)",
+    code: `(async()=>{
+      setTimeout=()=>0;state.cdate=kstToday();const out=[];
+      for(const h of [1,13,18,30,49]){
+        fetch=()=>Promise.resolve({ok:true,json:async()=>({updated:new Date(Date.now()-h*3600e3).toISOString(),hourly:{[kstToday()+"T12:00"]:{t:10,w:2,p:80,mm:2,pty:1}}})});
+        WXJ=null;wxState="idle";state.a={...blankA()};await loadWeather();applyAutoWeather();out.push(state.a.weather);
+      }
+      return JSON.stringify(out);
+    })()`,
+    expect: `["rain","rain","rain","rain",null]`,
+  },
+  {
     name: "맛집·장소 탭: 맞춤 탭에 있던 장소(풍경·문화·액티비티·쇼핑, 맛집 목록에 없는 음식·카페)를 고를 수 있음",
     src: "2026-12-10 사용자 제보 '이전 맞춤에 있었던 액티비티 등이 들어가지 않았다' (js/16h-place-pick.js)",
     code: `JSON.stringify([ppList("p_activity").map(p=>p.id).sort(),ppList("p_view").length,ppList("p_culture").length,ppList("p_beauty").length,
@@ -1472,7 +1509,7 @@ export const CASES = [
     src: "2026-12-08",
     code: `JSON.stringify([teamRead("여기 너무 비싸요").wx,teamRead("준비 오래 걸려요").wx,teamRead("영도 다리 보여요").tired,teamRead("비 그쳤어요").wx,
       teamRead("태종대 빼줘").remove,teamRead("태종대 넣어줘").add,teamRead("흰여울마을인데 비 와요").here,teamRead("It's raining and my legs hurt").tired])`,
-    expect: `[null,null,false,"sun",["taejongdae"],["taejongdae"],"huinnyeoul",true]`,
+    expect: `[null,null,false,"sun",["taejongdae","zipline"],["taejongdae"],"huinnyeoul",true]`, // 태종대를 빼면 짚라인도 (2026-12-14 사용자 요청)
   },
   {
     name: "팀: 예시 버튼 문구를 4개 언어 모두 단어 찾기만으로 읽음",
@@ -1589,12 +1626,19 @@ export const CASES = [
     expect: `[true,true,true,["museum"],["lotte"],["badashop"],["arte"],true,true,null]`,
   },
   {
+    name: "팀: '음식과 카페는 가고 싶지 않아' → 음식·카페 모두 뺌(음식 전체를 말할 때만), '태종대 빼줘' → 짚라인도, 짚라인을 따로 원하면 그대로",
+    src: "2026-12-14 사용자 제보 '챗봇에 음식과 카페는 가고 싶지 않아 라고 하니 하나만 빼줌' + 요청 'AI 기항지도 똑같이' (js/18-team.js teamNoKinds·teamRead)",
+    code: `JSON.stringify([["음식과 카페는 가고 싶지 않아","카페랑 음식이랑 박물관 말고","맛집은 별로예요","해산물은 안 먹어요","배고파요","No food please"].map(t=>teamNoKinds(t).sort().join("+")),
+      teamRead("음식과 카페는 가고 싶지 않아").noKinds.includes("food"),teamRead("태종대 빼줘").remove.includes("zipline"),teamRead("태종대는 빼고 짚라인은 탈래요").remove.includes("zipline")])`,
+    expect: `[["cafe+food","cafe+culture+food","food","","","food"],true,true,false]`,
+  },
+  {
     name: "팀: '짚라인 빼줘' → 짚라인만 빼고 다른 체험은 남김, '체험 빼줘'는 모두 뺌",
     src: "2026-12-08 사용자 요청 (js/18-team.js teamNoKinds·teamNoPlay)",
     code: `(()=>{${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"dongsam","zipline","taejongdae"`)}
       const gone=t=>{state.team=null;const b=say(t,"T"),ids=b.prop?b.prop.ids:b.steps.some(x=>x.txt.includes(teamT().empty))?[]:IDS;return IDS.filter(x=>!ids.includes(x)).join()};
       return JSON.stringify(["짚라인 빼줘","짚라인은 싫어요","skip the zipline","ジップラインはいらない","不要滑索","낚시는 빼줘","어촌체험 빼줘","동삼어촌체험마을 빼줘","다누비열차 빼줘","no zipline or fishing","짚라인 말고 다른 체험 하고 싶어","체험은 빼줘","no activities please"].map(gone))})()`,
-    expect: `["zipline","zipline","zipline","zipline","zipline","dongsam","dongsam","dongsam","taejongdae","dongsam,zipline","zipline","dongsam,zipline,taejongdae","dongsam,zipline,taejongdae"]`,
+    expect: `["zipline","zipline","zipline","zipline","zipline","dongsam","dongsam","dongsam","zipline,taejongdae","dongsam,zipline","zipline","dongsam,zipline,taejongdae","dongsam,zipline,taejongdae"]`, // 다누비열차(태종대)를 빼면 짚라인도 (2026-12-14 사용자 요청)
   },
   {
     name: "팀: '다이소 빼줘'·'국립해양박물관 빼줘' → 그곳만 빼고 다른 쇼핑·전시는 남김, '쇼핑·박물관 빼줘'는 모두 뺌",
@@ -1827,6 +1871,44 @@ export const CASES = [
     expect: `["samjin",true,null,"momos",null,true,3]`,
   },
   {
+    name: "스탬프 시연: 주소 끝 ?stamp=full 이면 3곳 다 찍힌 여권(완료), 이 기기에는 저장 안 함. 다른 주소는 꺼짐",
+    src: "2026-12-15 사용자 요청 '스탬프 다 모인 경우로 해서 깃에 올려줘' (js/20-stamp.js stampDemoOn·stampDemoData)",
+    code: `(()=>{const d=stampDemoData(Date.now()),keep=stampData,before=localStorage.getItem("yd-stamp");
+      stampData=d;stampSave();const same=localStorage.getItem("yd-stamp")===before;stampData=keep;
+      return JSON.stringify([stampDemoOn("?stamp=full"),stampDemoOn("?xmas=1&stamp=full"),stampDemoOn(""),stampDemoOn("?stamp=fully"),stampDemoOn("?stamp=1"),d.s.map(x=>x.id),d.s.length>=STAMP_N,same])})()`,
+    expect: `[true,true,false,false,false,["huinnyeoul","taejongdae","bridge"],true,true]`,
+  },
+  {
+    name: "스탬프 시연 날(STAMP_DEMO_DAY 2026-12-15)에는 주소 없이도 다 찍힌 여권, 전날·다음 날은 원래대로, ?stamp=0 이면 그날에도 끔",
+    src: "2026-12-15 사용자 요청 '오늘 하루만 스탬프 다 찍힌 상태로 배포해줘' (js/20-stamp.js STAMP_DEMO_DAY)",
+    code: `JSON.stringify([STAMP_DEMO_DAY,stampDemoOn("",new Date(2026,11,15,0,0)),stampDemoOn("",new Date(2026,11,15,23,59)),stampDemoOn("",new Date(2026,11,14,23,59)),stampDemoOn("",new Date(2026,11,16,0,0)),stampDemoOn("?stamp=0",new Date(2026,11,15,12,0)),stampDemoOn("?stamp=full",new Date(2026,11,16,12,0))])`,
+    expect: `["2026-12-15",true,true,false,false,false,true]`,
+  },
+  {
+    name: "스탬프 개수는 코스 장소 수에 맞춤: 1곳이면 1칸(1개 찍으면 완료), 2곳이면 2칸, 4곳이어도 3칸, 코스가 없으면 3칸",
+    src: "2026-12-15 사용자 요청 '시간이 없어서 장소 추천이 1개나 2개만 나오는 경우에 스탬프도 그에 맞게 1개나 2개로' (js/20-stamp.js stampNeed)",
+    code: `(()=>{const keepR=lastR,keep=stampData,course=(...ids)=>{lastR={sim:{stops:ids.map(id=>({p:findPlace(id)}))}}};
+      try{const out=[];
+        course("museum");stampData={d:stDay(),on:true,s:[]};out.push(stampNeed(),ppSlots().length);const a=stampAt(COORD.museum,5);out.push(a&&a.id,stampDone(),stampAt(COORD.samjin,5));
+        course("museum","samjin");stampData={d:stDay(),on:true,s:[]};out.push(stampNeed(),ppSlots().length,stampDone());
+        course("museum","samjin","taejongdae","huinnyeoul");out.push(stampNeed());
+        lastR=null;out.push(stampNeed());
+        return out.join()}finally{lastR=keepR;stampData=keep;stampSave()}})()`,
+    expect: "1,1,museum,true,,2,2,false,3,3",
+  },
+  {
+    name: "엽서는 휴대폰에서도 PC와 같은 1200×800 가로",
+    src: "2026-12-15 사용자 요청 '엽서 휴대폰으로 봤을때도 컴퓨터로 보는 것처럼 비율 맞춰서' (js/20-stamp.js pcSize)",
+    code: `JSON.stringify(pcSize())`,
+    expect: `{"W":1200,"H":800,"P":false}`,
+  },
+  {
+    name: "엽서 크게 보기 버튼 이름이 네 언어 모두 있음",
+    src: "2026-12-15 사용자 요청 '만든 갈매기 엽서 사진 누르면 커지면 좋겠어' (js/20-stamp.js pcBigOpen)",
+    code: `JSON.stringify(["ko","en","ja","zh"].map(l=>!!STAMP_S[l].zoom).concat(typeof pcBigOpen,typeof pcBigClose))`,
+    expect: `[true,true,true,true,"function","function"]`,
+  },
+  {
     name: "엽서: AI 스타일 답은 정해진 값만 남기고(이상한 값은 기본 도고), 갈매기 그림에 안경·모자·옷이 입혀짐",
     src: "2026-12-10 사용자 요청 (사진 스타일을 갈매기에 입히기, js/20-stamp.js cleanStyle·gullSVG)",
     code: `(()=>{const a=cleanStyle({top:"red",stripe:"yes",hat:"crown",hatC:"#12ab34",glasses:"sun",hair:"#000"});
@@ -1892,8 +1974,44 @@ export const CASES = [
   {
     name: "결과 화면: 없애기로 한 \"이렇게 추천한 이유\" 칸이 다시 생기지 않음",
     src: "2026-12-14 사용자 요청 (2026-11-25에 뺐는데 2026-12-14에 다시 들어감, js/12-result.js)",
-    code: `[renderResult.toString(),typeof whyHTML,typeof whyReasons].some(s=>/whyT|function$/.test(s))`,
+    code: `[renderResult.toString(),drawResult.toString(),typeof whyHTML,typeof whyReasons].some(s=>/whyT|function$/.test(s))`,
     expect: false,
+  },
+  {
+    name: "결과 화면: renderResult를 감싸는 파일이 없음 (모두 onResult 등록 목록으로)",
+    src: "2026-12-14 결과 화면 정비 (eunseo/spec/result-screen.md 5절, js/12-result.js)",
+    code: `renderResult.toString().includes("RESULT_HOOKS")`,
+    expect: true,
+  },
+  {
+    name: "결과 화면: 그리기 전 등록 순서가 순서표와 같음 (날씨 → 다른 곳 고정 풀기 → 머무는 시간 → 바꾸기 상자 → 선택 바뀜)",
+    src: "2026-12-14 결과 화면 정비 (eunseo/spec/result-screen.md 3절)",
+    code: `[...RESULT_HOOKS].filter(h=>h.before).sort((x,y)=>x.order-y.order).map(h=>h.id).join(",")`,
+    expect: "weather-fill,reroll-unpin,hours-reset,swap-close,reroll-pref",
+  },
+  {
+    name: "결과 화면: 그린 뒤 등록 순서가 순서표와 같음 (후기 버튼이 스탬프보다 먼저, ⏱칩이 내 선택 접기보다 먼저, 날씨 상자 → 한 줄, 복귀 알림 → 기한 상자 숨김, 저장은 맨 끝)",
+    src: "2026-12-14 결과 화면 정비 (eunseo/spec/result-screen.md 3·4절)",
+    code: `[...RESULT_HOOKS].filter(h=>h.after).sort((x,y)=>x.order-y.order).map(h=>h.id).join(",")`,
+    expect: "review-btn,reroll-btn,swap-wire,hours-chip,stats,banner-move,tl-hours,map-sticky,team-ship,return-alert,stamp-btn,mysel-fold,weather-box,weather-fold,terminal-box-hide,resume-save",
+  },
+  {
+    name: "첫 화면·질문 화면: renderHome·renderQ를 감싸는 파일이 없음 (모두 onHome·onQuestions 등록 목록으로)",
+    src: "2026-12-14 화면 정비 (js/06-app.js screenRun, js/08-questions.js)",
+    code: `[renderHome.toString().includes("HOME_HOOKS"),renderQ.toString().includes("Q_HOOKS")].join(",")`,
+    expect: "true,true",
+  },
+  {
+    name: "첫 화면: 그리기 전 등록 순서 (AI 팀 대화 지우기 → 혼잡 분산 잠금 풀기 → 이용 기록 새로 시작)",
+    src: "2026-12-14 화면 정비 (js/18b-team-chat.js, js/09d-crowd.js, js/13d-stats.js)",
+    code: `[...HOME_HOOKS].sort((x,y)=>x.order-y.order).map(h=>h.id+(h.before?"":"(after)")).join(",")+" | "+[...Q_HOOKS].sort((x,y)=>x.order-y.order).map(h=>h.id).join(",")`,
+    expect: "team-reset,crowd-unlock,stats-new | team-hide",
+  },
+  {
+    name: "결과·첫·질문 화면: 등록 번호가 겹치지 않음 (겹치면 순서가 불러온 순서에 따라 달라짐)",
+    src: "2026-12-14 결과 화면 정비 (js/12-result.js)",
+    code: `[RESULT_HOOKS,HOME_HOOKS,Q_HOOKS].flatMap(L=>["before","after"].map(k=>{const o=L.filter(h=>h[k]).map(h=>h.order);return new Set(o).size===o.length})).join(",")`,
+    expect: "true,true,true,true,true,true",
   },
   {
     name: "혼잡 분산: 승객이 많은 날은 같은 답이라도 손님(기기)마다 코스가 갈리고 동·서로 나뉨, 복귀 시각은 지킴. 같은 손님은 늘 같은 코스",
@@ -2021,6 +2139,44 @@ export const CASES = [
         state.lang="ko";stampAt(null,0,"badashop");o.push(n(),ppPageHTML().includes('data-ask="heilleu"'));return o.join()}
       finally{state.lang=L;stampData=keep;stampSave()}})()`,
     expect: "0,2,true,2,true,2,true,2,true,1,true",
+  },
+  {
+    name: "삼진어묵: 코스에 음식점이 있으면 맨 나중 순서(다른 장소가 먼저), 음식점이 없거나 손님이 말했거나 카페를 빼 달라고 했으면 그대로",
+    src: "2026-12-14 사용자 요청 '음식점이 있을 때만 삼진어묵 점수 낮춰줘' (js/09-engine.js SNACK_LOW)",
+    code: `(()=>{const keep=[state.ship,state.a,state.route,state.cdate,state.aiMood,state.aiText],low=(ids,a={})=>{state.a={...blankA(),...a};return snackLow(ids.map(id=>PLACES.find(p=>p.id===id)),a.cafe??1)};
+      try{const o=[low(["samjin","haenyeo"]),low(["samjin","museum"]),low(["haenyeo","museum"]),low(["samjin","haenyeo"],{want:["samjin"]}),low(["samjin","haenyeo"],{cafe:0})];
+        setCruiseDate("2027-02-24");state.ship=CRUISES[0].id;state.route=null;let n=0,both=0;
+        for(const comp of ["solo","couple","friends"])for(const weather of ["sun","rain","cold",null])for(const i of ["food","cafe","photo","view","culture","activity"]){
+          state.a={...blankA(),comp,weather,interests:[i]};const c=plan().chosen;n++;if(c.some(p=>p.id==="samjin")&&c.some(p=>p.meal))both++}
+        state.a={...blankA(),comp:"couple",interests:["food"],want:["samjin"]};
+        return [...o,both/n<.35,plan().chosen.some(p=>p.id==="samjin")].join()}
+      finally{setCruiseDate(keep[3]);[state.ship,state.a,state.route,,state.aiMood,state.aiText]=keep}})()`,
+    expect: "true,false,false,false,false,true,true",
+  },
+  {
+    name: "고르게 추천: 관심사에 맞는 곳이 늘 안 맞는 곳보다 먼저. 못 먹는 것을 말한 손님은 예전 점수 그대로",
+    src: "2026-12-14 사용자 요청 '관심사에 맞는 장소를 1순위로 하고 고르게' (js/09e-even.js)",
+    code: `(()=>{const neg=negNow,keep=[state.a,state.cdate];let bad=0,n=0;
+      try{for(const d of ["2027-01-01","2027-02-24"]){setCruiseDate(d);for(const comp of ["solo","family","care"])for(const weather of ["sun","rain","cold",null])for(const i of ["food","cafe","photo","view","culture","activity"]){
+          state.a={...blankA(),comp,weather,interests:[i]};
+          const L=PLACES.filter(p=>!p.shop&&!p.out).map(p=>({m:p.tags.includes(i),s:score(p),e:evenScore(p,score(p))})).filter(x=>x.s>0);
+          n++;if(Math.min(...L.filter(x=>x.m).map(x=>x.e),1e9)<=Math.max(...L.filter(x=>!x.m).map(x=>x.e),-1e9))bad++}}
+        negNow=()=>["x"];return [n>100,bad,evenScore(PLACES[0],4)].join()}
+      finally{negNow=neg;state.a=keep[0];setCruiseDate(keep[1])}})()`,
+    expect: "true,0,4",
+  },
+  {
+    name: "고르게 추천: 손님·관심사·날씨를 섞어 짜면 장소마다 나오는 비율의 표준편차가 18%p 이하(예전 21%p)이고, 기본 장소는 모두 10% 넘게 나옴(예전 최소 7%). 관심사에 맞는 곳이 65% 넘음",
+    src: "2026-12-14 사용자 요청 (js/09e-even.js EVEN. 장소·점수 규칙을 바꿔서 실패하면 보정값을 다시 맞출 것)",
+    code: `(()=>{const R=seeded,keep=[state.a,state.cdate,state.ship,state.route];let sid="",N=0,hit=0,len=0;const n={};
+      const I=["food","cafe","photo","view","culture","activity"],C=[];I.forEach((x,i)=>{C.push([x]);I.slice(i+1).forEach(y=>C.push([x,y]))});
+      try{seeded=k=>R(sid+k);for(const d of ["2027-01-01","2027-02-24"]){setCruiseDate(d);for(const comp of ["solo","couple","friends","family","care"])for(const weather of ["sun","rain","hot","cold",null])for(const it of C){
+          sid="t"+N;state.ship=CRUISES[0].id;state.route=null;state.a={...blankA(),comp,weather,interests:it,hours:N%3?null:240};
+          N++;for(const p of plan().chosen){n[p.id]=(n[p.id]||0)+1;len++;if(p.tags.some(t=>it.includes(t)))hit++}}}
+        const v=PLACES.filter(p=>!p.out&&!p.shop&&!p.askOnly&&!p.alt).map(p=>(n[p.id]||0)/N);
+        const m=v.reduce((a,b)=>a+b)/v.length;return [Math.sqrt(v.reduce((a,x)=>a+(x-m)**2,0)/v.length)<=.18,Math.min(...v)>.1,hit/len>.65].join()}
+      finally{seeded=R;[state.a,,state.ship,state.route]=keep;setCruiseDate(keep[1])}})()`,
+    expect: "true,true,true",
   },
   {
     name: "혼잡 분산 서버(/crowd): 기기마다 마지막 코스만 세고, 5명보다 적으면 장소별 수를 안 보냄",

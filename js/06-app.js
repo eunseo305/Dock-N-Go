@@ -60,7 +60,20 @@ function render(){
 
 // 첫 화면 'AI에게 말로 물어보기'와 '맞춤 코스로 시작하기' 사이 구분선 글자 (시작 칸 제목은 버튼과 겹쳐서 뺌, 2026-12-11 사용자 요청)
 const HOME_OR={ko:"또는",en:"or",ja:"または",zh:"或者"};
-function renderHome(s,a){
+/* ---------- 화면 등록 목록 (첫 화면 onHome · 질문 화면 onQuestions · 결과 화면 onResult) ----------
+   다른 파일은 renderHome·renderQ·renderResult를 감싸지 않고 등록만 함: on…({id, order, before?, after?})
+   - before: 그리기 전, after: 그린 뒤. 각각 order 숫자가 작은 것부터 (index.html 순서와 상관없음)
+   - 한 등록이 오류를 내도 나머지는 계속 실행됨. 지금 등록 순서는 README "화면에 무언가 붙이려면" */
+function screenRun(name,hooks,draw,s,a){
+  const hs=[...hooks].sort((x,y)=>x.order-y.order);
+  for(const h of hs)if(h.before)try{h.before(s,a)}catch(e){console.error(name,h.id,e)}
+  draw(s,a);
+  for(const h of hs)if(h.after)try{h.after(s,a)}catch(e){console.error(name,h.id,e)}
+}
+const HOME_HOOKS=[];
+function onHome(h){HOME_HOOKS.push(h)}
+function renderHome(s,a){screenRun("onHome",HOME_HOOKS,drawHome,s,a)}
+function drawHome(s,a){
   const x=t();
   // 제목의 마지막 덩어리(알차게·sail·たっぷり 등)에 형광펜 밑줄
   const hm1=x.heroT.match(/^(.*[\s、，,])(\S+)$/);
@@ -72,7 +85,7 @@ function renderHome(s,a){
   s.innerHTML=`
 <section class="hero">
   <!-- 첫 화면 그림: 도크 앤 고 캐릭터·영도대교·크루즈 (2026-12-11 사용자 요청, 원본 img/Thum.png → 1000px jpg) -->
-  <img class="hero-art hero-photo" src="img/home-thum.jpg" width="1000" height="429" alt="" decoding="async">
+  <img class="hero-art hero-photo" src="img/${document.documentElement.hasAttribute("data-xmas")?"home-thum-xmas":"home-thum"}.jpg" width="1000" height="429" alt="" decoding="async">
   <h1>${heroT}</h1>
   <p>${x.heroP}</p>
   <div class="aibox">

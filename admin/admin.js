@@ -97,6 +97,11 @@ function hbarHTML(rows,max){
   max=max||Math.max(1,...rows.map(r=>r.v));
   return `<div class="hb">${rows.map(r=>`<span class="nm" title="${esc(r.name)}">${esc(r.name)}</span><span class="tr" data-tip="${esc(r.tip||"")}"><b style="width:${r.v/max*100}%"></b></span><span class="v">${r.text??r.v}</span>`).join("")}</div>`;
 }
+// 좁은 칸: 막대 없이 이름과 숫자만 (2026-12-14 사용자 요청). 마우스를 올리면 건수
+function numsHTML(rows){
+  if(!rows.length)return `<p class="empty">아직 기록이 없어요</p>`;
+  return `<div class="nums">${rows.map(r=>`<div data-tip="${esc(r.tip||"")}"><span>${esc(r.name)}</span><b>${r.text??r.v}</b></div>`).join("")}</div>`;
+}
 function countBy(list,keyFn){const m=new Map();list.forEach(x=>[].concat(keyFn(x)).forEach(k=>{if(k!=null)m.set(k,(m.get(k)||0)+1)}));return [...m].sort((a,b)=>b[1]-a[1])}
 function shareRows(pairs,total,label){return pairs.map(([k,n])=>({name:label(k),v:n,text:`${pct(n,total)}%`,tip:`${label(k)}: ${n}건 (${pct(n,total)}%)`}))}
 
@@ -117,15 +122,9 @@ function renderAll(){
   const hourMap=new Map();(V.byHour||[]).forEach(x=>{if(!hourMap.has(x.d))hourMap.set(x.d,[]);hourMap.get(x.d).push(x)});
   const hourTip=k=>{const hs=hourMap.get(k)||[];return `${k}\n`+(hs.length?hs.map(x=>`${String(x.h).padStart(2,"0")}시  ${x.n}명`).join("\n"):"접속 없음")};
 
-  // 장소: 코스에 들어간 횟수, 손님이 바꾼 평균 머무는 시간 vs 기본값
-  const pl=new Map();
-  // 맛집은 가게마다 따로 셈 (food:가게이름)
-  P.forEach(p=>p.stops.forEach(s=>{const k=s.id==="food"?"food:"+(s.name||""):s.id;const o=pl.get(k)||{n:0,dw:0};o.n++;o.dw+=s.dw||0;pl.set(k,o)}));
-  const placeRows=[...pl].sort((a,b)=>b[1].n-a[1].n).map(([k,o])=>{
-    const [id,fname]=k.startsWith("food:")?["food",k.slice(5)]:[k],label=placeName(id,fname);
-    const base=PLACES.find(p=>p.id===id)?.dwell,avg=Math.round(o.dw/o.n),diff=base!=null?avg-base:null;
-    return {id,label,n:o.n,avg,base,diff};
-  });
+  // 장소: 최종 코스(F)에 그 장소가 있는 건수. 한 코스에 같은 곳이 두 번 있어도 1로 셈. 맛집은 가게마다 따로 (food:가게이름)
+  // 추천만 하고 지나간 코스와 머무는 시간(실제가 아니라 계획한 시간)은 쓰지 않음 (2026-12-14 사용자 요청 "실제로 수집된 자료로")
+  const placeRows=countBy(F,p=>[...new Set(p.stops.map(s=>s.id==="food"?"food:"+(s.name||""):s.id))]).map(([k,n])=>({n,label:k.startsWith("food:")?placeName("food",k.slice(5)):placeName(k)}));
 
   const ships=countBy(P,p=>p.ship_name||p.ship);
   const langs=V.byLang.map(x=>[x.lang||"?",x.n]);
@@ -135,11 +134,10 @@ function renderAll(){
 
   main.innerHTML=`
   <div class="kpis">
-    ${kpi(V.total.toLocaleString(),"접속 수")}
+    ${kpi((V.users||0).toLocaleString(),"이용자 수",`접속 ${V.total.toLocaleString()}번`)}
     ${kpi(P.length.toLocaleString(),"만든 코스",`평균 ${avgStops}곳`)}
     ${kpi(pct(P.filter(p=>p.ai).length,P.length)+"%","AI로 물어본 코스","")}
     ${kpi(pct(P.filter(p=>p.custom).length,P.length)+"%","경로 직접 수정","순서·장소를 바꾼 코스")}
-    ${kpi(pct(P.filter(p=>p.over).length,P.length)+"%","귀선 시간 초과","수정 후 시간이 넘친 코스")}
     ${kpi(revAvg,"평균 후기 별점",`후기 ${d.reviews.length}개`)}
   </div>
 
@@ -149,20 +147,15 @@ function renderAll(){
   </div>
 
   <section class="card">
-    <div class="row"><div><h2>장소별 인기와 머무는 시간</h2><p class="sub">코스에 들어간 횟수 · 손님이 정한 평균 머무는 시간과 앱 기본값의 차이 (오래 머무는 곳일수록 +)</p></div></div>
-    ${placeRows.length?`<div class="tbl"><table><thead><tr><th>장소</th><th style="width:40%">코스에 들어간 횟수</th><th class="num">평균 머문 시간</th><th class="num">기본값</th><th class="num">차이</th></tr></thead><tbody>
-      ${(()=>{const mx=placeRows[0].n;return placeRows.map(r=>`<tr><td>${esc(r.label)}</td>
-        <td><div class="hb" style="grid-template-columns:1fr 44px"><span class="tr" data-tip="${esc(r.label)}: ${r.n}회 (코스의 ${pct(r.n,P.length)}%)"><b style="width:${r.n/mx*100}%"></b></span><span class="v">${r.n}</span></div></td>
-        <td class="num">${r.avg}분</td><td class="num">${r.base!=null?r.base+"분":"-"}</td>
-        <td class="num ${r.diff>0?"up":r.diff<0?"down":""}">${r.diff==null?"-":(r.diff>0?"+":"")+r.diff+"분"}</td></tr>`).join("")})()}
-    </tbody></table></div>`:`<p class="empty">아직 기록이 없어요</p>`}
+    <h2>최종 코스에 담긴 장소</h2><p class="sub">손님이 출항 전 마지막으로 본 코스 ${F.length}건에 들어 있던 장소 · 휴대폰마다 크루즈 날짜별로 1건 · 앱이 추천한 곳도 들어 있어요</p>
+    ${placeRows.length?hbarHTML(placeRows.map(r=>({name:r.label,v:r.n,text:`${r.n}건`,tip:`${r.label}: ${r.n}건 (최종 코스의 ${pct(r.n,F.length)}%)`}))):`<p class="empty">이 기간에 최종 코스가 없어요. 크루즈 날 앱을 연 손님의 배가 떠나면 여기에 쌓여요.</p>`}
   </section>
 
   <div class="grid3">
-    <section class="card"><h2>크루즈별 코스</h2><p class="sub">어느 배 손님이 많이 썼는지</p>${hbarHTML(ships.slice(0,10).map(([k,n])=>({name:k,v:n,tip:`${k}: 코스 ${n}개`})))}</section>
-    <section class="card"><h2>화면 언어</h2><p class="sub">접속 기준</p>${hbarHTML(shareRows(langs,V.total,k=>LANG_KO[k]||k),V.total)}</section>
-    <section class="card"><h2>누구와 왔나</h2><p class="sub">코스 기준</p>${hbarHTML(shareRows(comps,P.length,k=>KO.comp[k]||k),P.length)}</section>
-    <section class="card"><h2>관심사</h2><p class="sub">코스 기준 · 여러 개 고를 수 있어 합이 100%를 넘어요</p>${hbarHTML(shareRows(ints,P.length,k=>KO.int[k]||k),P.length)}</section>
+    <section class="card"><h2>크루즈별 코스</h2><p class="sub">어느 배 손님이 많이 썼는지</p>${numsHTML(ships.slice(0,10).map(([k,n])=>({name:k,v:n,tip:`${k}: 코스 ${n}개`})))}</section>
+    <section class="card"><h2>화면 언어</h2><p class="sub">접속 기준</p>${numsHTML(shareRows(langs,V.total,k=>LANG_KO[k]||k))}</section>
+    <section class="card"><h2>누구와 왔나</h2><p class="sub">코스 기준</p>${numsHTML(shareRows(comps,P.length,k=>KO.comp[k]||k))}</section>
+    <section class="card"><h2>관심사</h2><p class="sub">코스 기준 · 여러 개 고를 수 있어 합이 100%를 넘어요</p>${numsHTML(shareRows(ints,P.length,k=>KO.int[k]||k))}</section>
   </div>
 
   <section class="card">

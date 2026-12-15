@@ -18,14 +18,14 @@ const HCHIP_T={
 
 (function hookHoursChip(){
   let lastHours=state.a.hours;
-  const orig=renderResult;
-  renderResult=function(s,a){
-    // 머무는 시간이 바뀌었으면 고쳐 둔 경로를 비워서 새 시간으로 다시 짜게 함
+  // 머무는 시간이 바뀌었으면 고쳐 둔 경로를 비워서 새 시간으로 다시 짜게 함
+  onResult({id:"hours-reset",order:20,before(){
     if(state.a.hours!==lastHours){
       if(lastHours!==undefined||state.a.hours!=null){state.route=null;state.addAt=null;state.editing=false}
       lastHours=state.a.hours;
     }
-    orig(s,a);
+  }});
+  onResult({id:"hours-chip",order:40,after(s,a){
     const shipChip=s.querySelector('.mysel [data-edit="ship"]');
     if(!shipChip||s.querySelector('.mysel [data-edit="hours"]'))return;
     const L=state.lang,E=EDT[L]||EDT.en,H=HCHIP_T[L]||HCHIP_T.en,m=state.a.hours;
@@ -38,5 +38,5 @@ const HCHIP_T={
     b.append(label);
     b.onclick=()=>openPrefModal("hours",s,a,b);
     shipChip.after(b);
-  };
+  }});
 })();

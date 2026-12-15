@@ -378,15 +378,13 @@ function shipMake(){
   },{passive:true});
 }
 {
-  const rr=renderResult,rh=renderHome,rq=renderQ;
   const hide=()=>{if(shipEl){shipTipOff();shipSayHide();shipEl.hidden=true}};
-  renderResult=function(s,a){
-    rr(s,a);
+  onResult({id:"team-ship",order:90,after(){
     if(!shipEl)shipMake();
     shipEl.setAttribute("aria-label",teamT().fabAria);shipEl.title=teamT().fabAria;
     shipEl.hidden=false;shipPlace();if(!shipSay())shipTip();
-  };
-  renderQ=function(s,a){hide();rq(s,a)};
+  }});
+  onQuestions({id:"team-hide",order:10,before:hide});
   // 처음 화면으로 돌아가면 대화를 지움
-  renderHome=function(s,a){hide();sayOk=null;state.team=null;state.teamPin=null;rh(s,a)};
+  onHome({id:"team-reset",order:10,before(){hide();sayOk=null;state.team=null;state.teamPin=null}});
 }

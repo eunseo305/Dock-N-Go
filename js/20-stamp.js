@@ -28,23 +28,49 @@ zh:{h:"影岛集章之旅",p:n=>`到达地点后，灰色印章会染上颜色�
 const stT=()=>STAMP_T[state.lang]||STAMP_T.en;
 /* 짧은 글 (2026-12-10 디자인 정리: 글이 많아 읽기 힘들다는 의견 → 한 화면에 한 줄씩만) */
 const STAMP_S={
-ko:{lead:"장소에 가면 도장이 찍혀요",done:"도장을 다 모았어요!",pc:"배경과 옷차림 사진을 따로 고를 수 있어요",bg:"배경 사진",bgP:"안 고르면 스탬프 찍은 곳 사진",fit:"옷차림 사진",fitP:"위아래 옷이 다 나오면 좋아요",shoot:"찍기",pick:"앨범",rm:"사진 빼기",make:"엽서 만들기",priv:"사진은 저장하지 않아요",deco:"꾸미기",ready:"엽서가 완성됐어요",fail:"사진을 못 읽어서 기본 도고예요"},
-en:{lead:"Visit a spot to get its stamp",done:"All stamps collected!",pc:"Choose a background and an outfit photo",bg:"Background photo",bgP:"Or we use your last stamp spot",fit:"Outfit photo",fitP:"Best with top and bottoms in view",shoot:"Camera",pick:"Album",rm:"Remove photo",make:"Make my postcard",priv:"Your photo is not saved",deco:"Style",ready:"Your postcard is ready",fail:"Couldn't read the photo, so here's classic Dogo"},
-ja:{lead:"スポットに行くとスタンプが押されます",done:"スタンプを全部集めました！",pc:"背景と服装の写真を別々に選べます",bg:"背景の写真",bgP:"選ばなければスタンプの場所の写真",fit:"服装の写真",fitP:"上下の服が写っていると◎",shoot:"撮る",pick:"アルバム",rm:"写真を外す",make:"ポストカードを作る",priv:"写真は保存しません",deco:"着せ替え",ready:"ポストカードができました",fail:"写真を読めなかったので基本のドゴです"},
-zh:{lead:"到达地点就能盖章",done:"印章集齐了！",pc:"背景和穿搭照片可以分别选择",bg:"背景照片",bgP:"不选则使用盖章地点的照片",fit:"穿搭照片",fitP:"最好拍到上衣和下装",shoot:"拍照",pick:"相册",rm:"移除照片",make:"制作明信片",priv:"照片不会被保存",deco:"换装",ready:"明信片做好了",fail:"未能读取照片，先用默认多高"}};
+ko:{zoom:"엽서 크게 보기",lead:"장소에 가면 도장이 찍혀요",done:"도장을 다 모았어요!",pc:"배경과 옷차림 사진을 따로 고를 수 있어요",bg:"배경 사진",bgP:"안 고르면 스탬프 찍은 곳 사진",fit:"옷차림 사진",fitP:"위아래 옷이 다 나오면 좋아요",shoot:"찍기",pick:"앨범",rm:"사진 빼기",make:"엽서 만들기",priv:"사진은 저장하지 않아요",deco:"꾸미기",ready:"엽서가 완성됐어요",fail:"사진을 못 읽어서 기본 도고예요"},
+en:{zoom:"View postcard larger",lead:"Visit a spot to get its stamp",done:"All stamps collected!",pc:"Choose a background and an outfit photo",bg:"Background photo",bgP:"Or we use your last stamp spot",fit:"Outfit photo",fitP:"Best with top and bottoms in view",shoot:"Camera",pick:"Album",rm:"Remove photo",make:"Make my postcard",priv:"Your photo is not saved",deco:"Style",ready:"Your postcard is ready",fail:"Couldn't read the photo, so here's classic Dogo"},
+ja:{zoom:"ポストカードを大きく見る",lead:"スポットに行くとスタンプが押されます",done:"スタンプを全部集めました！",pc:"背景と服装の写真を別々に選べます",bg:"背景の写真",bgP:"選ばなければスタンプの場所の写真",fit:"服装の写真",fitP:"上下の服が写っていると◎",shoot:"撮る",pick:"アルバム",rm:"写真を外す",make:"ポストカードを作る",priv:"写真は保存しません",deco:"着せ替え",ready:"ポストカードができました",fail:"写真を読めなかったので基本のドゴです"},
+zh:{zoom:"放大查看明信片",lead:"到达地点就能盖章",done:"印章集齐了！",pc:"背景和穿搭照片可以分别选择",bg:"背景照片",bgP:"不选则使用盖章地点的照片",fit:"穿搭照片",fitP:"最好拍到上衣和下装",shoot:"拍照",pick:"相册",rm:"移除照片",make:"制作明信片",priv:"照片不会被保存",deco:"换装",ready:"明信片做好了",fail:"未能读取照片，先用默认多高"}};
 const stS=()=>STAMP_S[state.lang]||STAMP_S.en;
 
 /* ---------- 스탬프 저장: 크루즈 날짜마다 따로. 장소 이름·사진 주소도 같이 적어 둠 (코스가 바뀌어도 엽서를 만들 수 있게) ---------- */
 const stDay=()=>state.cdate||ymdOf(new Date());
 let stampData=null,stampWatch=null,stampMsg="";
+/* 시연용: 주소 끝 ?stamp=full 이면 스탬프 3곳을 다 찍은 여권으로 보여 줌 (2026-12-15 사용자 요청 "스탬프 다 모인 경우로")
+   - 이 기기에 저장하지 않음 (주소에서 빼면 원래 기록 그대로). 손님 화면은 그대로 */
+const STAMP_DEMO=["huinnyeoul","taejongdae","bridge"];
+/* STAMP_DEMO_DAY: 이 날(보는 사람 기기 날짜)에는 주소 없이도 모든 손님에게 다 찍힌 여권 (2026-12-15 사용자 요청 "오늘 하루만 스탬프 다 찍힌 상태로 배포")
+   - 그날 GPS 스탬프는 쓰지 않음. 날이 지나면 저절로 원래대로. 끄려면 "" 로. ?stamp=0 은 그날에도 끔 */
+const STAMP_DEMO_DAY="2026-12-15";
+const stampDemoOn=(search,now)=>{const q=String(search||"");
+  if(/[?&]stamp=0(&|$)/.test(q))return false;
+  return /[?&]stamp=full(&|$)/.test(q)||(!!STAMP_DEMO_DAY&&!!now&&ymdOf(now)===STAMP_DEMO_DAY)};
+const stampIsDemo=()=>{try{return stampDemoOn(location.search,new Date())}catch(e){return false}};
+let stampDemoT=0;
+function stampDemoData(now){
+  const t=+now||Date.now(),n=stampNeed(),seen=new Set();
+  const s=stampCourse().concat(STAMP_DEMO.map(id=>PLACES.find(p=>p.id===id)))
+    .filter(p=>p&&!seen.has(p.id)&&seen.add(p.id)).slice(0,n)
+    .map((p,i,a)=>({id:p.id,name:p.name,src:photoSrc(p),at:t-(a.length-i)*3600e3}));
+  return {d:stDay(),on:true,s,demo:true};
+}
+/* 스탬프 개수: 코스 장소 수에 맞춤 (2026-12-15 사용자 요청 "시간이 없어서 장소 추천이 1개나 2개만 나오면 스탬프도 1개나 2개로")
+   - 코스에서 스탬프를 찍을 수 있는 장소(영도 안·좌표 있음, 맛집 포함) 수, 최대 STAMP_N(3). 코스가 없으면 STAMP_N */
+function stampCourse(){
+  const r=typeof lastR!=="undefined"?lastR:null,seen=new Set();
+  return (r&&r.sim&&!r.none?r.sim.stops.map(s=>s.p):[]).filter(p=>p&&!p.out&&stampLL(p)&&!seen.has(p.id)&&seen.add(p.id));
+}
+const stampNeed=()=>{const n=stampCourse().length;return n?Math.min(STAMP_N,n):STAMP_N};
 function stampLoad(){
+  if(stampIsDemo()){if(!stampDemoT)stampDemoT=Date.now();return stampData=stampDemoData(stampDemoT)}
   if(stampData&&stampData.d===stDay())return stampData;
   let v=null;try{v=JSON.parse(localStorage.getItem("yd-stamp")||"null")}catch(e){}
   stampData=v&&v.d===stDay()&&Array.isArray(v.s)?v:{d:stDay(),on:false,s:[]};
   return stampData;
 }
-function stampSave(){try{localStorage.setItem("yd-stamp",JSON.stringify(stampData))}catch(e){}}
-const stampDone=()=>stampLoad().s.length>=STAMP_N;
+function stampSave(){if(stampData&&stampData.demo)return;try{localStorage.setItem("yd-stamp",JSON.stringify(stampData))}catch(e){}}
+const stampDone=()=>stampLoad().s.length>=stampNeed();
 
 // 스탬프를 찍을 수 있는 곳: 지금 코스 장소(맛집·내가 추가한 곳 포함) + 영도 관광지 목록
 // (2026-12-14 사용자 요청 "임의로 사용자가 코스를 짜면 스탬프도 찍힐 수 있게": 내가 추가한 곳·다른 곳 버튼으로 들어온 가게도 찍힘. 영도 밖(out)은 그대로 뺌)
@@ -59,7 +85,7 @@ function stampSpots(){
    stampData.near = 두 가게 근처에 마지막으로 있었던 시각. 나중에 눌러도 그 시각으로 찍힘 */
 const STAMP_ASK=["heilleu","badashop"];
 function stampAskList(){
-  const d=stampLoad();if(!d.near||d.s.length>=STAMP_N)return [];
+  const d=stampLoad();if(!d.near||d.s.length>=stampNeed())return [];
   const got=new Set(d.s.map(x=>x.id));
   return STAMP_ASK.filter(id=>!got.has(id)).map(id=>PLACES.find(p=>p.id===id)).filter(Boolean);
 }
@@ -69,7 +95,7 @@ function stampPut(p,at){const d=stampLoad();d.s.push({id:p.id,name:p.name,src:ph
 function stampAt(ll,acc,pick){
   const d=stampLoad();
   if(pick){const p=stampAskList().find(x=>x.id===pick);return p?stampPut(p,d.near):null}
-  if(d.s.length>=STAMP_N||!ll)return null;
+  if(d.s.length>=stampNeed()||!ll)return null;
   const slack=Math.min(+acc||0,STAMP_SLACK),got=new Set(d.s.map(x=>x.id));
   const near=stampSpots().map(p=>({p,m:distM(ll,stampLL(p))})).filter(({p,m})=>m<=(STAMP_WIDE[p.id]||STAMP_M)+slack);
   if(near.some(({p})=>STAMP_ASK.includes(p.id))){d.near=Date.now();stampSave()}
@@ -111,14 +137,13 @@ function ppInkSVG(x,i,at){
 <text x="60" y="65" font-size="12" font-weight="700" fill="${c}" text-anchor="middle">${w.day}</text>
 ${w.time?`<text x="60" y="83" font-size="15" font-weight="800" fill="${c}" text-anchor="middle">${w.time}</text>`:""}</svg>`;
 }
-/* 여권 칸: 딱 STAMP_N(3)칸. 스탬프는 최대 3개만 찍음 (2026-12-10 사용자 요청)
+/* 여권 칸: stampNeed()칸 (코스 장소가 1·2곳이면 1·2칸, 2026-12-15). 원래 딱 STAMP_N(3)칸. 스탬프는 최대 3개만 찍음 (2026-12-10 사용자 요청)
    처음엔 코스 앞쪽 장소 3곳이 회색 도장으로 놓임 (코스가 짧으면 이름 없는 회색 도장)
    그 장소에서 찍으면 그 칸에 색이 입혀지고, 코스 밖·뒤쪽 장소에서 찍으면 뒤에서부터 빈 회색 칸을 그 장소 도장으로 바꿈 */
 function ppSlots(){
-  const d=stampLoad(),seen=new Set(),base=[],r=typeof lastR!=="undefined"?lastR:null;
-  (r&&r.sim?r.sim.stops.map(st=>st.p):[]).forEach(p=>{if(base.length<STAMP_N&&p&&!p.out&&stampLL(p)&&!seen.has(p.id)){seen.add(p.id);base.push({x:{id:p.id,name:p.name},at:0})}});
-  while(base.length<STAMP_N)base.push({x:{id:"yd",name:{ko:"YEONGDO",en:"YEONGDO",ja:"YEONGDO",zh:"YEONGDO"}},at:0});
-  d.s.slice(0,STAMP_N).forEach(x=>{
+  const d=stampLoad(),n=stampNeed(),base=stampCourse().slice(0,n).map(p=>({x:{id:p.id,name:p.name},at:0}));
+  while(base.length<n)base.push({x:{id:"yd",name:{ko:"YEONGDO",en:"YEONGDO",ja:"YEONGDO",zh:"YEONGDO"}},at:0});
+  d.s.slice(0,n).forEach(x=>{
     let k=base.findIndex(o=>o.x.id===x.id);
     if(k<0)for(let j=base.length-1;j>=0;j--)if(!base[j].at){k=j;break}
     if(k>=0)base[k]={x,at:x.at};
@@ -130,7 +155,7 @@ function ppAskHTML(L){
   return `<div class="pp-ask" role="group" aria-labelledby="ppAskH"><b id="ppAskH">${L.length>1?ppT().ask:ppT().ask1}</b><div>${L.map(p=>`<button type="button" data-ask="${p.id}">${esc(stName(p))}</button>`).join("")}</div></div>`;
 }
 function ppPageHTML(){
-  const T=stT(),P=ppT(),d=stampLoad(),done=d.s.length>=STAMP_N;
+  const T=stT(),P=ppT(),d=stampLoad(),n=stampNeed(),done=d.s.length>=n;
   const cells=ppSlots().map(({x,at},i)=>{const w=at?ppWhen(at):null,real=x.id!=="yd";
     return `<li class="pp-slot${at?" on":""}${at&&x.id===ppNewId?" new":""}" style="--tilt:${PP_TILT[i%PP_TILT.length]}deg"><span class="pp-ink">${ppInkSVG(x,i,at)}</span>
       <span class="pp-nm">${real?esc(stName(x)):""}<small>${w?`${w.day} ${w.time}`:T.empty}</small></span></li>`}).join("");
@@ -139,9 +164,9 @@ function ppPageHTML(){
   const act=done?`<button type="button" class="btn pp-make" id="stMake">${T.make}</button>`
     :d.on?`<button type="button" class="btn pp-here" id="stCheck">${P.here}</button>${ask.length?"":`<span class="pp-on">${T.on(STAMP_M)}</span>`}`
     :`<button type="button" class="btn pp-here" id="stStart">${T.start}</button>`;
-  return `<div class="pp-top"><span>${P.passport}</span><span>${d.s.length}/${STAMP_N}</span></div>
+  return `<div class="pp-top"><span>${P.passport}</span><span>${Math.min(d.s.length,n)}/${n}</span></div>
     <h2 id="ppH">${P.page}</h2><p class="pp-lead">${done?"🎉 "+stS().done:stS().lead}</p>
-    <ol class="pp-grid" aria-label="${esc(T.stamps)}">${cells}</ol>
+    <ol class="pp-grid pp-n${n}" aria-label="${esc(T.stamps)}">${cells}</ol>
     <div class="pp-act">${ask.length?ppAskHTML(ask):""}${act}</div><p class="pp-msg" role="status">${esc(stampMsg)}</p>
     <span class="pp-dogo" aria-hidden="true">${gullSVG(ppDogo(),{size:52})}</span>`;
 }
@@ -192,7 +217,7 @@ function stampGps(tell){
   if(stampWatch===null&&!stampDone()){try{stampWatch=geo.watchPosition(p=>stampOnPos(p,false),()=>{},{enableHighAccuracy:true,maximumAge:3e4})}catch(e){}}
 }
 // 아래 버튼 줄의 스탬프 버튼 글자 (찍은 수)
-const ppBtnText=()=>`${ppT().tab} <small>${stampLoad().s.length}/${STAMP_N}${stampAskList().length===STAMP_ASK.length?" ❓":""}</small>`;
+const ppBtnText=()=>`${ppT().tab} <small>${Math.min(stampLoad().s.length,stampNeed())}/${stampNeed()}${stampAskList().length===STAMP_ASK.length?" ❓":""}</small>`;
 function ppBtnRefresh(){const b=document.getElementById("stampBtn");if(b)b.innerHTML=ppBtnText()}
 function stampStop(){if(stampWatch!==null){try{(typeof myGeo==="function"?myGeo():navigator.geolocation).clearWatch(stampWatch)}catch(e){}stampWatch=null}}
 
@@ -264,7 +289,7 @@ function pcOpen(opener){
   document.body.appendChild(m);
   const prevOv=document.body.style.overflow;document.body.style.overflow="hidden";
   const close=()=>{document.removeEventListener("keydown",onKey);document.body.style.overflow=prevOv;m.remove();if(opener&&opener.focus)opener.focus()};
-  const onKey=e=>{if(e.key==="Escape")close()};
+  const onKey=e=>{if(e.key!=="Escape")return;if(pcBigClose())return;close()};
   document.addEventListener("keydown",onKey);
   m.onclick=e=>{if(e.target===m)close()};
   const box=m.querySelector("#pcIn");
@@ -299,37 +324,39 @@ function pcOpen(opener){
       if(!pcFit)pcNote="";
       cardView()};
   };
-  const seg=(k,list,lab)=>`<div class="pc-seg" role="group" aria-label="${esc(lab)}"><span class="pc-lab">${lab}</span><span class="pc-row">${list.map(([v,txt])=>`<button type="button" class="chip" data-k="${k}" data-v="${esc(v)}" aria-pressed="${String(pcStyle[k])===String(v)}">${esc(txt)}</button>`).join("")}</span></div>`;
+  // 색 동그라미들 / 고르기 한 줄 (colK를 주면 아래에 그 색 줄도: 하의 색·모자 색)
+  const sws=(k,lab)=>ST_COLORS.map(c=>`<button type="button" class="pc-sw" data-k="${k}" data-v="${c}" style="background:${c}" aria-pressed="${pcStyle[k]===c}" aria-label="${esc(lab)} ${c}"></button>`).join("");
+  const seg=(k,list,lab,colK)=>`<div class="pc-seg" role="group" aria-label="${esc(lab)}"><span class="pc-lab">${lab}</span><span class="pc-row" data-row="${k}">${list.map(([v,txt])=>`<button type="button" class="chip" data-k="${k}" data-v="${esc(v)}" aria-pressed="${String(pcStyle[k])===String(v)}">${esc(txt)}</button>`).join("")}</span>${colK?`<span class="pc-row" data-row="${colK}">${sws(colK,lab)}</span>`:""}</div>`;
   // ② 완성: 엽서가 주인공 → 아래에 저장(금색)·공유·꾸미기 한 줄. 꾸미기는 눌러야 펼쳐짐
   const cardView=async()=>{
-    const S=stS(),last=pcLast(),rowX=[...box.querySelectorAll(".pc-row")].map(r=>r.scrollLeft);
+    const S=stS(),last=pcLast(),pb=m.querySelector(".pc-box"),top0=pb.scrollTop,oldIm=box.querySelector("#pcImg"),rowX={};
+    box.querySelectorAll(".pc-row").forEach(r=>{rowX[r.dataset.row]=r.scrollLeft});
     box.innerHTML=`<button type="button" class="pc-x" id="pcClose" aria-label="${esc(T.close)}">✕</button>
       <h2 id="pcH" class="pc-h2">${esc(S.ready)}</h2>${pcNote?`<p class="pc-one pc-note" role="status">${esc(pcNote)}</p>`:""}
-      <div class="pc-prev"><img id="pcImg" alt="${esc(T.alt(stName(last)))}"></div>
+      <div class="pc-prev"><button type="button" class="pc-zoom" id="pcZoom" aria-label="${esc(S.zoom)}"><img id="pcImg" alt="${esc(T.alt(stName(last)))}"></button></div>
       <div class="pc-act2">
         <a class="btn pc-main" id="pcSave" download="dock-and-go-postcard.png" href="#">${T.save}</a>
         ${navigator.share?`<button type="button" class="btn ghost" id="pcShare">${T.share}</button>`:""}
         <button type="button" class="btn ghost" id="pcDeco" aria-expanded="${pcDeco}">✨ ${esc(S.deco)}</button></div>
       <div class="pc-deco" id="pcDecoBox"${pcDeco?"":" hidden"}>
-        <div class="pc-seg" role="group" aria-label="${esc(T.top)}"><span class="pc-lab">${T.top}</span><span class="pc-row">
+        <div class="pc-seg" role="group" aria-label="${esc(T.top)}"><span class="pc-lab">${T.top}</span><span class="pc-row" data-row="top">
           <button type="button" class="chip" data-k="top" data-v="" aria-pressed="${!pcStyle.top}">${T.plain}</button>
-          ${ST_COLORS.map(c=>`<button type="button" class="pc-sw" data-k="top" data-v="${c}" style="background:${c}" aria-pressed="${pcStyle.top===c}" aria-label="${T.top} ${c}"></button>`).join("")}
-          <button type="button" class="chip" data-k="stripe" data-v="${!pcStyle.stripe}" aria-pressed="${pcStyle.stripe}">${T.stripe}</button></span></div>
-        <div class="pc-seg" role="group" aria-label="${esc(T.bot)}"><span class="pc-lab">${T.bot}</span><span class="pc-row">
-          ${ST_BOTS.map(v=>`<button type="button" class="chip" data-k="bottom" data-v="${v}" aria-pressed="${pcStyle.bottom===v}">${esc(T.bots[v])}</button>`).join("")}
-          ${ST_COLORS.map(c=>`<button type="button" class="pc-sw" data-k="bottomC" data-v="${c}" style="background:${c}" aria-pressed="${pcStyle.bottom!=="none"&&pcStyle.bottomC===c}" aria-label="${T.bot} ${c}"></button>`).join("")}</span></div>
-        ${seg("hat",ST_HATS.map(h=>[h,T.hats[h]]),T.hat)}
+          <button type="button" class="chip" data-k="stripe" data-v="${!pcStyle.stripe}" aria-pressed="${pcStyle.stripe}">${T.stripe}</button>${sws("top",T.top)}</span></div>
+        ${seg("bottom",ST_BOTS.map(b=>[b,T.bots[b]]),T.bot,pcStyle.bottom!=="none"&&"bottomC")}
+        ${seg("hat",ST_HATS.map(h=>[h,T.hats[h]]),T.hat,pcStyle.hat!=="none"&&"hatC")}
         ${seg("glasses",ST_GLS.map(g=>[g,T.gls[g]]),T.gl)}</div>
       <button type="button" class="pc-link" id="pcAgain">${T.again}</button>`;
     box.querySelector("#pcClose").onclick=close;
-    box.querySelectorAll(".pc-row").forEach((r,i)=>{r.scrollLeft=rowX[i]||0}); // 색을 고를 때 줄이 처음으로 되돌아가지 않게
+    // 꾸밀 때마다 화면을 다시 그리므로: 새 그림이 나올 때까지 전 엽서를 그대로 두고, 스크롤 자리도 지킴
+    if(oldIm&&oldIm.getAttribute("src"))box.querySelector("#pcImg").replaceWith(oldIm);
+    box.querySelectorAll(".pc-row").forEach(r=>{r.scrollLeft=rowX[r.dataset.row]||0});
     box.querySelector("#pcAgain").onclick=()=>{m.querySelector(".pc-box").classList.remove("deco");pickView()};
-    const pbox=m.querySelector(".pc-box");pbox.classList.toggle("deco",pcDeco);
+    box.querySelector("#pcZoom").onclick=e=>{if(pcPng)pcBigOpen(pcPng,T.alt(stName(last)),e.currentTarget)};
+    const pbox=pb;pbox.classList.toggle("deco",pcDeco);if(oldIm)pbox.scrollTop=top0;
     box.querySelector("#pcDeco").onclick=()=>{pcDeco=!pcDeco;pbox.classList.toggle("deco",pcDeco);const d=box.querySelector("#pcDecoBox"),b=box.querySelector("#pcDeco");d.hidden=!pcDeco;b.setAttribute("aria-expanded",String(pcDeco));if(pcDeco)d.scrollIntoView({block:"nearest",behavior:"smooth"})};
     box.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
       const k=b.dataset.k,v=b.dataset.v;
       pcStyle={...pcStyle,[k]:k==="stripe"?v==="true":v};
-      if(k==="bottomC"&&pcStyle.bottom==="none")pcStyle.bottom="pants"; // 하의가 없을 때 색부터 고르면 긴바지로
       cardView();
     });
     const sh=box.querySelector("#pcShare");
@@ -341,6 +368,17 @@ function pcOpen(opener){
   };
   if(pcStyle)cardView();else pickView();
 }
+
+/* 완성된 엽서를 누르면 화면 가득 크게 (2026-12-15 사용자 요청 "만든 갈매기 엽서 사진 누르면 커지면 좋겠어")
+   아무 데나 누르거나 ✕·Esc로 닫으면 엽서 창으로 돌아감 */
+function pcBigOpen(src,alt,opener){
+  pcBigClose();
+  const b=document.createElement("div");b.className="pc-big";b.setAttribute("role","dialog");b.setAttribute("aria-modal","true");b.setAttribute("aria-label",alt);
+  b.innerHTML=`<img src="${src}" alt="${esc(alt)}"><button type="button" class="pc-x pc-big-x" aria-label="${esc(stT().close)}">✕</button>`;
+  b._opener=opener;b.onclick=()=>pcBigClose();
+  document.body.appendChild(b);b.querySelector("button").focus();
+}
+function pcBigClose(){const b=document.querySelector(".pc-big");if(!b)return false;const o=b._opener;b.remove();if(o&&o.focus)o.focus();return true}
 
 /* 사진 → 긴 변 384px JPEG로 줄여서 Worker /style 로 보냄. 실패하면 null (기본 도고) */
 async function pcReadStyle(file){
@@ -364,13 +402,9 @@ const pcImgLoad=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i
 /* 엽서 그리기 (1200×800): 마지막 스탬프 장소 사진 + 포스터 틀(네이비·골드) + 옷 입은 도고 + 스탬프 3개 → PNG 주소 */
 /* 휴대폰이면 그 기종의 화면 비율(세로)로, PC면 1200×800 가로 (2026-12-10 사용자 요청 '휴대폰 기종에 맞춰서 화면비율')
    예: 아이폰 15(393×852) → 1080×2341, 갤럭시 S24(360×780) → 1080×2340, 아이폰 SE(375×667) → 1080×1921 */
-function pcSize(){
-  const a=Math.min(screen.width||0,screen.height||0),b=Math.max(screen.width||0,screen.height||0);
-  const phone=a>0&&a<=820&&(matchMedia("(pointer:coarse)").matches||/Mobi|Android|iPhone/i.test(navigator.userAgent));
-  if(!phone)return {W:1200,H:800,P:false};
-  const r=Math.min(2.4,Math.max(1.5,b/a));
-  return {W:1080,H:Math.round(1080*r),P:true};
-}
+/* 2026-12-15 사용자 요청 "엽서 휴대폰으로 봤을때도 컴퓨터로 보는 것처럼 비율 맞춰서" → 휴대폰도 PC와 같은 1200×800 가로
+   (세로 엽서 그리기(P)는 남겨 둠. 다시 쓰려면 여기서 P:true 크기를 돌려주면 됨) */
+function pcSize(){return {W:1200,H:800,P:false}}
 async function pcDraw(st,last){
   const {W,H,P}=pcSize(),c=document.createElement("canvas");c.width=W;c.height=H;
   const g=c.getContext("2d"),N="#0E1A2B",G="#C9A96A",IV="#F4EFE6";
@@ -394,9 +428,9 @@ async function pcDraw(st,last){
   g.fillStyle=G;g.fillRect(80,H-262,56,2);
   g.fillStyle=IV;g.font='700 52px "Noto Sans KR",sans-serif';g.fillText(nm.length>14?nm.slice(0,13)+"…":nm,80,H-196);
   g.fillStyle=G;g.font='italic 30px Georgia,serif';g.fillText("A short stay, a day that stays.",80,H-150);
-  const d=stampLoad();g.fillStyle=IV;g.font='400 19px "Noto Sans KR",sans-serif';g.fillText(`${stDay().replace(/-/g,". ")}  ·  ${stT().stamps} ${Math.min(d.s.length,STAMP_N)}/${STAMP_N}`,80,H-108);
+  const d=stampLoad();g.fillStyle=IV;g.font='400 19px "Noto Sans KR",sans-serif';g.fillText(`${stDay().replace(/-/g,". ")}  ·  ${stT().stamps} ${Math.min(d.s.length,stampNeed())}/${stampNeed()}`,80,H-108);
   // 스탬프 3개 (작은 금색 도장)
-  for(let i=0;i<STAMP_N;i++){const cx=96+i*46,cy=H-74;g.beginPath();g.arc(cx,cy,17,0,7);g.strokeStyle=G;g.lineWidth=2;g.stroke();
+  for(let i=0,n=stampNeed();i<n;i++){const cx=96+i*46,cy=H-74;g.beginPath();g.arc(cx,cy,17,0,7);g.strokeStyle=G;g.lineWidth=2;g.stroke();
     if(d.s[i]){g.fillStyle=G;g.beginPath();g.arc(cx,cy,11,0,7);g.fill();g.strokeStyle=N;g.lineWidth=2.6;g.beginPath();g.moveTo(cx-5,cy);g.lineTo(cx-1,cy+4);g.lineTo(cx+6,cy-4);g.stroke()}}
   // 도고 (그림자 + 그림)
   // 가로: 오른쪽 아래 / 세로(휴대폰): 글 바로 위 오른쪽에 크게 (글과 겹치지 않게)
@@ -414,10 +448,7 @@ function pcText(g,s,x,y,sp,right){
 }
 
 /* 결과 화면 아래 버튼 줄: '후기' 버튼 자리에 '스탬프' 버튼 (후기 버튼이 없으면 맨 끝에) */
-if(typeof renderResult==="function"){
-  const rrST=renderResult;
-  renderResult=function(s,a){
-    const out=rrST(s,a);
+onResult({id:"stamp-btn",order:110,after(s,a){
     try{
       if(a&&a.querySelector&&lastR&&!lastR.none){
         const b=document.createElement("button");b.type="button";b.className="btn ghost pp-tab";b.id="stampBtn";b.innerHTML=ppBtnText();
@@ -426,6 +457,4 @@ if(typeof renderResult==="function"){
         if(stampLoad().on&&!stampDone()&&stampWatch===null)stampGps(false); // 전에 켜 둔 손님은 다시 열면 바로 지켜봄
       }
     }catch(e){}
-    return out;
-  };
-}
+}});

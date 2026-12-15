@@ -71,9 +71,7 @@ function showReviewPopup(auto){
     // 다른 팝업이 열려 있으면 잠시 뒤 다시 봄
     if(!showReviewPopup(true))reviewTimer=setTimeout(tryAuto,15000);
   };
-  const rr=renderResult;
-  renderResult=function(s,a){
-    rr(s,a);
+  onResult({id:"review-btn",order:10,after(s,a){
     const P=REVIEWT[state.lang]||REVIEWT.en;
     const b=document.createElement("button");
     b.className="btn ghost";b.type="button";b.id="reviewBtn";b.textContent=P.btn;
@@ -81,5 +79,5 @@ function showReviewPopup(auto){
     a.append(b); // 순서: 이전 · 처음부터 · 후기
     // 경로를 고칠 때마다 다시 그려지므로, 타이머는 처음 한 번만 걸어 둠
     if(!reviewTimer&&reviewDue())reviewTimer=setTimeout(tryAuto,REVIEW_DELAY);
-  };
+  }});
 }

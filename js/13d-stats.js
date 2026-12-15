@@ -68,11 +68,9 @@ function statsFlush(){
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")statsFlush()});
 
 {
-  const rr=renderResult;
-  renderResult=function(s,a){rr(s,a);try{statsPlan()}catch(e){}};
+  onResult({id:"stats",order:50,after:()=>statsPlan()});
   // 첫 화면으로 돌아가면 다음 코스는 새 기록으로
-  const rh=renderHome;
-  renderHome=function(s,a){statsFlush();state.planId=null;statsIn="";rh(s,a)};
+  onHome({id:"stats-new",order:30,before(){statsFlush();state.planId=null;statsIn=""}});
   // 3) 후기: 기기에 저장하면서 서버에도 보냄
   const sr=saveReview;
   saveReview=function(r){sr(r);statsSend({type:"review",place:r.place,stars:r.stars,text:r.text||""})};

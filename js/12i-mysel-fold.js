@@ -42,7 +42,4 @@ function myselFold(s){
   b.onclick=()=>{myselOpen=ms.classList.toggle("open");b.setAttribute("aria-expanded",String(myselOpen))};
   ms.prepend(b);
 }
-if(typeof renderResult==="function"){
-  const myselBaseResult=renderResult;
-  renderResult=function(s,a){const out=myselBaseResult.apply(this,arguments);try{myselFold(s)}catch(e){}return out};
-}
+onResult({id:"mysel-fold",order:120,after:s=>myselFold(s)});
