@@ -238,20 +238,22 @@ function cleanStyle(j){
 function gullSVG(st,o){
   st=cleanStyle(st);o=o||{};
   const N="#0E1A2B",G="#C9A96A",W="#FFFFFF",hc=st.hatC,sz=o.size?` width="${o.size}" height="${o.size}"`:"";
-  const BODY="M100 54 C142 54 158 92 156 130 C154 166 130 182 100 182 C70 182 46 166 44 130 C42 92 58 54 100 54 Z";
+  const BODY="M100 54 C142 54 158 92 156 130 C154 178 132 198 100 198 C68 198 46 178 44 130 C42 92 58 54 100 54 Z"; // 2026-12-15 사용자 요청: 상의·하의가 나뉘어 보이게 몸을 살짝 길게
   const ln=`stroke="${N}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`;
+  const WST="M51 164 Q100 173 149 164"; // 허리선
   let shirt="";
   if(st.top){
-    const stripes=st.stripe?(st.bottom==="none"?[144,156,168,180]:[144,156]).map(y=>`<rect x="30" y="${y}" width="140" height="5" fill="${st.top===W?"#1F4766":W}" opacity=".8"/>`).join(""):"";
-    shirt=`<clipPath id="dgClip"><path d="${BODY}"/></clipPath><g clip-path="url(#dgClip)"><path d="M30 136 Q100 124 170 136 V${st.bottom==="none"?200:172} H30 Z" fill="${st.top}"/>${stripes}</g><path d="M50 136 Q100 124 150 136" fill="none" ${ln}/>`;
+    // 상의는 허리선(WST)에서 끝남 → 하의가 없어도 한 벌처럼 보이지 않음
+    const stripes=st.stripe?[143,155].map(y=>`<rect x="30" y="${y}" width="140" height="5" fill="${st.top===W?"#1F4766":W}" opacity=".8"/>`).join(""):"";
+    shirt=`<clipPath id="dgClip"><path d="${BODY}"/></clipPath><g clip-path="url(#dgClip)"><path d="M30 136 Q100 124 170 136 V164 H149 Q100 173 51 164 H30 Z" fill="${st.top}"/>${stripes}</g><path d="M50 136 Q100 124 150 136 ${WST}" fill="none" ${ln}/>`;
   }
-  // 하의: 몸 아래쪽을 덮고 다리가 나옴 → 발이 조금 내려감. 허리선(y 159) 위는 상의
-  const bc=st.bottomC,hasB=st.bottom!=="none",FT=hasB?191:182,WST="M53 158 Q100 167 147 158";
-  const legs=st.bottom==="shorts"||st.bottom==="skirt"?`<path d="M88 178 V190 M112 178 V190" fill="none" stroke="${N}" stroke-width="8.5"/><path d="M88 178 V190 M112 178 V190" fill="none" stroke="${G}" stroke-width="4"/>`:"";
+  // 하의: 몸 아래쪽을 덮고 다리가 나옴 → 발이 조금 내려감. 허리선 위는 상의
+  const bc=st.bottomC,hasB=st.bottom!=="none",FT=hasB?207:198;
+  const legs=st.bottom==="shorts"||st.bottom==="skirt"?`<path d="M88 192 V206 M112 192 V206" fill="none" stroke="${N}" stroke-width="8.5"/><path d="M88 192 V206 M112 192 V206" fill="none" stroke="${G}" stroke-width="4"/>`:"";
   const BOT={none:"",
-    pants:`<path d="${WST} C146 170 136 178 129 182 L127 190 H104 L101.5 179 H98.5 L96 190 H73 L71 182 C64 178 54 170 53 158 Z" fill="${bc}" ${ln}/>`,
-    shorts:`<path d="${WST} C147 168 141 175 135 179 L133 184 H104 L101.5 177 H98.5 L96 184 H67 L65 179 C59 175 53 168 53 158 Z" fill="${bc}" ${ln}/>`,
-    skirt:`<path d="${WST} L156 179 Q100 192 44 179 Z" fill="${bc}" ${ln}/><path d="M78 165 L72 182 M100 166 V184 M122 165 L128 182" fill="none" stroke="${N}" stroke-width="1.8" stroke-linecap="round" opacity=".45"/>`};
+    pants:`<path d="${WST} C148 180 138 190 130 195 L128 206 H104 L101.5 193 H98.5 L96 206 H72 L70 195 C62 190 52 180 51 164 Z" fill="${bc}" ${ln}/>`,
+    shorts:`<path d="${WST} C149 177 143 186 137 191 L135 198 H104 L101.5 190 H98.5 L96 198 H65 L63 191 C57 186 51 177 51 164 Z" fill="${bc}" ${ln}/>`,
+    skirt:`<path d="${WST} L160 194 Q100 208 40 194 Z" fill="${bc}" ${ln}/><path d="M78 172 L71 197 M100 173 V200 M122 172 L129 197" fill="none" stroke="${N}" stroke-width="1.8" stroke-linecap="round" opacity=".45"/>`};
   const HAT={
     captain:`<path d="M78 58 Q76 34 100 32 Q124 34 122 58 Z" fill="${hc}" ${ln}/><path d="M70 60 Q100 51 130 60 Q100 65 70 60 Z" fill="${G}" ${ln}/><circle cx="100" cy="45" r="4.5" fill="none" stroke="${G}" stroke-width="2.4"/>`,
     cap:`<path d="M118 58 Q142 55 152 64 Q134 69 118 63 Z" fill="${hc}" ${ln}/><path d="M72 62 Q72 32 100 32 Q128 32 128 62 Z" fill="${hc}" ${ln}/><circle cx="100" cy="32" r="3.2" fill="${hc}" ${ln}/>`,
@@ -264,7 +266,7 @@ function gullSVG(st,o){
     round:`<g fill="#FFFFFF" fill-opacity=".18" stroke="${N}" stroke-width="3"><circle cx="82" cy="104" r="12.5"/><circle cx="118" cy="104" r="12.5"/></g><path d="M94.5 103 Q100 99 105.5 103" fill="none" stroke="${N}" stroke-width="3"/>`,
     sun:`<g fill="#1B1F2A" stroke="${N}" stroke-width="2.6"><ellipse cx="81" cy="104" rx="14" ry="11.5"/><ellipse cx="119" cy="104" rx="14" ry="11.5"/></g><path d="M95 102 Q100 98 105 102" fill="none" stroke="${N}" stroke-width="3"/><path d="M74 99 l6 -3 M112 99 l6 -3" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>`};
   const eyes=st.glasses==="sun"?"":`<ellipse cx="82" cy="104" rx="7" ry="8.5" fill="${N}"/><ellipse cx="118" cy="104" rx="7" ry="8.5" fill="${N}"/><circle cx="84.5" cy="100.5" r="2.6" fill="#FFFFFF"/><circle cx="120.5" cy="100.5" r="2.6" fill="#FFFFFF"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"${sz} aria-hidden="true">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 12 204 204"${sz} aria-hidden="true">
 ${legs}<ellipse cx="88" cy="${FT}" rx="8" ry="4.5" fill="${G}" ${ln}/><ellipse cx="112" cy="${FT}" rx="8" ry="4.5" fill="${G}" ${ln}/>
 <path d="M48 128 Q32 138 44 154 Q54 150 56 138 Z" fill="${W}" ${ln}/><path d="M152 122 Q170 104 164 90 Q150 98 146 114 Z" fill="${W}" ${ln}/>
 <path d="${BODY}" fill="${W}"/>${shirt}<path d="${BODY}" fill="none" ${ln}/>${BOT[st.bottom]}
@@ -394,7 +396,10 @@ async function pcReadStyle(file){
     clearTimeout(tm);
     if(!res.ok)return null;
     const j=await res.json();
-    return j&&j.style?cleanStyle(j.style):null;
+    if(!j||!j.style)return null;
+    const st=cleanStyle(j.style);
+    if(st.top&&st.bottom==="none")st.bottom="pants"; // 사진에 하의가 안 나왔으면 기본 남색 바지 (꾸미기에서 바꿀 수 있음)
+    return st;
   }catch(e){return null}
 }
 const pcImgLoad=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
