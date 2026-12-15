@@ -221,7 +221,7 @@ function stripAte(txt){
      바로 뒤 10글자 안에 관심 없·안 해도·말고·빼고·싫·興味がない·しなくていい·いらない·不感兴趣 등이 있으면 그 단어를 지우고 읽음
    - 뒤쪽은 랑·하고·와·과·and·쉼표를 넘어가지 않음 → "카페랑 바다 말고"에서 카페는 그대로 원함 */
 const INT_NEG_BEFORE=/(?:(?:^|[\s,])(?:no|not|without|skip|avoid|(?:not|n't|never) (?:interested in|into|a fan of)|(?:don'?t|do not|doesn'?t|does not) (?:(?:really|much|particularly) )?(?:need|want|like|care (?:about|for))|no need (?:for|to)|other than|except(?: for)?|instead of|anything but|anywhere but|not (?:really )?(?:big on|fond of)|(?:seen|had|done|visited|been to) enough(?: of)?|tired of|sick of)(?: (?:the|any|much|more))?|不想去|不要去|不用去|不想看|不去|不用去?|不要去?|不想去?|不需要|不喜欢|除了|没兴趣|不喝|不吃|不去|别去?|別去?)\s*$/; // 不想去博物馆 (2026-12-08)
-const INT_NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|&)[^.,!?;\n。！？、，]){0,10}?(?:관심 ?없|흥미 ?없|싶지 ?않|싶진 ?않|원하지 ?않|안 ?가고 ?싶|안 ?갈|안 ?해도|안 ?가도|안 ?봐도|안 ?마셔도|필요 ?없|별로|싫|말고|빼고|빼 ?줘|빼 ?주|제외|안 ?좋아|안 ?땡|\bnot (?:needed|necessary|interested)|興味が?(?:な|あり?ませ)|しなくて|しなくても|(?:は|も)?(?:要|い)らな|以外|[はが]?苦手|[はが]嫌|抜き|はいいです|は結構|不感兴趣|没兴趣|没有兴趣|不用了?|就不|算了)/;
+const INT_NEG_AFTER=/^(?:(?!랑|하고|와\s|과\s|\band\b|&)[^.,!?;\n。！？、，]){0,10}?(?:관심 ?없|흥미 ?없|싶지 ?않|싶진 ?않|원하지 ?않|안 ?가고 ?싶|안 ?갈|안 ?해도|안 ?가도|안 ?봐도|안 ?마셔도|필요 ?없|별로|싫|좋아하(?:지|진) ?않|말고|빼고|빼 ?줘|빼 ?주|제외|안 ?좋아|안 ?땡|\bnot (?:needed|necessary|interested)|興味が?(?:な|あり?ませ)|しなくて|しなくても|(?:は|も)?(?:要|い)らな|以外|[はが]?苦手|[はが]嫌|抜き|はいいです|は結構|不感兴趣|没兴趣|没有兴趣|不用了?|就不|算了)/;
 // and 도 (2026-12-08: "Skip the cafes and the market"). 앞 낱말의 복수형 s·es 는 넘어감
 /* "음식과 카페는 가고 싶지 않아", "카페랑 음식이랑 박물관 말고"처럼 과·와·랑·하고·쉼표로 묶어 부정하면 묶은 관심사 모두 뺌
    (2026-12-14 사용자 제보 "음식과 카페는 가고 싶지 않아 라고 챗봇에 물어보니까 둘다 빼주는게 아니라 하나만 빼주네",
@@ -275,6 +275,53 @@ function noFishCake(raw){
     no=true;
   }
   return no;
+}
+/* "○○ 좋아해" → ○○에 맞는 테마(관심사) (2026-12-15 사용자 요청)
+   - LIKE_KW: 위 KW.interests에 없는 말. 짧아서 다른 말에 섞이기 쉬운 말(산·꽃·옷)도 있어 좋아한다고 할 때만, 낱말 하나로 떨어져 있을 때만 봄
+   - KW.interests 말도 좋아한다고 했으면, AI가 다른 테마만 답해도 더함 ("한식 좋아하고 박물관도 좋아해"에 AI가 음식만 답하는 경우)
+   - 음식 이름(한식·회 등)은 js/16c-custom-mood.js moodMergeAI가 음식을 더함 */
+const LIKE_KW={food:["족발","만두","파전","부침개","떡","과일","dumplings","餃子","饺子"],
+ cafe:["라떼","아메리카노","에스프레소","홍차","녹차","말차","latte","espresso","紅茶","抹茶","奶茶"],
+ photo:["셀카","스냅","인생샷","인증샷","selfies","自撮り","自拍"],
+ view:["야경","해변","바닷가","전망","걷기","걷는","공원","숲","산","꽃","꽃구경","일출","힐링","night views","parks","forests","walking","夜景","公園","公园","花"],
+ culture:["전시","전시회","미술","미술관","그림","갤러리","유적","유적지","공연","음악","건축","책","서점","exhibitions","galleries","paintings","architecture","music","美術","展示","美术","展览","音楽","音乐","建築","建筑"],
+ activity:["스릴","레저","놀이기구","운동","스포츠","모험","서핑","수영","케이블카","sports","surfing","swimming","スポーツ","运动","運動","冒险"],
+ beauty:["옷","패션","향수","액세서리","악세사리","clothes","fashion","perfume","ファッション","服","衣服","时尚","香水"]};
+const LIKE_AFTER=/좋아|좋다|좋고|좋습|좋음|사랑해|사랑하|즐겨|최애|好き|大好/g,LIKE_BEFORE=/\b(?:like|love|enjoy|prefer)\b|喜欢|喜歡|喜爱/g;
+// 한글 낱말 뒤에 붙어도 되는 말: 토씨, "보는·하는·찍는·구경"
+const LIKE_TAIL=/^(?:들)?(?:이?랑|하고|와|과|이|가|은|는|을|를|도|만|거|것|걸)?(?:$|[^가-힣]|좋아|사랑|보[는기]|하[는기]|찍[는기]|타[는기]|구경|감상)/;
+// 좋아한다는 말이 가리키는 부분만: 한국어·일본어는 그 말 앞, 영어·중국어는 그 말 뒤 (문장 안에서)
+function likeSegs(txt){
+  const out=[];
+  for(const s of txt.split(/[.!?\n。！？]|\bbut\b|但是|는데|지만/)){
+    let from=0;
+    for(const m of s.matchAll(LIKE_AFTER)){
+      const end=m.index+m[0].length;
+      if(!/(?:안|못) ?$/.test(s.slice(0,m.index))&&!/^하(?:지|진) ?않/.test(s.slice(end))&&!/^(?:じゃ|では)な/.test(s.slice(end)))out.push(s.slice(from,m.index));
+      from=end;
+    }
+    for(const m of s.matchAll(LIKE_BEFORE))if(!/(?:not|n['’]t|never|不|would|['’]d)(?: really)? ?$/.test(s.slice(0,m.index)))out.push(s.slice(m.index+m[0].length));
+  }
+  return out;
+}
+function likeThemes(raw){
+  const txt=stripShopNames(String(raw||"").toLowerCase()),out=new Set(),segs=likeSegs(txt);if(!segs.length)return [];
+  const said=parseLocal(String(raw)).a.interests;
+  for(const seg of segs){
+    const kept=" "+stripNegInterest(seg);
+    for(const k of said)if(has(kept,KW.interests[k]))out.add(k);
+    for(const [k,list] of Object.entries(LIKE_KW))for(const w of list){
+      const ko=/[가-힣]/.test(w),en=/[a-z]/.test(w);
+      for(let i=seg.indexOf(w);i>=0;i=seg.indexOf(w,i+1)){
+        const before=seg.slice(0,i),after=seg.slice(i+w.length);
+        if(ko&&(/[가-힣]$/.test(before)||!LIKE_TAIL.test(after)))continue;
+        if(en&&(/[a-z]$/.test(before)||/^[a-z]/.test(after)))continue;
+        if(INT_NEG_AFTER.test(after)||INT_NEG_BEFORE.test(before))continue;
+        out.add(k);
+      }
+    }
+  }
+  return [...out];
 }
 function parseLocal(raw){
   let txt=raw.toLowerCase();const out=blankA();
@@ -401,6 +448,8 @@ async function askAI(){
   if(typeof moodMergeAI==="function")for(const k of moodMergeAI(raw,res.moods,res.picks))if(!res.a.interests.includes(k))res.a.interests.push(k);
   // 소품샵·기념품을 말했으면 바다상점을 콕 집은 곳으로 (js/16c-custom-mood.js souvAsk. 미피카페는 courseFoodCands가 넣음)
   if(typeof souvAsk==="function"&&souvAsk(raw))res.a.want=[...new Set([...(res.a.want||[]),...SOUV_PLACES])];
+  // "○○ 좋아해" → ○○에 맞는 테마를 더함 (위 likeThemes)
+  for(const k of likeThemes(txt))if(!res.a.interests.includes(k))res.a.interests.push(k);
   // 카페가 싫다고 했으면 카페 관심사도 뺌 (AI가 넣었어도)
   if(cafeCount(raw)===0)res.a.interests=res.a.interests.filter(k=>k!=="cafe");
   // 누구랑 + 배려로 나눔 (js/06-app.js splitComp). "휠체어 탄 친구랑" → 친구 + 배려, "부모님 모시고" → 가족(어른끼리) + 배려
