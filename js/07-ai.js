@@ -32,9 +32,11 @@ const KW={
 const AI_NAT=[...Object.keys(KW.nat),"other"],AI_COMP=[...Object.keys(KW.comp),"both"],AI_INTERESTS=Object.keys(KW.interests);
 // 손님이 콕 집어 말한 곳: 이 말이 있으면 그 장소를 코스에 꼭 넣으려고 점수를 크게 올림 (09-engine.js score의 want)
 // 장소 이름(괄호 앞 부분)을 그대로 말해도 잡힘
+// 오뎅 = 어묵 = 삼진어묵 (2026-12-15 사용자 제보). 싫다고 하면 noFishCake가 삼진어묵을 뺌
+const FISHCAKE_W=["어묵","오뎅","fish cake","fishcake","練り物","おでん","鱼糕","魚糕"];
 const WANT=[
  [["시장","market","市場","市场"],["namhang","bongnae"]],
- [["어묵","fish cake","fishcake","練り物","おでん","鱼糕"],["samjin"]],
+ [FISHCAKE_W,["samjin"]],
  [["해녀","haenyeo","海女"],["haenyeo"]],
  [["조개구이","clam","貝焼","烤贝"],["gamji"]]];
 function wantIds(txt){
@@ -259,7 +261,20 @@ function negInterests(raw){
 // 빼 달라고 한 장소 말 (2026-12-08: "Skip the cafes and the market" → 시장). js/16c-custom-mood.js가 다녀온 곳처럼 뺌
 function negWantIds(raw){
   const txt=String(raw||"").toLowerCase(),keep=wantIds(stripNegInterest(txt));
-  return wantIds(txt).filter(id=>!keep.includes(id));
+  return wantIds(txt).filter(id=>!keep.includes(id)||(id==="samjin"&&noFishCake(raw)));
+}
+// 어묵·오뎅이 싫다·못 먹는다는 말인지 (2026-12-15 사용자 제보: "오뎅 싫고 떡볶이 먹고 싶어"에 삼진어묵이 들어감.
+// 분식을 원하면 "분식은 안 먹는 것"이 지워져서 삼진어묵까지 살아났음). 같은 글에서 원한다고도 했으면 아님
+// 싫다는 말은 음식 쪽과 같은 규칙으로 읽음 (js/16c-custom-mood.js MOOD_NEG_*, "오뎅이랑 순대 싫어"처럼 묶은 말은 KO_*)
+function noFishCake(raw){
+  const txt=koSick(raw).toLowerCase().replace(/[‘’]/g,"'");let no=false;
+  for(const w of FISHCAKE_W)for(const [a,b] of kwHits(txt,w)){
+    const after=txt.slice(b),cl=after.split(KO_CLAUSE_RE)[0],m=KO_NEG_RE.exec(cl);
+    const listed=m&&cl.search(KO_LIST_RE)===0&&!KO_WANT_RE.test(cl.slice(0,m.index));
+    if(!(listed||MOOD_NEG_BEFORE.test(" "+txt.slice(Math.max(0,a-24),a))||MOOD_NEG_AFTER.test(after.slice(0,16))||INT_NEG_AFTER.test(after.slice(0,14))))return false;
+    no=true;
+  }
+  return no;
 }
 function parseLocal(raw){
   let txt=raw.toLowerCase();const out=blankA();
@@ -280,7 +295,7 @@ function parseLocal(raw){
   if(!out.comp&&active&&has(ctxt,KW.comp.care))out.comp="fam";
   if(out.comp==="care"&&has(txt,KW.comp.family))out.comp="both"; // 노약자와 아이가 함께면 둘 다
   for(const [k,arr] of Object.entries(KW.nat))if(!out.nat&&has(txt,arr))out.nat=k;
-  out.want=wantIds(stripNegInterest(txt)); // "Skip the market"의 market은 콕 집은 곳이 아님 (2026-12-08)
+  out.want=wantIds(stripNegInterest(txt)).filter(id=>id!=="samjin"||!noFishCake(txt)); // "Skip the market"의 market은 콕 집은 곳이 아님 (2026-12-08), "어묵 싫어요"의 어묵도
   // 중국어 "韩国料理"의 韩国은 국적이 아님: 韩国·韓國은 "我是韩国人", "从韩国来"일 때만 국적 (한국어·영어로 쓴 국적은 그대로, 2026-12-08)
   // 빈 값이면 화면 언어로 채움 (fillDefaults)
   if(out.nat==="kr"){
