@@ -455,15 +455,12 @@ async function pcDraw(st,last){
   const bot=g.createLinearGradient(0,H-BH,0,H-Y);bot.addColorStop(0,"rgba(14,26,43,0)");bot.addColorStop(1,"rgba(14,26,43,.88)");g.fillStyle=bot;g.fillRect(X,H-BH,PW,BH-Y);
   g.strokeStyle="rgba(201,169,106,.85)";g.lineWidth=1.5;g.strokeRect(44,44,W-88,H-88);
   g.textBaseline="alphabetic";
+  /* 2026-12-15 사용자 요청 "완성된 엽서에 적힌 글씨중에 날짜 빼고 지워줘" → YEONGDO · BUSAN·장소 이름·영어 문구·스탬프 수 글씨는 빼고 왼쪽 아래 날짜만
+     로고는 "우리 로고는 롤백해줘" → 처음 엽서의 DOCK & GO 글자 로고를 왼쪽 위에 그대로 둠 (앱 머리글 로고 그림은 안 씀) */
   g.fillStyle=IV;g.font='500 30px Georgia,"Times New Roman",serif';pcText(g,"DOCK",80,108,6);
   let x=80+g.measureText("DOCK").width+6*4+16;g.fillStyle=G;g.font='italic 30px Georgia,serif';g.fillText("&",x,108);
   x+=g.measureText("&").width+16;g.fillStyle=IV;g.font='500 30px Georgia,"Times New Roman",serif';pcText(g,"GO",x,108,6);
-  g.fillStyle=G;g.font='600 17px "Noto Sans KR",sans-serif';g.textAlign="right";pcText(g,"YEONGDO · BUSAN",W-80,104,4,true);g.textAlign="left";
-  const nm=stName(last);
-  g.fillStyle=G;g.fillRect(80,H-262,56,2);
-  g.fillStyle=IV;g.font='700 52px "Noto Sans KR",sans-serif';g.fillText(nm.length>14?nm.slice(0,13)+"…":nm,80,H-196);
-  g.fillStyle=G;g.font='italic 30px Georgia,serif';g.fillText("A short stay, a day that stays.",80,H-150);
-  const d=stampLoad();g.fillStyle=IV;g.font='400 19px "Noto Sans KR",sans-serif';g.fillText(`${stDay().replace(/-/g,". ")}  ·  ${stT().stamps} ${Math.min(d.s.length,stampNeed())}/${stampNeed()}`,80,H-108);
+  const d=stampLoad();g.fillStyle=IV;g.font='500 26px "Noto Sans KR",sans-serif';g.fillText(stDay().replace(/-/g,". "),80,H-108);
   // 스탬프 3개 (작은 금색 도장)
   for(let i=0,n=stampNeed();i<n;i++){const cx=96+i*46,cy=H-74;g.beginPath();g.arc(cx,cy,17,0,7);g.strokeStyle=G;g.lineWidth=2;g.stroke();
     if(d.s[i]){g.fillStyle=G;g.beginPath();g.arc(cx,cy,11,0,7);g.fill();g.strokeStyle=N;g.lineWidth=2.6;g.beginPath();g.moveTo(cx-5,cy);g.lineTo(cx-1,cy+4);g.lineTo(cx+6,cy-4);g.stroke()}}
