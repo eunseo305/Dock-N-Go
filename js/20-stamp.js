@@ -27,10 +27,10 @@ zh:{h:"影岛集章之旅",p:n=>`到达地点后，灰色印章会染上颜色�
 const stT=()=>STAMP_T[state.lang]||STAMP_T.en;
 /* 짧은 글 (2026-12-10 디자인 정리: 글이 많아 읽기 힘들다는 의견 → 한 화면에 한 줄씩만) */
 const STAMP_S={
-ko:{lead:"장소에 가면 도장이 찍혀요",done:"도장을 다 모았어요!",pc:"사진 한 장이면 도고가 내 옷을 따라 입어요",priv:"사진은 저장하지 않아요",album:"앨범에서 고르기",deco:"꾸미기",ready:"엽서가 완성됐어요",fail:"사진을 못 읽어서 기본 도고예요"},
-en:{lead:"Visit a spot to get its stamp",done:"All stamps collected!",pc:"One photo and Dogo dresses like you",priv:"Your photo is not saved",album:"Choose from album",deco:"Style",ready:"Your postcard is ready",fail:"Couldn't read the photo, so here's classic Dogo"},
-ja:{lead:"スポットに行くとスタンプが押されます",done:"スタンプを全部集めました！",pc:"写真1枚でドゴがあなたの服をまねします",priv:"写真は保存しません",album:"アルバムから選ぶ",deco:"着せ替え",ready:"ポストカードができました",fail:"写真を読めなかったので基本のドゴです"},
-zh:{lead:"到达地点就能盖章",done:"印章集齐了！",pc:"一张照片，多高就会学你的穿搭",priv:"照片不会被保存",album:"从相册选择",deco:"换装",ready:"明信片做好了",fail:"未能读取照片，先用默认多高"}};
+ko:{zoom:"엽서 크게 보기",lead:"장소에 가면 도장이 찍혀요",done:"도장을 다 모았어요!",pc:"사진 한 장이면 도고가 내 옷을 따라 입어요",priv:"사진은 저장하지 않아요",album:"앨범에서 고르기",deco:"꾸미기",ready:"엽서가 완성됐어요",fail:"사진을 못 읽어서 기본 도고예요"},
+en:{zoom:"View postcard larger",lead:"Visit a spot to get its stamp",done:"All stamps collected!",pc:"One photo and Dogo dresses like you",priv:"Your photo is not saved",album:"Choose from album",deco:"Style",ready:"Your postcard is ready",fail:"Couldn't read the photo, so here's classic Dogo"},
+ja:{zoom:"ポストカードを大きく見る",lead:"スポットに行くとスタンプが押されます",done:"スタンプを全部集めました！",pc:"写真1枚でドゴがあなたの服をまねします",priv:"写真は保存しません",album:"アルバムから選ぶ",deco:"着せ替え",ready:"ポストカードができました",fail:"写真を読めなかったので基本のドゴです"},
+zh:{zoom:"放大查看明信片",lead:"到达地点就能盖章",done:"印章集齐了！",pc:"一张照片，多高就会学你的穿搭",priv:"照片不会被保存",album:"从相册选择",deco:"换装",ready:"明信片做好了",fail:"未能读取照片，先用默认多高"}};
 const stS=()=>STAMP_S[state.lang]||STAMP_S.en;
 
 /* ---------- 스탬프 저장: 크루즈 날짜마다 따로. 장소 이름·사진 주소도 같이 적어 둠 (코스가 바뀌어도 엽서를 만들 수 있게) ---------- */
@@ -277,7 +277,7 @@ function pcOpen(opener){
   document.body.appendChild(m);
   const prevOv=document.body.style.overflow;document.body.style.overflow="hidden";
   const close=()=>{document.removeEventListener("keydown",onKey);document.body.style.overflow=prevOv;m.remove();if(opener&&opener.focus)opener.focus()};
-  const onKey=e=>{if(e.key==="Escape")close()};
+  const onKey=e=>{if(e.key!=="Escape")return;if(pcBigClose())return;close()};
   document.addEventListener("keydown",onKey);
   m.onclick=e=>{if(e.target===m)close()};
   const box=m.querySelector("#pcIn");
@@ -310,7 +310,7 @@ function pcOpen(opener){
     const S=stS(),ss=stampLoad().s,last=ss[ss.length-1]||{id:"T",name:TERM_NAME,src:""};
     box.innerHTML=`<button type="button" class="pc-x" id="pcClose" aria-label="${esc(T.close)}">✕</button>
       <h2 id="pcH" class="pc-h2">${esc(S.ready)}</h2>${pcNote?`<p class="pc-one pc-note" role="status">${esc(pcNote)}</p>`:""}
-      <div class="pc-prev"><img id="pcImg" alt="${esc(T.alt(stName(last)))}"></div>
+      <div class="pc-prev"><button type="button" class="pc-zoom" id="pcZoom" aria-label="${esc(S.zoom)}"><img id="pcImg" alt="${esc(T.alt(stName(last)))}"></button></div>
       <div class="pc-act2">
         <a class="btn pc-main" id="pcSave" download="dock-and-go-postcard.png" href="#">${T.save}</a>
         ${navigator.share?`<button type="button" class="btn ghost" id="pcShare">${T.share}</button>`:""}
@@ -325,6 +325,7 @@ function pcOpen(opener){
       <button type="button" class="pc-link" id="pcAgain">${T.again}</button>`;
     box.querySelector("#pcClose").onclick=close;
     box.querySelector("#pcAgain").onclick=()=>{pcNote="";pickView()};
+    box.querySelector("#pcZoom").onclick=e=>{if(pcPng)pcBigOpen(pcPng,T.alt(stName(last)),e.currentTarget)};
     const pbox=m.querySelector(".pc-box");pbox.classList.toggle("deco",pcDeco);
     box.querySelector("#pcDeco").onclick=()=>{pcDeco=!pcDeco;pbox.classList.toggle("deco",pcDeco);const d=box.querySelector("#pcDecoBox"),b=box.querySelector("#pcDeco");d.hidden=!pcDeco;b.setAttribute("aria-expanded",String(pcDeco));if(pcDeco)d.scrollIntoView({block:"nearest",behavior:"smooth"})};
     box.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
@@ -341,6 +342,17 @@ function pcOpen(opener){
   };
   if(pcStyle)cardView();else pickView();
 }
+
+/* 완성된 엽서를 누르면 화면 가득 크게 (2026-12-15 사용자 요청 "만든 갈매기 엽서 사진 누르면 커지면 좋겠어")
+   아무 데나 누르거나 ✕·Esc로 닫으면 엽서 창으로 돌아감 */
+function pcBigOpen(src,alt,opener){
+  pcBigClose();
+  const b=document.createElement("div");b.className="pc-big";b.setAttribute("role","dialog");b.setAttribute("aria-modal","true");b.setAttribute("aria-label",alt);
+  b.innerHTML=`<img src="${src}" alt="${esc(alt)}"><button type="button" class="pc-x pc-big-x" aria-label="${esc(stT().close)}">✕</button>`;
+  b._opener=opener;b.onclick=()=>pcBigClose();
+  document.body.appendChild(b);b.querySelector("button").focus();
+}
+function pcBigClose(){const b=document.querySelector(".pc-big");if(!b)return false;const o=b._opener;b.remove();if(o&&o.focus)o.focus();return true}
 
 /* 사진 → 긴 변 384px JPEG로 줄여서 Worker /style 로 보냄. 실패하면 null (기본 도고) */
 async function pcReadStyle(file){
