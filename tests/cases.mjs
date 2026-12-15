@@ -1924,6 +1924,14 @@ export const CASES = [
     expect: `[true,3,true,true]`,
   },
   {
+    name: "엽서: AI가 뭉뚱그린 옷 색(#FF0000·#0000FF)을 사진의 실제 색으로 맞춤. 살색·배경은 안 따라가고, 비슷한 색이 없으면 AI 답 그대로",
+    src: "2026-12-15 사용자 제보 (상의 색은 맞는데 하의 색이 자꾸 틀림, js/20-stamp.js pcSnap)",
+    code: `(()=>{const w=20,h=20,d=new Uint8ClampedArray(w*h*4),put=(y0,y1,c)=>{for(let y=y0;y<y1;y++)for(let x=0;x<w;x++)d.set([...(x<7||x>12?[173,214,239]:c),255],(y*w+x)*4)};
+      put(0,5,[224,176,144]);put(5,11,[192,57,43]);put(11,20,[77,114,145]);
+      return JSON.stringify([pcSnap(d,w,h,"#FF0000",.1,.6),pcSnap(d,w,h,"#FFFFFF",.2,.6),pcSnap(d,w,h,"#00FF00",.2,.9),pcSnap(d,w,h,"",0,1)])})()`,
+    expect: `["#C0392B","#FFFFFF","#00FF00",""]`,
+  },
+  {
     name: "여권: 회색 도장 딱 3칸(코스 앞쪽 3곳, 찍기 전엔 날짜 없음), 그 장소에서 찍으면 그 칸에 날짜·시각, 다른 곳에서 찍으면 뒤쪽 빈 칸을 바꿈, 4번째는 안 찍힘",
     src: "2026-12-10 사용자 요청 (처음엔 회색 스탬프, 도착하면 색이 입혀지며 찍히고 날짜·시간 표시 · 스탬프는 최대 3개)",
     code: `(()=>{${TEAM_SET}
@@ -2221,6 +2229,16 @@ export const CASES = [
       for(const x of ["오뎅 먹고 싶어요","어묵 먹고 싶어요","회는 싫고 오뎅 먹고 싶어","떡볶이 말고 오뎅 먹고 싶어"])if(await go(x)!=="true,true")yes.push(x);
       return JSON.stringify([no,yes,teamRead("오뎅 싫어").remove,teamRead("오뎅 먹고 싶어").remove])})()`,
     expect: `[[],[],["samjin"],[]]`,
+  },
+  {
+    name: "첫 화면: 글을 쓰고 '맞춤 코스 시작'을 눌러도 전송 버튼처럼 글을 읽음. 글이 없으면 질문부터, 이미 읽은 글이면 고른 답을 그대로 둠",
+    src: "2026-12-15 사용자 제보 '오뎅 싫어 분식 좋아 라고 했는데 음식이 선호도에 선정이 안 됐어' (js/06-app.js homeStart)",
+    code: `(async()=>{setCruiseDate("2027-01-01");const out=[];
+      for(const x of ["오뎅 싫어 분식 좋아 ","오뎅 싫어 한식 좋아",""]){state.screen="home";state.a=blankA();state.aiMood=null;state.aiText=x;await homeStart();
+        out.push(state.screen,state.a.interests.join(),isVisited("samjin"))}
+      state.aiText="한식 좋아";state.screen="home";await homeStart();state.a.interests.push("photo");state.screen="home";await homeStart();out.push(state.screen,state.a.interests.join());
+      return JSON.stringify(out)})()`,
+    expect: `["q","food",true,"q","food",true,"q","",false,"q","food,photo"]`,
   },
   {
     name: "이어 보기: 다시 열어도 손님이 쓴 글(싫다·좋다)을 기억해 같은 코스를 짬 ('오뎅 싫어'인데 삼진어묵이 들어가지 않음)",
