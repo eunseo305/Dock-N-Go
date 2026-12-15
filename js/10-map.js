@@ -170,12 +170,12 @@ function setCrTab(k,auto){
 const stopShort=p=>p.name[state.lang].split(" (")[0].split("（")[0];
 function courseListHTML(r){
   const L=state.lang,x=t(),C=CRT[L]||CRT.en;
-  const row=(n,cls,name,sub,time,id)=>`<li><button type="button" class="crrow" data-crid="${esc(id)}" aria-pressed="false"><span class="n${cls}">${n}</span><span class="t"><b>${esc(name)}</b>${sub?`<small>${esc(sub)}</small>`:""}</span><span class="d">${time}</span></button></li>`;
+  const row=(n,cls,name,sub,time,id,note)=>`<li><button type="button" class="crrow" data-crid="${esc(id)}" aria-pressed="false"><span class="n${cls}">${n}</span><span class="t"><b>${esc(name)}</b>${sub?`<small>${esc(sub)}</small>`:""}${note?`<small class="carenote">${esc(note)}</small>`:""}</span><span class="d">${time}</span></button></li>`;
   return `<div class="crpanel">
     <p class="crtip">${C.tip}</p>
     <ol class="crlist">
       ${row("T"," term",TERM_NAME[L],startLabel(r),hm(r.start),"T")}
-      ${r.sim.stops.map((st,i)=>row(i+1,"",st.p.name[L],[typeof placeKind==="function"?placeKind(st.p,L):"",placeHoursLine(st.p,L)].filter(Boolean).join(" · "),hm(st.at),st.p.id)).join("")}
+      ${r.sim.stops.map((st,i)=>row(i+1,"",st.p.name[L],[typeof placeKind==="function"?placeKind(st.p,L):"",placeHoursLine(st.p,L)].filter(Boolean).join(" · "),hm(st.at),st.p.id,careNote(st.p))).join("")}
       ${row("T"," term",TERM_NAME[L],x.terminal,hm(r.sim.end),"T")}
     </ol></div>`;
 }

@@ -23,10 +23,10 @@
 const WX_FILE="weather.json";
 const WX_RAW="https://raw.githubusercontent.com/eunseo305/Dock-N-Go/main/weather.json";
 const WX_STALE=48*3600e3; // 이틀 넘게 갱신 안 된 파일은 믿지 않음. 예보는 10일 뒤까지 들어 있고 Actions 예약 실행이 13~18시간씩 비기도 해서, 하루쯤 늦은 예보는 맑음으로 치지 않고 그대로 씀 (2026-12-15)
-// 동선용 날씨 분류 기준 (오늘 하루 예보 기준. 추움은 관광하는 낮 시간 09~18시만 봄)
+// 동선용 날씨 분류 기준 (비·바람은 육지에 있는 시간 예보 기준, wxAshore. 체감온도는 관광하는 낮 시간 09~18시만 봄)
 const WX_RULE={
   rainProb:60,  // 강수확률 최대 60% 이상 → rain
-  rainMm:1,     // 오늘 강수량 합 1mm 이상 → rain
+  rainMm:1,     // 그 시간 강수량 합 1mm 이상 → rain
   wetProb:40,   // 강수형태(비·눈·소나기) 예보가 있고 확률 40% 이상 → rain
   hotTemp:30,   // 최고기온 30° 이상 → hot
   coldFeel:5,   // 낮 시간 체감온도(바람 반영) 최저 5° 이하 → cold
@@ -148,6 +148,15 @@ function wxCat(s){
   if(s.feelMin<=WX_RULE.coldFeel||s.wind>=WX_RULE.windMs)return "cold";
   return "sun";
 }
+// 육지에 있는 시간(입항 1시간 뒤 ~ 출항 2시간 전)의 예보만. 크루즈를 모르면 낮(09~18시). 남는 예보가 없으면 하루 전체
+// (2026-12-15: 비가 새벽 0~3시뿐인데 하루 종일 실내 코스가 나왔음)
+function wxAshore(rows){
+  const c=CRUISES.find(x=>x.id===state.ship);
+  let from=WX_RULE.dayFrom,to=WX_RULE.dayTo+1;
+  if(c&&c.dep-RETURN_BEFORE>c.arr+DEPART_AFTER){from=Math.floor((c.arr+DEPART_AFTER)/60);to=(c.dep-RETURN_BEFORE)/60}
+  const list=rows.filter(r=>r.h>=from&&r.h<to);
+  return list.length?list:rows;
+}
 function wxSummary(){
   const day=wxDay();
   if(wxState!=="ok"||!WXJ)return {status:wxState==="fail"?"fail":"loading",day};
@@ -167,10 +176,12 @@ function wxSummary(){
   const tMin=typeof d.tmn==="number"?Math.min(d.tmn,...temps):Math.min(...temps);
   const daytime=rows.filter(r=>r.h>=WX_RULE.dayFrom&&r.h<=WX_RULE.dayTo);
   const feels=(daytime.length?daytime:rows).map(r=>feelTemp(r.t,r.w)).filter(v=>typeof v==="number");
+  // 비·바람은 육지에 있는 시간만 봄 (새벽·밤에만 오는 비로 실내 코스가 되지 않게)
+  const ashore=wxAshore(rows);
   const s={status:"ok",day,tMax,tMin,
-    mm:Math.round(vals("mm").reduce((n,v)=>n+v,0)*10)/10,
-    p:Math.max(0,...vals("p")),wind:Math.max(0,...vals("w")),
-    feelMin:feels.length?Math.min(...feels):99,wet:rows.some(r=>r.pty>0)};
+    mm:Math.round(vals("mm",ashore).reduce((n,v)=>n+v,0)*10)/10,
+    p:Math.max(0,...vals("p",ashore)),wind:Math.max(0,...vals("w",ashore)),
+    feelMin:feels.length?Math.min(...feels):99,wet:ashore.some(r=>r.pty>0)};
   s.cat=wxCat(s);
   return s;
 }
