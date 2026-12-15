@@ -46,20 +46,30 @@ const stampDemoOn=(search,now)=>{const q=String(search||"");
   if(/[?&]stamp=0(&|$)/.test(q))return false;
   return /[?&]stamp=full(&|$)/.test(q)||(!!STAMP_DEMO_DAY&&!!now&&ymdOf(now)===STAMP_DEMO_DAY)};
 const stampIsDemo=()=>{try{return stampDemoOn(location.search,new Date())}catch(e){return false}};
+let stampDemoT=0;
 function stampDemoData(now){
-  const t=+now||Date.now(),s=STAMP_DEMO.map(id=>PLACES.find(p=>p.id===id)).filter(Boolean)
+  const t=+now||Date.now(),n=stampNeed(),seen=new Set();
+  const s=stampCourse().concat(STAMP_DEMO.map(id=>PLACES.find(p=>p.id===id)))
+    .filter(p=>p&&!seen.has(p.id)&&seen.add(p.id)).slice(0,n)
     .map((p,i,a)=>({id:p.id,name:p.name,src:photoSrc(p),at:t-(a.length-i)*3600e3}));
   return {d:stDay(),on:true,s,demo:true};
 }
+/* 스탬프 개수: 코스 장소 수에 맞춤 (2026-12-15 사용자 요청 "시간이 없어서 장소 추천이 1개나 2개만 나오면 스탬프도 1개나 2개로")
+   - 코스에서 스탬프를 찍을 수 있는 장소(영도 안·좌표 있음, 맛집 포함) 수, 최대 STAMP_N(3). 코스가 없으면 STAMP_N */
+function stampCourse(){
+  const r=typeof lastR!=="undefined"?lastR:null,seen=new Set();
+  return (r&&r.sim&&!r.none?r.sim.stops.map(s=>s.p):[]).filter(p=>p&&!p.out&&stampLL(p)&&!seen.has(p.id)&&seen.add(p.id));
+}
+const stampNeed=()=>{const n=stampCourse().length;return n?Math.min(STAMP_N,n):STAMP_N};
 function stampLoad(){
+  if(stampIsDemo()){if(!stampDemoT)stampDemoT=Date.now();return stampData=stampDemoData(stampDemoT)}
   if(stampData&&stampData.d===stDay())return stampData;
-  if(stampIsDemo())return stampData=stampDemoData();
   let v=null;try{v=JSON.parse(localStorage.getItem("yd-stamp")||"null")}catch(e){}
   stampData=v&&v.d===stDay()&&Array.isArray(v.s)?v:{d:stDay(),on:false,s:[]};
   return stampData;
 }
 function stampSave(){if(stampData&&stampData.demo)return;try{localStorage.setItem("yd-stamp",JSON.stringify(stampData))}catch(e){}}
-const stampDone=()=>stampLoad().s.length>=STAMP_N;
+const stampDone=()=>stampLoad().s.length>=stampNeed();
 
 // 스탬프를 찍을 수 있는 곳: 지금 코스 장소(맛집·내가 추가한 곳 포함) + 영도 관광지 목록
 // (2026-12-14 사용자 요청 "임의로 사용자가 코스를 짜면 스탬프도 찍힐 수 있게": 내가 추가한 곳·다른 곳 버튼으로 들어온 가게도 찍힘. 영도 밖(out)은 그대로 뺌)
@@ -74,7 +84,7 @@ function stampSpots(){
    stampData.near = 두 가게 근처에 마지막으로 있었던 시각. 나중에 눌러도 그 시각으로 찍힘 */
 const STAMP_ASK=["heilleu","badashop"];
 function stampAskList(){
-  const d=stampLoad();if(!d.near||d.s.length>=STAMP_N)return [];
+  const d=stampLoad();if(!d.near||d.s.length>=stampNeed())return [];
   const got=new Set(d.s.map(x=>x.id));
   return STAMP_ASK.filter(id=>!got.has(id)).map(id=>PLACES.find(p=>p.id===id)).filter(Boolean);
 }
@@ -84,7 +94,7 @@ function stampPut(p,at){const d=stampLoad();d.s.push({id:p.id,name:p.name,src:ph
 function stampAt(ll,acc,pick){
   const d=stampLoad();
   if(pick){const p=stampAskList().find(x=>x.id===pick);return p?stampPut(p,d.near):null}
-  if(d.s.length>=STAMP_N||!ll)return null;
+  if(d.s.length>=stampNeed()||!ll)return null;
   const slack=Math.min(+acc||0,STAMP_SLACK),got=new Set(d.s.map(x=>x.id));
   const near=stampSpots().map(p=>({p,m:distM(ll,stampLL(p))})).filter(({p,m})=>m<=(STAMP_WIDE[p.id]||STAMP_M)+slack);
   if(near.some(({p})=>STAMP_ASK.includes(p.id))){d.near=Date.now();stampSave()}
@@ -126,14 +136,13 @@ function ppInkSVG(x,i,at){
 <text x="60" y="65" font-size="12" font-weight="700" fill="${c}" text-anchor="middle">${w.day}</text>
 ${w.time?`<text x="60" y="83" font-size="15" font-weight="800" fill="${c}" text-anchor="middle">${w.time}</text>`:""}</svg>`;
 }
-/* 여권 칸: 딱 STAMP_N(3)칸. 스탬프는 최대 3개만 찍음 (2026-12-10 사용자 요청)
+/* 여권 칸: stampNeed()칸 (코스 장소가 1·2곳이면 1·2칸, 2026-12-15). 원래 딱 STAMP_N(3)칸. 스탬프는 최대 3개만 찍음 (2026-12-10 사용자 요청)
    처음엔 코스 앞쪽 장소 3곳이 회색 도장으로 놓임 (코스가 짧으면 이름 없는 회색 도장)
    그 장소에서 찍으면 그 칸에 색이 입혀지고, 코스 밖·뒤쪽 장소에서 찍으면 뒤에서부터 빈 회색 칸을 그 장소 도장으로 바꿈 */
 function ppSlots(){
-  const d=stampLoad(),seen=new Set(),base=[],r=typeof lastR!=="undefined"?lastR:null;
-  (r&&r.sim?r.sim.stops.map(st=>st.p):[]).forEach(p=>{if(base.length<STAMP_N&&p&&!p.out&&stampLL(p)&&!seen.has(p.id)){seen.add(p.id);base.push({x:{id:p.id,name:p.name},at:0})}});
-  while(base.length<STAMP_N)base.push({x:{id:"yd",name:{ko:"YEONGDO",en:"YEONGDO",ja:"YEONGDO",zh:"YEONGDO"}},at:0});
-  d.s.slice(0,STAMP_N).forEach(x=>{
+  const d=stampLoad(),n=stampNeed(),base=stampCourse().slice(0,n).map(p=>({x:{id:p.id,name:p.name},at:0}));
+  while(base.length<n)base.push({x:{id:"yd",name:{ko:"YEONGDO",en:"YEONGDO",ja:"YEONGDO",zh:"YEONGDO"}},at:0});
+  d.s.slice(0,n).forEach(x=>{
     let k=base.findIndex(o=>o.x.id===x.id);
     if(k<0)for(let j=base.length-1;j>=0;j--)if(!base[j].at){k=j;break}
     if(k>=0)base[k]={x,at:x.at};
@@ -145,7 +154,7 @@ function ppAskHTML(L){
   return `<div class="pp-ask" role="group" aria-labelledby="ppAskH"><b id="ppAskH">${L.length>1?ppT().ask:ppT().ask1}</b><div>${L.map(p=>`<button type="button" data-ask="${p.id}">${esc(stName(p))}</button>`).join("")}</div></div>`;
 }
 function ppPageHTML(){
-  const T=stT(),P=ppT(),d=stampLoad(),done=d.s.length>=STAMP_N;
+  const T=stT(),P=ppT(),d=stampLoad(),n=stampNeed(),done=d.s.length>=n;
   const cells=ppSlots().map(({x,at},i)=>{const w=at?ppWhen(at):null,real=x.id!=="yd";
     return `<li class="pp-slot${at?" on":""}${at&&x.id===ppNewId?" new":""}" style="--tilt:${PP_TILT[i%PP_TILT.length]}deg"><span class="pp-ink">${ppInkSVG(x,i,at)}</span>
       <span class="pp-nm">${real?esc(stName(x)):""}<small>${w?`${w.day} ${w.time}`:T.empty}</small></span></li>`}).join("");
@@ -154,7 +163,7 @@ function ppPageHTML(){
   const act=done?`<button type="button" class="btn pp-make" id="stMake">${T.make}</button>`
     :d.on?`<button type="button" class="btn pp-here" id="stCheck">${P.here}</button>${ask.length?"":`<span class="pp-on">${T.on(STAMP_M)}</span>`}`
     :`<button type="button" class="btn pp-here" id="stStart">${T.start}</button>`;
-  return `<div class="pp-top"><span>${P.passport}</span><span>${d.s.length}/${STAMP_N}</span></div>
+  return `<div class="pp-top"><span>${P.passport}</span><span>${Math.min(d.s.length,n)}/${n}</span></div>
     <h2 id="ppH">${P.page}</h2><p class="pp-lead">${done?"🎉 "+stS().done:stS().lead}</p>
     <ol class="pp-grid" aria-label="${esc(T.stamps)}">${cells}</ol>
     <div class="pp-act">${ask.length?ppAskHTML(ask):""}${act}</div><p class="pp-msg" role="status">${esc(stampMsg)}</p>
@@ -207,7 +216,7 @@ function stampGps(tell){
   if(stampWatch===null&&!stampDone()){try{stampWatch=geo.watchPosition(p=>stampOnPos(p,false),()=>{},{enableHighAccuracy:true,maximumAge:3e4})}catch(e){}}
 }
 // 아래 버튼 줄의 스탬프 버튼 글자 (찍은 수)
-const ppBtnText=()=>`${ppT().tab} <small>${stampLoad().s.length}/${STAMP_N}${stampAskList().length===STAMP_ASK.length?" ❓":""}</small>`;
+const ppBtnText=()=>`${ppT().tab} <small>${Math.min(stampLoad().s.length,stampNeed())}/${stampNeed()}${stampAskList().length===STAMP_ASK.length?" ❓":""}</small>`;
 function ppBtnRefresh(){const b=document.getElementById("stampBtn");if(b)b.innerHTML=ppBtnText()}
 function stampStop(){if(stampWatch!==null){try{(typeof myGeo==="function"?myGeo():navigator.geolocation).clearWatch(stampWatch)}catch(e){}stampWatch=null}}
 
@@ -385,9 +394,9 @@ async function pcDraw(st,last){
   g.fillStyle=G;g.fillRect(80,H-262,56,2);
   g.fillStyle=IV;g.font='700 52px "Noto Sans KR",sans-serif';g.fillText(nm.length>14?nm.slice(0,13)+"…":nm,80,H-196);
   g.fillStyle=G;g.font='italic 30px Georgia,serif';g.fillText("A short stay, a day that stays.",80,H-150);
-  const d=stampLoad();g.fillStyle=IV;g.font='400 19px "Noto Sans KR",sans-serif';g.fillText(`${stDay().replace(/-/g,". ")}  ·  ${stT().stamps} ${Math.min(d.s.length,STAMP_N)}/${STAMP_N}`,80,H-108);
+  const d=stampLoad();g.fillStyle=IV;g.font='400 19px "Noto Sans KR",sans-serif';g.fillText(`${stDay().replace(/-/g,". ")}  ·  ${stT().stamps} ${Math.min(d.s.length,stampNeed())}/${stampNeed()}`,80,H-108);
   // 스탬프 3개 (작은 금색 도장)
-  for(let i=0;i<STAMP_N;i++){const cx=96+i*46,cy=H-74;g.beginPath();g.arc(cx,cy,17,0,7);g.strokeStyle=G;g.lineWidth=2;g.stroke();
+  for(let i=0,n=stampNeed();i<n;i++){const cx=96+i*46,cy=H-74;g.beginPath();g.arc(cx,cy,17,0,7);g.strokeStyle=G;g.lineWidth=2;g.stroke();
     if(d.s[i]){g.fillStyle=G;g.beginPath();g.arc(cx,cy,11,0,7);g.fill();g.strokeStyle=N;g.lineWidth=2.6;g.beginPath();g.moveTo(cx-5,cy);g.lineTo(cx-1,cy+4);g.lineTo(cx+6,cy-4);g.stroke()}}
   // 도고 (그림자 + 그림)
   // 가로: 오른쪽 아래 / 세로(휴대폰): 글 바로 위 오른쪽에 크게 (글과 겹치지 않게)
