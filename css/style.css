@@ -632,6 +632,15 @@ html[data-skin] .pc-box .btn.ghost,.pc-box .btn.ghost{background:transparent;col
 .pc-priv{margin:0;font-size:12.5px;color:#8f9bb0}
 .pc-spin{width:42px;height:42px;border-radius:50%;border:3px solid rgba(201,169,106,.25);border-top-color:#C9A96A;animation:pcSpin 1s linear infinite;margin:10px 0}
 @keyframes pcSpin{to{transform:rotate(360deg)}}
+/* 배경 사진 · 옷차림 사진 칸 */
+.pc-slot{display:flex;gap:12px;align-items:center;text-align:left;padding:10px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(201,169,106,.35)}
+.pc-th{position:relative;flex:none;width:84px;height:104px;border-radius:10px;background:#13213A;display:grid;place-items:center;font-size:30px}
+.pc-th img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
+.pc-rm{position:absolute;top:-8px;right:-8px;width:32px;height:32px;border-radius:50%;border:1.5px solid #C9A96A;background:#0E1A2B;color:#F4EFE6;font-size:13px;cursor:pointer;padding:0}
+.pc-sb{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pc-sb b{font-size:15px;color:#F4EFE6}.pc-sb small{font-size:12.5px;color:#cdd5e2;word-break:keep-all}
+.pc-two{display:flex;gap:6px;margin-top:5px}
+html[data-skin] .pc-box .pc-two .btn,.pc-box .pc-two .btn{flex:1;min-width:0;min-height:44px;padding:0 4px;font-size:13.5px;display:grid;place-items:center;white-space:nowrap}
 /* 완성 화면: 엽서가 화면 대부분, 버튼은 한 줄 */
 .pc-prev{width:100%;display:grid;place-items:center}
 .pc-prev img{max-width:100%;max-height:calc(100vh - 250px);width:auto;height:auto;border-radius:10px;background:#13213A;box-shadow:0 10px 30px rgba(0,0,0,.4);min-height:120px}
@@ -653,8 +662,8 @@ html[data-skin] .pc-box .btn.ghost,.pc-box .btn.ghost{background:transparent;col
 .pc-act2 .btn{white-space:nowrap;padding:0 6px;font-size:14.5px}
 /* 꾸미기를 펼치면 엽서를 작게 → 한 화면 안에 엽서 + 꾸미기 */
 html[data-skin] .pc-box,.pc-box{overflow-x:hidden}
-.pc-box.deco .pc-prev img{max-height:calc(100vh - 495px);min-height:0}
-@supports (height:100dvh){.pc-box.deco .pc-prev img{max-height:calc(100dvh - 495px)}}
+.pc-box.deco .pc-prev img{max-height:max(200px,calc(100vh - 565px));min-height:0}
+@supports (height:100dvh){.pc-box.deco .pc-prev img{max-height:max(200px,calc(100dvh - 565px))}}
 .pc-deco{min-width:0;padding:10px 10px 8px}
 .pc-seg{align-items:stretch;min-width:0}
 .pc-lab{text-align:left}

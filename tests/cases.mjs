@@ -1832,7 +1832,14 @@ export const CASES = [
     code: `(()=>{const a=cleanStyle({top:"red",stripe:"yes",hat:"crown",hatC:"#12ab34",glasses:"sun",hair:"#000"});
       const sv=gullSVG({top:"#3B82C4",stripe:true,hat:"none",hair:"#111111",glasses:"round"}),d=gullSVG(DOGO);
       return JSON.stringify([a,sv.includes("dgClip")&&sv.includes("#3B82C4"),sv.includes('r="12.5"'),sv.includes('fill="#111111"'),d.includes("dgClip"),d.includes('r="4.5"')])})()`,
-    expect: `[{"top":"","stripe":false,"hat":"captain","hatC":"#12AB34","glasses":"sun","hair":""},true,true,true,false,true]`,
+    expect: `[{"top":"","stripe":false,"bottom":"none","bottomC":"#1F4766","hat":"captain","hatC":"#12AB34","glasses":"sun","hair":""},true,true,true,false,true]`,
+  },
+  {
+    name: "엽서: 상의와 하의가 따로 입혀짐(긴바지·반바지·치마 모양과 색), 하의 답이 없거나 이상하면 하의 없이 그대로",
+    src: "2026-12-15 사용자 요청 (도고 상하의를 나눠 옷차림에 맞게, js/20-stamp.js cleanStyle·gullSVG)",
+    code: `(()=>{const g=(bottom,bottomC)=>gullSVG({top:"#C0392B",bottom,bottomC}),two=["pants","shorts","skirt"].map(b=>g(b,"#2e7d5b"));
+      return JSON.stringify([two.every(v=>v.includes("#C0392B")&&v.includes("#2E7D5B")),new Set(two).size,g("cape","#2E7D5B")===g(undefined,""),g("pants","blue").includes("#1F4766")])})()`,
+    expect: `[true,3,true,true]`,
   },
   {
     name: "여권: 회색 도장 딱 3칸(코스 앞쪽 3곳, 찍기 전엔 날짜 없음), 그 장소에서 찍으면 그 칸에 날짜·시각, 다른 곳에서 찍으면 뒤쪽 빈 칸을 바꿈, 4번째는 안 찍힘",

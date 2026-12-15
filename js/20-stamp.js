@@ -2,8 +2,9 @@
    담당: ② 화면 · ③ AI·동선
    - 결과 화면 아래 버튼 줄 '후기' 자리에 '🛂 스탬프' 버튼 → 여권이 열림. "스탬프 모으기 시작"을 누르면 GPS를 켜고,
      영도 장소(코스 장소 + PLACES) STAMP_M(50m, 넓은 곳은 STAMP_WIDE 150m) 안에 들어가면 자동으로 스탬프가 찍힘. STAMP_N(3)곳이면 완료
-   - 완료하면 "엽서 만들기": 사진을 찍거나 올리면 Worker /style 이 AI로 옷 색·모자·안경·머리색만 읽고
-     팀 캐릭터 갈매기 '도고'에 입힘 → 마지막 스탬프 장소 사진을 배경으로 엽서(휴대폰은 그 화면 비율 세로, PC는 1200×800 PNG)를 만들어 저장·공유
+   - 완료하면 "엽서 만들기": 배경 사진과 옷차림 사진을 따로 고름 (2026-12-15 사용자 요청, 둘 다 안 골라도 됨)
+     옷차림 사진은 Worker /style 이 AI로 상의·하의·모자·안경·머리색만 읽고
+     팀 캐릭터 갈매기 '도고'에 입힘 → 고른 배경 사진(없으면 마지막 스탬프 장소 사진)으로 엽서(휴대폰은 그 화면 비율 세로, PC는 1200×800 PNG)를 만들어 저장·공유
    - 사진은 이 기기에서 작게 줄여 AI가 읽는 데만 쓰고 저장하지 않음 (Worker도 저장 안 함). 엽서에는 손님 얼굴 대신 갈매기가 들어감
    - AI가 실패하거나 사진 없이 하면 기본 도고 → 아래 버튼으로 옷 색·모자·안경을 직접 바꿀 수 있음
    - 위치 시험: js/13c-myloc.js 의 MYLOC_TEST (myGeo)를 같이 씀
@@ -13,24 +14,24 @@ const STAMP_N=3,STAMP_M=50,STAMP_SLACK=20; // 장소에서 약 50m. 휴대폰 �
 const STAMP_WIDE={huinnyeoul:150,taejongdae:150,trail:150,kkangkkangi:150,bridge:150};
 const STAMP_T={
 ko:{h:"영도 스탬프 투어",p:n=>`장소에 도착하면 회색 스탬프에 색이 입혀지며 찍혀요. ${n}곳을 모으면 나만의 갈매기 엽서를 드려요.`,start:"📍 스탬프 모으기 시작",on:m=>`위치를 확인하고 있어요 · 장소 ${m}m 안에 들어가면 찍혀요`,check:"지금 확인",got:n=>`📍 ${n} 스탬프를 찍었어요!`,none:"근처에 스탬프 장소가 없어요",fail:"위치를 확인할 수 없어요. 위치 권한을 켜 주세요",done:"🎉 스탬프를 다 모았어요!",make:"🐦 갈매기 엽서 만들기",empty:"아직",
-  pcH:"갈매기 엽서 만들기",pcP:"사진을 찍거나 올리면 AI가 옷 색·모자·안경을 읽고 갈매기 도고에게 입혀 줘요. 올린 사진은 엽서 배경이 돼요.",cam:"📷 사진 찍기",up:"🖼 사진 올리기",skip:"사진 없이 만들기",priv:"사진은 이 휴대폰 안에서 엽서를 만들고, AI에는 작게 줄인 사진을 스타일을 읽는 데만 보내요. 어디에도 저장하지 않아요.",busy:"AI가 스타일을 읽고 있어요…",aiFail:"AI가 사진을 읽지 못해서 기본 도고로 만들었어요. 아래에서 바꿀 수 있어요.",aiOk:"사진에서 읽은 스타일을 입혔어요. 아래에서 바꿀 수 있어요.",
-  top:"옷 색",stripe:"줄무늬",hat:"모자",gl:"안경",hats:{captain:"선장 모자",cap:"야구 모자",beanie:"비니",bucket:"벙거지",none:"없음"},gls:{none:"없음",round:"동그란 안경",sun:"선글라스"},plain:"없음",save:"엽서 저장",share:"공유",close:"닫기",again:"사진 다시 고르기",alt:n=>`${n} 배경에 갈매기 도고가 있는 엽서`,stamps:"스탬프"},
+  pcH:"갈매기 엽서 만들기",priv:"사진은 이 휴대폰 안에서 엽서를 만들고, AI에는 작게 줄인 사진을 스타일을 읽는 데만 보내요. 어디에도 저장하지 않아요.",busy:"AI가 스타일을 읽고 있어요…",aiFail:"AI가 사진을 읽지 못해서 기본 도고로 만들었어요. 아래에서 바꿀 수 있어요.",aiOk:"사진에서 읽은 스타일을 입혔어요. 아래에서 바꿀 수 있어요.",
+  top:"상의",bot:"하의",bots:{none:"없음",pants:"긴바지",shorts:"반바지",skirt:"치마"},stripe:"줄무늬",hat:"모자",gl:"안경",hats:{captain:"선장 모자",cap:"야구 모자",beanie:"비니",bucket:"벙거지",none:"없음"},gls:{none:"없음",round:"동그란 안경",sun:"선글라스"},plain:"없음",save:"엽서 저장",share:"공유",close:"닫기",again:"사진 다시 고르기",alt:n=>`${n} 배경에 갈매기 도고가 있는 엽서`,stamps:"스탬프"},
 en:{h:"Yeongdo Stamp Tour",p:n=>`When you arrive at a spot, its grey stamp fills with colour. Collect ${n} for your own seagull postcard.`,start:"📍 Start collecting stamps",on:m=>`Checking your location · stamps are added within ${m} m of a spot`,check:"Check now",got:n=>`📍 Stamp collected at ${n}!`,none:"No stamp spot nearby",fail:"Couldn't get your location. Please allow location access",done:"🎉 You collected every stamp!",make:"🐦 Make my seagull postcard",empty:"Not yet",
-  pcH:"Make a seagull postcard",pcP:"Take or upload a photo and AI will read your outfit colour, hat and glasses and dress Dogo the seagull in them. An uploaded photo becomes the postcard background.",cam:"📷 Take a photo",up:"🖼 Upload a photo",skip:"Make it without a photo",priv:"Your photo stays on this phone to make the postcard; only a small copy is sent to AI to read your style. Nothing is saved.",busy:"AI is reading your style…",aiFail:"AI couldn't read the photo, so here's the default Dogo. You can change it below.",aiOk:"Dogo is wearing your style. You can change it below.",
-  top:"Outfit colour",stripe:"Stripes",hat:"Hat",gl:"Glasses",hats:{captain:"Captain hat",cap:"Cap",beanie:"Beanie",bucket:"Bucket hat",none:"None"},gls:{none:"None",round:"Round glasses",sun:"Sunglasses"},plain:"None",save:"Save postcard",share:"Share",close:"Close",again:"Choose another photo",alt:n=>`Postcard of Dogo the seagull at ${n}`,stamps:"Stamps"},
+  pcH:"Make a seagull postcard",priv:"Your photo stays on this phone to make the postcard; only a small copy is sent to AI to read your style. Nothing is saved.",busy:"AI is reading your style…",aiFail:"AI couldn't read the photo, so here's the default Dogo. You can change it below.",aiOk:"Dogo is wearing your style. You can change it below.",
+  top:"Top",bot:"Bottoms",bots:{none:"None",pants:"Trousers",shorts:"Shorts",skirt:"Skirt"},stripe:"Stripes",hat:"Hat",gl:"Glasses",hats:{captain:"Captain hat",cap:"Cap",beanie:"Beanie",bucket:"Bucket hat",none:"None"},gls:{none:"None",round:"Round glasses",sun:"Sunglasses"},plain:"None",save:"Save postcard",share:"Share",close:"Close",again:"Choose another photo",alt:n=>`Postcard of Dogo the seagull at ${n}`,stamps:"Stamps"},
 ja:{h:"影島スタンプツアー",p:n=>`スポットに着くと灰色のスタンプに色がついて押されます。${n}か所集めるとカモメのポストカードがもらえます。`,start:"📍 スタンプ集めを始める",on:m=>`現在地を確認中・スポットから${m}m以内でスタンプ`,check:"今すぐ確認",got:n=>`📍 ${n}のスタンプを押しました！`,none:"近くにスタンプスポットがありません",fail:"現在地を取得できません。位置情報をオンにしてください",done:"🎉 スタンプを全部集めました！",make:"🐦 カモメのポストカードを作る",empty:"まだ",
-  pcH:"カモメのポストカードを作る",pcP:"写真を撮るかアップロードすると、AIが服の色・帽子・メガネを読み取ってカモメのドゴに着せます。アップロードした写真はポストカードの背景になります。",cam:"📷 写真を撮る",up:"🖼 写真をアップロード",skip:"写真なしで作る",priv:"写真はこのスマホの中でポストカードを作るのに使い、AIには小さくした写真をスタイルを読むためだけに送ります。どこにも保存しません。",busy:"AIがスタイルを読み取っています…",aiFail:"AIが写真を読み取れなかったので、基本のドゴで作りました。下で変更できます。",aiOk:"写真から読み取ったスタイルを着せました。下で変更できます。",
-  top:"服の色",stripe:"ボーダー",hat:"帽子",gl:"メガネ",hats:{captain:"船長帽",cap:"キャップ",beanie:"ニット帽",bucket:"バケットハット",none:"なし"},gls:{none:"なし",round:"丸メガネ",sun:"サングラス"},plain:"なし",save:"ポストカードを保存",share:"共有",close:"閉じる",again:"写真を選び直す",alt:n=>`${n}を背景にしたカモメのドゴのポストカード`,stamps:"スタンプ"},
+  pcH:"カモメのポストカードを作る",priv:"写真はこのスマホの中でポストカードを作るのに使い、AIには小さくした写真をスタイルを読むためだけに送ります。どこにも保存しません。",busy:"AIがスタイルを読み取っています…",aiFail:"AIが写真を読み取れなかったので、基本のドゴで作りました。下で変更できます。",aiOk:"写真から読み取ったスタイルを着せました。下で変更できます。",
+  top:"トップス",bot:"ボトムス",bots:{none:"なし",pants:"長ズボン",shorts:"ショートパンツ",skirt:"スカート"},stripe:"ボーダー",hat:"帽子",gl:"メガネ",hats:{captain:"船長帽",cap:"キャップ",beanie:"ニット帽",bucket:"バケットハット",none:"なし"},gls:{none:"なし",round:"丸メガネ",sun:"サングラス"},plain:"なし",save:"ポストカードを保存",share:"共有",close:"閉じる",again:"写真を選び直す",alt:n=>`${n}を背景にしたカモメのドゴのポストカード`,stamps:"スタンプ"},
 zh:{h:"影岛集章之旅",p:n=>`到达地点后，灰色印章会染上颜色盖好。集满${n}个即可获得专属海鸥明信片。`,start:"📍 开始集章",on:m=>`正在确认位置 · 进入地点${m}米内自动盖章`,check:"立即确认",got:n=>`📍 已在${n}盖章！`,none:"附近没有集章地点",fail:"无法获取位置，请开启定位权限",done:"🎉 已集齐所有印章！",make:"🐦 制作海鸥明信片",empty:"未到",
-  pcH:"制作海鸥明信片",pcP:"拍照或上传照片，AI会读取衣服颜色、帽子和眼镜，穿到海鸥多高身上。上传的照片会成为明信片背景。",cam:"📷 拍照",up:"🖼 上传照片",skip:"不用照片直接制作",priv:"照片只在这部手机上用来制作明信片，只把缩小的照片发给AI读取风格，不会保存在任何地方。",busy:"AI正在读取风格…",aiFail:"AI未能读取照片，先用默认的多高制作。可在下方修改。",aiOk:"已为多高穿上照片中的风格。可在下方修改。",
-  top:"衣服颜色",stripe:"条纹",hat:"帽子",gl:"眼镜",hats:{captain:"船长帽",cap:"棒球帽",beanie:"毛线帽",bucket:"渔夫帽",none:"无"},gls:{none:"无",round:"圆框眼镜",sun:"墨镜"},plain:"无",save:"保存明信片",share:"分享",close:"关闭",again:"重新选择照片",alt:n=>`以${n}为背景的海鸥多高明信片`,stamps:"印章"}};
+  pcH:"制作海鸥明信片",priv:"照片只在这部手机上用来制作明信片，只把缩小的照片发给AI读取风格，不会保存在任何地方。",busy:"AI正在读取风格…",aiFail:"AI未能读取照片，先用默认的多高制作。可在下方修改。",aiOk:"已为多高穿上照片中的风格。可在下方修改。",
+  top:"上衣",bot:"下装",bots:{none:"无",pants:"长裤",shorts:"短裤",skirt:"裙子"},stripe:"条纹",hat:"帽子",gl:"眼镜",hats:{captain:"船长帽",cap:"棒球帽",beanie:"毛线帽",bucket:"渔夫帽",none:"无"},gls:{none:"无",round:"圆框眼镜",sun:"墨镜"},plain:"无",save:"保存明信片",share:"分享",close:"关闭",again:"重新选择照片",alt:n=>`以${n}为背景的海鸥多高明信片`,stamps:"印章"}};
 const stT=()=>STAMP_T[state.lang]||STAMP_T.en;
 /* 짧은 글 (2026-12-10 디자인 정리: 글이 많아 읽기 힘들다는 의견 → 한 화면에 한 줄씩만) */
 const STAMP_S={
-ko:{lead:"장소에 가면 도장이 찍혀요",done:"도장을 다 모았어요!",pc:"사진 한 장이면 도고가 내 옷을 따라 입어요",priv:"사진은 저장하지 않아요",album:"앨범에서 고르기",deco:"꾸미기",ready:"엽서가 완성됐어요",fail:"사진을 못 읽어서 기본 도고예요"},
-en:{lead:"Visit a spot to get its stamp",done:"All stamps collected!",pc:"One photo and Dogo dresses like you",priv:"Your photo is not saved",album:"Choose from album",deco:"Style",ready:"Your postcard is ready",fail:"Couldn't read the photo, so here's classic Dogo"},
-ja:{lead:"スポットに行くとスタンプが押されます",done:"スタンプを全部集めました！",pc:"写真1枚でドゴがあなたの服をまねします",priv:"写真は保存しません",album:"アルバムから選ぶ",deco:"着せ替え",ready:"ポストカードができました",fail:"写真を読めなかったので基本のドゴです"},
-zh:{lead:"到达地点就能盖章",done:"印章集齐了！",pc:"一张照片，多高就会学你的穿搭",priv:"照片不会被保存",album:"从相册选择",deco:"换装",ready:"明信片做好了",fail:"未能读取照片，先用默认多高"}};
+ko:{lead:"장소에 가면 도장이 찍혀요",done:"도장을 다 모았어요!",pc:"배경과 옷차림 사진을 따로 고를 수 있어요",bg:"배경 사진",bgP:"안 고르면 스탬프 찍은 곳 사진",fit:"옷차림 사진",fitP:"위아래 옷이 다 나오면 좋아요",shoot:"찍기",pick:"앨범",rm:"사진 빼기",make:"엽서 만들기",priv:"사진은 저장하지 않아요",deco:"꾸미기",ready:"엽서가 완성됐어요",fail:"사진을 못 읽어서 기본 도고예요"},
+en:{lead:"Visit a spot to get its stamp",done:"All stamps collected!",pc:"Choose a background and an outfit photo",bg:"Background photo",bgP:"Or we use your last stamp spot",fit:"Outfit photo",fitP:"Best with top and bottoms in view",shoot:"Camera",pick:"Album",rm:"Remove photo",make:"Make my postcard",priv:"Your photo is not saved",deco:"Style",ready:"Your postcard is ready",fail:"Couldn't read the photo, so here's classic Dogo"},
+ja:{lead:"スポットに行くとスタンプが押されます",done:"スタンプを全部集めました！",pc:"背景と服装の写真を別々に選べます",bg:"背景の写真",bgP:"選ばなければスタンプの場所の写真",fit:"服装の写真",fitP:"上下の服が写っていると◎",shoot:"撮る",pick:"アルバム",rm:"写真を外す",make:"ポストカードを作る",priv:"写真は保存しません",deco:"着せ替え",ready:"ポストカードができました",fail:"写真を読めなかったので基本のドゴです"},
+zh:{lead:"到达地点就能盖章",done:"印章集齐了！",pc:"背景和穿搭照片可以分别选择",bg:"背景照片",bgP:"不选则使用盖章地点的照片",fit:"穿搭照片",fitP:"最好拍到上衣和下装",shoot:"拍照",pick:"相册",rm:"移除照片",make:"制作明信片",priv:"照片不会被保存",deco:"换装",ready:"明信片做好了",fail:"未能读取照片，先用默认多高"}};
 const stS=()=>STAMP_S[state.lang]||STAMP_S.en;
 
 /* ---------- 스탬프 저장: 크루즈 날짜마다 따로. 장소 이름·사진 주소도 같이 적어 둠 (코스가 바뀌어도 엽서를 만들 수 있게) ---------- */
@@ -196,15 +197,16 @@ function ppBtnRefresh(){const b=document.getElementById("stampBtn");if(b)b.inner
 function stampStop(){if(stampWatch!==null){try{(typeof myGeo==="function"?myGeo():navigator.geolocation).clearWatch(stampWatch)}catch(e){}stampWatch=null}}
 
 /* ---------- 갈매기 도고 그림 (스타일을 입힐 수 있게) ----------
-   st = {top:옷 색 "#rrggbb"|"", stripe:줄무늬, hat:"captain|cap|beanie|bucket|none", hatC:모자 색, glasses:"none|round|sun", hair:머리색|""} */
-const DOGO={top:"",stripe:false,hat:"captain",hatC:"#0E1A2B",glasses:"none",hair:""};
-const ST_HATS=["captain","cap","beanie","bucket","none"],ST_GLS=["none","round","sun"];
+   st = {top:상의 색 "#rrggbb"|"", stripe:상의 줄무늬, bottom:"none|pants|shorts|skirt", bottomC:하의 색, hat:"captain|cap|beanie|bucket|none", hatC:모자 색, glasses:"none|round|sun", hair:머리색|""} */
+const DOGO={top:"",stripe:false,bottom:"none",bottomC:"#1F4766",hat:"captain",hatC:"#0E1A2B",glasses:"none",hair:""};
+const ST_HATS=["captain","cap","beanie","bucket","none"],ST_GLS=["none","round","sun"],ST_BOTS=["none","pants","shorts","skirt"];
 const ST_COLORS=["#0E1A2B","#1F4766","#3B82C4","#2E7D5B","#C0392B","#E67E22","#F2C94C","#F2A7C3","#7E57C2","#6D4C41","#9E9E9E","#FFFFFF","#111111"];
 const hexOk=v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v.trim());
 // AI 답이나 손님 선택을 믿지 않고 정해진 값만 남김
 function cleanStyle(j){
   j=j&&typeof j==="object"?j:{};
   return {top:hexOk(j.top)?j.top.trim().toUpperCase():"",stripe:j.stripe===true,
+    bottom:ST_BOTS.includes(j.bottom)?j.bottom:"none",bottomC:hexOk(j.bottomC)?j.bottomC.trim().toUpperCase():"#1F4766",
     hat:ST_HATS.includes(j.hat)||j.hat==="santa"?j.hat:"captain",hatC:hexOk(j.hatC)?j.hatC.trim().toUpperCase():"#0E1A2B",
     glasses:ST_GLS.includes(j.glasses)?j.glasses:"none",hair:hexOk(j.hair)?j.hair.trim().toUpperCase():""};
 }
@@ -215,9 +217,16 @@ function gullSVG(st,o){
   const ln=`stroke="${N}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`;
   let shirt="";
   if(st.top){
-    const stripes=st.stripe?[144,156,168,180].map(y=>`<rect x="30" y="${y}" width="140" height="5" fill="${st.top===W?"#1F4766":W}" opacity=".8"/>`).join(""):"";
-    shirt=`<clipPath id="dgClip"><path d="${BODY}"/></clipPath><g clip-path="url(#dgClip)"><path d="M30 136 Q100 124 170 136 V200 H30 Z" fill="${st.top}"/>${stripes}</g><path d="M50 136 Q100 124 150 136" fill="none" ${ln}/>`;
+    const stripes=st.stripe?(st.bottom==="none"?[144,156,168,180]:[144,156]).map(y=>`<rect x="30" y="${y}" width="140" height="5" fill="${st.top===W?"#1F4766":W}" opacity=".8"/>`).join(""):"";
+    shirt=`<clipPath id="dgClip"><path d="${BODY}"/></clipPath><g clip-path="url(#dgClip)"><path d="M30 136 Q100 124 170 136 V${st.bottom==="none"?200:172} H30 Z" fill="${st.top}"/>${stripes}</g><path d="M50 136 Q100 124 150 136" fill="none" ${ln}/>`;
   }
+  // 하의: 몸 아래쪽을 덮고 다리가 나옴 → 발이 조금 내려감. 허리선(y 159) 위는 상의
+  const bc=st.bottomC,hasB=st.bottom!=="none",FT=hasB?191:182,WST="M53 158 Q100 167 147 158";
+  const legs=st.bottom==="shorts"||st.bottom==="skirt"?`<path d="M88 178 V190 M112 178 V190" fill="none" stroke="${N}" stroke-width="8.5"/><path d="M88 178 V190 M112 178 V190" fill="none" stroke="${G}" stroke-width="4"/>`:"";
+  const BOT={none:"",
+    pants:`<path d="${WST} C146 170 136 178 129 182 L127 190 H104 L101.5 179 H98.5 L96 190 H73 L71 182 C64 178 54 170 53 158 Z" fill="${bc}" ${ln}/>`,
+    shorts:`<path d="${WST} C147 168 141 175 135 179 L133 184 H104 L101.5 177 H98.5 L96 184 H67 L65 179 C59 175 53 168 53 158 Z" fill="${bc}" ${ln}/>`,
+    skirt:`<path d="${WST} L156 179 Q100 192 44 179 Z" fill="${bc}" ${ln}/><path d="M78 165 L72 182 M100 166 V184 M122 165 L128 182" fill="none" stroke="${N}" stroke-width="1.8" stroke-linecap="round" opacity=".45"/>`};
   const HAT={
     captain:`<path d="M78 58 Q76 34 100 32 Q124 34 122 58 Z" fill="${hc}" ${ln}/><path d="M70 60 Q100 51 130 60 Q100 65 70 60 Z" fill="${G}" ${ln}/><circle cx="100" cy="45" r="4.5" fill="none" stroke="${G}" stroke-width="2.4"/>`,
     cap:`<path d="M118 58 Q142 55 152 64 Q134 69 118 63 Z" fill="${hc}" ${ln}/><path d="M72 62 Q72 32 100 32 Q128 32 128 62 Z" fill="${hc}" ${ln}/><circle cx="100" cy="32" r="3.2" fill="${hc}" ${ln}/>`,
@@ -231,9 +240,9 @@ function gullSVG(st,o){
     sun:`<g fill="#1B1F2A" stroke="${N}" stroke-width="2.6"><ellipse cx="81" cy="104" rx="14" ry="11.5"/><ellipse cx="119" cy="104" rx="14" ry="11.5"/></g><path d="M95 102 Q100 98 105 102" fill="none" stroke="${N}" stroke-width="3"/><path d="M74 99 l6 -3 M112 99 l6 -3" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>`};
   const eyes=st.glasses==="sun"?"":`<ellipse cx="82" cy="104" rx="7" ry="8.5" fill="${N}"/><ellipse cx="118" cy="104" rx="7" ry="8.5" fill="${N}"/><circle cx="84.5" cy="100.5" r="2.6" fill="#FFFFFF"/><circle cx="120.5" cy="100.5" r="2.6" fill="#FFFFFF"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"${sz} aria-hidden="true">
-<ellipse cx="88" cy="182" rx="8" ry="4.5" fill="${G}" ${ln}/><ellipse cx="112" cy="182" rx="8" ry="4.5" fill="${G}" ${ln}/>
+${legs}<ellipse cx="88" cy="${FT}" rx="8" ry="4.5" fill="${G}" ${ln}/><ellipse cx="112" cy="${FT}" rx="8" ry="4.5" fill="${G}" ${ln}/>
 <path d="M48 128 Q32 138 44 154 Q54 150 56 138 Z" fill="${W}" ${ln}/><path d="M152 122 Q170 104 164 90 Q150 98 146 114 Z" fill="${W}" ${ln}/>
-<path d="${BODY}" fill="${W}"/>${shirt}<path d="${BODY}" fill="none" ${ln}/>
+<path d="${BODY}" fill="${W}"/>${shirt}<path d="${BODY}" fill="none" ${ln}/>${BOT[st.bottom]}
 <g transform="rotate(-8 100 56)">${HAT[st.hat]}</g>
 <ellipse cx="70" cy="121" rx="8" ry="5" fill="#F2A7A0" opacity=".6"/><ellipse cx="130" cy="121" rx="8" ry="5" fill="#F2A7A0" opacity=".6"/>
 ${eyes}${GL[st.glasses]}
@@ -243,8 +252,11 @@ ${eyes}${GL[st.glasses]}
 }
 
 /* ---------- 엽서 만들기 창 ---------- */
-let pcStyle=null,pcNote="",pcBusy=false,pcPng="",pcDrawN=0,pcBg="",pcDeco=false; // pcBg: 사진 올리기로 고른 사진(엽서 배경, 이 기기 안에서만 씀)
-function pcSetBg(u){if(pcBg)try{URL.revokeObjectURL(pcBg)}catch(e){}pcBg=u||""}
+let pcStyle=null,pcNote="",pcBusy=false,pcPng="",pcDrawN=0,pcBg="",pcDeco=false; // pcBg: 손님이 고른 배경 사진(이 기기 안에서만 씀)
+let pcFit=null,pcFitUrl="",pcFitRead=null; // pcFit: 옷차림 사진 파일(AI가 읽는 데만 씀, 엽서에는 안 들어감) · pcFitRead: 지금 pcStyle을 읽어 온 파일
+function pcSetBg(f){if(pcBg)try{URL.revokeObjectURL(pcBg)}catch(e){}pcBg=f?URL.createObjectURL(f):""}
+function pcSetFit(f){if(pcFitUrl)try{URL.revokeObjectURL(pcFitUrl)}catch(e){}pcFit=f||null;pcFitUrl=f?URL.createObjectURL(f):""}
+const pcLast=()=>{const ss=stampLoad().s;return ss[ss.length-1]||{id:"T",name:TERM_NAME,src:""}};
 function pcOpen(opener){
   const T=stT();
   const m=document.createElement("div");m.className="pmodal pc-modal";
@@ -256,33 +268,41 @@ function pcOpen(opener){
   document.addEventListener("keydown",onKey);
   m.onclick=e=>{if(e.target===m)close()};
   const box=m.querySelector("#pcIn");
-  // ① 고르기: 금색 원 안의 도고 + 한 줄 + 큰 버튼 2개 (스크롤 없이 한 화면)
+  // ① 고르기: 배경 사진 칸 + 옷차림 사진 칸 (각각 찍기·앨범, 둘 다 안 골라도 됨) → 엽서 만들기
+  const slot=(k,h,p,cam,thumb,on)=>{const S=stS();return `<div class="pc-slot" role="group" aria-label="${esc(h)}">
+      <span class="pc-th">${thumb}${on?`<button type="button" class="pc-rm" data-rm="${k}" aria-label="${esc(h)} · ${esc(S.rm)}">✕</button>`:""}</span>
+      <div class="pc-sb"><b>${esc(h)}</b><small>${esc(p)}</small><span class="pc-two">
+        <label class="btn ghost pc-file">📷 ${esc(S.shoot)}<input type="file" accept="image/*" capture="${cam}" data-up="${k}"></label>
+        <label class="btn ghost pc-file">🖼 ${esc(S.pick)}<input type="file" accept="image/*" data-up="${k}"></label></span></div></div>`};
   const pickView=()=>{
-    const S=stS();
+    const S=stS(),bg=pcBg||pcLast().src;
     box.innerHTML=`<button type="button" class="pc-x" id="pcClose" aria-label="${esc(T.close)}">✕</button>
-      <div class="pc-hero" aria-hidden="true"><span class="pc-ring">${gullSVG(DOGO,{size:104})}</span></div>
+      ${pcBusy?`<div class="pc-hero" aria-hidden="true"><span class="pc-ring">${gullSVG(DOGO,{size:104})}</span></div>`:""}
       <h2 id="pcH">${T.pcH}</h2><p class="pc-one">${pcBusy?esc(T.busy):esc(S.pc)}</p>
       ${pcBusy?`<div class="pc-spin" role="status" aria-label="${esc(T.busy)}"></div>`:`<div class="pc-pick">
-        <label class="btn pc-file pc-main">${T.cam}<input type="file" accept="image/*" capture="user" id="pcCam"></label>
-        <label class="btn ghost pc-file">${esc(S.album)}<input type="file" accept="image/*" id="pcUp"></label>
-        <button type="button" class="pc-link" id="pcSkip">${T.skip}</button></div>
+        ${slot("bg",S.bg,S.bgP,"environment",bg?`<img src="${esc(bg)}" alt="">`:"🏞",!!pcBg)}
+        ${slot("fit",S.fit,S.fitP,"user",pcFitUrl?`<img src="${esc(pcFitUrl)}" alt="">`:gullSVG(DOGO,{size:76}),!!pcFit)}
+        <button type="button" class="btn pc-main" id="pcMake">${esc(S.make)}</button></div>
       <p class="pc-priv">🔒 ${esc(S.priv)}</p>`}`;
     box.querySelector("#pcClose").onclick=close;
     if(pcBusy)return;
-    // 앨범에서 고른 사진(asBg)은 엽서 배경으로도 씀. 사진 찍기는 스타일만 읽고 배경은 장소 사진 그대로
-    const onFile=async(inp,asBg)=>{const f=inp.files&&inp.files[0];if(!f)return;
-      pcSetBg(asBg?URL.createObjectURL(f):"");
-      pcBusy=true;pickView();
-      const st=await pcReadStyle(f);
-      pcBusy=false;pcStyle=st||{...DOGO};pcNote=st?"":stS().fail;pcDeco=false;cardView()};
-    box.querySelector("#pcCam").onchange=e=>onFile(e.target);
-    box.querySelector("#pcUp").onchange=e=>onFile(e.target,true);
-    box.querySelector("#pcSkip").onclick=()=>{pcSetBg("");pcStyle={...DOGO};pcNote="";pcDeco=false;cardView()};
+    const set=(k,f)=>{(k==="bg"?pcSetBg:pcSetFit)(f);pickView()};
+    box.querySelectorAll("[data-up]").forEach(i=>i.onchange=()=>{const f=i.files&&i.files[0];if(f)set(i.dataset.up,f)});
+    box.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>set(b.dataset.rm,null));
+    box.querySelector("#pcMake").onclick=async()=>{
+      // 옷차림 사진이 그대로면 AI를 다시 부르지 않고, 손님이 꾸민 것도 그대로 둠 (배경만 바꾼 경우)
+      if(!pcStyle||pcFit!==pcFitRead){
+        let st=null;
+        if(pcFit){pcBusy=true;pickView();st=await pcReadStyle(pcFit);pcBusy=false}
+        pcNote=pcFit&&!st?stS().fail:"";pcFitRead=st?pcFit:null;pcStyle=st||{...DOGO};pcDeco=false;
+      }
+      if(!pcFit)pcNote="";
+      cardView()};
   };
   const seg=(k,list,lab)=>`<div class="pc-seg" role="group" aria-label="${esc(lab)}"><span class="pc-lab">${lab}</span><span class="pc-row">${list.map(([v,txt])=>`<button type="button" class="chip" data-k="${k}" data-v="${esc(v)}" aria-pressed="${String(pcStyle[k])===String(v)}">${esc(txt)}</button>`).join("")}</span></div>`;
   // ② 완성: 엽서가 주인공 → 아래에 저장(금색)·공유·꾸미기 한 줄. 꾸미기는 눌러야 펼쳐짐
   const cardView=async()=>{
-    const S=stS(),ss=stampLoad().s,last=ss[ss.length-1]||{id:"T",name:TERM_NAME,src:""};
+    const S=stS(),last=pcLast(),rowX=[...box.querySelectorAll(".pc-row")].map(r=>r.scrollLeft);
     box.innerHTML=`<button type="button" class="pc-x" id="pcClose" aria-label="${esc(T.close)}">✕</button>
       <h2 id="pcH" class="pc-h2">${esc(S.ready)}</h2>${pcNote?`<p class="pc-one pc-note" role="status">${esc(pcNote)}</p>`:""}
       <div class="pc-prev"><img id="pcImg" alt="${esc(T.alt(stName(last)))}"></div>
@@ -295,16 +315,21 @@ function pcOpen(opener){
           <button type="button" class="chip" data-k="top" data-v="" aria-pressed="${!pcStyle.top}">${T.plain}</button>
           ${ST_COLORS.map(c=>`<button type="button" class="pc-sw" data-k="top" data-v="${c}" style="background:${c}" aria-pressed="${pcStyle.top===c}" aria-label="${T.top} ${c}"></button>`).join("")}
           <button type="button" class="chip" data-k="stripe" data-v="${!pcStyle.stripe}" aria-pressed="${pcStyle.stripe}">${T.stripe}</button></span></div>
+        <div class="pc-seg" role="group" aria-label="${esc(T.bot)}"><span class="pc-lab">${T.bot}</span><span class="pc-row">
+          ${ST_BOTS.map(v=>`<button type="button" class="chip" data-k="bottom" data-v="${v}" aria-pressed="${pcStyle.bottom===v}">${esc(T.bots[v])}</button>`).join("")}
+          ${ST_COLORS.map(c=>`<button type="button" class="pc-sw" data-k="bottomC" data-v="${c}" style="background:${c}" aria-pressed="${pcStyle.bottom!=="none"&&pcStyle.bottomC===c}" aria-label="${T.bot} ${c}"></button>`).join("")}</span></div>
         ${seg("hat",ST_HATS.map(h=>[h,T.hats[h]]),T.hat)}
         ${seg("glasses",ST_GLS.map(g=>[g,T.gls[g]]),T.gl)}</div>
       <button type="button" class="pc-link" id="pcAgain">${T.again}</button>`;
     box.querySelector("#pcClose").onclick=close;
-    box.querySelector("#pcAgain").onclick=()=>{pcNote="";pickView()};
+    box.querySelectorAll(".pc-row").forEach((r,i)=>{r.scrollLeft=rowX[i]||0}); // 색을 고를 때 줄이 처음으로 되돌아가지 않게
+    box.querySelector("#pcAgain").onclick=()=>{m.querySelector(".pc-box").classList.remove("deco");pickView()};
     const pbox=m.querySelector(".pc-box");pbox.classList.toggle("deco",pcDeco);
     box.querySelector("#pcDeco").onclick=()=>{pcDeco=!pcDeco;pbox.classList.toggle("deco",pcDeco);const d=box.querySelector("#pcDecoBox"),b=box.querySelector("#pcDeco");d.hidden=!pcDeco;b.setAttribute("aria-expanded",String(pcDeco));if(pcDeco)d.scrollIntoView({block:"nearest",behavior:"smooth"})};
     box.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
       const k=b.dataset.k,v=b.dataset.v;
       pcStyle={...pcStyle,[k]:k==="stripe"?v==="true":v};
+      if(k==="bottomC"&&pcStyle.bottom==="none")pcStyle.bottom="pants"; // 하의가 없을 때 색부터 고르면 긴바지로
       cardView();
     });
     const sh=box.querySelector("#pcShare");
@@ -375,7 +400,7 @@ async function pcDraw(st,last){
     if(d.s[i]){g.fillStyle=G;g.beginPath();g.arc(cx,cy,11,0,7);g.fill();g.strokeStyle=N;g.lineWidth=2.6;g.beginPath();g.moveTo(cx-5,cy);g.lineTo(cx-1,cy+4);g.lineTo(cx+6,cy-4);g.stroke()}}
   // 도고 (그림자 + 그림)
   // 가로: 오른쪽 아래 / 세로(휴대폰): 글 바로 위 오른쪽에 크게 (글과 겹치지 않게)
-  const DS=P?460:400,DX=W-DS-(P?40:50),DY=P?H-300-DS:H-480,FY=DY+DS-(P?14:34);
+  const DS=P?460:400,DX=W-DS-(P?40:50),DY=P?H-300-DS:H-480,FY=DY+DS-(st.bottom&&st.bottom!=="none"?(P?8:14):(P?14:34)); // 하의를 입으면 발이 조금 내려감
   g.fillStyle="rgba(14,26,43,.35)";g.beginPath();g.ellipse(DX+DS/2,FY,DS*.3,16,0,0,7);g.fill();
   const svg=new Blob([gullSVG(st,{size:DS})],{type:"image/svg+xml"}),su=URL.createObjectURL(svg);
   try{const gi=await pcImgLoad(su);g.drawImage(gi,DX,DY,DS,DS)}finally{URL.revokeObjectURL(su)}
