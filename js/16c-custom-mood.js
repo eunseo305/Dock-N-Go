@@ -34,7 +34,7 @@ const MOOD_TAG={
   // 코스 장소 (음식·카페 칸)
   samjin:["sea","cheap","snack"],haenyeo:["sea","raw","view","soju","~beer"],namhang:["sea","cheap","korean","snack"],gamji:["sea","view","soju","~beer"],bongnae:["cheap","korean","snack"],
   dongsam:["sea"], // 어촌체험: 조개·해산물 잡기 (2026-12-08: "vegetarian"인데 코스에 들어갔음)
-  peak:["view","dessert"],momos:[],heilleu:["view"],
+  peak:["view","dessert"],momos:[],heilleu:["view"],cafeage:["view","dessert"],
   // 맛집 목록 (js/11-food.js FOOD 이름)
   "카페 385":["view"],
   "피아크 카페&베이커리":["view","dessert"],
@@ -322,7 +322,7 @@ askAI=function(){
   const sc=moodScan(raw);
   state.aiMood={text:raw,moods:moodsOf(mr).filter(k=>!ate.includes(k)),ate,neg:sc.neg,allergy:sc.allergy,avoid:sc.avoid,visited:[...new Set([...visitedOf(raw),...negWantIds(raw)])],noInt:negInterests(raw),
     noDrink:sc.noDrink,wheel:WHEEL_RE.test(stripNegComp(raw.toLowerCase())),
-    indoor:INDOOR_RE.test(raw.toLowerCase()),height:HEIGHT_RE.test(raw.toLowerCase()),stops:typeof parseStopMax==="function"?parseStopMax(raw):null,backBy:typeof parseBackBy==="function"?parseBackBy(raw):null, // 실내만·돌아올 시각 (2026-12-08)
+    indoor:INDOOR_RE.test(raw.toLowerCase()),height:HEIGHT_RE.test(raw.toLowerCase()),sunset:SUNSET_RE.test(stripNegInterest(raw.toLowerCase())),stops:typeof parseStopMax==="function"?parseStopMax(raw):null,backBy:typeof parseBackBy==="function"?parseBackBy(raw):null, // 실내만·돌아올 시각 (2026-12-08)
     cafe:cafeCount(raw)}; // 카페를 몇 곳까지 (js/07-ai.js). 코스 짜는 중에는 "카페 385"가 PLACES에 들어와 "카페"를 가게 이름으로 지우므로 여기서 미리 읽음
   return askAIBase();
 };
@@ -585,7 +585,7 @@ const VISIT_ALIAS={
   taejongdae:["태종대","다누비","영도등대","taejongdae","太宗台"],huinnyeoul:["흰여울","huinnyeoul","huinyeoul","heenyeoul","hinnyeoul","white yeoul","whiteyeoul","白瀬","白滩"], // 영어 다른 철자 (2026-12-08)
   haenyeo:["해녀촌","해녀문화전시관"],gamji:["감지해변","조개구이"],museum:["해양박물관","maritime museum"],
   arte:["아르떼","arte museum"],zipline:["짚라인","zipline","zip line"],kkangkkangi:["깡깡이"],
-  peak:["피아크","p.ark"],momos:["모모스","momos"],heilleu:["헤일르"],bridge:["영도대교"],
+  peak:["피아크","p.ark"],momos:["모모스","momos"],heilleu:["헤일르"],cafeage:["카페아게","아게 카페","아게카페","스릴온더","스릴 온 더","thrill on the mug"],bridge:["영도대교"],
   "아델라베일리 부산":["아델라","adela"],"빨간등대 영도본점":["빨간등대"],"선인장식당 영도본점":["선인장식당"],
   // 장소 이름이 "삼진어묵 본점", "올리브영 부산영도점"처럼 길어서 손님이 쓰는 짧은 이름을 더함 (2026-12-03 제보)
   samjin:["삼진어묵","삼진 어묵","samjin"],oliveyoung:["올리브영","올영","olive young","oliveyoung"],daiso:["다이소","daiso"],
@@ -696,6 +696,8 @@ const WHEEL_RE=/wheelchair|휠체어|車椅子|车椅|轮椅|輪椅/;
 const NO_WHEEL=["zipline","dongsam"];
 // 높은 곳이 무섭다는 말 → 짚라인 빼기 (2026-12-08: "No heights, I'm afraid of heights"인데 짚라인)
 const HEIGHT_RE=/\b(?:afraid|scared|fear|terrified) of heights\b|\bno heights\b|\bacrophobi|고소공포|높은 ?(?:곳|데)(?:이|가|을|를|는)? ?(?:무서|싫|못)|高所恐怖|高い所が(?:苦手|怖)|恐高/;
+// 노을을 보고 싶다는 말 → 노을 명소인 카페 아게를 다른 카페보다 먼저 (2026-12-15 사용자 요청)
+const SUNSET_RE=/노을|석양|일몰|해 ?지는|sunset|夕日|夕焼け|夕陽|日落|夕阳|晚霞/;
 // 실내를 원한다는 말 (2026-12-08: "We prefer indoor activities, it's too cold"인데 짚라인·어촌체험). 야외(ENV out) 장소를 뺌
 // "not indoor", "실내 말고"처럼 아니라는 말이 붙으면 보지 않음
 // (오래된 아이폰 때문에 뒤보기 정규식은 쓰지 않고 앞 글자를 따로 봄)
@@ -722,7 +724,7 @@ score=function(p){
   const mh=moods.length?moodHit(p.moodKey||p.id,moods).score:0;
   // AI가 고른 가게는 앞에 고른 가게일수록 더 올림 (1등 +10, 2등 +9 …)
   const pk=picksNow().indexOf(p.moodKey||p.id),pb=pk<0?0:10-pk;
-  return s+mh*3+pb+(p.courseFood&&(mh||pb)?4:0)+(p.wantBoost||0);
+  return s+mh*3+pb+(p.courseFood&&(mh||pb)?4:0)+(p.wantBoost||0)+(p.id==="cafeage"&&moodFlag("sunset")?12:0); // 노을 → 카페 아게 먼저 (SUNSET_RE)
 };
 
 /* ---------- 코스에도 맛집 목록(js/11-food.js)을 넣음 (2026-12-02 사용자 요청: "뭘 검색해도 영도 22곳밖에 안 나와") ----------

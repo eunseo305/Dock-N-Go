@@ -71,6 +71,7 @@ function teamCafeText(raw,remove){
   return s.replace(new RegExp("(?:"+w+"\\s*)?\u0001(?:\\s*"+w+")?","g")," ");
 }
 function teamRead(raw){
+  raw=spotWord(raw); // "노을 맛집"은 먹을 곳이 아님 (js/07-ai.js)
   const remove=[...new Set([...avoidScan(raw).ids.map(teamKeyId).filter(Boolean),...teamNoPlay(raw),...(noFishCake(raw)?["samjin"]:[])])],cafeRaw=teamCafeText(raw,remove);
   const noCafe=cafeCount(cafeRaw)===0||teamNoKinds(cafeRaw).includes("cafe"); // "카페는 싫어요" (js/07-ai.js), 「不要咖啡」「不喝咖啡」 (teamNoKinds)
   const R=TEAM_RE,moods=moodsOf(raw).filter(k=>k!=="view"&&k!=="cheap"&&(k!=="dessert"||moodsOf(cafeRaw).includes(k)));
@@ -218,6 +219,7 @@ function teamLimit(){
 }
 async function teamAI(raw,stops){
   if(!/\p{L}/u.test(raw))return null;
+  raw=spotWord(raw);
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),15000);
   try{
     const r=await fetch(TEAM_URL,{method:"POST",headers:{"Content-Type":"application/json"},signal:ctl.signal,
@@ -311,7 +313,7 @@ function teamBlock(p,opt){
   if(opt.allergy?.some(k=>allergyHit(foodById(p.id)?.n||p.id,k)))return "user"; // 팀에게 말한 알레르기 → 남은 일정과 새 후보에서 모두 뺌
   if(opt.remove?.includes(p.id)||(opt.dropCafe&&teamIsCafe(p))||teamRefused(p,opt))return "user"; // "카페는 싫어요" → 남은 일정의 카페도 뺌, 박물관 등 거절한 종류·안 먹는 음식도 뺌
   if(WX_BLOCK[opt.wx]?.includes(p.id)||(opt.wx==="rain"&&teamEnv(p)==="out"))return opt.wx;
-  if((opt.tired||opt.mob)&&p.stairs)return "stairs";
+  if((opt.tired||opt.mob)&&careNo(p))return p.stairs?"stairs":"hard"; // hard = 짚라인 (js/09-engine.js careNo)
   return null;
 }
 function teamClosed(p){
@@ -327,7 +329,7 @@ function teamCands(kind,req,opt,from,used){
     :kind==="food"?foods.filter(f=>!myIsCafeFood(f)).map(obj)
     :PLACES.filter(p=>p.indoor&&!p.out&&!p.shop&&!p.meal&&!(opt.noCafe&&p.tags.includes("cafe")));
   const moods=kind==="food"?req.moods:[];
-  return list.filter(p=>COORD[p.id]&&!used.has(p.id)&&!isVisited(p.id)&&!moodNegOf(p.key||p.id)&&!teamClosed(p)&&!teamBlock(p,opt)&&!(careOn()&&p.stairs))
+  return list.filter(p=>COORD[p.id]&&!used.has(p.id)&&!isVisited(p.id)&&!moodNegOf(p.key||p.id)&&!teamClosed(p)&&!teamBlock(p,opt)&&!(careOn()&&careNo(p)))
     .map(p=>({p,m:moods.length?moodHit(p.key||p.id,moods).score:0,d:km(from,p.id)}))
     .filter(x=>!moods.length||x.m>0).sort((a,b)=>b.m-a.m||a.d-b.d).map(x=>x.p);
 }
@@ -419,7 +421,7 @@ function teamBuild(req,hereId){
   if(req.play){
     const {ids,indoor,kid,high}=req.play;
     seek(p=>(ids.length?ids.includes(p.id):!p.alt&&(p.tags||[]).includes(indoor?"culture":"activity")&&(!indoor||!!p.indoor))
-        &&!(opt.mob&&NO_WHEEL.includes(p.id))&&!(p.id==="zipline"&&!ids.length&&(high||moodFlag("height"))),
+        &&!(opt.mob&&NO_WHEEL.includes(p.id))&&!(p.id==="zipline"&&!ids.length&&(high||careOn()||moodFlag("height"))),
       // 어촌체험은 미리 예약해야 해서 맨 뒤, 짚라인은 체중 제한(30kg부터)이 있어 가족이면 뒤로
       p=>p.id==="dongsam"?2:p.id==="zipline"&&(kid||state.a.comp==="family")?1:0);
   }

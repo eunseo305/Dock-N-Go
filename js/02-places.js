@@ -14,6 +14,9 @@
 //   남항시장        점포마다 다름               한국관광공사 정보
 //   모모스커피      08:00~18:00 (라스트오더 17:30)  foods.json·여행 블로그 (09:00 개점이라는 글도 있음)
 //   피아크          10:00~22:00 연중무휴        장소 안내 사이트
+//   카페 아게       10:00~21:00 (라스트오더 20:30) 연중무휴, 짚라인 상부 정류장 2층 (예전 이름 스릴온더머그)
+//                   영도구 안내를 옮긴 FAM타임스 2026-12-04, 이름은 사용자 확인 2026-12-15. 좌표는 같은 건물인 짚라인 것 (머무는 시간 45분은 어림)
+//                   엘리베이터 있음 (사용자 확인 2026-12-15) → 몸이 힘든 손님에게도 추천
 //   헤일르          10:00~19:00으로 잡음 (블로그마다 09:00~19:00, 10:00~19:30)  블로그 후기
 //   국립해양박물관  09:00~18:00 (주말·공휴일 19:00), 월요일 휴관, 입장 마감 30분 전  박물관 공식·문체부
 //   아르떼뮤지엄    10:00~20:00 (입장 마감 19:00) 연중무휴  아르떼뮤지엄 공식 FAQ
@@ -45,6 +48,9 @@ const PLACES=[
 {id:"peak",zone:"E",seq:3,dwell:50,tags:["cafe","view"],stairs:false,indoor:true,meal:false,open:600,close:1320,
  name:{ko:"피아크 카페",en:"P.ARK Café",ja:"ピアク カフェ",zh:"P.ARK 咖啡"},
  d:{ko:"부산항이 보이는 초대형 베이커리 카페 · 10:00 개점",en:"Huge bakery café with harbour views · opens 10:00",ja:"釜山港を望む大型ベーカリーカフェ・10:00開店",zh:"可看釜山港的超大烘焙咖啡馆 · 10:00开门"}},
+{id:"cafeage",zone:"E",seq:5.1,dwell:45,tags:["cafe","view","photo"],stairs:false,indoor:true,meal:false,open:600,close:1260,
+ name:{ko:"카페 아게",en:"Cafe Age (Taejongdae)",ja:"カフェ アゲ（太宗台）",zh:"Cafe Age（太宗台）"},
+ d:{ko:"태종대 바다와 노을이 보이는 카페 · 짚라인과 같은 건물 2층 · 해양힐링로 55 · 주문 마감 20:30",en:"Café with sea and sunset views at Taejongdae · 2F, same building as the zipline · 55 Haeyanghilling-ro · last order 20:30",ja:"太宗台の海と夕日が見えるカフェ・ジップラインと同じ建物の2階・海洋ヒーリング路55・ラストオーダー20:30",zh:"可看太宗台大海与日落的咖啡馆 · 与滑索同一栋楼2楼 · 海洋Healing路55号 · 最后点单20:30"}},
 {id:"heilleu",zone:"W",seq:1.6,dwell:45,tags:["cafe","view","photo"],stairs:true,indoor:true,meal:false,open:600,close:1140,
  name:{ko:"헤일르 (흰여울)",en:"Heilleu Café (Huinnyeoul)",ja:"ヘイルル（白瀬）",zh:"Heilleu咖啡（白滩）"},
  d:{ko:"흰여울 골목 안 바다 전망 카페 · 가는 길에 계단",en:"Sea-view café in the Huinnyeoul lanes · stairs on the way",ja:"白瀬の路地にある海の見えるカフェ・道中に階段",zh:"白滩小巷里的海景咖啡 · 途中有台阶"}},

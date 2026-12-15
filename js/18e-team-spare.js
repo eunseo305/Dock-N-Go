@@ -26,7 +26,7 @@ function teamSpareFind(tm,cap){
   const trip=teamTrip(r,k),ev=v=>teamEval(done,v,trip,opt),limit=teamLimit(),base=ev(left).end;
   const used=new Set(r.chosen.map(p=>p.id)),list=[];
   for(const p of PLACES){
-    if(used.has(p.id)||p.out||!COORD[p.id]||(typeof isVisited==="function"&&isVisited(p.id))||teamBlock(p,opt)||teamClosed(p))continue;
+    if(used.has(p.id)||p.out||!COORD[p.id]||(typeof isVisited==="function"&&isVisited(p.id))||teamBlock(p,opt)||(careOn()&&careNo(p))||teamClosed(p))continue;
     let best=null;
     for(let i=0;i<=left.length;i++){
       const e=ev([...left.slice(0,i),p,...left.slice(i)]);
