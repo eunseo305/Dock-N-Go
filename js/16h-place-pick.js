@@ -24,7 +24,7 @@ function ppInFood(p){
   return (c==="food"||c==="cafe")&&!!ll&&FOOD.some(f=>f.ll&&distM(f.ll,ll)<PP_SAME_M);
 }
 // 맛집 목록에 없는 음식·카페 장소가 들어갈 칸 (맛집 분류 키, 또는 "market" = 전통시장 버튼)
-const PP_FOOD_CAT={gamji:"sea",samjin:"snack",momos:"cafe",heilleu:"cafe",namhang:"market",bongnae:"market"};
+const PP_FOOD_CAT={gamji:"sea",samjin:"snack",momos:"cafe",heilleu:"cafe",cafeage:"cafe",namhang:"market",bongnae:"market"};
 const PP_MARKET={ko:"전통시장",en:"Markets",ja:"市場",zh:"传统市场"};
 const ppCatName=(c,L)=>c==="market"?(PP_MARKET[L]||PP_MARKET.en):custT().cat[c];
 const PPT={ko:"📍 영도 장소",en:"📍 Yeongdo places",ja:"📍 影島のスポット",zh:"📍 影岛景点"};

@@ -470,9 +470,9 @@ export const CASES = [
     check: (r) => { if (!(r.back <= 900)) return `복귀가 ${r.back}분`; },
   },
   {
-    name: "몸이 힘든 일행이 있으면 짚라인을 넣은 이유(노을 명소)를 4개 언어로 알려 줌, 다른 장소·다른 손님에게는 없음",
+    name: "몸이 힘든 일행이 있으면 카페 아게를 넣은 이유(노을 명소)를 4개 언어로 알려 줌, 다른 장소·다른 손님에게는 없음",
     src: "2026-12-15 사용자 요청 '노을 보여주려고 넣은 거라고 해줘' (js/08-questions.js careNote)",
-    code: `(()=>{const z=findPlace("zipline"),m=findPlace("museum"),o=[];
+    code: `(()=>{const z=findPlace("cafeage"),m=findPlace("zipline"),o=[];
       for(const l of ["ko","en","ja","zh"]){state.lang=l;state.a={...blankA(),comp:"couple",care:true};o.push(/노을|sunset|夕日|日落/.test(careNote(z)),careNote(m));
         state.a={...blankA(),comp:"couple"};o.push(careNote(z))}
       state.lang="ko";return JSON.stringify(o)})()`,
@@ -1203,6 +1203,82 @@ export const CASES = [
     expect: `{"open":1020,"close":1410}`,
   },
 
+  // ---------- "노을 맛집" ----------
+  {
+    name: "맛집 앞말이 먹을 수 없는 것(노을·사진·뷰 등)이면 음식 관심사가 아님. 동네·사람·음식 뒤의 맛집은 그대로 음식",
+    src: "2026-12-15 사용자 제보 '노을 맛집이라고 했더니 음식이 선호도에 잡혔어' (js/07-ai.js spotWord)",
+    code: `(()=>{const f=t=>parseLocal(t).a.interests.includes("food");
+      return JSON.stringify([["노을 맛집 가고 싶어요","노을맛집","사진 맛집 추천해줘","오션뷰 맛집","야경 찐 맛집","노을 맛집 카페","인생샷 맛집이래요","분위기 맛집"].filter(f),
+        ["영도 맛집 추천해줘","맛집 가고 싶어요","해산물 맛집","현지인 맛집","부모님이랑 갈 맛집","노을 보고 맛집 가고 싶어요","노을, 맛집","노을 맛집이랑 국밥 맛집","노을 맛집에서 밥 먹고 싶어요","리뷰 맛집"].filter(t=>!f(t)),
+        parseLocal("노을 맛집 가고 싶어요").a.interests,parseLocal("사진 맛집").a.interests])})()`,
+    expect: `[[],[],["view"],["photo"]]`,
+  },
+  {
+    name: "'노을 맛집' → AI가 음식이라고 답해도 음식을 넣지 않음, 'AI에 보내는 글'도 명소로. 진짜 맛집은 AI 답 그대로",
+    src: "2026-12-15 사용자 제보 (js/07-ai.js askAI)",
+    code: `(async()=>{const keep=askProxy,o=[];let sent="";
+      try{for(const t of ["친구랑 왔어요. 노을 맛집 가고 싶어요","친구랑 왔어요. 영도 맛집 가고 싶어요"]){
+        askProxy=async x=>{sent=x;return {nat:null,comp:"friends",interests:["food","view"],ship:null,note:"",moods:[],picks:[]}};
+        state.aiText=t;state.aiBusy=false;await askAI();o.push(state.a.interests.includes("food"),sent.includes("맛집"))}
+        return JSON.stringify(o)}finally{askProxy=keep;state.aiText=""}})()`,
+    expect: `[false,false,true,true]`,
+  },
+  {
+    name: "팀: '노을 맛집 어디예요?' → 먹을 곳을 찾지 않음, '근처 맛집 어디예요?'는 찾음",
+    src: "2026-12-15 사용자 제보와 같은 규칙 (js/18-team.js teamRead)",
+    code: `JSON.stringify(["노을 맛집 어디예요?","근처 맛집 어디예요?"].map(t=>teamRead(t).need))`,
+    expect: `[null,"food"]`,
+  },
+
+  // ---------- 카페 아게 ----------
+  ...["커플이에요. 노을 맛집 카페 추천해줘", "친구랑 왔어요. 노을 보고 싶어요", "I'd love a sunset cafe with my husband", "夫と夕日が見えるカフェに行きたい", "和朋友一起，想看日落", "할머니랑 왔어요. 노을 보고 싶어요"].map((text) => ({
+    name: `노을을 말하면 카페 아게를 먼저 추천: "${text}"`,
+    src: "2026-12-15 사용자 요청 (js/16c-custom-mood.js SUNSET_RE)",
+    text,
+    check: (r) => { if (!r.stops.some((s) => s.id === "cafeage")) return `코스: ${names(r)}`; },
+  })),
+  ...["노을 보고 싶은데 카페는 싫어요", "노을 보고 싶어요. 카페 아게는 가봤어요"].map((text) => ({
+    name: `노을을 말해도 카페 아게를 넣지 않음: "${text}"`,
+    src: "2026-12-15 위 규칙이 거절·다녀온 곳보다 앞서지 않게",
+    text,
+    check: (r) => { if (r.stops.some((s) => s.id === "cafeage")) return `코스: ${names(r)}`; },
+  })),
+  ...["할머니가 무릎이 아파요. 바다 보고 싶어요", "임산부예요. 액티비티 하고 싶어요", "We have a baby stroller and want cafes", "和父母一起来的，不想走太多路，想看海"].map((text) => ({
+    name: `몸이 힘든 손님에게는 짚라인을 추천하지 않음: "${text}"`,
+    src: "2026-12-15 사용자 요청 '짚라인은 몸이 힘든 관광객에게는 추천하지마' (js/09-engine.js careNo)",
+    text,
+    check: (r) => { if (!r.a.care) return "배려가 꺼져 있음"; if (r.stops.some((s) => s.id === "zipline")) return `코스: ${names(r)}`; },
+  })),
+  {
+    name: "몸이 힘든 손님: 카페 아게는 추천 후보(엘리베이터 있음), 짚라인은 직접 말했을 때만. 다른 손님은 짚라인 그대로. AI 기항지 팀도 뺌",
+    src: "2026-12-15 사용자 요청",
+    code: `(()=>{setCruiseDate("2027-01-01");const z=findPlace("zipline"),c=findPlace("cafeage"),f=(a)=>{state.a={...blankA(),comp:"couple",interests:["view"],...a};return [score(z)>0,score(c)>0]};
+      return JSON.stringify([f({care:true}),f({care:true,want:["zipline"]}),f({}),teamBlock(z,{tired:true}),teamBlock(c,{mob:true}),teamBlock(z,{}),["ko","en","ja","zh"].every(l=>careNote&&CARE_SUNSET[l])])})()`,
+    expect: `[[false,true],[true,true],[true,true],"hard",null,null,true]`,
+  },
+  ...["카페 아게 가고 싶어요", "스릴온더머그 가고 싶어요", "친구랑 왔어요. 아게 카페에서 노을 보고 싶어요"].map((text) => ({
+    name: `카페 아게를 이름으로 말하면 코스에 넣음: "${text}"`,
+    src: "2026-12-15 사용자 요청 '노을 맛집 카페 장소 추가해줘' (js/02-places.js cafeage)",
+    text,
+    check: (r) => { if (!r.stops.some((s) => s.id === "cafeage")) return `코스: ${names(r)}`; },
+  })),
+  ...["카페 아게 빼고 카페 추천해 주세요", "아게다시도후 먹고 싶어요"].map((text) => ({
+    name: `카페 아게를 넣지 않음: "${text}"`,
+    src: "2026-12-15 빼 달라는 말, 다른 말 속의 '아게'",
+    text,
+    check: (r) => { if (r.stops.some((s) => s.id === "cafeage") && !/도후/.test(text)) return `코스: ${names(r)}`; if (/도후/.test(text) && (r.a.want || []).includes("cafeage")) return "콕 집은 곳으로 읽음"; },
+  })),
+  {
+    name: "스탬프: 짚라인·카페 아게(같은 건물)는 저절로 안 찍히고 둘 중 누른 곳만. 흰여울 쪽 버튼과 섞이지 않음",
+    src: "2026-12-15 카페 아게 추가 (js/20-stamp.js STAMP_PAIRS)",
+    code: `(()=>{const keep=stampData,ids=()=>stampData.s.map(x=>x.id).join("+")||"-",ask=()=>stampAskList().map(p=>p.id).join("+")||"-";
+      try{stampData={d:stDay(),on:true,s:[]};const o=[];stampAt(COORD.cafeage,10);o.push(ids(),ask());stampAt(null,0,"cafeage");o.push(ids(),ask());
+        stampData={d:stDay(),on:true,s:[]};stampAt(COORD.heilleu,10);o.push(ask());stampAt(COORD.zipline,10);o.push(ask());
+        stampData={d:stDay(),on:true,s:[],near:5};o.push(ask());stampAt(null,0,"badashop");o.push(stampData.s[0].at);return o.join()}
+      finally{stampData=keep;stampSave()}})()`,
+    expect: "-,zipline+cafeage,cafeage,zipline,heilleu+badashop,heilleu+badashop+zipline+cafeage,heilleu+badashop,5",
+  },
+
   // ---------- 화면 ----------
   {
     name: "날씨 예보를 못 불러오면 몇 분 뒤 다시 불러옴 (새로고침 안 해도 됨)",
@@ -1248,7 +1324,7 @@ export const CASES = [
     src: "2026-12-10 사용자 제보 '이전 맞춤에 있었던 액티비티 등이 들어가지 않았다' (js/16h-place-pick.js)",
     code: `JSON.stringify([ppList("p_activity").map(p=>p.id).sort(),ppList("p_view").length,ppList("p_culture").length,ppList("p_beauty").length,
       ppList("p_market").map(p=>p.id).sort(),ppList("sea").map(p=>p.id),ppList("snack").map(p=>p.id),ppList("cafe").map(p=>p.id).sort(),ppList("kr").length,TABT.ko.food])`,
-    expect: `[["dongsam","taejongdae","zipline"],4,4,4,["bongnae","namhang"],["gamji"],["samjin"],["heilleu"],0,"🍜 맛집·장소"]`,
+    expect: `[["dongsam","taejongdae","zipline"],4,4,4,["bongnae","namhang"],["gamji"],["samjin"],["cafeage","heilleu"],0,"🍜 맛집·장소"]`,
   },
   {
     name: "시연용 광고(제휴) 가게 9곳은 보이지 않음 (맛집·장소 탭 노란 칸, 지도 별 모두)",

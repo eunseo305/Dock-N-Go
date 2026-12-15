@@ -82,23 +82,25 @@ function stampSpots(){
 }
 /* 헤일르·바다상점은 약 35m 떨어져 있어 휴대폰 위치(오차 20~30m)로는 구별할 수 없음
    → 저절로 찍지 않고, 근처에 가면 여권에 두 가게 버튼을 보여 주고 손님이 들른 가게만 눌러서 찍음 (2026-12-14 사용자 요청)
-   stampData.near = 두 가게 근처에 마지막으로 있었던 시각. 나중에 눌러도 그 시각으로 찍힘 */
-const STAMP_ASK=["heilleu","badashop"];
+   짚라인·카페 아게도 같은 건물이라 똑같이 함 (2026-12-15). 묶음마다 따로 물어봄 (흰여울에서 카페 아게를 묻지 않게)
+   stampData.nears = 묶음(STAMP_PAIRS 순서)마다 근처에 마지막으로 있었던 시각. 나중에 눌러도 그 시각으로 찍힘. near = 그중 마지막 */
+const STAMP_PAIRS=[["heilleu","badashop"],["zipline","cafeage"]],STAMP_ASK=STAMP_PAIRS.flat();
+const stampPairAt=(d,i)=>(d.nears&&d.nears[i])||(i===0&&!d.nears&&d.near)||0; // nears가 없는 예전 기록은 첫 묶음
 function stampAskList(){
   const d=stampLoad();if(!d.near||d.s.length>=stampNeed())return [];
   const got=new Set(d.s.map(x=>x.id));
-  return STAMP_ASK.filter(id=>!got.has(id)).map(id=>PLACES.find(p=>p.id===id)).filter(Boolean);
+  return STAMP_PAIRS.filter((g,i)=>stampPairAt(d,i)).flat().filter(id=>!got.has(id)).map(id=>PLACES.find(p=>p.id===id)).filter(Boolean);
 }
 function stampPut(p,at){const d=stampLoad();d.s.push({id:p.id,name:p.name,src:photoSrc(p),at});stampSave();return p}
 /* pick: 손님이 버튼으로 고른 가게 id (STAMP_ASK)
    위치 ll=[위도,경도], acc=정확도(m)에서 가장 가까운 안 찍은 장소에 스탬프. 찍었으면 그 장소, 아니면 null */
 function stampAt(ll,acc,pick){
   const d=stampLoad();
-  if(pick){const p=stampAskList().find(x=>x.id===pick);return p?stampPut(p,d.near):null}
+  if(pick){const p=stampAskList().find(x=>x.id===pick);return p?stampPut(p,stampPairAt(d,STAMP_PAIRS.findIndex(g=>g.includes(pick)))):null}
   if(d.s.length>=stampNeed()||!ll)return null;
   const slack=Math.min(+acc||0,STAMP_SLACK),got=new Set(d.s.map(x=>x.id));
   const near=stampSpots().map(p=>({p,m:distM(ll,stampLL(p))})).filter(({p,m})=>m<=(STAMP_WIDE[p.id]||STAMP_M)+slack);
-  if(near.some(({p})=>STAMP_ASK.includes(p.id))){d.near=Date.now();stampSave()}
+  STAMP_PAIRS.forEach((g,i)=>{if(near.some(({p})=>g.includes(p.id))){d.nears={0:stampPairAt(d,0),...d.nears,[i]:Date.now()};d.near=Date.now();stampSave()}});
   /* 지금 가장 가까운 곳 하나만 찍음 (2026-12-14 사용자 요청: 헤일르에 있는데 바다상점·흰여울문화마을도 같이 찍히던 것)
      이미 찍은 곳이 옆에 있으면, 새 곳이 그보다 확실히 더 가까워야 찍음 → 휴대폰 위치가 몇 m 흔들려도 옆 가게가 안 찍히게.
      확실히 = 두 곳 사이 거리의 40%(최대 15m)만큼 더 가까움 */
@@ -150,7 +152,7 @@ function ppSlots(){
   });
   return base;
 }
-// 헤일르·바다상점: 들른 가게를 누르는 버튼 (STAMP_ASK)
+// 헤일르·바다상점, 짚라인·카페 아게: 들른 곳을 누르는 버튼 (STAMP_ASK)
 function ppAskHTML(L){
   return `<div class="pp-ask" role="group" aria-labelledby="ppAskH"><b id="ppAskH">${L.length>1?ppT().ask:ppT().ask1}</b><div>${L.map(p=>`<button type="button" data-ask="${p.id}">${esc(stName(p))}</button>`).join("")}</div></div>`;
 }
@@ -217,7 +219,7 @@ function stampGps(tell){
   if(stampWatch===null&&!stampDone()){try{stampWatch=geo.watchPosition(p=>stampOnPos(p,false),()=>{},{enableHighAccuracy:true,maximumAge:3e4})}catch(e){}}
 }
 // 아래 버튼 줄의 스탬프 버튼 글자 (찍은 수)
-const ppBtnText=()=>`${ppT().tab} <small>${Math.min(stampLoad().s.length,stampNeed())}/${stampNeed()}${stampAskList().length===STAMP_ASK.length?" ❓":""}</small>`;
+const ppBtnText=()=>`${ppT().tab} <small>${Math.min(stampLoad().s.length,stampNeed())}/${stampNeed()}${stampAskList().length>1?" ❓":""}</small>`;
 function ppBtnRefresh(){const b=document.getElementById("stampBtn");if(b)b.innerHTML=ppBtnText()}
 function stampStop(){if(stampWatch!==null){try{(typeof myGeo==="function"?myGeo():navigator.geolocation).clearWatch(stampWatch)}catch(e){}stampWatch=null}}
 
