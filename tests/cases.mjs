@@ -1897,6 +1897,12 @@ export const CASES = [
     expect: "1,1,museum,true,,2,2,false,3,3",
   },
   {
+    name: "엽서는 휴대폰에서도 PC와 같은 1200×800 가로",
+    src: "2026-12-15 사용자 요청 '엽서 휴대폰으로 봤을때도 컴퓨터로 보는 것처럼 비율 맞춰서' (js/20-stamp.js pcSize)",
+    code: `JSON.stringify(pcSize())`,
+    expect: `{"W":1200,"H":800,"P":false}`,
+  },
+  {
     name: "엽서: AI 스타일 답은 정해진 값만 남기고(이상한 값은 기본 도고), 갈매기 그림에 안경·모자·옷이 입혀짐",
     src: "2026-12-10 사용자 요청 (사진 스타일을 갈매기에 입히기, js/20-stamp.js cleanStyle·gullSVG)",
     code: `(()=>{const a=cleanStyle({top:"red",stripe:"yes",hat:"crown",hatC:"#12ab34",glasses:"sun",hair:"#000"});

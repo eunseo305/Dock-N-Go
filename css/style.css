@@ -593,6 +593,8 @@ html[data-skin] .pp-page h2,.pp-lead{padding-right:58px}
 @supports (height:100dvh){.pp-page{max-height:calc(100dvh - 60px)}}
 .pp-grid{flex:0 1 auto;min-height:212px;grid-template-rows:repeat(2,minmax(0,1fr));gap:8px 10px}
 .pp-slot{min-height:0}
+/* 코스 장소가 1·2곳이면 도장도 1·2칸 → 한 줄만 (빈 두 번째 줄 없이, 2026-12-15) */
+.pp-grid.pp-n1,.pp-grid.pp-n2{grid-template-rows:auto;min-height:0}
 .pp-ink{flex:0 1 104px;height:auto;min-height:48px}
 .pp-ink svg{height:100%;max-height:104px}
 .pp-page>:not(.pp-grid),.pp-nm{flex-shrink:0}

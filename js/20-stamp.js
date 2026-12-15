@@ -165,7 +165,7 @@ function ppPageHTML(){
     :`<button type="button" class="btn pp-here" id="stStart">${T.start}</button>`;
   return `<div class="pp-top"><span>${P.passport}</span><span>${Math.min(d.s.length,n)}/${n}</span></div>
     <h2 id="ppH">${P.page}</h2><p class="pp-lead">${done?"🎉 "+stS().done:stS().lead}</p>
-    <ol class="pp-grid" aria-label="${esc(T.stamps)}">${cells}</ol>
+    <ol class="pp-grid pp-n${n}" aria-label="${esc(T.stamps)}">${cells}</ol>
     <div class="pp-act">${ask.length?ppAskHTML(ask):""}${act}</div><p class="pp-msg" role="status">${esc(stampMsg)}</p>
     <span class="pp-dogo" aria-hidden="true">${gullSVG(ppDogo(),{size:52})}</span>`;
 }
@@ -364,13 +364,9 @@ const pcImgLoad=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i
 /* 엽서 그리기 (1200×800): 마지막 스탬프 장소 사진 + 포스터 틀(네이비·골드) + 옷 입은 도고 + 스탬프 3개 → PNG 주소 */
 /* 휴대폰이면 그 기종의 화면 비율(세로)로, PC면 1200×800 가로 (2026-12-10 사용자 요청 '휴대폰 기종에 맞춰서 화면비율')
    예: 아이폰 15(393×852) → 1080×2341, 갤럭시 S24(360×780) → 1080×2340, 아이폰 SE(375×667) → 1080×1921 */
-function pcSize(){
-  const a=Math.min(screen.width||0,screen.height||0),b=Math.max(screen.width||0,screen.height||0);
-  const phone=a>0&&a<=820&&(matchMedia("(pointer:coarse)").matches||/Mobi|Android|iPhone/i.test(navigator.userAgent));
-  if(!phone)return {W:1200,H:800,P:false};
-  const r=Math.min(2.4,Math.max(1.5,b/a));
-  return {W:1080,H:Math.round(1080*r),P:true};
-}
+/* 2026-12-15 사용자 요청 "엽서 휴대폰으로 봤을때도 컴퓨터로 보는 것처럼 비율 맞춰서" → 휴대폰도 PC와 같은 1200×800 가로
+   (세로 엽서 그리기(P)는 남겨 둠. 다시 쓰려면 여기서 P:true 크기를 돌려주면 됨) */
+function pcSize(){return {W:1200,H:800,P:false}}
 async function pcDraw(st,last){
   const {W,H,P}=pcSize(),c=document.createElement("canvas");c.width=W;c.height=H;
   const g=c.getContext("2d"),N="#0E1A2B",G="#C9A96A",IV="#F4EFE6";
