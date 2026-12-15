@@ -1851,6 +1851,14 @@ export const CASES = [
     expect: `["samjin",true,null,"momos",null,true,3]`,
   },
   {
+    name: "스탬프 시연: 주소 끝 ?stamp=full 이면 3곳 다 찍힌 여권(완료), 이 기기에는 저장 안 함. 다른 주소는 꺼짐",
+    src: "2026-12-15 사용자 요청 '스탬프 다 모인 경우로 해서 깃에 올려줘' (js/20-stamp.js stampDemoOn·stampDemoData)",
+    code: `(()=>{const d=stampDemoData(Date.now()),keep=stampData,before=localStorage.getItem("yd-stamp");
+      stampData=d;stampSave();const same=localStorage.getItem("yd-stamp")===before;stampData=keep;
+      return JSON.stringify([stampDemoOn("?stamp=full"),stampDemoOn("?xmas=1&stamp=full"),stampDemoOn(""),stampDemoOn("?stamp=fully"),stampDemoOn("?stamp=1"),d.s.map(x=>x.id),d.s.length>=STAMP_N,same])})()`,
+    expect: `[true,true,false,false,false,["huinnyeoul","taejongdae","bridge"],true,true]`,
+  },
+  {
     name: "엽서: AI 스타일 답은 정해진 값만 남기고(이상한 값은 기본 도고), 갈매기 그림에 안경·모자·옷이 입혀짐",
     src: "2026-12-10 사용자 요청 (사진 스타일을 갈매기에 입히기, js/20-stamp.js cleanStyle·gullSVG)",
     code: `(()=>{const a=cleanStyle({top:"red",stripe:"yes",hat:"crown",hatC:"#12ab34",glasses:"sun",hair:"#000"});
