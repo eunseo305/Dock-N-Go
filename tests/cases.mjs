@@ -2231,6 +2231,28 @@ export const CASES = [
     expect: `[[],[],["samjin"],[]]`,
   },
   {
+    name: "이어 보기: 다시 열어도 손님이 쓴 글(싫다·좋다)을 기억해 같은 코스를 짬 ('오뎅 싫어'인데 삼진어묵이 들어가지 않음)",
+    src: "2026-12-15 사용자 제보 '오뎅 싫어 한식 좋아 라고 했는데 삼진어묵이 들어갔어' (js/19d-resume.js rsSnap)",
+    code: `(async()=>{setCruiseDate("2027-01-01");state.aiText="오뎅 싫어 한식 좋아";await askAI();state.ship=CRUISES[0].id;state.screen="result";
+      const c=()=>plan().chosen.map(p=>p.moodKey||p.id).join(),out=[];
+      for(const h of [3,5,8]){state.a.hours=h*60;const before=c(),s=JSON.parse(JSON.stringify(rsSnap()));
+        state.aiText="";state.aiMood=null;rsApply(s,s.ship);out.push(c()===before,isVisited("samjin"),state.a.interests.join())}
+      return JSON.stringify(out)})()`,
+    expect: `[true,true,"food",true,true,"food",true,true,"food"]`,
+  },
+  {
+    name: "'○○ 좋아해' → 맞는 테마를 고름. AI가 하나만 답해도 좋아한다고 한 것은 모두. 좋아하지 않는다는 말은 아님",
+    src: "2026-12-15 사용자 요청 '##좋아해 라고 하면 ##에 맞는 테마 잡아줘' (js/07-ai.js likeThemes)",
+    code: `(async()=>{const bad=[],go=async(x,ai)=>{fetch=async()=>{if(!ai)throw 0;return {ok:true,json:async()=>({nat:null,comp:null,ship:null,note:"",moods:[],picks:[],interests:ai})}};
+        state.aiText=x;await askAI();return state.a.interests.slice().sort().join()};
+      for(const [x,w,ai] of [["오뎅 싫어 한식 좋아","food"],["한식 좋아해","food"],["만두 좋아해","food"],["라떼 좋아해","cafe"],["미술 좋아해","culture"],["전시 보는 거 좋아해요","culture"],["야경 좋아해","view"],["걷는 거 좋아해","view"],
+        ["운동 좋아해","activity"],["옷 좋아해","beauty"],["셀카 찍는 거 좋아해","photo"],["미술이랑 야경 좋아해","culture,view"],["I love exhibitions","culture"],["夜景が好き","view"],["喜欢美术","culture"],
+        ["한식 좋아하고 박물관도 좋아해","culture,food",["food"]],["사진 좋아해, 한식 좋아해","food,photo",["food"]],
+        ["박물관 좋아하지 않아",""],["미술은 싫고 야경 좋아해","view"],["운동 안 좋아해",""],["산책 좋아해","view"],["꽃게 좋아해","food"],["미술관 말고 한식 좋아","food"]]){const g=await go(x,ai);if(g!==w)bad.push(x+" → "+g)}
+      return JSON.stringify(bad)})()`,
+    expect: "[]",
+  },
+  {
     name: "해산물을 못 먹는다고 하면('알레르기'라는 말이 없어도) 해물 육수·오징어·어묵이 든 가게까지 뺌. 다른 것을 못 먹으면 그대로",
     src: "2026-12-14 사용자 요청 (js/16c-custom-mood.js moodScan avoid)",
     code: `(()=>{const left=x=>{state.aiText=x;const r=moodScan(x);state.aiMood={...r,text:x,moods:r.pos};
