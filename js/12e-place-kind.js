@@ -11,6 +11,7 @@ const PKIND={
   momos:      {ko:"카페",en:"Café",ja:"カフェ",zh:"咖啡馆"},
   peak:       {ko:"베이커리 카페",en:"Bakery café",ja:"ベーカリーカフェ",zh:"烘焙咖啡馆"},
   heilleu:    {ko:"카페",en:"Café",ja:"カフェ",zh:"咖啡馆"},
+  cafeage:    {ko:"오션뷰 카페",en:"Ocean-view café",ja:"オーシャンビューカフェ",zh:"海景咖啡馆"},
   huinnyeoul: {ko:"문화마을",en:"Village",ja:"文化村",zh:"文化村"},
   isongdo:    {ko:"전망대",en:"Viewpoint",ja:"展望台",zh:"观景台"},
   museum:     {ko:"박물관",en:"Museum",ja:"博物館",zh:"博物馆"},

@@ -4,13 +4,15 @@
 /* ---------- recommendation engine (rule-based stand-in for the AI model) ---------- */
 // 장소별 실내(in)/지붕 있음(semi)/야외(out) 구분
 const ENV={
- samjin:"in",momos:"in",peak:"in",heilleu:"in",museum:"in",arte:"in",daiso:"in",oliveyoung:"in",lotte:"in",bongnae:"in",badashop:"in",
+ samjin:"in",momos:"in",peak:"in",heilleu:"in",cafeage:"in",museum:"in",arte:"in",daiso:"in",oliveyoung:"in",lotte:"in",bongnae:"in",badashop:"in",
  haenyeo:"semi",namhang:"semi",taejongdae:"semi",gamji:"semi",
  huinnyeoul:"out",isongdo:"out",jonaegi:"out",zipline:"out",dongsam:"out",kkangkkangi:"out",trail:"out",bridge:"out"};
 // 날씨별로 아예 빼는 곳: 비 = 미끄럽거나 운영을 멈추는 곳, 추움·바람 = 바닷바람을 바로 맞는 곳
 const WX_BLOCK={
  rain:["huinnyeoul","isongdo","jonaegi","zipline","dongsam","trail","bridge"],
  cold:["zipline","dongsam","isongdo","trail","bridge"]};
+// 몸이 힘든 일행에게 추천하지 않는 곳: 계단 많은 곳, 짚라인 (2026-12-15 사용자 요청)
+const careNo=p=>!!p.stairs||p.id==="zipline";
 // 더운 날 한낮(12~15시)에 오래 있으면 힘든 야외 장소
 const HOT_NOON=["zipline","dongsam","jonaegi","isongdo","huinnyeoul"];
 function cruiseDow(){const d=state.cdate?new Date(state.cdate+"T00:00"):new Date();return isNaN(d)?new Date().getDay():d.getDay()}
@@ -27,7 +29,7 @@ function score(p){
   const m=p.tags.filter(g=>interests.includes(g)).length;
   let s=m?1+3*m:0.6;
   const care=careOn(),kids=hasKids(comp); // 노약자·아이 동반 (둘 다면 둘 다 적용)
-  if(p.stairs&&care)return -1; // 노약자 동반: 계단 많은 곳은 아예 뺌 (안내 팝업과 맞춤)
+  if(care&&careNo(p)&&!(p.id==="zipline"&&state.a.want?.includes(p.id)))return -1; // 노약자 동반: 계단 많은 곳·짚라인은 아예 뺌 (안내 팝업과 맞춤). 짚라인은 손님이 이름을 말했을 때만 남김
   if(p.stairs&&kids)s-=1;
   if(kids&&p.indoor)s+=2;
   if(kids&&(p.id==="dongsam"||p.id==="arte"))s+=1.5;

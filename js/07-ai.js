@@ -122,7 +122,7 @@ function stripShopNames(txt){
   let out=txt.replace(/바다 ?상점/g," "); // 띄어 쓴 "바다 상점"도 가게 이름 (바다 풍경이 아님)
   // 코스 장소 중 카페·식당 등(쇼핑 아닌 곳)도: "모모스커피" → 커피(카페) 관심사로 치지 않음. 첫 낱말("모모스커피 영도 로스터리" → "모모스커피")도
   const placeNames=typeof PLACES==="undefined"?[]:PLACES.filter(p=>!p.shop&&!p.out&&!(p.tags||[]).includes("beauty"))
-    .flatMap(p=>Object.values(p.name).map(n=>String(n).split(/[(（]/)[0].trim())).flatMap(n=>[n,n.split(/\s+/)[0]]);
+    .flatMap(p=>Object.values(p.name).map(n=>String(n).split(/[(（]/)[0].trim())).flatMap(n=>[n,n.split(/\s+/)[0]]).filter(n=>!/^(카페|caf[eé]|カフェ|咖啡)$/i.test(n)); // "카페 아게"의 첫 단어 "카페"는 가게 이름이 아님 (2026-12-15)
   const names=[...new Set(FOOD.flatMap(f=>[f.n,f.n.replace(/\s*(영도본점|영도점|본점|부산|영도)$/,"")]).concat(placeNames))]
     .map(n=>n.toLowerCase()).filter(n=>n.replace(/\s/g,"").length>1).sort((a,b)=>b.length-a.length);
   for(const n of names)out=out.split(n).join(" ");
@@ -323,8 +323,13 @@ function likeThemes(raw){
   }
   return [...out];
 }
+/* "노을 맛집"·"사진 맛집"은 먹는 곳이 아니라 그게 좋은 곳 → "맛집"을 "명소"로 바꿔 읽음 (2026-12-15 사용자 제보: 노을 맛집인데 음식이 골라짐)
+   맛집 바로 앞말이 먹을 수 없는 것(SPOT_THING)일 때만. "영도 맛집"·"현지인 맛집"·"해산물 맛집"·"노을 보고 맛집"은 그대로 음식. "리뷰 맛집"의 뷰는 아님 */
+const SPOT_THING="노을|석양|일몰|일출|야경|풍경|경치|전망|바다|오션|사진|포토 ?(?:존|스[팟폿])?|인생 ?[샷컷]|인스타|감성|분위기|벚꽃|단풍|꽃구경|산책|드라이브|힐링|체험|액티비티|[짚집]라인|쇼핑|소품";
+const SPOT_RE=new RegExp("((?:"+SPOT_THING+"|(?:^|[^리])뷰)(?:이|가|은|는)?\\s*(?:(?:찐|진짜|최고|숨은|대표|유명한?)\\s*)?)맛 ?집","g");
+const spotWord=raw=>String(raw||"").replace(SPOT_RE,"$1명소");
 function parseLocal(raw){
-  let txt=raw.toLowerCase();const out=blankA();
+  let txt=spotWord(raw).toLowerCase();const out=blankA();
   const ship=CRUISES.find(c=>txt.includes(c.name.toLowerCase())||txt.includes((c.name.split(" ")[1]||c.name).toLowerCase()));
   CRUISES.forEach(c=>{txt=txt.split(c.name.toLowerCase()).join(" ")});
   txt=stripNegComp(txt); // "노약자 아이 없음" → 노약자·아이로 잡지 않음
@@ -380,7 +385,7 @@ async function askAI(){
   if(!raw||state.aiBusy)return;
   // "흰여울 빼고", "빨간등대는 갔었어"처럼 빼 달라는 장소 이름은 글에서 지우고 읽음 (js/16c-custom-mood.js)
   // → 그 이름(흰여울"문화"마을)으로 관심사·콕 집은 장소가 잡히지 않게
-  const txt=typeof avoidStrip==="function"?avoidStrip(raw):raw;
+  const txt=spotWord(typeof avoidStrip==="function"?avoidStrip(raw):raw); // "노을 맛집" → "노을 명소" (AI에도 이렇게 보냄)
   state.aiBusy=true;state.aiMsg="";render();
   let res=null,j=null;
   // 글자(한글·영어·일본어·중국어 등)가 하나도 없고 숫자·기호뿐이면 AI에게 묻지 않음.
@@ -435,6 +440,8 @@ async function askAI(){
       const dessertWord=typeof MOOD_KW!=="undefined"&&MOOD_KW.dessert.some(w=>kwHits(stripShopNames(txt.toLowerCase()),w).length);
       if(nameOnly.includes("cafe")&&!dessertWord)res.moods=res.moods.filter(k=>k!=="dessert");
     }
+    // "노을 맛집"처럼 먹는 곳이 아닌 맛집만 말했으면 AI가 음식을 골라도 뺌 (spotWord)
+    if(spotWord(raw)!==raw&&!loc.a.interests.includes("food")&&!moodsOf(txt).some(k=>k!=="view")){res.a.interests=res.a.interests.filter(k=>k!=="food");res.picks=[]}
     // 관심 없다고 한 관심사는 AI가 골라도 뺌 (2026-12-08: "not into coffee", "Anything but museums")
     {const ni=negInterests(txt);if(ni.length)res.a.interests=res.a.interests.filter(k=>!ni.includes(k))}
     if(!res.a.interests.length)res.a.interests=loc.a.interests;

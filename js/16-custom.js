@@ -13,7 +13,7 @@ const TIGHT_SPARE=30;
 // 코스 장소의 대표 분류 (labeling/장소_라벨링_58곳.csv의 '분류' 칸과 같게)
 const MY_CAT={
   samjin:"food",haenyeo:"food",namhang:"food",gamji:"food",bongnae:"food",
-  momos:"cafe",peak:"cafe",heilleu:"cafe",
+  momos:"cafe",peak:"cafe",heilleu:"cafe",cafeage:"cafe",
   huinnyeoul:"view",isongdo:"view",trail:"view",bridge:"view",
   museum:"culture",arte:"culture",jonaegi:"culture",kkangkkangi:"culture",
   daiso:"beauty",oliveyoung:"beauty",lotte:"beauty",badashop:"beauty",
