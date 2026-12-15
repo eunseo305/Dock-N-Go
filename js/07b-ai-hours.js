@@ -93,16 +93,32 @@ function parseHours(raw){
 // 배·부두로 돌아간다는 말 + 前·之前·以前이 있을 때만
 const ZH_BACK_CTX=/回到?船|回船上|上船|登船|回码头|回碼頭|回港口?|回到码头|回到碼頭|回到港口?|回邮轮|回郵輪/;
 const ZH_BACK_BEFORE=/(?:点|點|时|時|:\d{2})(?:半|一刻|三刻|\d{1,2}分|[一二三四五]十(?:[一二三四五六七八九])?分)?\s*(?:前|之前|以前)/;
+// 한국어·일본어 (2026-12-15: "오후 3시까지 터미널에 돌아가야 해요"를 못 읽어 17:16에 복귀)
+// 시각 + 까지·전(에) / まで·前 이 배·터미널로 돌아간다는 말과 같은 문장에 가까이 있을 때만. "3시간 전"·"3시까지 여는 카페"는 아님
+const KJ_TIME="(?:(?:오전|오후|아침|낮|저녁|밤|午前|午後|夕方|夜)\\s*(?:の\\s*)?)?(?:\\d{1,2}\\s*:\\s*\\d{2}|(?:\\d{1,2}|열두|열한|다섯|여섯|일곱|여덟|아홉|한|두|세|네|열|[一二三四五六七八九十]{1,3})\\s*(?:시(?!간)|時(?!間))\\s*(?:반|半|\\d{1,2}\\s*[분分])?)";
+const KJ_BY="\\s*(?:쯤|정도|頃|ごろ)?\\s*(?:까지|이전|전|まで|以前|前)";
+const KJ_BACK="(?:돌아가|돌아와|돌아오|돌아갈|돌아올|복귀|귀선|귀항|승선|배에?\\s*(?:타|탑승)|배로|배에|크루즈로|터미널|부두|戻|帰|乗船|船に|船へ|ターミナル|港に|港へ)";
+const KJ_AFTER=new RegExp("("+KJ_TIME+")"+KJ_BY+"((?:(?!까지|まで)[^.,!?。、！？\\n]){0,14}?"+KJ_BACK+"[^.,!?。、！？\\n]{0,10})");
+const KJ_BEFORE=new RegExp(KJ_BACK+"[^.,!?。、！？\\n]{0,10}?("+KJ_TIME+")"+KJ_BY);
+// "안 돌아가도 돼요"처럼 아니라는 말
+const KJ_NOT=/(?:^|\s)안\s|지\s*않아도|なくても/;
+function parseBackByKJ(raw){
+  const t=String(raw||"").normalize("NFKC");
+  const a=t.match(KJ_AFTER),m=a||t.match(KJ_BEFORE);
+  return m&&!(a&&KJ_NOT.test(a[2]))?backClock(m[1]):null;
+}
+// 시각 글자 → 자정부터 분. 오전·오후 없이 8시 전이면 오후 (영어 "on board by 5"와 같은 규칙)
+function backClock(t){
+  const c=typeof teamClock==="function"?teamClock(t):null;
+  if(!c)return null;
+  const m=!c.ampm&&c.min<8*60?c.min+12*60:c.min;
+  return m>=0&&m<24*60?m:null;
+}
 function parseBackBy(raw){
-  const r=parseBackByWords(raw);
+  const r=parseBackByWords(raw)??parseBackByKJ(raw);
   if(r!=null)return r;
   const t=String(raw||"");
-  if(typeof teamClock!=="function"||!ZH_BACK_CTX.test(t)||!ZH_BACK_BEFORE.test(t))return null;
-  const c=teamClock(t);
-  if(!c)return null;
-  let m=c.min;
-  if(!c.ampm&&m<8*60)m+=12*60; // 오전·오후 없이 8시 전이면 오후 (영어 "on board by 5"와 같은 규칙)
-  return m>=0&&m<24*60?m:null;
+  return ZH_BACK_CTX.test(t)&&ZH_BACK_BEFORE.test(t)?backClock(t):null;
 }
 // 30분보다 짧거나 12시간보다 길면 코스 길이로 보지 않음
 function hrClamp(m){return m>=30&&m<=720?Math.round(m):null}
