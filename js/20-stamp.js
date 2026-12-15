@@ -425,8 +425,11 @@ async function pcDraw(st,last){
   const bot=g.createLinearGradient(0,H-BH,0,H-Y);bot.addColorStop(0,"rgba(14,26,43,0)");bot.addColorStop(1,"rgba(14,26,43,.88)");g.fillStyle=bot;g.fillRect(X,H-BH,PW,BH-Y);
   g.strokeStyle="rgba(201,169,106,.85)";g.lineWidth=1.5;g.strokeRect(44,44,W-88,H-88);
   g.textBaseline="alphabetic";
-  /* 2026-12-15 사용자 요청 "완성된 엽서에 적힌 글씨중에 날짜 빼고 지워줘" → DOCK & GO·YEONGDO · BUSAN·장소 이름·영어 문구·스탬프 수 글씨는 빼고 왼쪽 아래 날짜만
-     (같은 날 넣었던 왼쪽 위 앱 로고는 "우리 로고는 롤백해줘"로 다시 뺌) */
+  /* 2026-12-15 사용자 요청 "완성된 엽서에 적힌 글씨중에 날짜 빼고 지워줘" → YEONGDO · BUSAN·장소 이름·영어 문구·스탬프 수 글씨는 빼고 왼쪽 아래 날짜만
+     로고는 "우리 로고는 롤백해줘" → 처음 엽서의 DOCK & GO 글자 로고를 왼쪽 위에 그대로 둠 (앱 머리글 로고 그림은 안 씀) */
+  g.fillStyle=IV;g.font='500 30px Georgia,"Times New Roman",serif';pcText(g,"DOCK",80,108,6);
+  let x=80+g.measureText("DOCK").width+6*4+16;g.fillStyle=G;g.font='italic 30px Georgia,serif';g.fillText("&",x,108);
+  x+=g.measureText("&").width+16;g.fillStyle=IV;g.font='500 30px Georgia,"Times New Roman",serif';pcText(g,"GO",x,108,6);
   const d=stampLoad();g.fillStyle=IV;g.font='500 26px "Noto Sans KR",sans-serif';g.fillText(stDay().replace(/-/g,". "),80,H-108);
   // 스탬프 3개 (작은 금색 도장)
   for(let i=0,n=stampNeed();i<n;i++){const cx=96+i*46,cy=H-74;g.beginPath();g.arc(cx,cy,17,0,7);g.strokeStyle=G;g.lineWidth=2;g.stroke();
