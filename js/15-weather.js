@@ -22,7 +22,7 @@
 
 const WX_FILE="weather.json";
 const WX_RAW="https://raw.githubusercontent.com/eunseo305/Dock-N-Go/main/weather.json";
-const WX_STALE=12*3600e3; // 12시간 넘게 갱신 안 된 파일은 믿지 않음 (Actions가 멈춘 경우)
+const WX_STALE=48*3600e3; // 이틀 넘게 갱신 안 된 파일은 믿지 않음. 예보는 10일 뒤까지 들어 있고 Actions 예약 실행이 13~18시간씩 비기도 해서, 하루쯤 늦은 예보는 맑음으로 치지 않고 그대로 씀 (2026-12-15)
 // 동선용 날씨 분류 기준 (오늘 하루 예보 기준. 추움은 관광하는 낮 시간 09~18시만 봄)
 const WX_RULE={
   rainProb:60,  // 강수확률 최대 60% 이상 → rain

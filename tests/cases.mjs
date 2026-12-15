@@ -1191,6 +1191,19 @@ export const CASES = [
     expect: `["fail",true,"ok"]`,
   },
   {
+    name: "날씨 예보 갱신이 하루쯤 늦어도 받아 둔 예보를 씀, 이틀 넘게 멈추면 쓰지 않음",
+    src: "2026-12-15 사용자 제보 '날씨 반영 안 된대' — Actions 예약 실행이 13~18시간씩 비어 12시간 기준에 걸림 (js/15-weather.js WX_STALE)",
+    code: `(async()=>{
+      setTimeout=()=>0;state.cdate=kstToday();const out=[];
+      for(const h of [1,13,18,30,49]){
+        fetch=()=>Promise.resolve({ok:true,json:async()=>({updated:new Date(Date.now()-h*3600e3).toISOString(),hourly:{[kstToday()+"T12:00"]:{t:10,w:2,p:80,mm:2,pty:1}}})});
+        WXJ=null;wxState="idle";state.a={...blankA()};await loadWeather();applyAutoWeather();out.push(state.a.weather);
+      }
+      return JSON.stringify(out);
+    })()`,
+    expect: `["rain","rain","rain","rain",null]`,
+  },
+  {
     name: "맛집·장소 탭: 맞춤 탭에 있던 장소(풍경·문화·액티비티·쇼핑, 맛집 목록에 없는 음식·카페)를 고를 수 있음",
     src: "2026-12-10 사용자 제보 '이전 맞춤에 있었던 액티비티 등이 들어가지 않았다' (js/16h-place-pick.js)",
     code: `JSON.stringify([ppList("p_activity").map(p=>p.id).sort(),ppList("p_view").length,ppList("p_culture").length,ppList("p_beauty").length,
