@@ -36,13 +36,24 @@ const stS=()=>STAMP_S[state.lang]||STAMP_S.en;
 /* ---------- 스탬프 저장: 크루즈 날짜마다 따로. 장소 이름·사진 주소도 같이 적어 둠 (코스가 바뀌어도 엽서를 만들 수 있게) ---------- */
 const stDay=()=>state.cdate||ymdOf(new Date());
 let stampData=null,stampWatch=null,stampMsg="";
+/* 시연용: 주소 끝 ?stamp=full 이면 스탬프 3곳을 다 찍은 여권으로 보여 줌 (2026-12-15 사용자 요청 "스탬프 다 모인 경우로")
+   - 이 기기에 저장하지 않음 (주소에서 빼면 원래 기록 그대로). 손님 화면은 그대로 */
+const STAMP_DEMO=["huinnyeoul","taejongdae","bridge"];
+const stampDemoOn=search=>/[?&]stamp=full(&|$)/.test(String(search||""));
+const stampIsDemo=()=>{try{return stampDemoOn(location.search)}catch(e){return false}};
+function stampDemoData(now){
+  const t=+now||Date.now(),s=STAMP_DEMO.map(id=>PLACES.find(p=>p.id===id)).filter(Boolean)
+    .map((p,i,a)=>({id:p.id,name:p.name,src:photoSrc(p),at:t-(a.length-i)*3600e3}));
+  return {d:stDay(),on:true,s,demo:true};
+}
 function stampLoad(){
   if(stampData&&stampData.d===stDay())return stampData;
+  if(stampIsDemo())return stampData=stampDemoData();
   let v=null;try{v=JSON.parse(localStorage.getItem("yd-stamp")||"null")}catch(e){}
   stampData=v&&v.d===stDay()&&Array.isArray(v.s)?v:{d:stDay(),on:false,s:[]};
   return stampData;
 }
-function stampSave(){try{localStorage.setItem("yd-stamp",JSON.stringify(stampData))}catch(e){}}
+function stampSave(){if(stampData&&stampData.demo)return;try{localStorage.setItem("yd-stamp",JSON.stringify(stampData))}catch(e){}}
 const stampDone=()=>stampLoad().s.length>=STAMP_N;
 
 // 스탬프를 찍을 수 있는 곳: 지금 코스 장소(맛집·내가 추가한 곳 포함) + 영도 관광지 목록
