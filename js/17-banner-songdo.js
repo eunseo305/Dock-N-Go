@@ -21,7 +21,7 @@
    - index.html 에서 14-start.js 바로 위에 <script src="js/17-banner-songdo.js"></script> */
 
 const YJ_SLIDES=[
-  {id:"songdo",img:"img/ad/songdo-yeouiju.png",
+  {id:"songdo",img:"img/ad/songdo-yeouiju.png",url:"https://seumseum-lab.pages.dev/", // 누르면 새 탭으로 (2026-12-15 사용자 요청)
    name:{ko:"송도 여의주",en:"Songdo Yeouiju",ja:"ソンド・ヨウィジュ",zh:"松岛如意珠"},
    sub:{ko:"반짝이는 여의주 들고 송도 바다에서 소원 빌기!",en:"Grab a shining pearl and make a wish by the Songdo sea!",
         ja:"光る如意珠を手に、ソンドの海で願いごと！",zh:"手握闪亮如意珠，在松岛海边许个愿！"}},
@@ -33,7 +33,7 @@ const YJ_SLIDES=[
           ja:["釜山 銭湯タイプ診断","タンBTI"],zh:["釜山澡堂类型测试","TangBTI"]}},
   // 돼지런: 배경 사진 없이 브랜드 분홍(#E11D63, https://piggyrun-mvp.vercel.app/ styles.css --pig) 바탕 + 동전 점무늬, 오른쪽에 돼지 (2026-12-15 사용자 요청 A안)
   // 소개는 사이트 첫 화면 문구 "맛집부터 팝업까지, 우리동네를 가장 돼지런하게 즐기는 방법"을 줄임
-  {id:"piggyrun",img:"img/ad/piggyrun.png",pig:true,
+  {id:"piggyrun",img:"img/ad/piggyrun.png",pig:true,url:"https://piggyrun-mvp.vercel.app/", // 누르면 새 탭으로 (2026-12-15 사용자 요청)
    name:{ko:"돼지런",en:"Piggyrun",ja:"テジロン",zh:"Piggyrun"},
    sub:{ko:"맛집부터 팝업까지, 우리동네를 가장 돼지런하게!",en:"From local eats to pop-ups, enjoy the neighborhood the Piggyrun way!",
         ja:"グルメからポップアップまで、街をとことん楽しもう！",zh:"从美食到快闪店，尽情玩转街区！"}}
@@ -119,14 +119,14 @@ const YJ_PEARL=`<svg class="yj-big" aria-hidden="true" width="22" height="22" vi
 <path d="M3 2h2v1H4v1H3z" fill="#fff"/><path d="M5 4h1v1h1v1h1v1H7V6H6v2H5V6H4V5h1z" fill="#ffc83d"/></svg>`;
 const YJ_DECO={songdo:YJ_SPARK("#ffd84a")+YJ_PEARL+YJ_SPARK("#fff")};
 
-let yjIdx=0,yjHoldUntil=0;
+let yjIdx=0,yjHoldUntil=0,yjDragAt=0; // yjDragAt: 마지막으로 옆으로 끌어 놓은 시각 (끌고 놓은 것을 누른 것으로 보지 않게)
 
 function yjSlideHTML(sl,i,lbl,L){
   const lines=sl.lines?(sl.lines[L]||sl.lines.en):null;
   const name=lines?lines.join(" "):(sl.name[L]||sl.name.en),sub=sl.sub?(sl.sub[L]||sl.sub.en):"";
   // 이름의 뒷단어(여의주 등)만 강조색
   const m=name.match(/^(.*[\s・])(\S+)$/),nameHTML=m?`${esc(m[1])}<em>${esc(m[2])}</em>`:esc(name);
-  const head=`<div class="banner yj yj-${sl.id}${i===yjIdx?" on":""}" role="group" aria-roledescription="slide" aria-label="${esc(`${i+1}/${YJ_SLIDES.length} · ${name}${sub?" · "+sub:""}`)}"${i===yjIdx?"":' aria-hidden="true"'}>`;
+  const head=`<div class="banner yj yj-${sl.id}${i===yjIdx?" on":""}" role="${sl.url?"link":"group"}"${sl.url?` data-url="${esc(sl.url)}" tabindex="${i===yjIdx?0:-1}"`:""} aria-roledescription="slide" aria-label="${esc(`${i+1}/${YJ_SLIDES.length} · ${name}${sub?" · "+sub:""}`)}"${i===yjIdx?"":' aria-hidden="true"'}>`;
   // 그림 배경형: 그림을 꽉 채우고 왼쪽 위에 윗줄(광고 + 작은 제목) / 아랫줄(큰 제목, 강조색)
   if(sl.photo)return `${head}<img class="yj-photo" src="${sl.img}" alt="" loading="lazy" draggable="false">
     <span class="yj-corner"><span class="yj-l1"><span class="lbl">${esc(lbl)}</span><b>${esc(lines[0])}</b></span><b class="yj-l2">${esc(lines[1])}</b></span></div>`;
@@ -176,7 +176,8 @@ function yjGo(i){
 }
 // 지금 보이는 배너만 화면 읽기 프로그램에 읽히게
 function yjMarkHidden(slides){
-  slides.forEach((b,k)=>{if(k===yjIdx)b.removeAttribute("aria-hidden");else b.setAttribute("aria-hidden","true")});
+  slides.forEach((b,k)=>{if(k===yjIdx)b.removeAttribute("aria-hidden");else b.setAttribute("aria-hidden","true");
+    if(b.dataset.url)b.tabIndex=k===yjIdx?0:-1}); // 누를 수 있는 배너는 보일 때만 Tab으로 갈 수 있게
 }
 
 (function startYjSlider(){
@@ -226,7 +227,7 @@ function yjMarkHidden(slides){
     if(!d||e.pointerId!==d.id)return;
     const x=d;d=null;
     if(x.mode!=="x")return;
-    x.view.classList.remove("dragging");
+    x.view.classList.remove("dragging");yjDragAt=Date.now();
     yjHoldUntil=Date.now()+YJ_HOLD;
     const cur=x.slides[yjIdx],nb=x.nb,left=x.dx<0,go=nb&&nb!==cur&&Math.abs(x.dx)>x.w*YJ_SWIPE;
     if(go){
@@ -242,4 +243,24 @@ function yjMarkHidden(slides){
   };
   window.addEventListener("pointerup",end);
   window.addEventListener("pointercancel",end);
+})();
+
+/* ---------- 주소(url)가 있는 배너는 누르면 새 탭으로 (송도 여의주·돼지런, 2026-12-15 사용자 요청) ----------
+   - 옆으로 끌어 넘긴 직후(400ms 안)의 누름은 무시. 키보드는 Enter·스페이스
+   - 지금 보이는 배너만 (넘어가는 중 옆 배너가 눌리지 않게) */
+(function yjLink(){
+  const open=b=>{
+    if(!b||!b.classList.contains("on")||Date.now()-yjDragAt<400)return;
+    yjHoldUntil=Date.now()+YJ_HOLD;
+    window.open(b.dataset.url,"_blank","noopener");
+  };
+  document.addEventListener("click",e=>open(e.target.closest(".yj-track>.banner[data-url]")));
+  document.addEventListener("keydown",e=>{
+    if(e.key!=="Enter"&&e.key!==" ")return;
+    const b=e.target.closest&&e.target.closest(".yj-track>.banner[data-url]");
+    if(b){e.preventDefault();open(b)}
+  });
+  const st=document.createElement("style");
+  st.textContent=".yj-track>.banner[data-url]{cursor:pointer}.yj-view.dragging .banner[data-url]{cursor:grabbing}";
+  document.head.appendChild(st);
 })();
