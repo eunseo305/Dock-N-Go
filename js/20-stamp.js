@@ -244,7 +244,8 @@ function gullSVG(st,o){
   let shirt="";
   if(st.top){
     // 상의는 허리선(WST)에서 끝남 → 하의가 없어도 한 벌처럼 보이지 않음
-    const stripes=st.stripe?[143,155].map(y=>`<rect x="30" y="${y}" width="140" height="5" fill="${st.top===W?"#1F4766":W}" opacity=".8"/>`).join(""):"";
+    const tn=parseInt(st.top.slice(1),16),lite=(tn>>16)*.3+(tn>>8&255)*.59+(tn&255)*.11>190; // 밝은 옷이면 남색 줄, 아니면 흰 줄 (흰 옷에 흰 줄이 안 보이지 않게)
+    const stripes=st.stripe?[143,155].map(y=>`<rect x="30" y="${y}" width="140" height="5" fill="${lite?"#1F4766":W}" opacity=".8"/>`).join(""):"";
     shirt=`<clipPath id="dgClip"><path d="${BODY}"/></clipPath><g clip-path="url(#dgClip)"><path d="M30 136 Q100 124 170 136 V164 H149 Q100 173 51 164 H30 Z" fill="${st.top}"/>${stripes}</g><path d="M50 136 Q100 124 150 136 ${WST}" fill="none" ${ln}/>`;
   }
   // 하의: 몸 아래쪽을 덮고 다리가 나옴 → 발이 조금 내려감. 허리선 위는 상의
@@ -382,6 +383,31 @@ function pcBigOpen(src,alt,opener){
 }
 function pcBigClose(){const b=document.querySelector(".pc-big");if(!b)return false;const o=b._opener;b.remove();if(o&&o.focus)o.focus();return true}
 
+/* 옷 색을 사진의 실제 색으로 맞춤 (2026-12-15 사용자 제보 "하의 색이 자꾸 틀려")
+   AI는 색을 '빨강 #FF0000 · 파랑 #0000FF'처럼 뭉뚱그려 답함 → 그 색과 비슷한 점들을 사진의 옷 자리(상의: 위쪽, 하의: 아래쪽)에서 찾아
+   가장 많이 모인 색의 평균으로 바꿈. 비슷한 색이 거의 없으면 AI 답 그대로. d: RGBA 점들, w·h: 크기, y0~y1: 볼 높이(0~1) */
+function pcSnap(d,w,h,hex,y0,y1){
+  if(!hexOk(hex))return hex;
+  const hsv=(r,g,b)=>{const M=Math.max(r,g,b),c=M-Math.min(r,g,b);return [c?60*(M===r?((g-b)/c+6)%6:M===g?(b-r)/c+2:(r-g)/c+4):0,c/255,M/255]};
+  const n=parseInt(hex.slice(1),16),R=n>>16,G=n>>8&255,B=n&255,[H,C,V]=hsv(R,G,B),bins=new Map(),warm=H<50||H>330;let seen=0;
+  for(let y=Math.floor(h*y0);y<h*y1;y++)for(let x=Math.floor(w*.2);x<w*.8;x++){
+    const i=(y*w+x)*4,r=d[i],g=d[i+1],b=d[i+2],[ph,pc,pv]=hsv(r,g,b);seen++;
+    let k;
+    if(C>.25){ // 색이 있는 옷: 색상(hue)이 비슷한 점. 어두운 옷은 색이 옅어도 됨
+      const dh=Math.min(Math.abs(ph-H),360-Math.abs(ph-H));
+      if(dh>(warm?24:42)||pc<(warm?C*.5:.08)||pc<pv*.18)continue; // 빨강·주황 쪽은 살색과 헷갈려서 더 엄격하게
+      k=(1-dh/60)*Math.min(1,.3+pc/Math.min(C,.5))*(1-.5*Math.abs(pv-V));
+    }else{ // 흰색·회색·검정·베이지: 밝기와 색이 모두 가까운 점
+      const ds=Math.hypot(r-R,g-G,b-B)/255;if(ds>.26)continue;k=(1-ds/.3)**2;
+    }
+    k*=1-Math.abs(x/w-.5); // 사람은 보통 가운데
+    const key=(r>>5)<<6|(g>>5)<<3|b>>5,o=bins.get(key)||[0,0,0,0,0];
+    o[0]+=k;o[1]+=r*k;o[2]+=g*k;o[3]+=b*k;o[4]++;bins.set(key,o);
+  }
+  const top=[...bins.values()].sort((a,b)=>b[0]-a[0])[0];
+  if(!top||top[4]<seen*.01)return hex;
+  return "#"+[1,2,3].map(i=>Math.round(top[i]/top[0]).toString(16).padStart(2,"0")).join("").toUpperCase();
+}
 /* 사진 → 긴 변 384px JPEG로 줄여서 Worker /style 로 보냄. 실패하면 null (기본 도고) */
 async function pcReadStyle(file){
   try{
@@ -391,13 +417,17 @@ async function pcReadStyle(file){
     c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
     const data=c.toDataURL("image/jpeg",.8);
     if(typeof AI_PROXY!=="string"||!AI_PROXY)return null;
-    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25e3);
-    const res=await fetch(AI_PROXY+"style",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({img:data}),signal:ctl.signal});
-    clearTimeout(tm);
-    if(!res.ok)return null;
-    const j=await res.json();
-    if(!j||!j.style)return null;
-    const st=cleanStyle(j.style);
+    const ask=async()=>{
+      const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25e3);
+      try{
+        const res=await fetch(AI_PROXY+"style",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({img:data}),signal:ctl.signal});
+        const j=res.ok?await res.json():null;return j&&j.style?cleanStyle(j.style):null;
+      }catch(e){return null}finally{clearTimeout(tm)}};
+    let st=await ask();if(!st)return null;
+    if(!st.top&&st.bottom!=="none"){const again=await ask();if(again&&again.top)st=again} // AI가 가끔 상의 색을 빠뜨림 → 한 번만 더
+    try{const px=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
+      if(st.top)st.top=pcSnap(px,c.width,c.height,st.top,st.bottom==="none"?.35:.2,st.bottom==="none"?1:.6);
+      if(st.bottom!=="none")st.bottomC=pcSnap(px,c.width,c.height,st.bottomC,.45,.95)}catch(e){}
     if(st.top&&st.bottom==="none")st.bottom="pants"; // 사진에 하의가 안 나왔으면 기본 남색 바지 (꾸미기에서 바꿀 수 있음)
     return st;
   }catch(e){return null}
