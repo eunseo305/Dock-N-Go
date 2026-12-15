@@ -410,6 +410,9 @@ const pcImgLoad=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i
 /* 2026-12-15 사용자 요청 "엽서 휴대폰으로 봤을때도 컴퓨터로 보는 것처럼 비율 맞춰서" → 휴대폰도 PC와 같은 1200×800 가로
    (세로 엽서 그리기(P)는 남겨 둠. 다시 쓰려면 여기서 P:true 크기를 돌려주면 됨) */
 function pcSize(){return {W:1200,H:800,P:false}}
+// 엽서 로고: index.html 머리글 로고(등대 + 크루즈 배 + 파도 + 갈매기)와 같은 그림
+const PC_LOGO_KO="도크 앤 고";
+const PC_LOGO=`<svg xmlns="http://www.w3.org/2000/svg" width="46" height="34" viewBox="0 0 46 34"><path d="M27 5q1.5-1.5 3 0q1.5-1.5 3 0M35 2q1-1 2 0q1-1 2 0" fill="none" stroke="#0b2350" stroke-width="1.2" stroke-linecap="round"/><path d="M6.5 25V13l1-3h3l1 3v12z" fill="#0b2350"/><rect x="7.6" y="6.5" width="2.8" height="3" fill="#0b2350"/><path d="M7 6.5l2-2 2 2z" fill="#0b2350"/><path d="M13 23h31l-4.5 5H17.5z" fill="#1d6fe8"/><path d="M16 23l3.5-5.5h16.5l4.5 5.5z" fill="#fff" stroke="#0b2350" stroke-width="1.4" stroke-linejoin="round"/><path d="M21.5 17.5l2-3h9.5l2 3" fill="#fff" stroke="#0b2350" stroke-width="1.4" stroke-linejoin="round"/><path d="M20.5 20.5h17" stroke="#0b2350" stroke-width="1.3" stroke-dasharray="1.6 1.4"/><path d="M1 30c5 3 10 3 15 0s10-3 15 0 10 3 14 0" fill="none" stroke="#3b9bf5" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 async function pcDraw(st,last){
   const {W,H,P}=pcSize(),c=document.createElement("canvas");c.width=W;c.height=H;
   const g=c.getContext("2d"),N="#0E1A2B",G="#C9A96A",IV="#F4EFE6";
@@ -425,15 +428,17 @@ async function pcDraw(st,last){
   const bot=g.createLinearGradient(0,H-BH,0,H-Y);bot.addColorStop(0,"rgba(14,26,43,0)");bot.addColorStop(1,"rgba(14,26,43,.88)");g.fillStyle=bot;g.fillRect(X,H-BH,PW,BH-Y);
   g.strokeStyle="rgba(201,169,106,.85)";g.lineWidth=1.5;g.strokeRect(44,44,W-88,H-88);
   g.textBaseline="alphabetic";
-  g.fillStyle=IV;g.font='500 30px Georgia,"Times New Roman",serif';pcText(g,"DOCK",80,108,6);
-  let x=80+g.measureText("DOCK").width+6*4+16;g.fillStyle=G;g.font='italic 30px Georgia,serif';g.fillText("&",x,108);
-  x+=g.measureText("&").width+16;g.fillStyle=IV;g.font='500 30px Georgia,"Times New Roman",serif';pcText(g,"GO",x,108,6);
-  g.fillStyle=G;g.font='600 17px "Noto Sans KR",sans-serif';g.textAlign="right";pcText(g,"YEONGDO · BUSAN",W-80,104,4,true);g.textAlign="left";
-  const nm=stName(last);
-  g.fillStyle=G;g.fillRect(80,H-262,56,2);
-  g.fillStyle=IV;g.font='700 52px "Noto Sans KR",sans-serif';g.fillText(nm.length>14?nm.slice(0,13)+"…":nm,80,H-196);
-  g.fillStyle=G;g.font='italic 30px Georgia,serif';g.fillText("A short stay, a day that stays.",80,H-150);
-  const d=stampLoad();g.fillStyle=IV;g.font='400 19px "Noto Sans KR",sans-serif';g.fillText(`${stDay().replace(/-/g,". ")}  ·  ${stT().stamps} ${Math.min(d.s.length,stampNeed())}/${stampNeed()}`,80,H-108);
+  /* 2026-12-15 사용자 요청 "완성된 엽서에 적힌 글씨중에 날짜 빼고 지워주고 로고 넣어줘"
+     → DOCK & GO·YEONGDO · BUSAN·장소 이름·영어 문구·스탬프 수 글씨는 빼고, 왼쪽 위에 앱 로고(머리글과 같은 그림+이름), 왼쪽 아래에 날짜만 */
+  try{const lg=await pcImgLoad("data:image/svg+xml;charset=utf-8,"+encodeURIComponent(PC_LOGO));
+    const bx=72,by=68,bh=84,lw=92,lh=68;
+    g.font='800 32px "Noto Sans KR",sans-serif';const tw=Math.max(g.measureText(PC_LOGO_KO).width,150),bw=24+lw+14+tw+28;
+    g.fillStyle="rgba(255,255,255,.94)";g.beginPath();g.roundRect?g.roundRect(bx,by,bw,bh,bh/2):g.rect(bx,by,bw,bh);g.fill();
+    g.drawImage(lg,bx+24,by+(bh-lh)/2,lw,lh);
+    g.fillStyle="#0b2350";g.fillText(PC_LOGO_KO,bx+24+lw+14,by+45);
+    g.font='700 13px "Noto Sans KR",sans-serif';pcText(g,"DOCK & GO",bx+24+lw+15,by+67,4);
+  }catch(e){}
+  const d=stampLoad();g.fillStyle=IV;g.font='500 26px "Noto Sans KR",sans-serif';g.fillText(stDay().replace(/-/g,". "),80,H-108);
   // 스탬프 3개 (작은 금색 도장)
   for(let i=0,n=stampNeed();i<n;i++){const cx=96+i*46,cy=H-74;g.beginPath();g.arc(cx,cy,17,0,7);g.strokeStyle=G;g.lineWidth=2;g.stroke();
     if(d.s[i]){g.fillStyle=G;g.beginPath();g.arc(cx,cy,11,0,7);g.fill();g.strokeStyle=N;g.lineWidth=2.6;g.beginPath();g.moveTo(cx-5,cy);g.lineTo(cx-1,cy+4);g.lineTo(cx+6,cy-4);g.stroke()}}
