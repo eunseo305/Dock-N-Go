@@ -85,7 +85,7 @@ function drawHome(s,a){
   s.innerHTML=`
 <section class="hero">
   <!-- 첫 화면 그림: 도크 앤 고 캐릭터·영도대교·크루즈 (2026-12-11 사용자 요청, 원본 img/Thum.png → 1000px jpg) -->
-  <img class="hero-art hero-photo" src="img/home-thum.jpg" width="1000" height="429" alt="" decoding="async">
+  <img class="hero-art hero-photo" src="img/${document.documentElement.hasAttribute("data-xmas")?"home-thum-xmas":"home-thum"}.jpg" width="1000" height="429" alt="" decoding="async">
   <h1>${heroT}</h1>
   <p>${x.heroP}</p>
   <div class="aibox">
