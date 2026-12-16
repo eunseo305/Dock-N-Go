@@ -29,6 +29,7 @@
 //   다누비열차      09:20~17:30, 월요일 휴무    부산시 보도자료(2017)·관광 안내
 //   동삼어촌체험마을 시간·예약 방법 못 찾음
 // alt:true = 예비 장소. 추천 목록(alt 없는 곳)만으로 코스를 못 짤 때만 써요
+//   2026-12-16 사용자 요청: 예비 장소 목록을 없애고 아래 5곳(감지·봉래·깡깡이·절영·영도대교)도 다른 장소와 똑같이 추천. 지금 alt는 바다상점(말할 때만)뿐
 const PLACES=[
 /* ---------- 음식 ---------- */
 {id:"samjin",zone:"W",seq:4.5,dwell:30,tags:["food"],stairs:false,indoor:true,meal:false,open:540,close:1140,
@@ -102,20 +103,20 @@ const PLACES=[
  name:{ko:"동삼어촌체험마을",en:"Dongsam Fishing Village Experience",ja:"東三漁村体験村",zh:"东三渔村体验村"},
  d:{ko:"낚시·해산물 체험 · 야외 · 사전 예약 필요",en:"Fishing and seafood activities · outdoor · booking required",ja:"釣り・海産物体験・屋外・要予約",zh:"钓鱼·海鲜体验 · 户外 · 需预约"}},
 
-/* ---------- 예비 장소 (위 목록만으로 코스가 안 나올 때만) ---------- */
-{id:"gamji",zone:"E",seq:6.5,dwell:60,tags:["food","view"],stairs:false,meal:true,alt:true,
+/* ---------- 예전 예비 장소 (2026-12-16부터 다른 장소와 똑같이 추천) ---------- */
+{id:"gamji",zone:"E",seq:6.5,dwell:60,tags:["food","view"],stairs:false,meal:true,
  name:{ko:"감지해변 조개구이촌",en:"Gamji Beach clam grill",ja:"甘池海辺の貝焼き村",zh:"甘池海边烤贝村"},
  d:{ko:"바다를 보며 조개구이 · 천막 아래 자리",en:"Grilled shellfish by the water · tented seats",ja:"海を眺めて貝焼き・テント席",zh:"看海吃烤贝 · 帐篷座位"}},
-{id:"bongnae",zone:"W",seq:4,dwell:40,tags:["food","beauty"],stairs:false,indoor:true,meal:true,alt:true,
+{id:"bongnae",zone:"W",seq:4,dwell:40,tags:["food","beauty"],stairs:false,indoor:true,meal:true,
  name:{ko:"봉래시장",en:"Bongnae Market",ja:"蓬莱市場",zh:"蓬莱市场"},
  d:{ko:"영도 토박이 전통시장 먹거리",en:"Local market eats",ja:"地元の市場グルメ",zh:"本地传统市场小吃"}},
-{id:"kkangkkangi",zone:"W",seq:5.5,dwell:40,tags:["culture","photo"],stairs:false,meal:false,alt:true,
+{id:"kkangkkangi",zone:"W",seq:5.5,dwell:40,tags:["culture","photo"],stairs:false,meal:false,
  name:{ko:"깡깡이예술마을",en:"Kkangkkangi Art Village",ja:"カンカンイ芸術村",zh:"Kkangkkangi艺术村"},
  d:{ko:"선박 수리 골목의 벽화와 작품",en:"Murals in the old shipyard lanes",ja:"造船所路地の壁画",zh:"修船巷里的壁画"}},
-{id:"trail",zone:"W",seq:2,dwell:40,tags:["view","photo"],stairs:true,meal:false,alt:true,
+{id:"trail",zone:"W",seq:2,dwell:40,tags:["view","photo"],stairs:true,meal:false,
  name:{ko:"절영해안산책로",en:"Jeoryeong Coastal Trail",ja:"絶影海岸散策路",zh:"绝影海岸步道"},
  d:{ko:"파도 소리 들으며 해안 걷기",en:"Seaside walk below the village",ja:"波音を聞きながら散歩",zh:"听着海浪散步"}},
-{id:"bridge",zone:"W",seq:6.5,dwell:30,tags:["view","photo"],stairs:false,meal:false,alt:true,
+{id:"bridge",zone:"W",seq:6.5,dwell:30,tags:["view","photo"],stairs:false,meal:false,
  name:{ko:"영도대교",en:"Yeongdo Bridge",ja:"影島大橋",zh:"影岛大桥"},
  d:{ko:"도개 시간이 맞으면 관람 (운영일 확인)",en:"Catch the bridge lift if it runs today",ja:"跳開時間が合えば見学",zh:"若时间合适可看开桥"}}
 ];
