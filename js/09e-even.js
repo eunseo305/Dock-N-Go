@@ -8,7 +8,9 @@
    - 못 먹는 것·싫은 것을 말한 손님에게는 끔 (혼잡 분산과 같은 이유, js/09d-crowd.js) */
 const EVEN_FIRST=15,EVEN_JIT=1.5,EVEN_JIT_BUSY=3; // 많은 날은 더 크게 섞어야 손님들이 한 코스로 몰리지 않음 (js/09d-crowd.js)
 // 보정값: 관심사·동행·날씨를 섞어 만든 코스에서 나오는 비율이 비슷해지게 맞춘 값 (-3~3). 장소를 더하거나 점수 규칙을 바꾸면 다시 맞출 것
-const EVEN={samjin:0,haenyeo:-1,namhang:1,momos:3,peak:2.7,heilleu:2.7,cafeage:2,huinnyeoul:1.7,isongdo:1.7,museum:-3,arte:-3,jonaegi:3,zipline:3,taejongdae:-3,dongsam:3};
+// 2026-12-16: 예비 장소 5곳(감지·봉래·깡깡이·절영·영도대교)을 다른 장소와 똑같이 추천하면서 값을 더하고, 봉래시장과 자리를 나눠 갖는 남항시장을 1 → 2
+const EVEN={samjin:0,haenyeo:-1,namhang:2,momos:3,peak:2.7,heilleu:2.7,cafeage:2,huinnyeoul:1.7,isongdo:1.7,museum:-3,arte:-3,jonaegi:3,zipline:3,taejongdae:-3,dongsam:3,
+  gamji:.5,bongnae:1,kkangkkangi:-1.5,trail:1,bridge:0};
 let evenOff=false;
 function evenRnd(id){return crowdRnd("even"+id)}
 function evenScore(p,s){

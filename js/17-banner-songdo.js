@@ -21,16 +21,17 @@
    - index.html 에서 14-start.js 바로 위에 <script src="js/17-banner-songdo.js"></script> */
 
 const YJ_SLIDES=[
+  // 순서: 탕BTI → 송도 여의주 → 돼지런 (2026-12-16 사용자 요청. 첫 화면에 먼저 보이는 배너가 탕BTI)
+  // 탕BTI: 송도와 다른 모양. hero 그림을 배너 배경으로 꽉 채우고 왼쪽 위에 두 줄 제목 (2026-12-02 사용자 요청)
+  // 제목 두 줄 (윗줄 / 아랫줄). 처음엔 모든 언어에서 한국어 그대로였는데, 외국어 화면에서 읽을 수 없어서 언어별로 바꿈 (2026-12-03)
+  // 아랫줄 "탕BTI"는 이름이라 소리대로 옮김 (탕 = 목욕탕의 탕, MBTI 말장난). 일본어는 같은 뜻의 "湯"(ゆ/トウ) 대신 소리대로 タン
+  {id:"tangbti",img:"img/ad/hero-bath.png",photo:true,url:"https://mvp-v2-seyoon.vercel.app/", // 누르면 새 탭으로 (2026-12-15 사용자 요청)
+   lines:{ko:["부산 목욕탕 유형테스트","탕BTI"],en:["Busan Bath Type Test","TangBTI"],
+          ja:["釜山 銭湯タイプ診断","タンBTI"],zh:["釜山澡堂类型测试","TangBTI"]}},
   {id:"songdo",img:"img/ad/songdo-yeouiju.png",url:"https://seumseum-lab.pages.dev/", // 누르면 새 탭으로 (2026-12-15 사용자 요청)
    name:{ko:"송도 여의주",en:"Songdo Yeouiju",ja:"ソンド・ヨウィジュ",zh:"松岛如意珠"},
    sub:{ko:"반짝이는 여의주 들고 송도 바다에서 소원 빌기!",en:"Grab a shining pearl and make a wish by the Songdo sea!",
         ja:"光る如意珠を手に、ソンドの海で願いごと！",zh:"手握闪亮如意珠，在松岛海边许个愿！"}},
-  // 탕BTI: 송도와 다른 모양. hero 그림을 배너 배경으로 꽉 채우고 왼쪽 위에 두 줄 제목 (2026-12-02 사용자 요청)
-  // 제목 두 줄 (윗줄 / 아랫줄). 처음엔 모든 언어에서 한국어 그대로였는데, 외국어 화면에서 읽을 수 없어서 언어별로 바꿈 (2026-12-03)
-  // 아랫줄 "탕BTI"는 이름이라 소리대로 옮김 (탕 = 목욕탕의 탕, MBTI 말장난). 일본어는 같은 뜻의 "湯"(ゆ/トウ) 대신 소리대로 タン
-  {id:"tangbti",img:"img/ad/hero-bath.png",photo:true,
-   lines:{ko:["부산 목욕탕 유형테스트","탕BTI"],en:["Busan Bath Type Test","TangBTI"],
-          ja:["釜山 銭湯タイプ診断","タンBTI"],zh:["釜山澡堂类型测试","TangBTI"]}},
   // 돼지런: 배경 사진 없이 브랜드 분홍(#E11D63, https://piggyrun-mvp.vercel.app/ styles.css --pig) 바탕 + 동전 점무늬, 오른쪽에 돼지 (2026-12-15 사용자 요청 A안)
   // 소개는 사이트 첫 화면 문구 "맛집부터 팝업까지, 우리동네를 가장 돼지런하게 즐기는 방법"을 줄임
   {id:"piggyrun",img:"img/ad/piggyrun.png",pig:true,url:"https://piggyrun-mvp.vercel.app/", // 누르면 새 탭으로 (2026-12-15 사용자 요청)
@@ -245,7 +246,7 @@ function yjMarkHidden(slides){
   window.addEventListener("pointercancel",end);
 })();
 
-/* ---------- 주소(url)가 있는 배너는 누르면 새 탭으로 (송도 여의주·돼지런, 2026-12-15 사용자 요청) ----------
+/* ---------- 주소(url)가 있는 배너는 누르면 새 탭으로 (송도 여의주·탕BTI·돼지런, 2026-12-15 사용자 요청) ----------
    - 옆으로 끌어 넘긴 직후(400ms 안)의 누름은 무시. 키보드는 Enter·스페이스
    - 지금 보이는 배너만 (넘어가는 중 옆 배너가 눌리지 않게) */
 (function yjLink(){
