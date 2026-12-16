@@ -29,7 +29,7 @@
 //   다누비열차      09:20~17:30, 월요일 휴무    부산시 보도자료(2017)·관광 안내
 //   동삼어촌체험마을 시간·예약 방법 못 찾음
 // alt:true = 예비 장소. 추천 목록(alt 없는 곳)만으로 코스를 못 짤 때만 써요
-//   2026-12-16 사용자 요청: 예비 장소 목록을 없애고 아래 5곳(감지·봉래·깡깡이·절영·영도대교)도 다른 장소와 똑같이 추천. 지금 alt는 바다상점(말할 때만)뿐
+//   2026-12-16 사용자 요청: 예비 장소 목록을 없애고 아래 5곳(감지·봉래·깡깡이·절영·영도대교)도 다른 장소와 똑같이 추천. 2026-12-16부터 alt인 곳 없음
 const PLACES=[
 /* ---------- 음식 ---------- */
 {id:"samjin",zone:"W",seq:4.5,dwell:30,tags:["food"],stairs:false,indoor:true,meal:false,open:540,close:1140,
@@ -85,10 +85,10 @@ const PLACES=[
 {id:"lotte",zone:"O",seq:1,dwell:80,tags:["beauty"],stairs:false,indoor:true,meal:false,out:true,shop:true,open:630,close:1200,
  name:{ko:"롯데백화점 광복점",en:"Lotte Department Store Gwangbok",ja:"ロッテ百貨店 光復店",zh:"乐天百货 光复店"},
  d:{ko:"영도대교 건너 바로 · 명품·K-뷰티·식당가 · 10:30 개점",en:"Just across Yeongdo Bridge · luxury, K-beauty, food hall · opens 10:30",ja:"影島大橋を渡ってすぐ・ブランド・K-ビューティー・レストラン街・10:30開店",zh:"过影岛大桥即到 · 名品·韩妆·美食街 · 10:30开门"}},
-// 바다상점: alt라서 평소 코스에는 안 나오고, 손님이 소품샵·기념품이나 가게 이름을 말하면 넣음 (js/16c-custom-mood.js souvAsk)
+// 바다상점: 처음(2026-12-08)엔 alt·askOnly라서 말할 때만 넣었음 → 2026-12-16 사용자 요청으로 다른 가게와 똑같이 (동전 추천, js/09g-coin.js). 소품샵·기념품을 말하면 먼저 넣는 건 그대로 (js/16c-custom-mood.js souvAsk)
 // indoor를 안 쓴 건 AI 기항지 팀이 쉴 곳으로 권하지 않게 하려고 (비 올 때 실내인지는 js/09-engine.js ENV)
 // askOnly: 예비 장소로도 알아서 넣지 않음 (2026-12-09 제보: 음식만 골랐는데 남은 시간이 짧아 예비 장소로 코스를 짜자 바다상점 한 곳만 나옴)
-{id:"badashop",zone:"W",seq:1.55,dwell:20,tags:[],stairs:false,meal:false,alt:true,askOnly:true,open:540,close:1080,
+{id:"badashop",zone:"W",seq:1.55,dwell:20,tags:[],stairs:false,meal:false,open:540,close:1080,
  name:{ko:"바다상점",en:"Bada Sangjeom (gift shop)",ja:"パダサンジョム（雑貨店）",zh:"Bada Sangjeom（杂货店）"},
  d:{ko:"흰여울마을의 소품 가게 · 흰여울길 273, 1층 · 09:00~18:00",en:"Small gift shop in Huinnyeoul Village · 273 Huinnyeoul-gil, 1F · 09:00–18:00",ja:"白瀬文化村の雑貨店・フィンヨウルギル273、1階・09:00～18:00",zh:"白滩文化村的杂货小店 · Huinnyeoul-gil 273号1楼 · 09:00–18:00"}},
 
