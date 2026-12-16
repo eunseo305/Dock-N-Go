@@ -21,7 +21,7 @@
    - index.html 에서 14-start.js 바로 위에 <script src="js/17-banner-songdo.js"></script> */
 
 const YJ_SLIDES=[
-  {id:"songdo",img:"img/ad/songdo-yeouiju.png",
+  {id:"songdo",img:"img/ad/songdo-yeouiju.png",url:"https://seumseum-lab.pages.dev/", // 누르면 새 탭으로 (2026-12-15 사용자 요청)
    name:{ko:"송도 여의주",en:"Songdo Yeouiju",ja:"ソンド・ヨウィジュ",zh:"松岛如意珠"},
    sub:{ko:"반짝이는 여의주 들고 송도 바다에서 소원 빌기!",en:"Grab a shining pearl and make a wish by the Songdo sea!",
         ja:"光る如意珠を手に、ソンドの海で願いごと！",zh:"手握闪亮如意珠，在松岛海边许个愿！"}},
@@ -30,7 +30,13 @@ const YJ_SLIDES=[
   // 아랫줄 "탕BTI"는 이름이라 소리대로 옮김 (탕 = 목욕탕의 탕, MBTI 말장난). 일본어는 같은 뜻의 "湯"(ゆ/トウ) 대신 소리대로 タン
   {id:"tangbti",img:"img/ad/hero-bath.png",photo:true,
    lines:{ko:["부산 목욕탕 유형테스트","탕BTI"],en:["Busan Bath Type Test","TangBTI"],
-          ja:["釜山 銭湯タイプ診断","タンBTI"],zh:["釜山澡堂类型测试","TangBTI"]}}
+          ja:["釜山 銭湯タイプ診断","タンBTI"],zh:["釜山澡堂类型测试","TangBTI"]}},
+  // 돼지런: 배경 사진 없이 브랜드 분홍(#E11D63, https://piggyrun-mvp.vercel.app/ styles.css --pig) 바탕 + 동전 점무늬, 오른쪽에 돼지 (2026-12-15 사용자 요청 A안)
+  // 소개는 사이트 첫 화면 문구 "맛집부터 팝업까지, 우리동네를 가장 돼지런하게 즐기는 방법"을 줄임
+  {id:"piggyrun",img:"img/ad/piggyrun.png",pig:true,url:"https://piggyrun-mvp.vercel.app/", // 누르면 새 탭으로 (2026-12-15 사용자 요청)
+   name:{ko:"돼지런",en:"Piggyrun",ja:"テジロン",zh:"Piggyrun"},
+   sub:{ko:"맛집부터 팝업까지, 우리동네를 가장 돼지런하게!",en:"From local eats to pop-ups, enjoy the neighborhood the Piggyrun way!",
+        ja:"グルメからポップアップまで、街をとことん楽しもう！",zh:"从美食到快闪店，尽情玩转街区！"}}
 ];
 const YJ_EVERY=3000,YJ_HOLD=6000,YJ_SWIPE=.2; // 자동 넘김 간격, 손댄 뒤 멈춤, 넘어가는 드래그 거리(배너 폭 비율)
 
@@ -86,7 +92,22 @@ const YJ_EVERY=3000,YJ_HOLD=6000,YJ_SWIPE=.2; // 자동 넘김 간격, 손댄 �
 .yj-corner{position:absolute;left:10px;top:6px;display:flex;flex-direction:column;align-items:flex-start}
 .yj-l1{display:flex;align-items:center;gap:7px}
 .banner.yj .yj-corner .yj-l1 b{font-size:17px}
-.banner.yj .yj-corner b.yj-l2{font-size:28px;line-height:1.2;color:var(--yj-hl)}`;
+.banner.yj .yj-corner b.yj-l2{font-size:28px;line-height:1.2;color:var(--yj-hl)}
+
+/* 돼지런: 진한 분홍 바탕 + 동전 점무늬(오른쪽으로 갈수록 진하게), 왼쪽 글, 오른쪽 돼지 (그림이 연분홍이라 바탕을 진하게) */
+.banner.yj-piggyrun{--ink:#8a0f3c;--yj-hl:#ffe3ee;padding:0 0 0 12px;overflow:hidden;
+  background:radial-gradient(circle at 70% 120%,#ff5a92 0 45%,transparent 46%),
+    radial-gradient(circle,rgba(255,214,102,.55) 0 3px,transparent 3.5px) 0 0/22px 22px,
+    radial-gradient(circle,rgba(255,255,255,.22) 0 2px,transparent 2.5px) 11px 11px/22px 22px,#e11d63}
+.yj-pigw{position:relative;flex:none;width:86px;align-self:flex-end;margin:6px 4px -10px 0;line-height:0}
+.yj-pig{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 0 rgba(138,15,60,.45))}
+@media (max-width:380px){.yj-pigw{width:72px}}
+/* 크리스마스(css/xmas.css가 켜졌을 때, html[data-xmas]): 돼지를 조금 내리고 다른 배너처럼 산타 모자 (2026-12-15 사용자 요청)
+   모자는 탕BTI와 같은 그림(가로:세로 2:1, 털 띠 가운데 = 가로 45%·세로 78%). 털 띠가 귀 사이 머리 위(돼지 높이의 약 10%)에 오게,
+   크기·위치를 돼지 폭에 대한 비율로 잡아서 좁은 화면에서도 같이 줄어듦 */
+html[data-xmas] .yj-pigw{margin-bottom:-16px} /* 처음 -24px(14px 내림) → "모자는 조금 잘려도 되니 너무 내리지 말자"(2026-12-15)로 6px만 내림 */
+html[data-xmas] .yj-pigw::after{content:"";position:absolute;width:62%;aspect-ratio:2/1;left:22%;top:-18%;z-index:1;pointer-events:none;transform:rotate(-8deg);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30'%3E%3Cpath d='M8 22Q14 4 32 3q16 0 24 13l-6 4q-6-8-12-8 6 4 8 10z' fill='%23d32f2f'/%3E%3Crect x='4' y='19' width='46' height='9' rx='4.5' fill='%23fff' stroke='%23e3e3e3' stroke-width='.8'/%3E%3Ccircle cx='54' cy='17' r='5' fill='%23fff' stroke='%23e3e3e3' stroke-width='.8'/%3E%3C/svg%3E") center/contain no-repeat}`;
   document.head.appendChild(st);
 })();
 
@@ -98,17 +119,20 @@ const YJ_PEARL=`<svg class="yj-big" aria-hidden="true" width="22" height="22" vi
 <path d="M3 2h2v1H4v1H3z" fill="#fff"/><path d="M5 4h1v1h1v1h1v1H7V6H6v2H5V6H4V5h1z" fill="#ffc83d"/></svg>`;
 const YJ_DECO={songdo:YJ_SPARK("#ffd84a")+YJ_PEARL+YJ_SPARK("#fff")};
 
-let yjIdx=0,yjHoldUntil=0;
+let yjIdx=0,yjHoldUntil=0,yjDragAt=0; // yjDragAt: 마지막으로 옆으로 끌어 놓은 시각 (끌고 놓은 것을 누른 것으로 보지 않게)
 
 function yjSlideHTML(sl,i,lbl,L){
   const lines=sl.lines?(sl.lines[L]||sl.lines.en):null;
   const name=lines?lines.join(" "):(sl.name[L]||sl.name.en),sub=sl.sub?(sl.sub[L]||sl.sub.en):"";
   // 이름의 뒷단어(여의주 등)만 강조색
   const m=name.match(/^(.*[\s・])(\S+)$/),nameHTML=m?`${esc(m[1])}<em>${esc(m[2])}</em>`:esc(name);
-  const head=`<div class="banner yj yj-${sl.id}${i===yjIdx?" on":""}" role="group" aria-roledescription="slide" aria-label="${esc(`${i+1}/${YJ_SLIDES.length} · ${name}${sub?" · "+sub:""}`)}"${i===yjIdx?"":' aria-hidden="true"'}>`;
+  const head=`<div class="banner yj yj-${sl.id}${i===yjIdx?" on":""}" role="${sl.url?"link":"group"}"${sl.url?` data-url="${esc(sl.url)}" tabindex="${i===yjIdx?0:-1}"`:""} aria-roledescription="slide" aria-label="${esc(`${i+1}/${YJ_SLIDES.length} · ${name}${sub?" · "+sub:""}`)}"${i===yjIdx?"":' aria-hidden="true"'}>`;
   // 그림 배경형: 그림을 꽉 채우고 왼쪽 위에 윗줄(광고 + 작은 제목) / 아랫줄(큰 제목, 강조색)
   if(sl.photo)return `${head}<img class="yj-photo" src="${sl.img}" alt="" loading="lazy" draggable="false">
     <span class="yj-corner"><span class="yj-l1"><span class="lbl">${esc(lbl)}</span><b>${esc(lines[0])}</b></span><b class="yj-l2">${esc(lines[1])}</b></span></div>`;
+  // 돼지형: 왼쪽 글(광고 + 이름 / 소개), 오른쪽 큰 돼지 (얼굴 칸 없음)
+  if(sl.pig)return `${head}<span class="yj-txt"><span class="yj-top"><span class="lbl">${esc(lbl)}</span><b>${nameHTML}</b></span><small>${esc(sub)}</small></span>
+    <span class="yj-pigw"><img class="yj-pig" src="${sl.img}" alt="" loading="lazy" draggable="false"></span></div>`;
   return `${head}<span class="yj-face"><img src="${sl.img}" alt="" loading="lazy"></span>
     <span class="yj-txt"><span class="yj-top"><span class="lbl">${esc(lbl)}</span><b>${nameHTML}</b></span><small>${esc(sub)}</small></span>
     <span class="yj-deco">${YJ_DECO[sl.id]||""}</span></div>`;
@@ -152,7 +176,8 @@ function yjGo(i){
 }
 // 지금 보이는 배너만 화면 읽기 프로그램에 읽히게
 function yjMarkHidden(slides){
-  slides.forEach((b,k)=>{if(k===yjIdx)b.removeAttribute("aria-hidden");else b.setAttribute("aria-hidden","true")});
+  slides.forEach((b,k)=>{if(k===yjIdx)b.removeAttribute("aria-hidden");else b.setAttribute("aria-hidden","true");
+    if(b.dataset.url)b.tabIndex=k===yjIdx?0:-1}); // 누를 수 있는 배너는 보일 때만 Tab으로 갈 수 있게
 }
 
 (function startYjSlider(){
@@ -202,7 +227,7 @@ function yjMarkHidden(slides){
     if(!d||e.pointerId!==d.id)return;
     const x=d;d=null;
     if(x.mode!=="x")return;
-    x.view.classList.remove("dragging");
+    x.view.classList.remove("dragging");yjDragAt=Date.now();
     yjHoldUntil=Date.now()+YJ_HOLD;
     const cur=x.slides[yjIdx],nb=x.nb,left=x.dx<0,go=nb&&nb!==cur&&Math.abs(x.dx)>x.w*YJ_SWIPE;
     if(go){
@@ -218,4 +243,24 @@ function yjMarkHidden(slides){
   };
   window.addEventListener("pointerup",end);
   window.addEventListener("pointercancel",end);
+})();
+
+/* ---------- 주소(url)가 있는 배너는 누르면 새 탭으로 (송도 여의주·돼지런, 2026-12-15 사용자 요청) ----------
+   - 옆으로 끌어 넘긴 직후(400ms 안)의 누름은 무시. 키보드는 Enter·스페이스
+   - 지금 보이는 배너만 (넘어가는 중 옆 배너가 눌리지 않게) */
+(function yjLink(){
+  const open=b=>{
+    if(!b||!b.classList.contains("on")||Date.now()-yjDragAt<400)return;
+    yjHoldUntil=Date.now()+YJ_HOLD;
+    window.open(b.dataset.url,"_blank","noopener");
+  };
+  document.addEventListener("click",e=>open(e.target.closest(".yj-track>.banner[data-url]")));
+  document.addEventListener("keydown",e=>{
+    if(e.key!=="Enter"&&e.key!==" ")return;
+    const b=e.target.closest&&e.target.closest(".yj-track>.banner[data-url]");
+    if(b){e.preventDefault();open(b)}
+  });
+  const st=document.createElement("style");
+  st.textContent=".yj-track>.banner[data-url]{cursor:pointer}.yj-view.dragging .banner[data-url]{cursor:grabbing}";
+  document.head.appendChild(st);
 })();

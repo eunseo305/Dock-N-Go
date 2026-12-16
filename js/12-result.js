@@ -395,8 +395,7 @@ function resultTabsNavHTML({L}){
 function resultMapTabHTML({r,E,L}){
   return `
   <div class="rpanel" id="tab-map" role="tabpanel" aria-labelledby="tabbtn-map">
-  ${/* 2026-12-11 사용자 요청: 광고 배너(송도 여의주·탕BTI 슬라이드, js/17-banner-songdo.js) 일단 안 보이게. 다시 보이려면 아래 주석을 풀고 "" 를 지우기
-  bannerHTML() */""}
+  ${bannerHTML()}
   ${state.picking?`<div class="pickbar" id="pickBar" role="status"><span><b>${esc(state.picking.name)}</b> · ${E.picking}</span><button type="button" class="adtoggle" id="pickCancel" style="color:var(--sea)">${E.cancel}</button></div>`:""}
   <section class="mapbox${state.picking?" picking":""}" aria-label="map">
     <div id="nmap"></div>

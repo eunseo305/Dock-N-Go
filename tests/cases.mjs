@@ -752,7 +752,13 @@ export const CASES = [
       const r2=["흰여울, 태종대, 해녀촌은 가고 싶지 않아","흰여울이랑 태종대랑 해녀촌 빼줘"].map(t=>visitedOf(t).concat(negWantIds(t)).sort().join("+"));
       state.aiText="흰여울, 태종대, 해녀촌은 가고 싶지 않아";askAI();
       JSON.stringify([r1,r2,state.aiMood.moods.length])`,
-    expect: `[["","","","food"],["haenyeo+huinnyeoul+taejongdae","haenyeo+huinnyeoul+taejongdae"],0]`,
+    expect: `[["","","","food"],["haenyeo+huinnyeoul+taejongdae+zipline","haenyeo+huinnyeoul+taejongdae+zipline"],0]`,
+  },
+  {
+    name: "태종대를 빼 달라거나 다녀왔다고 하면 짚라인(태종대 오션 플라잉)도 같이 뺌, 짚라인을 따로 원하면 그대로",
+    src: "2026-12-14 사용자 요청 '태종대 말하면 짚라인도 같이 빼줘' (js/16c-custom-mood.js AVOID_WITH·avoidScan)",
+    code: `JSON.stringify(["태종대는 가고 싶지 않아","태종대 다녀왔어요","Skip Taejongdae please","태종대는 빼고 짚라인은 타고 싶어","흰여울 빼줘","짚라인 타고 싶어"].map(t=>visitedOf(t).includes("zipline")))`,
+    expect: "[true,true,true,false,false,false]",
   },
 
   // ---------- 4개 언어 (2026-12-08: 같은 뜻을 한·영·일·중으로 써도 똑같이 읽는지) ----------
@@ -1680,7 +1686,7 @@ export const CASES = [
     src: "2026-12-08",
     code: `JSON.stringify([teamRead("여기 너무 비싸요").wx,teamRead("준비 오래 걸려요").wx,teamRead("영도 다리 보여요").tired,teamRead("비 그쳤어요").wx,
       teamRead("태종대 빼줘").remove,teamRead("태종대 넣어줘").add,teamRead("흰여울마을인데 비 와요").here,teamRead("It's raining and my legs hurt").tired])`,
-    expect: `[null,null,false,"sun",["taejongdae"],["taejongdae"],"huinnyeoul",true]`,
+    expect: `[null,null,false,"sun",["taejongdae","zipline"],["taejongdae"],"huinnyeoul",true]`, // 태종대를 빼면 짚라인도 (2026-12-14 사용자 요청)
   },
   {
     name: "팀: 예시 버튼 문구를 4개 언어 모두 단어 찾기만으로 읽음",
@@ -1797,12 +1803,19 @@ export const CASES = [
     expect: `[true,true,true,["museum"],["lotte"],["badashop"],["arte"],true,true,null]`,
   },
   {
+    name: "팀: '음식과 카페는 가고 싶지 않아' → 음식·카페 모두 뺌(음식 전체를 말할 때만), '태종대 빼줘' → 짚라인도, 짚라인을 따로 원하면 그대로",
+    src: "2026-12-14 사용자 제보 '챗봇에 음식과 카페는 가고 싶지 않아 라고 하니 하나만 빼줌' + 요청 'AI 기항지도 똑같이' (js/18-team.js teamNoKinds·teamRead)",
+    code: `JSON.stringify([["음식과 카페는 가고 싶지 않아","카페랑 음식이랑 박물관 말고","맛집은 별로예요","해산물은 안 먹어요","배고파요","No food please"].map(t=>teamNoKinds(t).sort().join("+")),
+      teamRead("음식과 카페는 가고 싶지 않아").noKinds.includes("food"),teamRead("태종대 빼줘").remove.includes("zipline"),teamRead("태종대는 빼고 짚라인은 탈래요").remove.includes("zipline")])`,
+    expect: `[["cafe+food","cafe+culture+food","food","","","food"],true,true,false]`,
+  },
+  {
     name: "팀: '짚라인 빼줘' → 짚라인만 빼고 다른 체험은 남김, '체험 빼줘'는 모두 뺌",
     src: "2026-12-08 사용자 요청 (js/18-team.js teamNoKinds·teamNoPlay)",
     code: `(()=>{${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"dongsam","zipline","taejongdae"`)}
       const gone=t=>{state.team=null;const b=say(t,"T"),ids=b.prop?b.prop.ids:b.steps.some(x=>x.txt.includes(teamT().empty))?[]:IDS;return IDS.filter(x=>!ids.includes(x)).join()};
       return JSON.stringify(["짚라인 빼줘","짚라인은 싫어요","skip the zipline","ジップラインはいらない","不要滑索","낚시는 빼줘","어촌체험 빼줘","동삼어촌체험마을 빼줘","다누비열차 빼줘","no zipline or fishing","짚라인 말고 다른 체험 하고 싶어","체험은 빼줘","no activities please"].map(gone))})()`,
-    expect: `["zipline","zipline","zipline","zipline","zipline","dongsam","dongsam","dongsam","taejongdae","dongsam,zipline","zipline","dongsam,zipline,taejongdae","dongsam,zipline,taejongdae"]`,
+    expect: `["zipline","zipline","zipline","zipline","zipline","dongsam","dongsam","dongsam","zipline,taejongdae","dongsam,zipline","zipline","dongsam,zipline,taejongdae","dongsam,zipline,taejongdae"]`, // 다누비열차(태종대)를 빼면 짚라인도 (2026-12-14 사용자 요청)
   },
   {
     name: "팀: '다이소 빼줘'·'국립해양박물관 빼줘' → 그곳만 빼고 다른 쇼핑·전시는 남김, '쇼핑·박물관 빼줘'는 모두 뺌",
@@ -2035,12 +2048,65 @@ export const CASES = [
     expect: `["samjin",true,null,"momos",null,true,3]`,
   },
   {
+    name: "스탬프 시연: 주소 끝 ?stamp=full 이면 3곳 다 찍힌 여권(완료), 이 기기에는 저장 안 함. 다른 주소는 꺼짐",
+    src: "2026-12-15 사용자 요청 '스탬프 다 모인 경우로 해서 깃에 올려줘' (js/20-stamp.js stampDemoOn·stampDemoData)",
+    code: `(()=>{const d=stampDemoData(Date.now()),keep=stampData,before=localStorage.getItem("yd-stamp");
+      stampData=d;stampSave();const same=localStorage.getItem("yd-stamp")===before;stampData=keep;
+      return JSON.stringify([stampDemoOn("?stamp=full"),stampDemoOn("?xmas=1&stamp=full"),stampDemoOn(""),stampDemoOn("?stamp=fully"),stampDemoOn("?stamp=1"),d.s.map(x=>x.id),d.s.length>=STAMP_N,same])})()`,
+    expect: `[true,true,false,false,false,["huinnyeoul","taejongdae","bridge"],true,true]`,
+  },
+  {
+    name: "스탬프 시연 날(STAMP_DEMO_DAY 2026-12-15)에는 주소 없이도 다 찍힌 여권, 전날·다음 날은 원래대로, ?stamp=0 이면 그날에도 끔",
+    src: "2026-12-15 사용자 요청 '오늘 하루만 스탬프 다 찍힌 상태로 배포해줘' (js/20-stamp.js STAMP_DEMO_DAY)",
+    code: `JSON.stringify([STAMP_DEMO_DAY,stampDemoOn("",new Date(2026,11,15,0,0)),stampDemoOn("",new Date(2026,11,15,23,59)),stampDemoOn("",new Date(2026,11,14,23,59)),stampDemoOn("",new Date(2026,11,16,0,0)),stampDemoOn("?stamp=0",new Date(2026,11,15,12,0)),stampDemoOn("?stamp=full",new Date(2026,11,16,12,0))])`,
+    expect: `["2026-12-15",true,true,false,false,false,true]`,
+  },
+  {
+    name: "스탬프 개수는 코스 장소 수에 맞춤: 1곳이면 1칸(1개 찍으면 완료), 2곳이면 2칸, 4곳이어도 3칸, 코스가 없으면 3칸",
+    src: "2026-12-15 사용자 요청 '시간이 없어서 장소 추천이 1개나 2개만 나오는 경우에 스탬프도 그에 맞게 1개나 2개로' (js/20-stamp.js stampNeed)",
+    code: `(()=>{const keepR=lastR,keep=stampData,course=(...ids)=>{lastR={sim:{stops:ids.map(id=>({p:findPlace(id)}))}}};
+      try{const out=[];
+        course("museum");stampData={d:stDay(),on:true,s:[]};out.push(stampNeed(),ppSlots().length);const a=stampAt(COORD.museum,5);out.push(a&&a.id,stampDone(),stampAt(COORD.samjin,5));
+        course("museum","samjin");stampData={d:stDay(),on:true,s:[]};out.push(stampNeed(),ppSlots().length,stampDone());
+        course("museum","samjin","taejongdae","huinnyeoul");out.push(stampNeed());
+        lastR=null;out.push(stampNeed());
+        return out.join()}finally{lastR=keepR;stampData=keep;stampSave()}})()`,
+    expect: "1,1,museum,true,,2,2,false,3,3",
+  },
+  {
+    name: "엽서는 휴대폰에서도 PC와 같은 1200×800 가로",
+    src: "2026-12-15 사용자 요청 '엽서 휴대폰으로 봤을때도 컴퓨터로 보는 것처럼 비율 맞춰서' (js/20-stamp.js pcSize)",
+    code: `JSON.stringify(pcSize())`,
+    expect: `{"W":1200,"H":800,"P":false}`,
+  },
+  {
+    name: "엽서 크게 보기 버튼 이름이 네 언어 모두 있음",
+    src: "2026-12-15 사용자 요청 '만든 갈매기 엽서 사진 누르면 커지면 좋겠어' (js/20-stamp.js pcBigOpen)",
+    code: `JSON.stringify(["ko","en","ja","zh"].map(l=>!!STAMP_S[l].zoom).concat(typeof pcBigOpen,typeof pcBigClose))`,
+    expect: `[true,true,true,true,"function","function"]`,
+  },
+  {
     name: "엽서: AI 스타일 답은 정해진 값만 남기고(이상한 값은 기본 도고), 갈매기 그림에 안경·모자·옷이 입혀짐",
     src: "2026-12-10 사용자 요청 (사진 스타일을 갈매기에 입히기, js/20-stamp.js cleanStyle·gullSVG)",
     code: `(()=>{const a=cleanStyle({top:"red",stripe:"yes",hat:"crown",hatC:"#12ab34",glasses:"sun",hair:"#000"});
       const sv=gullSVG({top:"#3B82C4",stripe:true,hat:"none",hair:"#111111",glasses:"round"}),d=gullSVG(DOGO);
       return JSON.stringify([a,sv.includes("dgClip")&&sv.includes("#3B82C4"),sv.includes('r="12.5"'),sv.includes('fill="#111111"'),d.includes("dgClip"),d.includes('r="4.5"')])})()`,
-    expect: `[{"top":"","stripe":false,"hat":"captain","hatC":"#12AB34","glasses":"sun","hair":""},true,true,true,false,true]`,
+    expect: `[{"top":"","stripe":false,"bottom":"none","bottomC":"#1F4766","hat":"captain","hatC":"#12AB34","glasses":"sun","hair":""},true,true,true,false,true]`,
+  },
+  {
+    name: "엽서: 상의와 하의가 따로 입혀짐(긴바지·반바지·치마 모양과 색), 하의 답이 없거나 이상하면 하의 없이 그대로",
+    src: "2026-12-15 사용자 요청 (도고 상하의를 나눠 옷차림에 맞게, js/20-stamp.js cleanStyle·gullSVG)",
+    code: `(()=>{const g=(bottom,bottomC)=>gullSVG({top:"#C0392B",bottom,bottomC}),two=["pants","shorts","skirt"].map(b=>g(b,"#2e7d5b"));
+      return JSON.stringify([two.every(v=>v.includes("#C0392B")&&v.includes("#2E7D5B")),new Set(two).size,g("cape","#2E7D5B")===g(undefined,""),g("pants","blue").includes("#1F4766")])})()`,
+    expect: `[true,3,true,true]`,
+  },
+  {
+    name: "엽서: AI가 뭉뚱그린 옷 색(#FF0000·#0000FF)을 사진의 실제 색으로 맞춤. 살색·배경은 안 따라가고, 비슷한 색이 없으면 AI 답 그대로",
+    src: "2026-12-15 사용자 제보 (상의 색은 맞는데 하의 색이 자꾸 틀림, js/20-stamp.js pcSnap)",
+    code: `(()=>{const w=20,h=20,d=new Uint8ClampedArray(w*h*4),put=(y0,y1,c)=>{for(let y=y0;y<y1;y++)for(let x=0;x<w;x++)d.set([...(x<7||x>12?[173,214,239]:c),255],(y*w+x)*4)};
+      put(0,5,[224,176,144]);put(5,11,[192,57,43]);put(11,20,[77,114,145]);
+      return JSON.stringify([pcSnap(d,w,h,"#FF0000",.1,.6),pcSnap(d,w,h,"#FFFFFF",.2,.6),pcSnap(d,w,h,"#00FF00",.2,.9),pcSnap(d,w,h,"",0,1)])})()`,
+    expect: `["#C0392B","#FFFFFF","#00FF00",""]`,
   },
   {
     name: "여권: 회색 도장 딱 3칸(코스 앞쪽 3곳, 찍기 전엔 날짜 없음), 그 장소에서 찍으면 그 칸에 날짜·시각, 다른 곳에서 찍으면 뒤쪽 빈 칸을 바꿈, 4번째는 안 찍힘",

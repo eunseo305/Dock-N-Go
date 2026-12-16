@@ -72,7 +72,8 @@ function teamCafeText(raw,remove){
 }
 function teamRead(raw){
   raw=spotWord(raw); // "노을 맛집"은 먹을 곳이 아님 (js/07-ai.js)
-  const remove=[...new Set([...avoidScan(raw).ids.map(teamKeyId).filter(Boolean),...teamNoPlay(raw),...(noFishCake(raw)?["samjin"]:[])])],cafeRaw=teamCafeText(raw,remove);
+  // visitedOf: 빼 달라는 곳 + 함께 빼는 곳 (태종대 → 짚라인, js/16c-custom-mood.js AVOID_WITH. 2026-12-14 사용자 요청 "AI 기항지도 똑같이")
+  const remove=[...new Set([...visitedOf(raw).map(teamKeyId).filter(Boolean),...teamNoPlay(raw),...(noFishCake(raw)?["samjin"]:[])])],cafeRaw=teamCafeText(raw,remove);
   const noCafe=cafeCount(cafeRaw)===0||teamNoKinds(cafeRaw).includes("cafe"); // "카페는 싫어요" (js/07-ai.js), 「不要咖啡」「不喝咖啡」 (teamNoKinds)
   const R=TEAM_RE,moods=moodsOf(raw).filter(k=>k!=="view"&&k!=="cheap"&&(k!=="dessert"||moodsOf(cafeRaw).includes(k)));
   const all=teamNames(raw),names=all.filter(x=>!remove.includes(x.id));
@@ -150,15 +151,18 @@ function teamSights(raw,o){
 const TEAM_MOB=/轮椅|輪椅|휠체어|wheel ?chair|車椅子|(?:不能|不想|爬不了|爬不動|怕)[^。，！？.,!?\n]{0,4}?(?:樓梯|台階)|(?:樓梯|台階)[^。，！？.,!?\n]{0,6}?(?:累|困難|吃力|不方便|不了|不動)/i;
 /* ---------- 거절한 종류 (2026-12-08 제보: 「不要咖啡」를 무시해 모모스커피가 남음) ----------
    관심사 단어(js/07-ai.js KW.interests) 중 부정이 붙은 것(js/07-ai.js stripNegInterest와 같은 규칙) → 그 종류 장소를 모두 뺌
-   음식(海鲜 등)은 종류 전체가 아니라 그 음식만 빼므로 여기서 다루지 않음 (req.neg, moodScan) */
-const TEAM_NO_KINDS=["cafe","culture","beauty","activity"];
+   음식(海鲜 등)은 종류 전체가 아니라 그 음식만 뺌 (req.neg, moodScan)
+   단 "음식과 카페는 가고 싶지 않아"처럼 음식 전체를 말하면(TEAM_FOOD_ALL) 음식 장소를 모두 뺌
+   (2026-12-14 사용자 제보 "챗봇에 물어보니까 둘다 빼주는게 아니라 하나만 빼주네" → "AI 기항지도 똑같이 적용해줘")
+   "해산물은 안 먹어요"·"배고파요"는 음식 전체가 아님 */
+const TEAM_NO_KINDS=["cafe","culture","beauty","activity","food"],TEAM_FOOD_ALL=["음식","맛집","food","restaurant","グルメ","美食"];
 function teamNoKinds(raw){
   const low=String(raw||"").toLowerCase(),rest=stripNegInterest(low);
   // 장소 하나를 거절한 말은 종류 전체로 보지 않음: "짚라인 빼줘"·"다이소 빼줘"·"국립해양박물관 빼줘"는 그곳만 뺌 (teamNoPlay, 2026-12-08 사용자 요청)
   let gen=low;
   for(const re of [...visitNameList().filter(x=>teamKeyId(x[1])).map(x=>x[2]),...Object.values(TEAM_ONE_ID)]){re.lastIndex=0;gen=gen.replace(re,x=>" ".repeat(x.length))}
   const genRest=stripNegInterest(gen);
-  return TEAM_NO_KINDS.filter(k=>{const w=NEG_GENERIC[k]||KW.interests[k];return k==="cafe"?has(low,w)&&!has(rest,w):has(gen,w)&&!has(genRest,w)});
+  return TEAM_NO_KINDS.filter(k=>{const w=k==="food"?TEAM_FOOD_ALL:NEG_GENERIC[k]||KW.interests[k];return k==="cafe"?has(low,w)&&!has(rest,w):has(gen,w)&&!has(genRest,w)});
 }
 // 거절한 체험·가게·박물관 하나하나 ("낚시는 빼줘" → 어촌체험마을, "백화점은 빼줘" → 롯데백화점)
 const TEAM_ONE_ID={...TEAM_PLAY_ID,daiso:/다이소|\bdaiso\b|ダイソー|大创|大創/g,oliveyoung:/올리브 ?영|올영|olive ?young|オリーブ ?ヤング/g,
