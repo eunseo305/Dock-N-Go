@@ -1692,9 +1692,19 @@ export const CASES = [
     expect: `[null,null,false,"sun",["taejongdae","zipline"],["taejongdae"],"huinnyeoul",true]`, // 태종대를 빼면 짚라인도 (2026-12-14 사용자 요청)
   },
   {
-    name: "팀: 예시 버튼 문구를 4개 언어 모두 단어 찾기만으로 읽음",
+    name: "팀: 예시 버튼 문구는 질문마다 맞는 답이 나오고 일정을 바꾸지 않음 (4개 언어)",
+    src: "2026-12-17 사용자 요청 '예시 문구가 너무 부정적' (js/18b-team-chat.js·18c-team-ask.js chips). AI 없이도 답하는 질문만",
+    code: `(()=>{${TEAM_SET}
+      const out=Object.keys(TEAMT).map(l=>{state.lang=l;return TEAMT[l].chips.map(x=>{state.team=null;const tm=teamState();tm.here="T";const r=teamRead(x);teamAnswer(tm,r,false);
+        return tm.prop?"P":tm.recAsk?"rec":r.info||(r.near?"near-"+r.need:r.ask?"ask":"-")}).join()});
+      state.lang="ko";return JSON.stringify([...new Set(out)])})()`,
+    expect: `["near-food,wx,where,ask,rec,where,go"]`,
+  },
+  {
+    name: "팀: 예전 예시 문구(비·배고픔·일찍 복귀·귀항 시간)를 4개 언어 모두 단어 찾기만으로 읽음",
     src: "2026-12-08",
-    code: `JSON.stringify(Object.keys(TEAMT).filter(L=>{const [a,b,c,d]=TEAMT[L].chips.map(teamRead);return !(a.wx==="rain"&&a.tired&&b.need==="food"&&c.hurry&&d.ask&&!d.hurry)}))`,
+    code: `JSON.stringify(Object.entries({ko:["비 오고 다리 아파요","배고파요","일찍 돌아가고 싶어요","몇 시까지 돌아가야 해요?"],en:["It's raining and my legs hurt","I'm hungry","I want to go back early","What time must I be back?"],
+      ja:["雨が降って足が痛いです","お腹がすきました","早く戻りたいです","何時までに戻ればいい？"],zh:["下雨了，腿很疼","我饿了","我想早点回去","最晚几点要回来？"]}).filter(([L,x])=>{const [a,b,c,d]=x.map(teamRead);return !(a.wx==="rain"&&a.tired&&b.need==="food"&&c.hurry&&d.ask&&!d.hurry)}))`,
     expect: `[]`,
   },
   {
@@ -2056,6 +2066,17 @@ export const CASES = [
       state.lang="ko";const huh=Object.values(TEAMT).map(t=>t.huh),d=findPlace("huinnyeoul").d.ko;
       return JSON.stringify([a.some(x=>huh.includes(x)),/잠수/.test(a[0]),/div/.test(a[1]),/潜/.test(a[2]),/潜/.test(a[3]),a[4].includes(d),/연결/.test(a[5]),/연결/.test(a[6])&&!a[6].includes(d)])})()`,
     expect: "[false,true,true,true,true,true,true,true]",
+  },
+  {
+    name: "팀: 크루즈 출발(출항) 시각을 물으면 귀항 기한이 아니라 출항 시각을 답함. 돌아갈 시각 질문·시각을 알려 주는 말·시간이 바뀐 말은 그대로 (4개 언어)",
+    src: "2026-12-17 사용자 제보 '크루즈 출발시간 물어보는데 자꾸 돌아가야하는 시간알려주는거같아' (js/18j-team-info.js INFO_SHIP)",
+    code: `(()=>{${TEAM_SET}
+      const f=(l,x)=>{state.lang=l;state.team=null;const tm=teamState();tm.here="T";const r=teamRead(x);teamAnswer(tm,r,false);const m=tm.log.at(-1);
+        return (r.info==="ship"?"ship":r.ask?"ask":r.dep?(r.dep.unknown?"dep?":"dep"):"-")+(r.info==="ship"&&!(m?.steps?.[0]?.txt||"").split("\\n")[0].includes(hmD(lastR.c.dep))?"!시각없음":"")};
+      const A=[["ko","크루즈 출발시간 알려줘"],["ko","크루즈 몇 시에 출발해?"],["ko","배 몇 시에 떠나?"],["ko","출항 시간이 언제야?"],["ko","크루즈 출항시간"],["ko","배 시간 알려줘"],["en","What time does the ship leave?"],["en","What's the departure time?"],["en","When do we set sail?"],["ja","船は何時に出港しますか？"],["ja","クルーズの出発時間は？"],["zh","邮轮几点出发？"],["zh","开船时间是什么时候？"]].map(x=>f(...x));
+      const B=[["ko","몇 시까지 돌아가야 해요?"],["ko","배 몇 시까지 타야 해?"],["ko","배 떠나기 전까지 얼마나 남았어?"],["en","What time must I be back on the ship?"],["en","What time is all aboard?"],["ja","何時までに船に戻ればいい？"],["zh","最晚几点要回船？"],["ko","배 오후 3시 반에 떠요"],["en","The ship leaves at 3:30pm"],["zh","船下午三点半开"],["ko","출항 시간이 바뀌었어요"],["ko","버스 출발 시간 알려줘"]].map(x=>f(...x));
+      state.lang="ko";return JSON.stringify([[...new Set(A)],B])})()`,
+    expect: `[["ship"],["ask","ask","ask","ask","ask","ask","ask","dep","dep","dep","dep?","-"]]`,
   },
   {
     name: "팀: 코스가 비었을 때(시간 부족) '경로 추천해줘' → 빈 코스 대신 터미널로 가라고 답함",

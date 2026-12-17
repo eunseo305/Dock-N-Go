@@ -51,12 +51,21 @@ const INFO_NOUN=/^(?:근처 ?|영도 ?|가까운 ?)?(?:맛집|식당|밥집|카�
 // 뜻·설명을 묻는 말: "해녀가 뭐야?"의 해녀를 해산물 먹고 싶다는 말로 읽지 않음
 const INFO_DEF=/뭐야|뭐예요|뭐에요|뭔가요|뭔데|무엇|무슨 ?뜻|어떤 ?(?:곳|데|음식)|\bwhat(?:'s| is| are)\b|とは|って何|何ですか|是什么|是什麼/i;
 
+// 크루즈 출항 시각을 묻는 말 ("크루즈 출발시간 알려줘", "배 몇 시에 떠나?", 2026-12-17 제보).
+// INFO_SHIP_NO: 돌아갈 시각을 묻는 말, 배 시간이 바뀌었다는 말, 버스·택시 시간은 아님
+const INFO_SHIP=/(?:(?:^|[^가-힣])배(?!고|부|달|터|우|낭|송|가 ?고|도 ?고)|크루즈|터미널에서).{0,12}(?:떠나|떠요|출발|출항|나가)|(?:^|[^가-힣])(?:배|크루즈) ?시[간각]|출항|출발 ?시[간각]|\b(?:ship|boat|cruise)\b.{0,15}\b(?:leav|depart|sail)|\b(?:departure|sailing) time|\bset sail|(?:船|クルーズ).{0,10}(?:出発|出る|出ま|時間)|出港|出航|出発時[間刻]|(?:船|邮轮|郵輪).{0,8}(?:开|開|出发|出發|离港|離港|启航|啟航|走|时间|時間)|开船|開船|离港|離港|出发时间|出發時間/i;
+const INFO_SHIP_ASK=/몇 ?시|언제|시[간각]|\btime\b|\bwhen\b|時間|時刻|何時|いつ|[几幾][点點]|什么时候|什麼時候|时间/i;
+const INFO_SHIP_NO=/까지|돌아|복귀|귀항|타야|승선|탑승|맞춰|맞출|늦|놓치|남았|남아|바뀌|바꼈|변경|앞당|당겨|연기|지연|미뤄|전에|\d ?시간|[한두세] ?시간|버스|택시|셔틀|열차|기차|\bback\b|aboard|\bboard|return|\bmust\b|\bleft\b|\bmiss|\bcatch|\bbefore\b|\buntil\b|\bin time\b|delay|chang|earl|\blater?\b|\bbus\b|\btaxi\b|\btrain\b|戻|帰|乗船|乗る|まで|間に合|変わ|変更|早ま|遅|バス|タクシー|回[来來去船到]|登船|上船|最晚|之前|以前|来得及|來得及|赶|趕|改|推迟|提前|公交|巴士|出租/i;
+
 /* ---------- 읽기: 질문이면 req.info(종류)를 붙이고, 날씨·몸 상태로 잘못 읽은 값을 지움 ---------- */
 const teamReadInfoBase=teamRead;
 teamRead=function(raw){
   const s=String(raw||"").trim(),o=teamReadInfoBase(infoRemoveWord(s));
   o.raw=raw;
   o.info=null;
+  if(INFO_SHIP.test(s)&&INFO_SHIP_ASK.test(s)&&!INFO_SHIP_NO.test(s)&&!o.sos&&!o.need&&!o.add.length&&!o.remove.length&&!o.names.length&&!teamClock(s)){
+    o.info="ship";o.q=true;o.dep=null;o.ask=o.hurry=o.spare=o.tired=false;o.wx=null;return o;
+  }
   const cond=INFO_IF.test(s);
   o.q=!o.sos&&(INFO_ASK.test(s)||INFO_NOUN.test(s))&&!INFO_CHANGE.test(s)&&!o.mob&&(cond||!INFO_HELP.test(s)&&!INFO_CONJ.test(s));
   // "날씨"만 보내도 묻는 말. 날씨가 나빠졌다·좋아졌다는 말(o.wx)은 상황
@@ -118,7 +127,7 @@ const INFO_T={
   why:"고르신 관심사와 동행, 그날 날씨, 영업시간, 이동 시간을 함께 보고 배 시간 안에 돌아올 수 있는 곳으로 골랐어요.",
   walk:n=>`장소 사이를 걷는 시간은 모두 약 ${n}분이에요 (장소 안에서 걷는 시간은 뺐어요).`,noWalk:"장소 사이는 거의 걷지 않아요. 택시나 버스로 이동해요.",stairs:l=>`계단이 많은 곳: ${l}`,walkHint:"힘들면 '다리 아파요'라고 말해 주세요. 덜 걷는 일정으로 다시 짜 드려요.",
   go:(a,b)=>`${a} → ${b}`,min:(m,n)=>`${m} 약 ${n}분`,no:n=>` (${n}번)`,est:"예상 시간이라 교통 상황에 따라 달라질 수 있어요.",show:"",me:"지금 위치",
-  have:l=>`일정에 이미 있어요: ${l}`,more:"더 갈 만한 곳이에요.",some:"이런 곳은 어때요?"},
+  have:l=>`일정에 이미 있어요: ${l}`,more:"더 갈 만한 곳이에요.",some:"이런 곳은 어때요?",ship:(n,d)=>`${n} 출항 시각은 ${d}이에요.`,shipSaid:d=>`말씀하신 출항 시각은 ${d}이에요.`,shipBack:l=>`터미널에는 ${l}까지 돌아오세요. 승선 마감 시각은 선사 안내로 꼭 확인하세요.`},
  en:{umbYes:"Take an umbrella. Rain or snow is likely.",umbMay:"A small umbrella would be a safe choice.",umbNo:"You probably won't need an umbrella.",
   wear:["You'll need a heavy coat.","A coat is a good idea.","A light jacket is enough.","Light clothes are fine.","Wear cool clothes and a hat."],
   wind:["The wind is light.","It's a little breezy.","It's very windy. Take care by the sea."],
@@ -130,7 +139,7 @@ const INFO_T={
   why:"I looked at your interests, who you're with, the day's weather, opening hours and travel times, and picked places that get you back in time for your ship.",
   walk:n=>`Walking between stops adds up to about ${n} min (not counting walking inside each place).`,noWalk:"There's almost no walking between stops. You'll go by taxi or bus.",stairs:l=>`Places with many stairs: ${l}`,walkHint:"If it's too much, say \"my legs hurt\" and I'll plan a day with less walking.",
   go:(a,b)=>`${a} → ${b}`,min:(m,n)=>`${m}: about ${n} min`,no:n=>` (No. ${n})`,est:"These are estimates and can change with traffic.",show:n=>`For a taxi, show the driver: ${n}`,me:"Your location",
-  have:l=>`Already in your plan: ${l}`,more:"Here are more places you can visit.",some:"How about these?"},
+  have:l=>`Already in your plan: ${l}`,more:"Here are more places you can visit.",some:"How about these?",ship:(n,d)=>`${n} departs at ${d}.`,shipSaid:d=>`You told me your ship departs at ${d}.`,shipBack:l=>`Be back at the terminal by ${l}. Always check the boarding deadline with your cruise line.`},
  ja:{umbYes:"傘を持って行ってください。雨か雪の可能性が高いです。",umbMay:"小さな傘があると安心です。",umbNo:"傘はいらなさそうです。",
   wear:["厚手のコートが必要です。","コートを着るとよいです。","薄手の上着で十分です。","軽い服装で大丈夫です。","涼しい服と帽子がおすすめです。"],
   wind:["風は弱めです。","風が少しあります。","風が強いです。海辺ではお気をつけください。"],
@@ -142,7 +151,7 @@ const INFO_T={
   why:"お選びの興味と同行者、当日の天気、営業時間、移動時間を見て、船の時間までに戻れる場所を選びました。",
   walk:n=>`場所の間を歩く時間は合計で約${n}分です（各場所の中で歩く時間は含みません）。`,noWalk:"場所の間はほとんど歩きません。タクシーかバスで移動します。",stairs:l=>`階段が多い場所：${l}`,walkHint:"つらいときは「足が痛い」と話しかけてください。歩きの少ない日程に組み直します。",
   go:(a,b)=>`${a} → ${b}`,min:(m,n)=>`${m} 約${n}分`,no:n=>`（${n}番）`,est:"目安の時間です。交通状況で変わることがあります。",show:n=>`タクシーでは運転手さんにこの名前を見せてください：${n}`,me:"現在地",
-  have:l=>`すでに日程に入っています：${l}`,more:"ほかに行ける場所です。",some:"こちらはいかがですか？"},
+  have:l=>`すでに日程に入っています：${l}`,more:"ほかに行ける場所です。",some:"こちらはいかがですか？",ship:(n,d)=>`${n}の出港時刻は${d}です。`,shipSaid:d=>`お聞きした出港時刻は${d}です。`,shipBack:l=>`ターミナルには${l}までにお戻りください。乗船の締め切りは必ず船会社の案内でご確認ください。`},
  zh:{umbYes:"请带伞，下雨或下雪的可能性很大。",umbMay:"带一把小伞会更放心。",umbNo:"应该不需要带伞。",
   wear:["需要穿厚外套。","建议穿外套。","薄外套就够了。","穿轻便的衣服就可以。","建议穿凉爽的衣服并戴帽子。"],
   wind:["风不大。","有一点风。","风很大，在海边请小心。"],
@@ -154,7 +163,7 @@ const INFO_T={
   why:"我参考了您的兴趣、同行的人、当天天气、营业时间和路上时间，选了能在开船前赶回来的地方。",
   walk:n=>`各地点之间步行一共约${n}分钟（不含在景点里走路的时间）。`,noWalk:"各地点之间几乎不用走路，坐出租车或公交。",stairs:l=>`台阶多的地方：${l}`,walkHint:"如果觉得累，请说“腿疼”，我会安排少走路的行程。",
   go:(a,b)=>`${a} → ${b}`,min:(m,n)=>`${m}约${n}分钟`,no:n=>`（${n}路）`,est:"这是预计时间，会随路况变化。",show:n=>`坐出租车时，请给司机看这个名字：${n}`,me:"您的位置",
-  have:l=>`行程里已经有：${l}`,more:"还可以去这些地方。",some:"这些地方怎么样？"}
+  have:l=>`行程里已经有：${l}`,more:"还可以去这些地方。",some:"这些地方怎么样？",ship:(n,d)=>`${n}的开船时间是${d}。`,shipSaid:d=>`您告诉我的开船时间是${d}。`,shipBack:l=>`请在${l}前回到码头。登船截止时间请务必以邮轮公司通知为准。`}
 };
 const infoT=()=>INFO_T[state.lang]||INFO_T.en;
 
@@ -256,6 +265,10 @@ teamAnswer=function(tm,req,byAI){
   if(!k||k==="free"||!lastR)return teamAnswerInfoBase(tm,req,byAI);
   tm.prop=null;
   if(k==="where"){infoWhereLog(tm,req);return}
+  if(k==="ship"){ // 손님이 출항 시각을 따로 말했으면 그 시각 (js/18-team.js tm.dep)
+    const I=infoT(),c=lastR.c;
+    tm.log.push({steps:[{who:"guard",txt:(tm.dep!=null?I.shipSaid(hmD(tm.dep)):I.ship(c.name,hmD(c.dep)))+"\n"+I.shipBack(hmD(teamLimit()))}]});return;
+  }
   // 남은 시간이 없어 코스가 비었으면: 이미 늦었으면 바로 출발하라고, 아니면 터미널로 가면 된다고
   const end=lastR.sim.end,none=!lastR.chosen.length&&["plan","why","next","walk"].includes(k);
   const I=infoT(),txt=none?(end>teamLimit()?teamT().over(hmD(end),hmD(teamLimit())):infoNextText(tm)):k==="wx"?teamWxText(req.raw||""):k==="plan"?[I.plan,infoPlanText(),I.change].join("\n"):k==="why"?[I.why,infoPlanText()].join("\n\n")

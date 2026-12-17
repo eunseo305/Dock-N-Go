@@ -14,13 +14,13 @@ const ASK_WAIT=30000; // 첫 글자가 이만큼(ms) 안 오면 그만둠
 TEAM_IC.ai="✨";
 const ASK_T={
  ko:{who:"AI 가이드",sub:"여행 중에 생긴 일을 말해 주면 배 시간에 맞춰 일정을 다시 짜 드려요. 영도·한국에 대해 궁금한 건 무엇이든 물어보세요.",ph:"무엇이든 물어보세요 (예: 영도는 어떤 곳이에요?)",
-  chips:["영도에서 꼭 먹어 볼 음식은?","'계산해 주세요'는 한국어로?","택시는 어떻게 불러요?"]},
+  chips:["분위기 좋은 카페 추천해 주세요","기념품은 어디서 사요?","흰여울문화마을은 어떻게 가요?"]},
  en:{who:"AI guide",sub:"Tell us what's happening and we'll rework your day around your ship. Or ask anything about Yeongdo and Korea.",ph:"Ask anything (e.g. What is Yeongdo known for?)",
-  chips:["What food must I try in Yeongdo?","How do I say \"the bill, please\" in Korean?","How do I get a taxi?"]},
+  chips:["Recommend a nice café","Where's a good souvenir shop?","How do I get to Huinnyeoul Village?"]},
  ja:{who:"AIガイド",sub:"旅行中のできごとを話すと、船の時間に合わせて日程を組み直します。影島や韓国について何でも聞いてください。",ph:"何でも聞いてください（例：影島はどんな所？）",
-  chips:["影島で必ず食べたいものは？","「お会計お願いします」は韓国語で？","タクシーはどう呼ぶ？"]},
+  chips:["おすすめのカフェを教えて","お土産はどこで買えますか？","白瀬文化村へはどう行きますか？"]},
  zh:{who:"AI向导",sub:"告诉我们旅途中发生的事，我们会按船的时间重新安排行程。关于影岛和韩国的任何问题都可以问。",ph:"随便问（例：影岛有什么特色？）",
-  chips:["在影岛一定要吃什么？","“请结账”用韩语怎么说？","怎么叫出租车？"]}
+  chips:["推荐一家咖啡馆","哪里可以买纪念品？","怎么去白滩文化村？"]}
 };
 // 대화창 문구에 AI 가이드를 더함: 이름·설명·입력칸 안내·추천 질문
 for(const [l,a] of Object.entries(ASK_T))if(TEAMT[l]){
