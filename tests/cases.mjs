@@ -1998,12 +1998,12 @@ export const CASES = [
     expect: "[true,true,true,true]",
   },
   {
-    name: "팀: 맛집·기념품·코스·가는 길·걷는 양을 물으면 답만 하고 일정을 바꾸지 않음. '배고파요'·'다리 아파요'·'○○ 빼줘'는 원래대로",
+    name: "팀: 맛집·기념품·코스·가는 길·걷는 양을 물으면 답만 하고 일정을 바꾸지 않음. '배고파요'·'다리 아파요'·'○○ 빼줘'는 원래대로 (rec = 가까운 순·인기순 버튼, js/18j-team-rec.js)",
     src: "2026-12-17 사용자 제보 '맛집추천 / 경로 추천 / 날씨 등 질문 잘 대답하는지' (js/18j-team-info.js)",
     code: `(()=>{${TEAM_SET}
-      const f=x=>{state.team=null;const tm=teamState();tm.here="T";const r=teamRead(x),o=teamAnswer(tm,r,false),m=tm.log.at(-1);return tm.prop?"P":r.info&&r.info!=="free"?r.info:r.near&&m?.spare?.length?"near":o||"-"};
+      const f=x=>{state.team=null;const tm=teamState();tm.here="T";const r=teamRead(x),o=teamAnswer(tm,r,false),m=tm.log.at(-1);return tm.prop?"P":tm.recAsk?"rec":r.info&&r.info!=="free"?r.info:r.near&&m?.spare?.length?"near":o||"-"};
       return JSON.stringify(["영도 맛집 알려줘","국밥 맛있는 곳 어디야?","점심 뭐 먹지?","회 먹을 수 있는 곳 있어?","디저트 먹을 만한 곳 알려줘","おすすめのレストランは？","附近有什么好吃的？","기념품 어디서 사?","사진 찍기 좋은 곳 어디야?","경로 추천해줘","지금 일정 알려줘","다음에 어디 가?","Recommend a route","태종대 어떻게 가?","How do I get to Taejongdae?","많이 걸어야 해?","힘들지 않은 코스야?","영도에서 유명한 음식이 뭐야?","택시는 어떻게 불러요?","배고파요","다리 아파요","이송도 전망대 빼줘"].map(f))})()`,
-    expect: `["near","near","near","near","near","near","near","where","where","plan","plan","next","plan","go","go","walk","walk","free","free","P","P","P"]`,
+    expect: `["near","near","rec","near","rec","rec","near","where","where","plan","plan","next","plan","go","go","walk","walk","free","free","P","P","P"]`,
   },
   {
     name: "팀: 코스가 비었을 때(시간 부족) '경로 추천해줘' → 빈 코스 대신 터미널로 가라고 답함",
