@@ -1924,6 +1924,50 @@ export const CASES = [
         whereSpot(hw),whereSpot(far),line({spot:whereSpot(hw),km:"2.3"}),line({spot:null,km:"7.1"})])})()`,
     expect: `[true,true,null,null,"흰여울문화마을",null,"📍 지금 위치: 흰여울문화마을 근처 (일정 밖) · 위치로 찾음","📍 지금 위치: 일정 밖 · 터미널에서 약 7.1km · 위치로 찾음"]`,
   },
+  // ---------- 질문과 상황 구별 (js/18j-team-info.js) ----------
+  {
+    name: "팀: 날씨 질문('우산 필요해?')은 예보로 답하고 일정을 바꾸지 않음. 상황('비 와요')은 원래대로 일정을 다시 짬",
+    src: "2026-12-17 사용자 제보 '우산 필요하냐고 물어보니 경로수정해주고 이상한대답' (js/18j-team-info.js)",
+    code: `(()=>{${TEAM_SET}
+      const f=x=>{state.team=null;const tm=teamState();tm.here="T";const r=teamRead(x),o=teamAnswer(tm,r,false);return tm.prop||tm.wx?"P":r.info==="wx"?"w":o||"-"};
+      return JSON.stringify([["우산 필요해?","우산 필요해","오늘 비 와?","비 올까요?","영도 날씨 알려줘","지금 몇 도야?","추워?","바람 많이 불어?","옷 어떻게 입어야 해?","비 오면 어떡해?","비 언제 그쳐?","Do I need an umbrella?","Will it rain today?","Is it cold today?","傘は必要ですか？","今日は雨が降りますか？","今天会下雨吗？","需要带伞吗？"].map(f).join(""),
+        ["비 와요","비가 많이 와요","비 오는데 어디 가지?","비 오니까 일정 바꿔줘","비 와요 어떡해요?","너무 추워요","It's raining","雨が降っています","下雨了"].map(f).join(""),f("우산 어디서 사?")])})()`,
+    expect: `["${"w".repeat(18)}","PPPPPPPPP","free"]`,
+  },
+  {
+    name: "팀: 날씨 답은 예보 숫자 그대로 — 비 예보면 우산 챙기기와 비 오는 시각, 맑으면 필요 없음, 예보가 없으면 없다고 말함",
+    src: "2026-12-17 사용자 제보 (js/18j-team-info.js teamWxText)",
+    code: `(()=>{${TEAM_SET}
+      const day="2027-01-01",H=(p,pty,mm)=>{const o={};for(let h=0;h<24;h++)o[day+"T"+String(h).padStart(2,"0")+":00"]={t:8,w:4,p:h===14||h===15?p:0,pty:h===14||h===15?pty:0,mm:h===14?mm:0};return o};
+      const sv=[WXJ,WXNOW,wxState];WXNOW=null;wxState="ok";
+      WXJ={hourly:H(80,1,3),daily:{}};const a=teamWxText("우산 필요해?");WXJ={hourly:H(10,0,0),daily:{}};const b=teamWxText("우산 필요해?");WXJ={hourly:{},daily:{}};const c=teamWxText("우산 필요해?");
+      wxState="fail";const d=teamWxText("우산 필요해?");[WXJ,WXNOW,wxState]=sv;
+      return JSON.stringify([/챙기/.test(a)&&/14:00~16:00/.test(a)&&/80%/.test(a),/필요 없/.test(b)&&/10%/.test(b),/예보가 아직 없/.test(c)&&!/필요 없/.test(c),/불러오지 못/.test(d)])})()`,
+    expect: "[true,true,true,true]",
+  },
+  {
+    name: "팀: 맛집·기념품·코스·가는 길·걷는 양을 물으면 답만 하고 일정을 바꾸지 않음. '배고파요'·'다리 아파요'·'○○ 빼줘'는 원래대로",
+    src: "2026-12-17 사용자 제보 '맛집추천 / 경로 추천 / 날씨 등 질문 잘 대답하는지' (js/18j-team-info.js)",
+    code: `(()=>{${TEAM_SET}
+      const f=x=>{state.team=null;const tm=teamState();tm.here="T";const r=teamRead(x),o=teamAnswer(tm,r,false),m=tm.log.at(-1);return tm.prop?"P":r.info&&r.info!=="free"?r.info:r.near&&m?.spare?.length?"near":o||"-"};
+      return JSON.stringify(["영도 맛집 알려줘","국밥 맛있는 곳 어디야?","점심 뭐 먹지?","회 먹을 수 있는 곳 있어?","디저트 먹을 만한 곳 알려줘","おすすめのレストランは？","附近有什么好吃的？","기념품 어디서 사?","사진 찍기 좋은 곳 어디야?","경로 추천해줘","지금 일정 알려줘","다음에 어디 가?","Recommend a route","태종대 어떻게 가?","How do I get to Taejongdae?","많이 걸어야 해?","힘들지 않은 코스야?","영도에서 유명한 음식이 뭐야?","택시는 어떻게 불러요?","배고파요","다리 아파요","이송도 전망대 빼줘"].map(f))})()`,
+    expect: `["near","near","near","near","near","near","near","where","where","plan","plan","next","plan","go","go","walk","walk","free","free","P","P","P"]`,
+  },
+  {
+    name: "팀: 코스가 비었을 때(시간 부족) '경로 추천해줘' → 빈 코스 대신 터미널로 가라고 답함",
+    src: "2026-12-17 화면 확인 중 발견 (js/18j-team-info.js)",
+    code: `(()=>{${TEAM_SET}
+      const r=lastR,f=end=>{lastR={...r,chosen:[],sim:{...r.sim,stops:[],end}};state.team=null;const tm=teamState();teamAnswer(tm,teamRead("경로 추천해줘"),false);const s=tm.log.at(-1).steps[0].txt;return [s.includes("추천 코스"),/터미널로/.test(s)]};
+      const out=[f(r.allAboard+5),f(r.allAboard-60)];lastR=r;return JSON.stringify(out)})()`,
+    expect: "[[false,true],[false,true]]",
+  },
+  {
+    name: "팀: 질문에는 AI가 날씨·피곤함·배고픔을 지어내도 일정에 쓰지 않음. 상황을 말한 글은 AI 읽기를 그대로 씀",
+    src: "2026-12-17 사용자 제보 (js/18-team.js teamMerge)",
+    code: `(()=>{const ai={weather:"rain",tired:true,need:"cafe",hurry:true,ask_time:false,moods:[],remove:[]},m=x=>{const r=teamMerge(teamRead(x),ai,x);return [r.wx,r.tired,r.need,r.hurry]};
+      return JSON.stringify([m("우산 필요해?"),m("국밥집 어디야?"),m("옷이 다 젖었어요")])})()`,
+    expect: `[[null,false,null,false],[null,false,"food",false],["rain",true,"cafe",true]]`,
+  },
   // ---------- ⏰ 앱 화면 안 출발 알림 (js/19-return-alert.js) ----------
   // 코스: 16:40(1000분)에 터미널로 출발, 승선 마감 18:00(1080분)
   {

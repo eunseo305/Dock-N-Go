@@ -247,6 +247,8 @@ function teamDishOk(raw,dish){
 function teamMerge(loc,ai,raw){
   if(!ai)return loc;
   const o={...loc};
+  // 묻는 말이면 AI가 짐작한 날씨·피곤함·배고픔을 쓰지 않음: "우산 필요해?" → 비가 온다고 보고 일정을 바꿨음 (js/18j-team-info.js, 2026-12-17 제보)
+  if(o.q)ai={...ai,weather:null,tired:false,need:null,hurry:false};
   if(!o.wx&&["rain","cold","hot","sun"].includes(ai.weather))o.wx=ai.weather;
   if(!o.notTired&&ai.tired===true)o.tired=true;
   if(!o.hoursQ&&!o.need&&!o.play&&!o.sights?.length&&["cafe","food"].includes(ai.need)&&!(ai.need==="cafe"&&(o.noCafe||o.remove.some(id=>teamIsCafe(findPlace(id)||{id})))))o.need=ai.need;

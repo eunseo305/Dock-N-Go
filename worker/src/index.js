@@ -326,6 +326,7 @@ Context (Korea time):
 - Ship: ${s(c.ship, 60) || "unknown"}; all-aboard (must be back at the cruise terminal by): ${s(c.back, 20) || "unknown"}; departure: ${s(c.dep, 20) || "unknown"}
 - Their plan today: ${plan.length ? plan.join(" → ") : "(not set)"}
 - Where they are now: ${s(c.here, 60) || "unknown"}
+- Yeongdo weather forecast: ${s(c.weather, 200) || "not available (say you don't have the forecast; never guess the weather)"}
 ${hours.length ? "" : `- Yeongdo places this app knows: ${places.join(", ") || "(none)"}
 - Restaurants and cafes this app knows (name | kind): ${foods.join("; ") || "(none)"}`}${hours.length ? `
 - Opening hours this app knows (* = in their plan today):

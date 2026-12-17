@@ -84,7 +84,8 @@ function askCtx(tm,raw){
     if(now!=null&&now>=0&&now<2880)ctx.now=hmD(now);
     if(r){
       ctx.ship=r.c?.name||"";ctx.back=hmD(teamLimit());ctx.dep=r.c?hmD(r.c.dep):"";
-      ctx.plan=(r.sim?.stops||[]).map(x=>`${hmD(x.at)} ${teamName(x.p)}`);
+      ctx.plan=(r.sim?.stops||[]).map(x=>`${hmD(x.at)} ${teamName(x.p)} (${t().modes[x.lg.mode]} ${x.lg.min}${t().min})`); // 괄호 = 앞 장소에서 오는 방법·시간
+      if(typeof teamWxCtx==="function")ctx.weather=teamWxCtx(); // 예보 (js/18j-team-info.js)
       const here=tm.here!=="T"&&r.chosen.find(p=>p.id===tm.here);
       ctx.here=here?teamName(here):teamT().atT;
     }

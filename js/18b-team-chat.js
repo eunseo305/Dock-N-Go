@@ -175,9 +175,10 @@ async function teamSend(raw){
   if(!raw||tm.busy||!lastR)return;
   tm.prop=null;tm.busy=true;tm.log.push({me:raw});teamDraw();
   // 영업시간 질문은 일정 읽기 AI(/chat)를 부르지 않음: 답은 ✨ AI 가이드가 함 → AI 무료 한도를 아낌 (2026-12-09 사용자 요청)
+  // 날씨·코스·가는 길 같은 질문(loc.info)도 부르지 않음 (js/18j-team-info.js)
   const loc=teamRead(raw);
   // 📍 지금 있는 곳을 다시 찾음 (js/18d-team-where.js). AI 읽기와 같이 기다림
-  const [ai]=await Promise.all([loc.sos||loc.hoursQ?null:teamAI(raw,lastR.chosen),typeof teamWhere==="function"?teamWhere(tm):null]);
+  const [ai]=await Promise.all([loc.sos||loc.hoursQ||loc.info?null:teamAI(raw,lastR.chosen),typeof teamWhere==="function"?teamWhere(tm):null]);
   tm.busy=false;
   if(state.team!==tm)return; // 기다리는 동안 처음으로 돌아갔거나 배를 바꿈
   let free=false;
