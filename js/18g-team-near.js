@@ -29,15 +29,12 @@ function nearNow(tm){
 }
 // kind = cafe · food → {list:[{p, min: 가는 시간, mode, m: 거리(m), at: 도착 시각}], where: 기준 위치 이름}
 function teamNearFind(tm,req,kind){
-  const T=teamT(),r=lastR,ll=tm.hereLL||null; // GPS 좌표 (일정 밖이어도, js/18d-team-where.js)
-  const from=ll?"ME":tm.here;
-  const here=tm.here!=="T"&&r.chosen.find(p=>p.id===tm.here);
-  const where=ll?nearT().me:here?teamName(here):(typeof TERM_NAME!=="undefined"&&TERM_NAME[state.lang])||T.term; // GPS면 "지금 위치에서"
+  const r=lastR,{ll,from,where,id:atId}=whereBase(tm,req); // 말한 곳·GPS·일정 중 기준 위치 (js/18d-team-where.js)
   const opt={wx:tm.wx,tired:tm.tired,mob:tm.mob,remove:req.remove||[],noCafe:!!tm.noCafe,dropCafe:false,allergy:teamAvoid(tm,req),noKinds:req.noKinds||[],neg:req.neg||[]};
   if(ll)COORD.ME=ll;
   try{
-    const used=new Set(r.chosen.map(p=>p.id)),base=nearNow(tm),limit=teamLimit(),list=[];
-    for(const p of teamCands(kind,req,opt,from,used)){
+    const used=new Set([...r.chosen.map(p=>p.id),atId]),base=nearNow(tm),limit=teamLimit(),list=[];
+    for(const p of teamCands(kind,whereFood(req),opt,from,used).sort((a,b)=>distM(COORD[from],COORD[a.id])-distM(COORD[from],COORD[b.id]))){ // 제목대로 가까운 순
       if(list.length>=NEAR_MAX)break;
       if(list.some(x=>distM(COORD[x.p.id],COORD[p.id])<40))continue; // 같은 가게가 두 목록에
       const lg=leg(from,p.id),at=Math.max(base+lg.min,p.open||0);
@@ -49,7 +46,7 @@ function teamNearFind(tm,req,kind){
 }
 // 근처 카페·밥집을 찾는 말이면 카드 5장을 대화에 남김 (teamAnswer 가 부름)
 function teamNearLog(tm,req){
-  const N=nearT(),L=state.lang,kind=req.need==="cafe"?"cafe":"food",k=N.kind[kind];
+  const N=nearT(),L=state.lang,kind=req.need==="cafe"?"cafe":"food",k=whereKind(req,N.kind[kind]);
   const {list,where}=teamNearFind(tm,req,kind);
   const hrOf=p=>{const f=p.food&&foodById(p.id);return f?foodHoursText(f,L):p.open!=null&&p.close!=null?`${N.hr} ${hmD(p.open)}~${hmD(p.close)}`:""};
   tm.log.push({steps:[{who:"lead",txt:list.length?N.h(k,where,list.length):N.none(k)}],

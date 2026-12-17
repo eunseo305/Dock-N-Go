@@ -94,18 +94,15 @@ async function recCrowdLoad(d){
 
 // 목록 찾기 → {list:[{p, min, mode, m, at, opens, rv, pick}], where}
 function recFind(tm,req,kind,order,crowd){
-  const T=teamT(),r=lastR,ll=tm.hereLL||null;
-  const from=ll?"ME":tm.here;
-  const here=tm.here!=="T"&&r.chosen.find(p=>p.id===tm.here);
-  const where=ll?nearT().me:here?teamName(here):(typeof TERM_NAME!=="undefined"&&TERM_NAME[state.lang])||T.term;
+  const r=lastR,{ll,from,where,id:atId}=whereBase(tm,req); // 말한 곳·GPS·일정 중 기준 위치 (js/18d-team-where.js)
   const opt={wx:tm.wx,tired:tm.tired,mob:tm.mob,remove:req.remove||[],noCafe:!!tm.noCafe,dropCafe:false,allergy:teamAvoid(tm,req),noKinds:req.noKinds||[],neg:req.neg||[]};
   if(ll)COORD.ME=ll;
   try{
-    const used=new Set(r.chosen.map(p=>p.id)),base=nearNow(tm),limit=teamLimit(),all=[];
-    const raw=String(req.raw||""),moods=kind==="food"&&req.moods?.length?req.moods:null;
+    const used=new Set([...r.chosen.map(p=>p.id),atId]),base=nearNow(tm),limit=teamLimit(),all=[];
+    const raw=String(req.raw||""),moods=kind==="food"&&req.moods?.length?whereFood(req).moods:null;
     const lunch=kind==="food"&&REC_LUNCH.test(raw),dinner=kind==="food"&&!lunch&&REC_DINNER.test(raw);
     const from0=dinner?Math.max(base,REC_DINNER_FROM):base; // 저녁을 찾으면 저녁 시각에 들어가는 것으로 계산
-    const cands=kind==="food"||kind==="cafe"?teamCands(kind,req,opt,from,used):recPlaces(kind,req,opt,used);
+    const cands=kind==="food"||kind==="cafe"?teamCands(kind,whereFood(req),opt,from,used):recPlaces(kind,req,opt,used);
     for(const p of cands){
       if(lunch&&p.open!=null&&p.open>=REC_LUNCH_END)continue; // 저녁에만 여는 가게
       if(all.some(x=>distM(COORD[x.p.id],COORD[p.id])<40))continue; // 같은 가게가 두 목록에
@@ -121,14 +118,14 @@ function recFind(tm,req,kind,order,crowd){
     // 음식을 말했으면(회·국밥 등) 그 음식이 잘 맞는 곳이 먼저, 그다음 고른 순서
     const by={near:(a,b)=>a.m-b.m,
       pop:(a,b)=>b.rv-a.rv||b.pick-a.pick||(kind==="food"||kind==="cafe"?0:score(b.p)-score(a.p))||a.m-b.m}[order];
-    all.sort((a,b)=>b.ms-a.ms||by(a,b));
+    all.sort((a,b)=>order==="near"&&by(a,b)||b.ms-a.ms||by(a,b));
     return {list:all.slice(0,REC_MAX),where};
   }finally{if(ll)delete COORD.ME}
 }
 
 // 목록 카드를 대화에 남김
 function recLog(tm,req,kind,order,crowd){
-  const R=recT(),N=nearT(),L=state.lang,k=R.kind[kind];
+  const R=recT(),N=nearT(),L=state.lang,k=whereKind(req,R.kind[kind]);
   const {list,where}=recFind(tm,req,kind,order,crowd);
   // 영업시간 + 브레이크타임 (js/11c-food-break.js placeHoursLine)
   const hrOf=p=>typeof placeHoursLine==="function"?placeHoursLine(p,L):p.open!=null&&p.close!=null?`${N.hr} ${hmD(p.open)}~${hmD(p.close)}`:"";
@@ -177,7 +174,7 @@ async function recPickOrder(order){
     // 순서를 안 말했으면 버튼으로 물어봄
     const ask={kind:rc.kind,req};
     tm.recAsk=ask;
-    tm.log.push({steps:[{who:"lead",txt:recT().ask(recT().kind[rc.kind])}],rec:ask});
+    tm.log.push({steps:[{who:"lead",txt:recT().ask(whereKind(req,recT().kind[rc.kind]))}],rec:ask});
   };
 }
 

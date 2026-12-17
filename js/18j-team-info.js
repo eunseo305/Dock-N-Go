@@ -104,6 +104,7 @@ teamRead=function(raw){
 };
 // 이름 찾기(teamNames)가 모르는 외국어 이름: 장소의 일본어·중국어 이름(번체 포함) 앞부분, "the museum"
 function infoNames(raw){
+  if(/白い波の村|白浅滩|白淺灘/.test(raw))return ["huinnyeoul"]; // 예전 안내 예문에 쓰던 이름
   const T={"灘":"滩","臺":"台","館":"馆","橋":"桥","島":"岛"},cn=x=>String(x||"").toLowerCase().replace(/[灘臺館橋島]/g,c=>T[c]),s=cn(raw);
   const hit=PLACES.filter(p=>!p.out&&["ja","zh"].some(l=>{const full=cn(p.name[l]).split(/[(（]/)[0].trim(),w=full.split(/\s/)[0];return full&&s.includes(full)||w.length>=4&&s.includes(w)})).map(p=>p.id);
   return hit.length?hit:/\bmuseum\b|박물관|博物[馆館]/i.test(s)?["museum"]:[];
@@ -233,7 +234,7 @@ function infoWalkText(){
 }
 function infoGoText(tm,req){
   const I=infoT(),g=infoGoTo(req),M=t().modes,p=findPlace(g.to),f=p?null:foodById(g.to);
-  const nm=id=>{const x=findPlace(id),y=x?null:foodById(id);return x?teamName(x):y?foodNameL(y,state.lang):id==="ME"?I.me:teamT().term};
+  const nm=id=>{const x=findPlace(id),y=x?null:foodById(id);return x?teamName(x):y?foodNameL(y,state.lang):id==="ME"?tm.hereOff?.said||I.me:teamT().term};
   const ll=!g.from&&tm.hereLL,from=g.from||(ll?"ME":tm.here);
   if(from===g.to)return null;
   if(ll)COORD.ME=ll;
@@ -258,9 +259,56 @@ function infoWhereLog(tm,req){
     spare:list.map(x=>({id:x.p.id,name:teamName(x.p),row:S.row(hmD(x.at),dur(x.extra),hmD(x.end)),d:(x.p.d&&(x.p.d[L]||x.p.d.en))||""}))});
 }
 
+/* ---------- 📍 "흰여울마을에 있어요": 지금 있는 곳을 말함 (2026-12-17 제보) ----------
+   req.said = 지금 있는 곳 (다음 말에도 기억, js/18d-team-where.js whereSaid). "T" = 터미널
+   req.saidOnly = 위치만 말하고 다른 부탁은 없음 → 위치를 바꿨다고 답함
+   req.nearAt = "태종대 근처 맛집"처럼 이번에만 기준으로 쓸 곳 */
+const SAY_AFTER=/^ ?(?:문화|커피)? ?(?:마을|본점)? ?(?:(?:쪽|근처|앞|안)(?:에|이|인)? ?)?(?:인데|이에요|예요|에요|이야|야(?=[\s.!~]|$)|입니다|이요|에? ?있(?:어|는데|습|음|네|다(?!가)|지|죠|는 ?중)|에 ?(?:도착|왔|와 ?있))|^(?:文化村)?(?:の(?:近く|そば))?(?:に(?:い(?!つ)|居|着|来|到着)|です|だよ|なんですが)/i;
+const SAY_BEFORE=/(?:我在|我们在|我們在|人在|现在在|現在在|到了|到達|到达)\s*$/,SAY_EN=/\b(?:i'?m|i am|we'?re|we are|currently|now|arrived)\b(?!.{0,6}\bnot\b)/i,SAY_EN_AT=/\b(?:at|in|near|by)(?: the)? ?$/i;
+const SAY_NEAR=/^ ?(?:문화)? ?(?:마을|본점)? ?(?:근처|주변|쪽|가까이|에서|에 ?있는 )|^(?:文化村)?(?:で|の?(?:近く|周辺|付近|そば))|^(?:文化村)?(?:附近|周边|周圍|周围|旁)/;
+// "근처"를 안 붙인 말: "흰여울 횟집", "태종대 맛집 추천", "Taejongdae restaurants"
+const SAY_SHOP=/(?:맛집|식당|[가-힣]집|카페|음식점|레스토랑)(?:을|를|은|는|이|가|도)? ?(?:좀 ?)?(?:추천|알려|찾아|검색|있|어디|없).{0,10}$|(?:맛집|식당|[가-힣]집|카페|음식점|레스토랑)[.!~? ]*$|\b(?:restaurants?|caf[eé]s?|seafood|food)\b[^.!?]{0,12}[.!? ]*$|(?:グルメ|レストラン|カフェ|お?店)[^。]{0,10}$|(?:美食|餐[厅廳馆館]|咖啡[店厅馆]|生鱼片店|海鲜店)[^。]{0,8}$/i;
+const SAY_TERM=/터미널(?:이에요|이야|예요|인데|입니다|에 ?있(?:어|는데|습|음)|에 ?도착)|\b(?:i'?m|we'?re|i am|we are|still)\b.{0,12}\b(?:at|in) the (?:cruise |ferry )?(?:terminal|port)\b|ターミナル(?:に(?:い|着)|です)|在.{0,4}(?:码头|碼頭|客运站)/i;
+// 지난 일·앞으로 갈 곳은 지금 위치가 아님 ("흰여울에 있었어요", "내일은 태종대예요", "I'm interested in Taejongdae")
+const SAY_NOT=/있었|왔었|있다가|있으면|있을|있고 ?싶|내일|다음은|다음에|나중에|\b(?:going|want|plan|planning|interested|hoping|thinking|looking|not|was|were|tomorrow|later)\b|明日|次は|明天|下一/i;
+const sayReadBase=teamRead;
+teamRead=function(raw){
+  const o=sayReadBase(raw),s=String(raw||"").trim();
+  o.said=o.nearAt=null;o.saidOnly=false;
+  if(o.sos||o.info==="go"||o.info==="ship"||o.hoursQ)return o;
+  const L=teamNames(s).filter(x=>!o.remove.includes(x.id)),me=/(?:^|[^가-힣])(?:나|저|난|전|우리|여기|지금)(?:는|은|도)?(?= )|인데|는데|います|我|\b(?:i'?m|we'?re|i am|we are)\b/i.test(s),asks=/[?？]\s*$/.test(s)&&!me||SAY_NOT.test(s);
+  const hit=L.find(x=>!asks&&(SAY_AFTER.test(x.after)||SAY_BEFORE.test(x.before))||!asks&&SAY_EN.test(s)&&SAY_EN_AT.test(x.before));
+  if(hit)o.said=hit.id;
+  else if(!L.length&&!o.remove.length&&/に(?:い|着)|です|我.{0,2}在/.test(s)&&!asks&&infoNames(s).length)o.said=infoNames(s)[0];
+  else if(SAY_TERM.test(s)&&!asks&&!/까지|몇 ?시|언제/.test(s))o.said="T";
+  else{
+    const shop=L.filter(x=>!foodById(x.id)&&!teamIsCafe(findPlace(x.id)||{id:x.id})); // 가게 이름("작은시장횟집")은 기준 위치가 아님
+    if(shop.length===1&&!o.add.length&&!o.remove.length&&SAY_SHOP.test(s)&&!SAY_NOT.test(s)&&!/싶|갔다|먹고/.test(s)){o.nearAt=shop[0].id;o.eat=/카페|caf|カフェ|咖啡/i.test(s)?"cafe":"food"}
+    const n=!o.nearAt&&L.find(x=>SAY_NEAR.test(x.after)||SAY_EN_AT.test(x.before)||/在 ?$/.test(x.before));
+    if(n&&(o.near||o.q&&(o.need||o.play||o.sights.length)))o.nearAt=n.id;else if(o.here&&!o.q&&!SAY_NOT.test(s))o.said=o.here}
+  if(o.nearAt&&!o.remove.length&&/グルメ|レストラン|食堂|美食|餐[厅廳馆館]/.test(s)&&!o.need)o.eat="food";
+  if(!o.said&&!o.nearAt)return o;
+  // 이름 속 낱말(삼진"어묵"·모모스"커피")을 먹고 싶다는 말로 읽지 않게 이름을 지우고 다시 읽음
+  const id=o.said||o.nearAt;let rest=s.toLowerCase();
+  for(const [,key,re] of visitNameList())if(teamKeyId(key)===id){re.lastIndex=0;rest=rest.replace(re,"\u0001")}
+  rest=rest.replace(/\u0001(?:\s*(?:커피|coffee|コーヒー|咖啡))?/g," ");
+  const r=sayReadBase(rest);
+  for(const k of ["need","moods","sayCafe","near","play","sights"])o[k]=r[k];
+  if(o.eat){o.need=o.need||o.eat;o.near=true;o.info=null;o.play=null;o.sights=[];o.spare=false}
+  if(o.said)o.saidOnly=!o.q&&!o.need&&!o.wx&&!o.tired&&!o.notTired&&!o.hurry&&!o.add.length&&!o.remove.length&&!o.play&&!o.sights.length&&!o.ask&&!o.spare&&!o.dep&&!o.mob&&!o.moods.length&&!o.neg.length&&!o.allergyRaw&&!o.cant?.length&&!o.noCafe&&!o.noKinds.length;
+  return o;
+};
+const SAY_T={
+ ko:n=>`알겠어요. ${n}에 계신 것으로 바꿨어요.\n이제 여기를 기준으로 맛집과 가는 길을 알려 드릴게요.`,
+ en:n=>`Got it. I've set your location to ${n}.\nI'll use it for nearby places and directions from now on.`,
+ ja:n=>`わかりました。現在地を「${n}」に変更しました。\nこれからはここを基準に、お店や行き方をご案内します。`,
+ zh:n=>`好的，已把您的当前位置改为“${n}”。\n之后会以这里为准，推荐附近的店和路线。`
+};
+
 /* ---------- 답하기: 질문이면 답만 남기고 일정은 그대로 ---------- */
 const teamAnswerInfoBase=teamAnswer;
 teamAnswer=function(tm,req,byAI){
+  if(req.saidOnly&&lastR&&whereSaid(tm,req.said)){tm.prop=null;tm.log.push({steps:[{who:"lead",txt:(SAY_T[state.lang]||SAY_T.en)(whereName(req.said))}]});return}
   const k=req.info;
   if(!k||k==="free"||!lastR)return teamAnswerInfoBase(tm,req,byAI);
   tm.prop=null;

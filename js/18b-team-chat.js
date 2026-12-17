@@ -178,9 +178,10 @@ async function teamSend(raw){
   // 날씨·코스·가는 길 같은 질문(loc.info)도 부르지 않음 (js/18j-team-info.js)
   const loc=teamRead(raw);
   // 📍 지금 있는 곳을 다시 찾음 (js/18d-team-where.js). AI 읽기와 같이 기다림
-  const [ai]=await Promise.all([loc.sos||loc.hoursQ||loc.info?null:teamAI(raw,lastR.chosen),typeof teamWhere==="function"?teamWhere(tm):null]);
+  const [ai]=await Promise.all([loc.sos||loc.hoursQ||loc.info||loc.saidOnly?null:teamAI(raw,lastR.chosen),typeof teamWhere==="function"?teamWhere(tm):null]);
   tm.busy=false;
   if(state.team!==tm)return; // 기다리는 동안 처음으로 돌아갔거나 배를 바꿈
+  if(loc.said&&typeof whereSaid==="function")whereSaid(tm,loc.said); // "흰여울마을인데 맛집 추천해줘": 추천보다 먼저 위치를 바꿈 (js/18d-team-where.js)
   let free=false;
   try{free=teamAnswer(tm,teamMerge(loc,ai,raw),!!ai)==="free"}
   catch(e){console.error("[team]",e);tm.log.push({steps:[{who:"lead",txt:teamT().huh}]})}

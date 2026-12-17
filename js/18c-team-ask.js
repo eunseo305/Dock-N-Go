@@ -87,7 +87,7 @@ function askCtx(tm,raw){
       ctx.plan=(r.sim?.stops||[]).map(x=>`${hmD(x.at)} ${teamName(x.p)} (${t().modes[x.lg.mode]} ${x.lg.min}${t().min})`); // 괄호 = 앞 장소에서 오는 방법·시간
       if(typeof teamWxCtx==="function")ctx.weather=teamWxCtx(); // 예보 (js/18j-team-info.js)
       const here=tm.here!=="T"&&r.chosen.find(p=>p.id===tm.here);
-      ctx.here=here?teamName(here):teamT().atT;
+      ctx.here=tm.hereOff?.said||(here?teamName(here):teamT().atT);
     }
     ctx.places=PLACES.filter(p=>!p.out).map(teamName).filter(Boolean);
     if(state.cdate){const d=new Date(state.cdate+"T00:00");if(!isNaN(d))ctx.today=`${state.cdate} (${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()]})`}

@@ -36,6 +36,12 @@ const TEAM_FAQ=[
       en:"In the 🗺️ Map tab, tap 🚻 Show restrooms to see the 5 nearest.",
       ja:"🗺️ 地図タブで 🚻 トイレ表示 を押すと、近いトイレ5か所が出ます。",
       zh:"在 🗺️ 地图 标签页点 🚻 显示厕所，可看到最近的5个厕所。"}},
+  // AI가 "10%가 관례"라고 틀리게 답해서 정해진 답으로 (2026-12-17). "여행 팁"은 아님
+  {k:"tip",re:/(?:^|[^가-힣])팁(?:을|은|도|이|문화)? ?(?:얼마나? ?)?(?:줘야|주어야|줘도|주나|주는|줄까|내야|내나|문화|얼마|필요)|봉사료|\btipping\b|\b(?:leave|pay) (?:a )?tips?\b|\btips? (?:required|expected|customary|needed|necessary)\b|\b(?:should|do|need|have|must|supposed)\b.{0,14}\btip\b(?! (?:for|on|about)\b)|チップ.{0,8}(?:必要|払|渡|いり|要|いくら|置|文化)|小[费費]/i,
+   a:{ko:"한국에서는 팁을 주지 않아도 돼요. 식당·카페·택시 모두 표시된 금액만 내면 돼요.",
+      en:"No need to tip in Korea. At restaurants, cafés and in taxis, just pay the price shown.",
+      ja:"韓国ではチップは必要ありません。食堂・カフェ・タクシーは、表示された金額だけ払えば大丈夫です。",
+      zh:"在韩国不需要给小费。餐厅、咖啡店和出租车，只付标示的金额就可以。"}},
   {k:"again",re:/처음부터|처음으로|다시\s*시작|start\s+(?:over|again)|restart|from the (?:beginning|start)|最初から|やり直|重新开始|重新開始|从头|從頭/i,
    a:{ko:"화면 아래 처음부터 버튼을 누르세요.",
       en:"Tap Start over at the bottom of the screen.",

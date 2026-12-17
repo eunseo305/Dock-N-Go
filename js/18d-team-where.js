@@ -8,15 +8,16 @@
       → 아는 장소가 WHERE_SPOT m 안이면 "○○ 근처 (일정 밖)", 없으면 "일정 밖 · 터미널에서 약 N km".
         어디까지 다녀왔는지는 2)·3)으로 정하고, 근처 카페·밥집 찾기는 GPS 좌표를 그대로 씀 (tm.hereLL)
       부산 밖(터미널에서 WHERE_FAR m 넘게)이면 GPS를 쓰지 않음 (시연·집에서 열었을 때)
-   2) 손님이 말한 곳 ("흰여울마을인데요" → teamRead here). GPS가 없을 때 시간으로 덮어쓰지 않음
+   2) 손님이 말한 곳 ("흰여울마을에 있어요" → teamRead said, js/18j-team-info.js). 1)보다 먼저: GPS가 틀려서 말해 준 것이므로 덮어쓰지 않음 (2026-12-17 제보)
+      말한 뒤 GPS가 WHERE_MOVE m 넘게 움직였을 때만(= 다른 곳으로 이동) 다시 GPS를 씀. 일정에 없는 곳도 됨
    3) 지금 시각과 일정표: 이미 도착 시각이 지난 마지막 장소. 크루즈 날이 아니거나 첫 장소 전이면 "T"
    대화창을 열 때와 말을 보낼 때마다 다시 찾음 */
-const WHERE_NEAR=300,WHERE_WAY=400,WHERE_SPOT=500,WHERE_FAR=20000;
+const WHERE_NEAR=300,WHERE_WAY=400,WHERE_SPOT=500,WHERE_FAR=20000,WHERE_MOVE=700;
 const WHERE_T={
  ko:{h:"지금 위치",gps:"위치로 찾음",time:"일정 시간으로 짐작",said:"말씀하신 곳",finding:"위치 찾는 중…",way:(a,b)=>`${a} → ${b} 가는 길`,near:n=>`${n} 근처 (일정 밖)`,off:k=>`일정 밖 · 터미널에서 약 ${k}km`,tip:"다르면 \"흰여울마을에 있어요\"처럼 말해 주세요."},
  en:{h:"You are at",gps:"from your location",time:"guessed from your schedule",said:"as you told us",finding:"Finding where you are…",way:(a,b)=>`on the way from ${a} to ${b}`,near:n=>`near ${n} (off your plan)`,off:k=>`off your plan · about ${k} km from the terminal`,tip:"If that's wrong, just say e.g. \"I'm at Huinnyeoul Village\"."},
- ja:{h:"現在地",gps:"位置情報から",time:"日程の時間から推定",said:"お聞きした場所",finding:"現在地を確認中…",way:(a,b)=>`${a} → ${b} へ移動中`,near:n=>`${n}付近（日程外）`,off:k=>`日程外・ターミナルから約${k}km`,tip:"違う場合は「白い波の村にいます」のように話してください。"},
- zh:{h:"当前位置",gps:"根据定位",time:"按行程时间推测",said:"您告诉我们的位置",finding:"正在确定位置…",way:(a,b)=>`${a} → ${b} 途中`,near:n=>`${n}附近（行程外）`,off:k=>`行程外·距码头约${k}公里`,tip:"如果不对，请说“我在白浅滩文化村”之类的话。"}
+ ja:{h:"現在地",gps:"位置情報から",time:"日程の時間から推定",said:"お聞きした場所",finding:"現在地を確認中…",way:(a,b)=>`${a} → ${b} へ移動中`,near:n=>`${n}付近（日程外）`,off:k=>`日程外・ターミナルから約${k}km`,tip:"違う場合は「白瀬文化村にいます」のように話してください。"},
+ zh:{h:"当前位置",gps:"根据定位",time:"按行程时间推测",said:"您告诉我们的位置",finding:"正在确定位置…",way:(a,b)=>`${a} → ${b} 途中`,near:n=>`${n}附近（行程外）`,off:k=>`行程外·距码头约${k}公里`,tip:"如果不对，请说“我在白滩文化村”之类的话。"}
 };
 const whereT=()=>WHERE_T[state.lang]||WHERE_T.en;
 
@@ -27,7 +28,7 @@ function whereGps(){
   return new Promise(ok=>{
     let done=false;const end=v=>{if(!done){done=true;ok(v)}};
     setTimeout(()=>end(null),9000); // 아무 답이 없는 브라우저도 있음
-    try{g.getCurrentPosition(p=>end([p.coords.latitude,p.coords.longitude]),()=>end(null),{enableHighAccuracy:true,maximumAge:30e3,timeout:8e3})}
+    try{g.getCurrentPosition(p=>end([p.coords.latitude,p.coords.longitude,p.coords.accuracy]),()=>end(null),{enableHighAccuracy:true,maximumAge:30e3,timeout:8e3})}
     catch(e){end(null)}
   });
 }
@@ -70,6 +71,44 @@ function whereFromTime(r){
   for(const s of r.sim.stops)if(s.at<=now)at=s.p.id;
   return at;
 }
+/* ---------- 손님이 말한 위치 (tm.saidAt = {id, ll: 그때 GPS}) ---------- */
+const whereName=id=>{const p=id==="T"?null:findPlace(id),f=p||id==="T"?null:foodById(id);return p?teamName(p):f?foodNameL(f,state.lang):TERM_NAME[state.lang]||teamT().term};
+const whereCoord=id=>COORD[id]||foodById(id)?.ll||null;
+function whereSaid(tm,id){
+  if(!lastR||!whereCoord(id))return false;
+  if(tm.saidAt?.id!==id||!tm.saidAt.ll)tm.saidAt={id,ll:tm.gpsLL||null};
+  whereUseSaid(tm);return true;
+}
+function whereUseSaid(tm){
+  const id=tm.saidAt.id,inPlan=id==="T"||lastR.chosen.some(p=>p.id===id);
+  tm.here=inPlan?id:whereFromTime(lastR); // 일정에 없는 곳이면 어디까지 다녀왔는지는 시간으로 짐작
+  tm.hereLL=inPlan?null:whereCoord(id);tm.hereOff=inPlan?null:{said:whereName(id)};
+  tm.hereBy="said";tm.hereWay=false;
+}
+// 말한 위치를 계속 쓸지: GPS가 그때보다 WHERE_MOVE m 넘게 (정확하게) 움직였으면 이동한 것
+function whereKeepSaid(tm,ll){
+  const s=tm.saidAt;
+  if(!s)return false;
+  if(!ll)return true;
+  if(!s.ll){s.ll=ll;return true}
+  return distM(ll,s.ll)<=WHERE_MOVE||ll[2]>WHERE_NEAR;
+}
+// 가까운 곳을 찾을 기준: 이번 말에 나온 곳("태종대 근처 맛집") → 말한 곳·GPS → 일정의 지금 장소
+function whereBase(tm,req){
+  const T=teamT(),at=req?.nearAt,ll0=at&&whereCoord(at);
+  if(ll0)return {ll:ll0,from:"ME",where:whereName(at),id:at};
+  const ll=tm.hereLL||null,here=tm.here!=="T"&&lastR.chosen.find(p=>p.id===tm.here);
+  return {ll,from:ll?"ME":tm.here,id:tm.hereBy==="said"&&tm.saidAt?tm.saidAt.id:null,
+    where:ll?tm.hereOff?.said||nearT().me:here?teamName(here):(typeof TERM_NAME!=="undefined"&&TERM_NAME[state.lang])||T.term};
+}
+// 콕 집은 음식("횟집" = 해산물+회)은 그 음식만 찾음: 넓은 종류(해산물·한식·일식)를 빼서 복국·장어집이 섞이지 않게 (2026-12-17 제보)
+const WHERE_WIDE=["sea","korean","japanese"];
+function whereFood(req){
+  const m=(req.moods||[]).filter(k=>!WHERE_WIDE.includes(k));
+  return m.length&&m.length<req.moods.length?{...req,moods:m}:req;
+}
+const WHERE_RAW={ko:"횟집",en:"sashimi restaurants",ja:"刺身のお店",zh:"生鱼片店"};
+const whereKind=(req,k)=>req.need==="food"&&whereFood(req).moods?.join()==="raw"?WHERE_RAW[state.lang]||WHERE_RAW.en:k;
 // 지금 있는 곳을 찾아 tm.here·tm.hereBy 에 넣음
 async function teamWhere(tm){
   const r=lastR;if(!r)return;
@@ -78,6 +117,9 @@ async function teamWhere(tm){
   tm.finding=false;
   if(state.team!==tm||lastR!==r)return;
   const inArea=!!ll&&!!COORD.T&&distM(ll,COORD.T)<=WHERE_FAR,g=inArea?whereFromLL(ll,r):null;
+  tm.gpsLL=inArea?ll:null;
+  if(whereKeepSaid(tm,tm.gpsLL)){whereUseSaid(tm);return} // 손님이 말한 곳이 먼저
+  tm.saidAt=null;
   // way = 두 장소 사이를 걷는 중 (보여 주기만 함. 계산은 here 기준)
   tm.hereLL=inArea?ll:null; // 근처 카페·밥집을 찾을 때 기준 좌표 (js/18g-team-near.js). 일정 밖이어도 씀
   tm.hereOff=inArea&&!g?{spot:whereSpot(ll),km:(distM(ll,COORD.T)/1000).toFixed(1)}:null; // 일정 밖 (보여 주기만 함)
@@ -90,7 +132,7 @@ async function teamWhere(tm){
 function whereLine(tm){
   const W=whereT(),T=teamT();
   if(tm.finding&&!tm.hereBy)return `📍 ${esc(W.finding)}`;
-  if(tm.hereOff)return `📍 ${esc(W.h)}: <b>${esc(tm.hereOff.spot?W.near(tm.hereOff.spot):W.off(tm.hereOff.km))}</b> <small>· ${esc(W.gps)}</small><span class="muted">${esc(W.tip)}</span>`; // 일정 밖
+  if(tm.hereOff)return `📍 ${esc(W.h)}: <b>${esc(tm.hereOff.said?tm.hereOff.said:tm.hereOff.spot?W.near(tm.hereOff.spot):W.off(tm.hereOff.km))}</b> <small>· ${esc(tm.hereOff.said?W.said:W.gps)}</small><span class="muted">${esc(W.tip)}</span>`; // 일정 밖
   const p=tm.here!=="T"&&lastR.chosen.find(x=>x.id===tm.here);
   const ids=lastR.chosen.map(x=>x.id),nx=tm.hereWay?lastR.chosen[tm.here==="T"?0:ids.indexOf(tm.here)+1]:null;
   const nm=id=>{const q=lastR.chosen.find(x=>x.id===id);return q?teamName(q):(TERM_NAME[state.lang]||T.term)};
