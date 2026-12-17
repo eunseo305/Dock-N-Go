@@ -40,9 +40,9 @@ let stampData=null,stampWatch=null,stampMsg="";
 /* 시연용: 주소 끝 ?stamp=full 이면 스탬프 3곳을 다 찍은 여권으로 보여 줌 (2026-12-15 사용자 요청 "스탬프 다 모인 경우로")
    - 이 기기에 저장하지 않음 (주소에서 빼면 원래 기록 그대로). 손님 화면은 그대로 */
 const STAMP_DEMO=["huinnyeoul","taejongdae","bridge"];
-/* STAMP_DEMO_DAY: 이 날(보는 사람 기기 날짜)에는 주소 없이도 모든 손님에게 다 찍힌 여권 (2026-12-15 사용자 요청 "오늘 하루만 스탬프 다 찍힌 상태로 배포")
+/* STAMP_DEMO_DAY: 이 날(보는 사람 기기 날짜)에는 주소 없이도 모든 손님에게 다 찍힌 여권 (2026-12-15 처음, 2026-12-17 사용자 요청 "오늘 자정까지만 스탬프 다 찍은 걸로")
    - 그날 GPS 스탬프는 쓰지 않음. 날이 지나면 저절로 원래대로. 끄려면 "" 로. ?stamp=0 은 그날에도 끔 */
-const STAMP_DEMO_DAY="2026-12-15";
+const STAMP_DEMO_DAY="2026-12-17";
 const stampDemoOn=(search,now)=>{const q=String(search||"");
   if(/[?&]stamp=0(&|$)/.test(q))return false;
   return /[?&]stamp=full(&|$)/.test(q)||(!!STAMP_DEMO_DAY&&!!now&&ymdOf(now)===STAMP_DEMO_DAY)};
