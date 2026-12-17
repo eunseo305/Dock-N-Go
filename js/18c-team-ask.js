@@ -97,6 +97,11 @@ function askCtx(tm,raw){
   }catch(e){console.warn("[ask] 상황을 다 모으지 못함",e)}
   return ctx;
 }
+// 조각 하나의 글. 숫자만 든 조각은 response가 글자가 아니라 숫자(17)로 와서 "17:30"이 ":30"이 됐음 → 원래 글자(choices)를 먼저 씀 ("00"이 0이 되지 않게, 2026-12-17)
+function askChunk(j){
+  const c=j?.choices?.[0]?.delta?.content;if(typeof c==="string")return c;
+  return typeof j?.response==="string"||typeof j?.response==="number"?String(j.response):"";
+}
 // Workers AI 스트림(SSE: data: {"response":"글"} … data: [DONE])을 읽으며 onText(지금까지 글)를 부름
 async function askStream(body,onText){
   const ctl=new AbortController();let tmr=setTimeout(()=>ctl.abort(),ASK_WAIT);
@@ -112,7 +117,7 @@ async function askStream(body,onText){
       for(const ln of lines){
         const d=ln.replace(/^data:\s?/,"").trim();
         if(!ln.startsWith("data:")||!d||d==="[DONE]")continue;
-        try{const j=JSON.parse(d);if(typeof j.response==="string"&&j.response){txt+=j.response;onText(txt)}}catch(e){}
+        try{const j=JSON.parse(d);const c=askChunk(j);if(c){txt+=c;onText(txt)}}catch(e){}
       }
     }
     return txt.trim()||null;
@@ -136,7 +141,7 @@ async function teamFree(tm,raw){
   if(state.team!==tm)return; // 기다리는 동안 처음으로 돌아갔거나 배를 바꿈
   if(txt){st.txt=txt;st.html=askHTML(txt)}
   else if(spare){if(host)host.steps=host.steps.filter(x=>x!==st);else{const i=tm.log.findIndex(m=>m.steps?.includes(st));if(i>=0)tm.log.splice(i,1)}}
-  else{st.who="lead";st.txt=T.huh;st.html=null} // AI 가이드가 안 되면 예전 안내
+  else{st.who="lead";st.txt=typeof infoOffline==="function"?infoOffline(raw):T.huh;st.html=null} // AI 가이드가 안 되면 앱이 아는 것만 (js/18j-team-info.js)
   teamDraw();
 }
 

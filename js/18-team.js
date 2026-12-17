@@ -31,15 +31,15 @@ const TEAM_HOURS_Q=/영업|몇 ?시에? ?(?:문을? ?)?(?:열|닫|오픈)|몇 ?�
 const TEAM_RETURN_W=/(?:^|[^가-힣])배(?!고|가 ?고|도 ?고)|승선|터미널|돌아가|돌아와|복귀|귀항|출항|\bship\b|\bboard|\bterminal|\bback\b|\breturn|船|乗船|帰|戻|码头|回去|回来|登船|开船/i;
 const TEAM_RE={
   dry:/비(가|는|도)? ?(그쳤|그친|그침|멈|안 ?와|안 ?오)|날씨(가|는)? ?(좋|괜찮|갰|풀)|stopped raining|no rain|not raining|雨(が|は)?(やん|止)|晴れ(て|た)|雨停|不下雨|没下雨|放晴/i,
-  rain:/(^|[\s,.!?])비(가|는|도)? ?(와|오|옴|온|왔|내리|맞|쏟|많이)|소나기|폭우|우산|\brain|\bumbrella|雨/i,
-  cold:/춥|추워|추운|추웠|바람(이|도)? ?(불|세|많|너무|심)|\bcold\b(?! (noodle|drink|brew|beer))|\bfreezing|\bwindy|寒い|寒く|風が強|很冷|太冷|好冷|冷死|风很?大/i,
-  hot:/더워|덥|더운 ?날|무더|폭염|(it'?s|so|too|very) hot\b|heat ?wave|暑い|暑く|很热|太热|好热|热死/i,
+  rain:/(^|[\s,.!?])비(가|는|도)? ?(와|오|옴|온|왔|내리|맞|쏟|많이)|소나기|폭우|우산|\brain|\bpouring\b|\bumbrella|雨/i,
+  cold:/춥|추워|추운|추웠|바람(이|도)? ?(불|세|많|너무|심)|\bcold\b(?! (noodle|drink|brew|beer))|\bfreezing|\bwindy|寒い|寒く|風が強|很冷|太冷|好冷|冷死|风(?:很|太)?大/i,
+  hot:/더워|덥|더운 ?날|무더|폭염|(it'?s|so|too|very) hot\b|heat ?wave|暑い|暑く|暑すぎ|很热|太热|好热|热死/i,
   notTired:/안 ?(힘들|피곤|아프|아파|지쳤)|not tired|疲れてない|疲れていない|不累/i,
-  tired:/(다리|발|무릎|허리|발목)(이|가|도|은|는)? ?(너무|좀|많이|진짜)? ?(아프|아파|아픈|아픔|불편|저려|부었)|물집|힘들|힘드|지쳤|지쳐|지침|피곤|못 ?걷|못 ?걸|그만 ?걷|\btired|exhausted|(legs?|feet|foot|knees?|back)( \w+)? (hurts?|aches?|sore)|blister|can'?t walk|疲れ|(足|脚|膝|腰)(が|も)?(痛|疲)|歩けない|累|(腿|脚|腳|膝盖|膝蓋|腰)(很|好|太|都)?(疼|痛|酸)|走不动|走不動/i,
-  cafe:/카페|커피|쉬고|쉴 ?(곳|데)|쉬었다|앉을|\bcaf[eé]|coffee|\brest\b|sit down|カフェ|コーヒー|休み|休憩|休め|咖啡|休息|坐一?下/i,
+  tired:/(다리|발바닥|발|무릎|허리|발목)(이|가|도|은|는)? ?(너무|좀|많이|진짜)? ?(아프|아파|아픈|아픔|불편|저려|부었)|물집|힘들|힘드|지쳤|지쳐|지침|피곤|못 ?걷|못 ?걸|그만 ?걷|\btired|exhausted|(legs?|feet|foot|knees?|back)( \w+)? (hurts?|aches?|sore)|blister|can'?t walk|疲れ|(足|脚|膝|腰)(が|も)?(痛|疲)|歩けない|累|(腿|脚|腳|膝盖|膝蓋|腰)(很|好|太|都)?(疼|痛|酸)|走不动|走不動/i,
+  cafe:/카페|커피|목말|목마르|목이 ?말|thirsty|(?:のど|喉)が(?:渇|かわ)|口渴|쉬고|쉴 ?(곳|데)|쉬었다|앉을|\bcaf[eé]|coffee|\brest\b|sit down|カフェ|コーヒー|休み|休憩|休め|咖啡|休息|坐一?下/i,
   food:/배(가|도)? ?고[파프픈]|출출|밥|식사|식당|맛집|먹고 ?싶|먹을|hungry|starving|restaurant|\blunch|\bdinner|something to eat|want to eat|お腹|おなか|ご飯|食べたい|食事|饿|吃饭|想吃|餐厅/i,
   hurry:/(일찍|빨리|얼른|지금|바로|그만|이제) ?(배로|배에|터미널로)? ?(돌아가고|돌아갈래|돌아가자|돌아갈게|복귀할|복귀하)|(go|get|head|return) back (early|earlier|now|sooner)|return early|早く(船に)?(戻|帰)|もう(戻|帰)|早(点|些)(儿)?(回|返)|(现在|马上)(回|返)/i,
-  ask:/몇 ?시|언제(까지)?|시간.{0,6}(남|괜찮|충분)|늦지 ?않|what time|\bwhen\b|how (long|much time)|in time|何時|いつ|間に合|几点|什么时候|来得及/i,
+  ask:/몇 ?시|얼마나 ?남|언제(까지)?|시간.{0,6}(남|괜찮|충분)|늦지 ?않|what time|\bwhen\b|how (long|much time)|in time|何時|いつ|間に合|几点|什么时候|来得及/i,
   add:/넣어|넣고|넣을|추가|가고 ?싶|가 ?보고 ?싶|갈래|가자|가 ?볼래|가 ?볼까|가 ?보자|들러 ?볼|行ってみたい|去看看|들르|들를|들렀다|\badd\b|want to (go|visit|see)|行きたい|追加|入れて|想去|加(入|上)|添加/i,
   sos:/다쳤|다침|응급|쓰러졌|숨(을|이)? ?(못|안) ?쉬|구급차|emergency|ambulance|injured|救急|怪我|けが|ケガ|受伤|急救|救护/i
 };

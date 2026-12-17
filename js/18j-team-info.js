@@ -12,69 +12,96 @@
    붙이는 법: index.html 에서 18i-team-faq.js 바로 아래 */
 
 // 묻는 말인지
-const INFO_ASK=/[?？]|(?:까|나|가|지)요?[.!~ ]*$|어때|어떤가|어떨|알려 ?[줘주]|알고 ?싶|궁금|보여 ?[줘주]|짜 ?[줘주]|추천|(?:필요|챙겨야|가져가야|입어야|써야|걸어야) ?(?:해|하|되|돼)|몇 ?도|뭐야|뭐예요|뭐 ?먹|뭘 ?먹|어디|어떻게|얼마나|언제|왜 |^(?:is|are|do|does|did|will|would|should|can|could|what|when|where|which|who|how|why|any)\b|tell me|recommend|suggest|show me|か[。 ]*$|教えて|どう|どこ|何|おすすめ|吗|嗎|呢|怎么|怎麼|什么|什麼|多少|哪|几|告诉|推荐|会不会|要不要|有没有/i;
+const INFO_ASK=/[?？]|설명|가는 ?(?:길|법|방법)|^(?:show|directions?)\b|行き方|看看|给我看|(?:까|나|가|지)요?[.!~ ]*$|어때|어떤가|어떨|알려 ?[줘주]|알고 ?싶|궁금|보여 ?[줘주]|짜 ?[줘주]|추천|(?:필요|챙겨야|가져가야|입어야|써야|걸어야) ?(?:해|하|되|돼)|몇 ?도|뭐야|뭐예요|뭐 ?먹|뭘 ?먹|어디|어떻게|얼마나|언제|왜 |^(?:is|are|do|does|did|will|would|should|can|could|what|when|where|which|who|how|why|any)\b|tell me|recommend|suggest|show me|^(?:please )?plan\b|^best\b|か[。 ]*$|教えて|見せて|どう|どこ|何|おすすめ|吗|嗎|呢|怎么|怎麼|什么|什麼|多少|哪|几|告诉|推荐|推薦|安排|会不会|要不要|有没有/i;
 // 일정을 바꿔 달라는 부탁 · 어떻게 하면 좋을지 묻는 말 · "비 오는데"처럼 지금 상황을 말하는 이음말 → 질문으로 보지 않음
 const INFO_CHANGE=/바꿔|바꾸|변경|수정해|(?:다시|새로) ?짜|빼 ?[줘주고]|넣어|추가|\bchange\b|\bremove\b|\breplan|\bskip\b|\badd\b|変えて|変更|外して|追加|入れて|改一下|修改|换掉|去掉|加上|加入/i;
 const INFO_HELP=/어떡|어떻게 ?(?:하|해)|어쩌|어쩔|뭐 ?하|뭘 ?하|what (?:should|can|do) (?:i|we) do|どうし(?:よう|たら|ま)|怎么办|怎麼辦/i;
 const INFO_IF=/오면|내리면|추우면|더우면|if it|雨なら|雨だったら|降ったら|如果|下雨的话/i;
-const INFO_CONJ=/(?:오|부|추운|더운|아픈|힘든|피곤한)(?:는)?데|(?:오|추우|더우|부)니까?|와서|추워서|더워서|불어서|\bit'?s (?:so |too |very |really )?(?:raining|pouring|cold|freezing|hot|windy)|\bi'?m (?:so |too |very |really )?(?:cold|hot|wet|freezing)|\bsince\b|\bbecause\b|(?:る|ます|い|です)(?:ので|から|けど|のに|が、)|下(?:着|起)?雨了(?!吗|嗎|没)|正在下雨(?!吗|嗎)/i;
+const INFO_CONJ=/(?:오|부|추운|더운|아픈|힘든|피곤한)(?:는)?데|(?:오|추우|더우|부)니까?|와서|추워서|더워서|불어서|\bit'?s (?:so |too |very |really )?(?:raining|pouring|cold|freezing|hot|windy)|\bi'?m (?:so |too |very |really )?(?:cold|hot|wet|freezing)|\bsince\b|\bbecause\b|(?:る|ます|い|です)(?:ので|から|けど|が、)|(?:雨|雪)(?:な)?(?:ので|のに|だから|ですが)|下(?:着|起)?雨了(?!吗|嗎|没)|正在下雨(?!吗|嗎)/i;
 
 // 날씨 이야기인지. 음식의 "뜨거운·cold noodles·热门"은 빼고, "비싸다·준비"의 비는 세지 않음
-const INFO_WX=/날씨|기온|온도|몇 ?도(?!착)|우산|우비|양산|소나기|폭우|(?:^|[^가-힣])(?:비|눈)(?:가|는|도|이|은)? ?(?:언제 ?)?(?:안 ?)?(?:오|와|온|올|옴|내리|내릴|그치|그칠|그쳐|소식)|춥|추[워운울웠]|더[워운울웠]|덥|쌀쌀|바람|옷.{0,10}(?:입|얇|두꺼|두껍|따뜻|챙|가져)|뭐 ?입|외투|패딩|겉옷|\bweather|\bforecast|\btemperature|\bumbrella|\braincoat|\brain(?:s|ing|y)?\b|\bsnow|\bwind(?:y)?\b|\bdegrees\b|\bwear\b|\bjacket|\bcoat\b|\b(?:is|be|get|too|so|how|feel)\b[^?.!]{0,16}\b(?:cold|hot|warm|chilly)\b(?! ?-?(?:water|drink|food|coffee|tea|noodle|brew|beer|dish|pot|spring|dog))|天気|気温|何度|傘|雨|雪|寒[いくか]|暑[いくか]|風[がは強]|服装|何を着|上着|天气|天氣|气温|氣溫|多少度|几度|伞|下雪|冷(?![面麺饮飲])|热(?![门鬧闹])|风大|刮风|穿什么|穿什麼|外套/i;
+const INFO_WX=/날씨|흐[려린]|흐릴|맑|비 ?(?:맞|예보)|눈 ?(?:쌓|예보)|해 ?(?:나와|떠|쨍)|장갑|목도리|\bsunny\b|\bcloudy\b|\bsunshine|\bgloves\b|\bscarf\b|晴|曇|コート|手袋|出太阳|羽绒服|手套|기온|온도|몇 ?도(?!착)|우산|우비|양산|소나기|폭우|(?:^|[^가-힣])(?:비|눈)(?:가|는|도|이|은)? ?(?:언제 ?|많이 ?)?(?:안 ?)?(?:오|와|온|올|옴|내리|내릴|그치|그칠|그쳐|그쳤|소식)|춥|추[워운울웠]|더[워운울웠]|덥|쌀쌀|바람|옷.{0,10}(?:입|얇|두꺼|두껍|따뜻|챙|가져)|뭐 ?입|외투|패딩|겉옷|반팔|반바지|긴팔|\bweather|\bforecast|\btemperature|\bumbrella|\braincoat|\brain(?:s|ing|y)?\b|\bsnow|\bwind(?:y)?\b|\bdegrees\b|\bwear\b|\bjacket|\bcoat\b|\b(?:is|be|get|too|so|how|feel)\b[^?.!]{0,16}\b(?:cold|hot|warm|chilly)\b(?! ?-?(?:water|drink|food|coffee|tea|noodle|brew|beer|dish|pot|spring|dog))|天気|気温|何度|傘|雨|雪|寒[いくか]|暑[いくか]|風[がは強]|服装|何を着|上着|天气|天氣|气温|氣溫|多少度|几度|伞|降水|降雨|下雪|冷(?![面麺饮飲])|[热熱](?![门門鬧闹])|风大|刮风|穿什么|穿什麼|外套/i;
 const INFO_UMB=/우산|우비|umbrella|raincoat|傘|伞/i;
 const INFO_BUY=/사요|사지|사야|사[?？]|사나|살 ?(?:수|곳|데|만)|사고|파는|팔[아까]|\bbuy\b|\bsell|買|売|买|卖|賣/i;
-const INFO_RAIN=/우산|우비|소나기|폭우|(?:^|[^가-힣])(?:비|눈)(?:가|는|도|이|은)? ?|umbrella|rain|snow|傘|雨|雪|伞/i;
-const INFO_TEMP=/기온|온도|몇 ?도|춥|추[워운울웠]|더[워운울웠]|덥|쌀쌀|옷|입|외투|패딩|temperature|degrees|wear|jacket|coat|cold|hot|warm|chilly|気温|何度|寒|暑|服|着|气温|氣溫|度|冷|热|穿|外套/i;
+const INFO_RAIN=/우산|우비|소나기|폭우|(?:^|[^가-힣])(?:비|눈)(?:가|는|도|이|은)? ?|umbrella|rain|snow|傘|雨|雪|伞|降水/i;
+const INFO_TEMP=/기온|온도|몇 ?도|춥|추[워운울웠]|더[워운울웠]|덥|쌀쌀|옷|입|외투|패딩|겉옷|반팔|반바지|긴팔|장갑|목도리|gloves|scarf|コート|手袋|羽绒服|手套|temperature|degrees|wear|jacket|coat|cold|hot|warm|chilly|気温|何度|寒|暑|服|着|气温|氣溫|度|冷|热|熱|穿|外套/i;
 const INFO_WIND=/바람|wind|風|风/i;
-const INFO_WXALL=/날씨|weather|forecast|天気|天气|天氣/i;
+const INFO_WXALL=/날씨|흐[려린]|흐릴|맑|해 ?(?:나와|떠|쨍)|sunny|cloudy|sunshine|晴|曇|出太阳|weather|forecast|天気|天气|天氣/i;
 
-const INFO_GO=/어떻게 ?(?:가|갈|이동|찾아)|가는 ?(?:길|법|방법)|얼마나 ?(?:걸|멀|떨어)|몇 ?분|멀어|먼가|멀까|(?:버스|택시|걸어서|도보)(?:로|를|을)? ?(?:타고 ?)?(?:갈|가|몇|얼마|있)|\bhow (?:do|can|should|to)\b.{0,16}\b(?:get|go|reach)\b|\bhow (?:long|far)\b|\bdirections?\b|(?:どう|どうやって)(?:行|い)|行き方|何分|どのくらい|どれくらい|遠い|怎么[去走到]|怎麼[去走到]|多远|多遠|多久|多长时间/i;
+const INFO_GO=/가려면|(?:뭐|뭘|무엇을) ?타|\bbus\b.{0,10}\b(?:go|goes|to)\b|\bway to get\b|バス.{0,4}何番|[几幾]路(?:公交|车|車)|어떻게 ?(?:가|갈|이동|찾아)|가는 ?(?:길|법|방법)|얼마나 ?(?:걸|멀|떨어)|몇 ?분|멀어|먼가|멀까|(?:버스|택시|걸어서|도보)(?:로|를|을)? ?(?:타고 ?)?(?:갈|가|몇|얼마|있)|\bhow (?:do|can|should|to)\b.{0,16}\b(?:get|go|reach)\b|\bhow (?:long|far)\b|^is\b.{0,40}\bfar\b|\bdirections?\b|\b(?:bus|buses|taxi|train) to\b|\bwalk to\b|(?:どう|どうやって)(?:行|い)|行き方|何分|どのくらい|どれくらい|遠い|(?:バス|タクシー).{0,8}(?:あり|行け)|(?:公交|巴士|地铁|出租车).{0,4}(?:去|到)|[远遠][吗嗎不]|怎么[去走到]|怎麼[去走到]|多远|多遠|多久|多长时间/i;
 const INFO_ROUTE="(?:코스|경로|동선|루트|일정|스케줄)",INFO_ROUTE_RE=/코스|경로|동선|루트|일정|스케줄|\broute\b|\bcourse\b|\bitinerary\b|\bplan\b|\bschedule\b|コース|ルート|日程|路线|路線|行程/i;
-const INFO_PLAN=new RegExp(INFO_ROUTE+"(?:을|를|은|는|이|가|좀)? ?(?:좀 ?)?(?:추천|알려|보여|뭐|어때|어떻게 ?[돼되]|확인|설명|짜|어디)|추천 ?"+INFO_ROUTE+"|(?:recommend|suggest|show|tell|what'?s?|see|give)\\b.{0,24}\\b(?:route|course|itinerary|plan|schedule)\\b|(?:コース|ルート|日程).{0,6}(?:教え|おすすめ|見せ|何|どう)|おすすめの?(?:コース|ルート)|(?:推荐|告诉|看).{0,6}(?:路线|路線|行程)|(?:路线|路線|行程).{0,4}(?:推荐|是什么|怎么样)","i");
+const INFO_PLAN=new RegExp("어디 ?어디|\\bwhat are we doing\\b|どこを(?:回|まわ)|去哪些|"+INFO_ROUTE+"(?:을|를|은|는|이|가|좀)? ?(?:좀 ?)?(?:다시 ?)?(?:추천|알려|보여|뭐|어때|어떻게 ?[돼되]|확인|설명|짜|어디)|추천 ?"+INFO_ROUTE+"|(?:recommend|suggest|show|tell|what'?s?|see|give|plan|make)\\b.{0,24}\\b(?:route|course|itinerary|plan|schedule)\\b|(?:コース|ルート|日程).{0,6}(?:教え|おすすめ|見せ|何|どう)|おすすめの?(?:コース|ルート)|(?:コース|ルート|日程)は?[?？]|(?:推荐|推薦|告诉|看|安排).{0,6}(?:路线|路線|行程)|(?:路线|路線|行程).{0,4}(?:推荐|是什么|怎么样)","i");
 const INFO_NEXT=/(?:다음|이제|그다음)(?:에|엔|은|에는|으로)? ?(?:장소|일정|코스|곳)?(?:은|는|이|가)? ?(?:어디|뭐)|where.{0,14}\bnext\b|\bnext (?:stop|place)\b|次は?(?:どこ|の場所)|下一(?:站|个|個).{0,6}(?:哪|什么|是)|接下来.{0,4}哪/i;
 const INFO_WHY=/왜.{0,14}(?:짰|짠|골랐|고른|추천|넣었|이렇게)|(?:추천|고른|짠) ?이유|\bwhy\b.{0,24}\b(?:route|course|plan|recommend|pick|choose|chose)|(?:なぜ|どうして).{0,12}(?:コース|ルート|おすすめ|選)|为什么.{0,10}(?:路线|行程|推荐|选|安排)/i;
-const INFO_WALK=/(?:많이|얼마나|오래) ?걷|(?:많이|얼마나|오래) ?걸[어을]|걷는 ?(?:시간|거리|양|곳)|계단.{0,4}(?:많|있)|\bmuch walking\b|\b(?:lot|far|long|much)\b.{0,12}\bwalk|\bwalk(?:ing)? (?:a lot|far|much)|(?:たくさん|どのくらい|どれくらい)歩|走很多|走多[远少]|要走多/i;
+const INFO_WALK=/몇 ?분.{0,4}걸[어을]|걷기에|\bwalking in total\b|\bminutes of walking\b|\bable to walk\b|(?:많이|얼마나|오래) ?걷|(?:많이|얼마나|오래) ?걸[어을]|걷는 ?(?:시간|거리|양|곳)|계단.{0,4}(?:많|있)|\bmuch walking\b|\b(?:lot|far|long|much)\b.{0,12}\bwalk|\bwalk(?:ing)? (?:a lot|far|much)|(?:たくさん|どのくらい|どれくらい)歩|\b(?:many|much|lots? of|any)\b.{0,8}\bstairs\b|階段.{0,4}(?:多|あり)|(?:台阶|楼梯|樓梯|台階).{0,3}(?:多|有)|走很多|走多[远少]|要走多/i;
 const INFO_HARD=/힘들지 ?않|힘들|힘든|무리|\bhard\b|\btiring\b|\bdifficult\b|きつ|大変|累/i;
 const INFO_BODY=/다리|발이|발도|무릎|허리|피곤|지쳤|지쳐|\blegs?\b|\bfeet\b|\bknees?\b|足が|膝|腿|脚/i;
-const INFO_WHERE=/어디|있어|있나|있을까|있습니까|추천|알려|\bwhere\b|\bany\b|recommend|is there|are there|どこ|ありま|ある|おすすめ|哪|有没有|有什么|推荐/i;
+const INFO_WHERE=/어디|먹을 ?수|(?:곳|데|집)[?？]|있어|있나|있을까|있습니까|추천|알려|\bwhere\b|\bany\b|\bbest\b|recommend|is there|are there|どこ|ありま|ある|おすすめ|哪|有没有|有什么|推荐/i;
 const INFO_LOC=/어디|\bwhere\b|どこ|哪/i; // "체험존 있어?"처럼 있는지 물으면 예전처럼 일정에 넣어 제안 (2026-12-08 팀 결정), "어디?"만 목록으로
-const INFO_EAT=/(?:뭐|뭘|무엇을) ?먹|what\b.{0,24}\beat\b|何(?:を)?食べ|レストラン|グルメ|吃什么|吃什麼|好吃的/i;
+const INFO_EAT=/(?:뭐|뭘|무엇을) ?먹|what\b.{0,24}\beat\b|\bplaces? to eat\b|どこで.{0,4}食べ|パン屋|where\b.{0,16}\beat\b|何(?:を)?食べ|レストラン|グルメ|食堂|夕食|昼食|朝食|餐馆|餐館|ランチ|ディナー|(?:おいしい|美味しい) ?(?:お?店|もの|物|所|ところ)|美食|吃什么|吃什麼|好吃的/i;
+
+// 배로 돌아가는 시간이 아니라 다른 곳까지 걸리는 시간 ("How long does it take to get to the airport?") → 귀항 시간으로 답하지 않음
+const INFO_TRAVEL=/\bhow long\b.{0,20}\b(?:take|get|walk|drive)\b|(?:どのくらい|どれくらい)かか|要多久|얼마나 ?걸/i;
+// 앱이 거절로 알아듣는 말(skip·以外·不去)로 바꿔 읽음: "Remove Taejongdae"·「太宗台を外して」·"去掉太宗台" (2026-12-17: 안내 문구대로 말해도 못 알아들었음)
+const infoRemoveWord=s=>s.replace(/\b(?:remove|delete|get rid of|cancel)\b/gi,"skip")
+  .replace(/(?:を|は)(?:外し|はずし|抜い|消し|削除し|やめ)(?:て|たい|ます)(?:ください|ほしい)?/g,"以外").replace(/패스(?:할래요?|할게요?|하자|해)/g,"안 갈래").replace(/去掉|删掉|刪掉|删除|刪除|取消/g,"不去");
+
+// "맛집 좀"·"근처 카페"처럼 이름만 보낸 말 → 목록을 찾는 말
+const INFO_NOUN=/^(?:근처 ?|영도 ?|가까운 ?)?(?:맛집|식당|밥집|카페)(?: ?좀)?[.!~ ]*$|^(?:nearby )?(?:restaurants?|caf[eé]s?)[.! ]*$|^(?:近くの)?(?:レストラン|カフェ)[。 ]*$|^(?:附近的?)?(?:餐厅|餐廳|咖啡店)[。 ]*$/i;
+// 뜻·설명을 묻는 말: "해녀가 뭐야?"의 해녀를 해산물 먹고 싶다는 말로 읽지 않음
+const INFO_DEF=/뭐야|뭐예요|뭐에요|뭔가요|뭔데|무엇|무슨 ?뜻|어떤 ?(?:곳|데|음식)|\bwhat(?:'s| is| are)\b|とは|って何|何ですか|是什么|是什麼/i;
 
 /* ---------- 읽기: 질문이면 req.info(종류)를 붙이고, 날씨·몸 상태로 잘못 읽은 값을 지움 ---------- */
 const teamReadInfoBase=teamRead;
 teamRead=function(raw){
-  const o=teamReadInfoBase(raw),s=String(raw||"").trim();
+  const s=String(raw||"").trim(),o=teamReadInfoBase(infoRemoveWord(s));
+  o.raw=raw;
   o.info=null;
   const cond=INFO_IF.test(s);
-  o.q=!o.sos&&INFO_ASK.test(s)&&!INFO_CHANGE.test(s)&&!o.mob&&(cond||!INFO_HELP.test(s)&&!INFO_CONJ.test(s));
+  o.q=!o.sos&&(INFO_ASK.test(s)||INFO_NOUN.test(s))&&!INFO_CHANGE.test(s)&&!o.mob&&(cond||!INFO_HELP.test(s)&&!INFO_CONJ.test(s));
   // "날씨"만 보내도 묻는 말. 날씨가 나빠졌다·좋아졌다는 말(o.wx)은 상황
   const noun=INFO_WXALL.test(s)&&!o.wx&&!o.sos&&!INFO_CHANGE.test(s);
   if(!o.q&&!noun)return o;
-  const picky=!!(o.allergy?.length||o.allergyRaw||o.cant?.length||o.avoid?.length||o.neg.length||o.noCafe||o.noKinds.length);
-  const other=picky||o.need||o.play||o.sights.length||o.remove.length||o.dep;
+  // 채식을 찾는 말은 거절이 아니라 먹고 싶은 것 (고기·해산물이 neg로 따라옴)
+  const picky=!!(o.allergy?.length||o.allergyRaw||o.cant?.length||o.avoid?.length||o.neg.length&&!o.moods.includes("vegan")||o.noCafe||o.noKinds.length);
+  const other=()=>picky||o.need||o.play||o.sights.length||o.remove.length||o.dep;
   const wxWord=INFO_WX.test(s),set=k=>{o.info=k;o.wx=null;o.tired=false;o.hurry=false;o.ask=false;o.spare=false;o.add=[];return o};
   if(o.q&&!picky&&!o.remove.length){
     if(INFO_GO.test(s)&&infoGoTo(o))return set("go");
+    if(INFO_TRAVEL.test(s)&&!TEAM_RETURN_W.test(s))o.ask=false;
     if(!INFO_BODY.test(s)&&!o.need&&!o.names.length&&(INFO_WALK.test(s)||INFO_HARD.test(s)&&INFO_ROUTE_RE.test(s)))return set("walk");
     if(!o.need&&!o.hoursQ&&INFO_WHY.test(s))return set("why");
     if(!o.need&&!o.hoursQ&&INFO_NEXT.test(s))return set("next");
     if(!o.need&&!o.hoursQ&&!o.play&&!o.sights.length&&!wxWord&&!(typeof parseHours==="function"&&parseHours(s))&&INFO_PLAN.test(s))return set("plan");
   }
-  if(wxWord&&!other&&!o.spare&&!o.add.length&&!o.tired&&!(INFO_UMB.test(s)&&INFO_BUY.test(s)))return set("wx");
+  if(wxWord&&!other()&&!o.spare&&!o.add.length&&!o.tired&&!(INFO_UMB.test(s)&&INFO_BUY.test(s)))return set("wx");
   if(!o.q)return o;
   // 여기부터는 묻는 말이므로 낱말만으로 "비가 온다"고 보지 않음
   o.wx=null;
-  if(!o.need&&!picky&&!o.hoursQ&&!o.add.length&&INFO_EAT.test(s))o.need="food";
+  if(!o.need&&!picky&&!o.hoursQ&&!o.add.length&&INFO_EAT.test(s))o.need=/パン屋/.test(s)?"cafe":"food";
+  const find=INFO_WHERE.test(s)||INFO_EAT.test(s);
+  // 콕 집은 곳에 대한 질문("삼진어묵은 왜 유명해?", "해녀촌 가격대 어때?")과 뜻을 묻는 말은 맛집 찾기가 아님
+  if(o.need&&!find&&!picky&&(INFO_DEF.test(s)||o.names.length||/왜/.test(s))){o.need=null;o.moods=[];o.sayCafe=false}
+  if(!find&&INFO_DEF.test(s))o.sights=[]; // "What's a good souvenir?"는 무엇을 살지 묻는 말
+  // "영도대교 언제 열려?": 장소 이름이 있고 배·귀항 말이 없으면 귀항 시간 질문이 아님
+  if(o.ask&&!TEAM_RETURN_W.test(s)&&(o.names.length||infoNames(s).length))o.ask=false;
   if(o.need==="food"&&o.moods.length&&o.moods.every(k=>k==="dessert")&&!o.noCafe)o.need="cafe"; // "디저트 먹을 만한 곳" → 밥집이 아니라 카페
-  if(o.need&&!picky&&!o.add.length&&!o.remove.length&&!o.hoursQ&&!o.tired&&!o.hurry&&(INFO_WHERE.test(s)||INFO_EAT.test(s))){o.near=true;o.spare=false;o.ask=false;return o}
+  // 먹을 곳을 묻는 말은 모두 목록으로 (일정은 카드의 "일정에 넣기"를 눌러야 바뀜)
+  if(o.need&&!picky&&!o.add.length&&!o.remove.length&&!o.hoursQ&&!o.tired&&!o.hurry){o.near=true;o.spare=false;o.ask=false;return o}
   if((o.sights.length||o.play&&!o.play.ids.length)&&!picky&&!o.need&&!o.add.length&&!o.remove.length&&!o.tired&&!o.hurry&&INFO_LOC.test(s)){o.info="where";return o}
   // 알아들은 부탁이 하나도 없는 질문 → AI 가이드. 일정 읽기 AI(/chat)가 "배고픔·피곤함"으로 잘못 읽어 일정을 바꾸지 않게
-  if(!other&&!o.tired&&!o.hurry&&!o.add.length&&!o.ask&&!o.spare&&!o.hoursQ&&!o.here)o.info="free";
+  if(!other()&&!o.tired&&!o.hurry&&!o.add.length&&!o.ask&&!o.spare&&!o.hoursQ&&!o.here)o.info="free";
   return o;
 };
+// 이름 찾기(teamNames)가 모르는 외국어 이름: 장소의 일본어·중국어 이름(번체 포함) 앞부분, "the museum"
+function infoNames(raw){
+  const T={"灘":"滩","臺":"台","館":"馆","橋":"桥","島":"岛"},cn=x=>String(x||"").toLowerCase().replace(/[灘臺館橋島]/g,c=>T[c]),s=cn(raw);
+  const hit=PLACES.filter(p=>!p.out&&["ja","zh"].some(l=>{const full=cn(p.name[l]).split(/[(（]/)[0].trim(),w=full.split(/\s/)[0];return full&&s.includes(full)||w.length>=4&&s.includes(w)})).map(p=>p.id);
+  return hit.length?hit:/\bmuseum\b|박물관|博物[馆館]/i.test(s)?["museum"]:[];
+}
 // 가는 길을 묻는 곳 {from, to}. "흰여울에서 태종대까지"면 앞이 출발지. 장소를 모르면 null
 function infoGoTo(o){
-  const ids=o.names.filter(id=>COORD[id]),to=ids.find(id=>id!==o.here);
+  const ids=(o.names.length?o.names:infoNames(o.raw)).filter(id=>COORD[id]),to=ids.find(id=>id!==o.here);
   return to?{from:o.here&&COORD[o.here]?o.here:null,to}:null;
 }
 
@@ -236,3 +263,24 @@ teamAnswer=function(tm,req,byAI){
   if(!txt)return "free"; // 이미 그곳에 있을 때 등
   tm.log.push({steps:[{who:"lead",txt}]});
 };
+
+/* ---------- AI 가이드에 연결하지 못했을 때 (한도 초과·서버 꺼짐) ----------
+   "아직 잘 모르는 말이에요"는 손님 말을 못 알아들은 것처럼 보임 → 앱이 아는 소개는 답하고, 모르면 연결이 안 된다고 말함 (2026-12-17 제보) */
+const INFO_OFF_T={
+ ko:{off:"지금은 AI 가이드에 연결하지 못해 이 질문에 답할 수 없어요. 잠시 뒤에 다시 물어봐 주세요.\n날씨, 코스, 가는 길, 가까운 맛집은 지금도 알려 드릴 수 있어요. 급하면 관광통역안내 1330으로 전화하세요.",
+  haenyeo:"해녀는 산소통 없이 바다에 잠수해 전복, 소라, 해삼 같은 해산물을 따는 여성이에요. 영도에서는 중리 해녀촌에서 해녀 문화를 만날 수 있어요."},
+ en:{off:"I can't reach the AI guide right now, so I can't answer this one. Please try again in a moment.\nI can still help with the weather, your route, directions and places to eat nearby. If it's urgent, call the 1330 travel helpline.",
+  haenyeo:"Haenyeo are women who dive without oxygen tanks to gather seafood such as abalone, conch and sea cucumber. In Yeongdo, you can experience haenyeo culture at Jungni Haenyeo Village."},
+ ja:{off:"今はAIガイドにつながらず、この質問にはお答えできません。少し後でもう一度お試しください。\n天気、コース、行き方、近くのお店は今でもご案内できます。お急ぎの場合は観光通訳案内1330へお電話ください。",
+  haenyeo:"海女（ヘニョ）は、酸素ボンベを使わずに海に潜り、アワビやサザエ、ナマコなどをとる女性です。影島では中里海女村で海女の文化に触れられます。"},
+ zh:{off:"现在无法连接AI向导，暂时不能回答这个问题，请稍后再试。\n天气、路线、怎么去和附近的餐厅现在仍可以告诉您。如有急事，请拨打旅游咨询热线1330。",
+  haenyeo:"海女是不带氧气瓶潜入海里，采集鲍鱼、海螺、海参等海产的女性。在影岛，可以到中里海女村体验海女文化。"}
+};
+function infoOffline(raw){
+  const I=INFO_OFF_T[state.lang]||INFO_OFF_T.en,s=String(raw||""),L=state.lang;
+  if(!INFO_DEF.test(s)&&!/どんな|怎么样|怎麼樣|什么地方|소개|설명|알려/.test(s))return I.off;
+  let ids=[];try{ids=teamNames(s).map(x=>x.id)}catch(e){}
+  const p=findPlace(ids[0]||infoNames(s)[0]||"");
+  if(p&&p.d&&!/\d|얼마|입장료|요금|\bfee|price|料金|门票|多少/i.test(s))return `${teamName(p)}: ${p.d[L]||p.d.en}`;
+  return /해녀|haenyeo|海女/i.test(s)?I.haenyeo:I.off;
+}
