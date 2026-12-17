@@ -1776,10 +1776,59 @@ export const CASES = [
     src: "2026-12-08 제보: 챗봇이 액티비티, 체험존 등을 못 알아들음 (js/18-team.js teamBuild)",
     code: `(()=>{${TEAM_SET}
       const go=t=>{state.team=null;const b=say(t,"T");return b.prop?b.prop.rest.filter(p=>!IDS.includes(p.id)):[]};
-      const a=go("체험존 있어?"),end=teamState().prop?.end,b=go("비 오는데 액티비티 할 거 있어?"),c=go("비 오는데 짚라인 타고 싶어"),d=go("휠체어인데 체험할 거 있어?"),e=go("실내 체험존 있어?"),f=go("아이랑 체험할 거 있어?"),g=go("고소공포증 있는데 액티비티 추천해줘");
+      const a=go("체험존 있어?"),end=teamState().prop?.end,b=go("비 오는데 액티비티 할 거 있어?"),c=go("비 오는데 짚라인 타고 싶어"),d=go("휠체어인데 체험할 거 있어?"),e=go("실내 체험존 있어?"),f=go("아이랑 체험할 거 있어?"),g=go("고소공포증 있는데 액티비티 하고 싶어");
       return JSON.stringify([a.length===1&&a[0].tags.includes("activity")&&end<=lastR.allAboard,b.some(p=>teamEnv(p)==="out"),c.some(p=>p.id==="zipline"),
         d.some(p=>["zipline","dongsam"].includes(p.id)),e.length===1&&teamEnv(e[0])==="in",[...f,...g].map(p=>p.id),teamMerge(teamRead("체험존 있어?"),{need:"cafe"},"체험존 있어?").need])})()`,
     expect: `[true,false,false,false,true,["taejongdae","taejongdae"],null]`,
+  },
+  {
+    name: "팀: '점심 추천'·'저녁 메뉴 추천'·'놀거리 추천'은 일정을 다시 짜지 않고 가까운 순·인기순 버튼으로 물어봄 (AI가 먹을 곳이라고 읽어도)",
+    src: "2026-12-17 사용자 제보: 저녁 메뉴를 추천해 달라고 했는데 11시부터 코스를 나열함 (js/18j-team-rec.js)",
+    code: `(()=>{${TEAM_SET}
+      const go=(t,ai)=>{state.team=null;const tm=teamState();tm.here="T";const r=teamAnswer(tm,teamMerge(teamRead(t),ai,t),!!ai);const b=tm.log.at(-1);
+        return [t,tm.recAsk&&tm.recAsk.kind,!!b.prop,r==="free"].join("/")};
+      return JSON.stringify([go("점심 추천해 줘"),go("저녁 메뉴 추천해줘",{need:"food"}),go("영도에서 먹을 저녁 메뉴를 추천해 달라"),go("놀거리 추천해 줘"),go("카페 추천해줘"),go("가 볼 만한 장소 추천해줘"),go("recommend lunch"),
+        go("배고파요"),go("저녁 6시 출항이에요")])})()`,
+    expect: `["점심 추천해 줘/food/false/false","저녁 메뉴 추천해줘/food/false/false","영도에서 먹을 저녁 메뉴를 추천해 달라/food/false/false","놀거리 추천해 줘/play/false/false","카페 추천해줘/cafe/false/false","가 볼 만한 장소 추천해줘/place/false/false","recommend lunch/food/false/false","배고파요//true/false","저녁 6시 출항이에요//false/false"]`,
+  },
+  {
+    name: "팀 추천 목록: 3곳 이상, 가까운 순은 가까운 것부터, 맛집 인기순은 리뷰 많은 순. 말로 순서를 정하면 바로 목록. 고소공포증이면 짚라인 빼기",
+    src: "2026-12-17 사용자 요청: 버튼(가까운 순, 인기순. 먼 순은 2026-12-17에 뺌), 최소 3개 (js/18j-team-rec.js recFind)",
+    code: `(()=>{${TEAM_SET}
+      const tm=teamState();tm.here="T";const req={...teamRead("점심 추천"),need:"food"};
+      const sorted=(a,f)=>a.every((x,i)=>!i||f(a[i-1],x));
+      const n=recFind(tm,req,"food","near").list,p=recFind(tm,req,"food","pop").list,pl=recFind(tm,{...teamRead("놀거리 추천"),need:null},"play","near").list;
+      const say2=t=>{state.team=null;const t2=teamState();t2.here="T";teamAnswer(t2,teamRead(t),false);const b=t2.log.at(-1);return [!!t2.recAsk,(b.spare||[]).length>=3]};
+      const hi=(()=>{state.team=null;const t2=teamState();t2.here="T";const r=teamRead("고소공포증 있는데 놀거리 추천해줘");return recFind(t2,r,"play","near").list.map(x=>x.p.id)})();
+      return JSON.stringify([n.length>=3,p.length>=3,pl.length>=3,sorted(n,(a,b)=>a.m<=b.m),sorted(p,(a,b)=>a.rv>=b.rv),
+        say2("인기 있는 맛집 추천해줘"),say2("근처 맛집 추천해줘"),hi.includes("zipline")])})()`,
+    expect: `[true,true,true,true,true,[false,true],[false,true],false]`,
+  },
+  {
+    name: "팀 추천 목록: 점심을 찾으면 저녁에만 여는 가게(15시 이후 오픈)는 어느 순서로도 빼고, 저녁을 찾을 때는 그대로 둠",
+    src: "2026-12-17 사용자 요청: 점심 추천일 때 저녁에만 여는 가게는 빼 줘 (js/18j-team-rec.js REC_LUNCH)",
+    code: `(()=>{${TEAM_SET}
+      const tm=teamState();tm.here="T";
+      const late=(t,o)=>recFind(tm,{...teamRead(t),need:"food"},"food",o).list.filter(x=>x.p.open!=null&&x.p.open>=900).length;
+      const near=(()=>{state.team=null;const t2=teamState();t2.here="T";teamAnswer(t2,teamRead("근처 점심 맛집 추천해줘"),false);
+        return (t2.log.at(-1).spare||[]).map(x=>x.id).filter(id=>{const p=findPlace(id)||(foodById(id)&&myFoodObj(foodById(id),"ko"));return p&&p.open>=900}).length})();
+      return JSON.stringify([late("점심 추천해 줘","near"),late("점심 추천해 줘","pop"),late("lunch recommendation","pop"),near,late("저녁 추천해 줘","near")>0])})()`,
+    expect: `[0,0,0,0,true]`,
+  },
+  {
+    name: "팀 추천 목록: 영업시간을 다 따짐 — 들어갈 때 문이 열려 있고 브레이크타임이 아니며 30분은 머물 수 있음, 30분 넘게 기다리는 곳은 뺌, 저녁을 찾으면 17시 이후 기준",
+    src: "2026-12-17 사용자 요청: 영업시간도 다 고려해서 말해 줘 (js/18j-team-rec.js recFind)",
+    code: `(()=>{${TEAM_SET}
+      const bad=[];
+      for(const here of ["T","huinnyeoul","namhang"])for(const tx of ["점심 추천해 줘","저녁 추천해 줘","맛집 추천","카페 추천해줘","가 볼 만한 장소 추천해줘"])for(const o of ["near","pop"]){
+        state.team=null;const tm=teamState();tm.here=here;const req=teamRead(tx),rc=recOf(req);
+        for(const x of recFind(tm,{...req,need:rc.kind==="food"?"food":req.need},rc.kind,o).list){
+          const p=x.p,inBk=p.food&&foodBreakWait(p,x.at,1)!==x.at;
+          if(p.open!=null&&x.at<p.open||p.close!=null&&x.at+30>p.close||inBk||x.at-x.arrive>TEAM_WAIT_MAX||/저녁/.test(tx)&&x.at<17*60)bad.push(tx+"/"+o+"/"+teamName(p)+"@"+x.at);
+        }
+      }
+      return JSON.stringify(bad.slice(0,5))})()`,
+    expect: `[]`,
   },
   {
     name: "팀: 쇼핑·박물관·사진·바다 풍경을 찾는 말을 4개 언어로 읽음, 싫다·이미 했다·감상·지금 있는 곳은 아님",
