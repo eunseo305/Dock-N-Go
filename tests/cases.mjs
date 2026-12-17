@@ -2059,10 +2059,10 @@ export const CASES = [
     expect: `[true,true,false,false,false,["huinnyeoul","taejongdae","bridge"],true,true]`,
   },
   {
-    name: "스탬프 시연 날(STAMP_DEMO_DAY 2026-12-15)에는 주소 없이도 다 찍힌 여권, 전날·다음 날은 원래대로, ?stamp=0 이면 그날에도 끔",
-    src: "2026-12-15 사용자 요청 '오늘 하루만 스탬프 다 찍힌 상태로 배포해줘' (js/20-stamp.js STAMP_DEMO_DAY)",
-    code: `JSON.stringify([STAMP_DEMO_DAY,stampDemoOn("",new Date(2026,11,15,0,0)),stampDemoOn("",new Date(2026,11,15,23,59)),stampDemoOn("",new Date(2026,11,14,23,59)),stampDemoOn("",new Date(2026,11,16,0,0)),stampDemoOn("?stamp=0",new Date(2026,11,15,12,0)),stampDemoOn("?stamp=full",new Date(2026,11,16,12,0))])`,
-    expect: `["2026-12-15",true,true,false,false,false,true]`,
+    name: "스탬프 시연 날(STAMP_DEMO_DAY 2026-12-17)에는 주소 없이도 다 찍힌 여권, 전날·다음 날은 원래대로, ?stamp=0 이면 그날에도 끔",
+    src: "2026-12-15 사용자 요청 '오늘 하루만 스탬프 다 찍힌 상태로 배포해줘', 2026-12-17 '오늘 자정까지만 스탬프 다 찍은 걸로 해줘' (js/20-stamp.js STAMP_DEMO_DAY)",
+    code: `JSON.stringify([STAMP_DEMO_DAY,stampDemoOn("",new Date(2026,11,17,0,0)),stampDemoOn("",new Date(2026,11,17,23,59)),stampDemoOn("",new Date(2026,11,16,23,59)),stampDemoOn("",new Date(2026,11,18,0,0)),stampDemoOn("?stamp=0",new Date(2026,11,17,12,0)),stampDemoOn("?stamp=full",new Date(2026,11,18,12,0))])`,
+    expect: `["2026-12-17",true,true,false,false,false,true]`,
   },
   {
     name: "스탬프 개수는 코스 장소 수에 맞춤: 1곳이면 1칸(1개 찍으면 완료), 2곳이면 2칸, 4곳이어도 3칸, 코스가 없으면 3칸",
