@@ -118,5 +118,5 @@ const PLACES=[
  d:{ko:"파도 소리 들으며 해안 걷기",en:"Seaside walk below the village",ja:"波音を聞きながら散歩",zh:"听着海浪散步"}},
 {id:"bridge",zone:"W",seq:6.5,dwell:30,tags:["view","photo"],stairs:false,meal:false,
  name:{ko:"영도대교",en:"Yeongdo Bridge",ja:"影島大橋",zh:"影岛大桥"},
- d:{ko:"도개 시간이 맞으면 관람 (운영일 확인)",en:"Catch the bridge lift if it runs today",ja:"跳開時間が合えば見学",zh:"若时间合适可看开桥"}}
+ d:{ko:"1934년에 만든 도개교 · 도개 행사는 점검으로 중단 중 (재개 여부 확인)",en:"1934 drawbridge · lifting suspended for checks (see if it has resumed)",ja:"1934年に造られた跳ね橋 · 橋上げは点検で中止中（再開は要確認）",zh:"1934年建成的开合桥 · 升桥因检查暂停（请确认是否恢复）"}}
 ];

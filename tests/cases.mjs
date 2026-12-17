@@ -2062,7 +2062,7 @@ export const CASES = [
     src: "2026-12-17 사용자 제보 '해녀가 뭐냐고 물으니까 잘 모르는 말이라고 하는데' (js/18j-team-info.js infoOffline)",
     code: `(async()=>{${TEAM_SET}
       const f=async(l,x)=>{state.lang=l;state.team=null;await teamSend(x);return teamState().log.at(-1).steps.map(s=>s.txt).join()};
-      const a=[await f("ko","해녀가 뭐야?"),await f("en","What is haenyeo?"),await f("ja","海女とは何ですか？"),await f("zh","海女是什么？"),await f("ko","흰여울문화마을은 어떤 곳이야?"),await f("ko","환전은 어디서 해?"),await f("ko","흰여울문화마을 입장료 얼마야?")];
+      const a=[await f("ko","해녀가 뭐야?"),await f("en","What is haenyeo?"),await f("ja","海女とは何ですか？"),await f("zh","海女是什么？"),await f("ko","흰여울문화마을은 어떤 곳이야?"),await f("ko","한국 전압은 몇 볼트야?"),await f("ko","흰여울문화마을 입장료 얼마야?")];
       state.lang="ko";const huh=Object.values(TEAMT).map(t=>t.huh),d=findPlace("huinnyeoul").d.ko;
       return JSON.stringify([a.some(x=>huh.includes(x)),/잠수/.test(a[0]),/div/.test(a[1]),/潜/.test(a[2]),/潜/.test(a[3]),a[4].includes(d),/연결/.test(a[5]),/연결/.test(a[6])&&!a[6].includes(d)])})()`,
     expect: "[false,true,true,true,true,true,true,true]",
@@ -2116,6 +2116,25 @@ export const CASES = [
       state.lang="ko";const no=["작은시장횟집 넣어줘","모모스커피 카페","태종대 빼고 맛집"].map(x=>teamRead(x).nearAt||null);
       whereGps=g0;return JSON.stringify([[...new Set(out)],o2,no])})()`,
     expect: `[["huinnyeoul,list,true,true,true"],["taejongdae,list,true,true","kkangkkangi,list,true,true","taejongdae,list,true,true","taejongdae,list,true,true"],[null,null,null]]`,
+  },
+  {
+    name: "팀: 대화창에 'AI가 잘못된 정보를 줄 수 있다'는 안내 (4개 언어)",
+    src: "2026-12-18 사용자 요청 (js/18b-team-chat.js warn)",
+    code: `(()=>{const l0=state.lang,w={ko:/잘못된 정보/,en:/wrong information/,ja:/誤った情報/,zh:/错误信息/};const r=Object.keys(w).filter(l=>{state.lang=l;return !w[l].test(teamT().warn||"")});state.lang=l0;return JSON.stringify(r)})()`,
+    expect: `[]`,
+  },
+  {
+    name: "팀: 영도대교 들어 올리기·환전·택시 부르기는 정해진 답 (4개 언어). 가는 길·넣기·요금 등 다른 말은 그대로",
+    src: "2026-12-17 사용자 요청: AI가 엉뚱하거나 확인 안 된 답을 함 (js/18i-team-faq.js). 도개 행사는 2026-10-10부터 점검으로 중단 (부산시설공단)",
+    code: `(()=>{const k=x=>TEAM_FAQ.find(q=>q.re.test(x))?.k||"-",L={
+      lift:["영도다리는 왜 들려?","영도대교 언제 열려?","영도대교 몇 시에 올라가?","도개 행사 언제 해?","When does Yeongdo Bridge open?","Why does the Yeongdo bridge lift?","影島大橋はいつ開きますか？","影岛大桥什么时候打开？"],
+      money:["환전은 어디서 해?","환전소 있어?","Where can I exchange money?","Is there a currency exchange?","両替はどこでできますか？","哪里可以换钱？"],
+      taxi:["택시는 어떻게 불러요?","택시 어디서 잡아?","How do I get a taxi?","How can I call a cab?","タクシーはどう呼ぶ？","怎么叫出租车？"],
+      "-":["영도대교 어떻게 가?","영도대교 넣어줘","영도대교 들렸다가 갈래","영도대교 근처 문 연 카페","영도대교는 어떤 곳이야?","How old is Yeongdo Bridge?","택시로 태종대 얼마나 걸려?","태종대까지 택시비 얼마야?","How much is a taxi to Taejongdae?","택시 타고 흰여울 어떻게 가?","坐出租车去影岛大桥多久？"]};
+      const bad=Object.entries(L).flatMap(([w,xs])=>xs.filter(x=>k(x)!==w).map(x=>x+"="+k(x)));
+      const full=["lift","money","taxi"].every(x=>{const q=TEAM_FAQ.find(y=>y.k===x);return q&&["ko","en","ja","zh"].every(l=>q.a[l])});
+      return JSON.stringify([bad,full,/중단/.test(findPlace("bridge").d.ko)])})()`,
+    expect: `[[],true,true]`,
   },
   {
     name: "팀: 코스가 비었을 때(시간 부족) '경로 추천해줘' → 빈 코스 대신 터미널로 가라고 답함",

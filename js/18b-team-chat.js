@@ -2,7 +2,7 @@
    담당: ② 화면 (계산은 js/18-team.js) */
 
 const TEAMT={
-ko:{fabAria:"AI 팀에게 말하기",tip:"AI 챗봇",h:"AI 기항지 팀",sub:"여행 중에 생긴 일을 말해 주세요. 배 시간에 맞춰 남은 일정을 다시 짜 드려요.",here:"지금 어디예요?",atT:"크루즈터미널 (출발 전)",ph:"예: 비 오고 다리 아파요",send:"보내기",close:"닫기",busy:"팀이 의논하고 있어요…",
+ko:{fabAria:"AI 팀에게 말하기",tip:"AI 챗봇",warn:"AI 챗봇은 잘못된 정보를 줄 수 있어요. 배 시간·영업시간 같은 중요한 정보는 한 번 더 확인해 주세요.",h:"AI 기항지 팀",sub:"여행 중에 생긴 일을 말해 주세요. 배 시간에 맞춰 남은 일정을 다시 짜 드려요.",here:"지금 어디예요?",atT:"크루즈터미널 (출발 전)",ph:"예: 비 오고 다리 아파요",send:"보내기",close:"닫기",busy:"팀이 의논하고 있어요…",
  chips:["근처 맛집 추천해 주세요","오늘 날씨 어때요?","사진 찍기 좋은 곳은 어디예요?","몇 시까지 돌아가야 해요?"],
  who:{lead:"총괄",field:"현장 상황",food:"맛집·쉼터",guard:"귀항 지킴이"},byAI:"AI가 읽음",byWord:"단어로 읽음",
  read:l=>`이렇게 이해했어요: ${l.join(", ")}`,wx:{rain:"비가 와요",cold:"춥고 바람이 불어요",hot:"더워요",sun:"날씨가 괜찮아졌어요"},tired:"걷기 힘들어요",hurry:"일찍 돌아가기",need:{cafe:"쉴 곳",food:"먹을 곳"},rm:n=>`${n} 빼기`,add:n=>`${n} 넣기`,
@@ -13,7 +13,7 @@ ko:{fabAria:"AI 팀에게 말하기",tip:"AI 챗봇",h:"AI 기항지 팀",sub:"�
  ask:"이렇게 바꿀까요?",yes:"이렇게 바꿀게요",nope:"그대로 둘게요",isNew:"새로",gone:"빠지는 곳",term:"크루즈터미널",
  done:"일정과 지도를 바꿨어요.",see:"일정 보기",undo:"되돌리기",undone:"이전 일정으로 되돌렸어요.",kept:"일정을 그대로 뒀어요.",same:"지금 일정 그대로 가도 좋아요. 바꾸지 않을게요.",
  stale:"그사이 일정이나 시간이 바뀌었어요. 한 번 더 말해 주세요.",huh:"아직 잘 모르는 말이에요. 날씨, 몸 상태, 먹고 싶은 것, 빼거나 넣을 곳을 말해 주세요.",time:(l,b)=>`마지막 장소에서 늦어도 ${l}에는 출발해서 ${b}까지 터미널에 돌아와야 해요.`,empty:"지금 갈 만한 곳이 남지 않아서 일정을 바꾸지 않았어요.",sos:"다쳤거나 위급하면 바로 119에 전화하세요. 통역이 필요하면 관광통역안내 1330에서 도와줘요."},
-en:{fabAria:"Talk to the AI team",tip:"AI chatbot",h:"AI shore team",sub:"Tell us what's happening. We'll rework the rest of your day around your ship's schedule.",here:"Where are you now?",atT:"Cruise terminal (not left yet)",ph:"e.g. It's raining and my legs hurt",send:"Send",close:"Close",busy:"The team is working on it…",
+en:{fabAria:"Talk to the AI team",tip:"AI chatbot",warn:"The AI chatbot can give wrong information. Please double-check important details such as ship times and opening hours.",h:"AI shore team",sub:"Tell us what's happening. We'll rework the rest of your day around your ship's schedule.",here:"Where are you now?",atT:"Cruise terminal (not left yet)",ph:"e.g. It's raining and my legs hurt",send:"Send",close:"Close",busy:"The team is working on it…",
  chips:["Recommend a restaurant nearby","How's the weather today?","Where are the best photo spots?","What time must I be back?"],
  who:{lead:"Lead",field:"Conditions",food:"Food & rest",guard:"Ship-time guard"},byAI:"read by AI",byWord:"read by keywords",
  read:l=>`Here's what I understood: ${l.join(", ")}`,wx:{rain:"it's raining",cold:"it's cold or windy",hot:"it's hot",sun:"the weather is better"},tired:"walking is hard",hurry:"go back early",need:{cafe:"a place to rest",food:"a place to eat"},rm:n=>`remove ${n}`,add:n=>`add ${n}`,
@@ -24,7 +24,7 @@ en:{fabAria:"Talk to the AI team",tip:"AI chatbot",h:"AI shore team",sub:"Tell u
  ask:"Change it like this?",yes:"Yes, change it",nope:"Keep my plan",isNew:"New",gone:"Removed",term:"Cruise terminal",
  done:"Your schedule and map are updated.",see:"See schedule",undo:"Undo",undone:"Your previous plan is back.",kept:"Your plan is unchanged.",same:"Your current plan still works, so I'll leave it.",
  stale:"Your plan or the time has changed since then. Please tell me again.",huh:"I didn't get that. Tell me about the weather, how you feel, what you'd like to eat, or a place to add or remove.",time:(l,b)=>`Leave your last stop by ${l} at the latest, to be back at the terminal by ${b}.`,empty:"That leaves nowhere suitable to go, so I haven't changed your plan.",sos:"If you're hurt or it's an emergency, call 119 now. For interpretation, call the 1330 Korea Travel Helpline."},
-ja:{fabAria:"AIチームに話す",tip:"AIチャットボット",h:"AI寄港地チーム",sub:"旅の途中のことを話してください。船の時間に合わせて残りの日程を組み直します。",here:"今どこですか？",atT:"クルーズターミナル（出発前）",ph:"例：雨が降って足が痛いです",send:"送信",close:"閉じる",busy:"チームが相談しています…",
+ja:{fabAria:"AIチームに話す",tip:"AIチャットボット",warn:"AIチャットボットは誤った情報を伝えることがあります。船の時間や営業時間など、大切な情報はもう一度ご確認ください。",h:"AI寄港地チーム",sub:"旅の途中のことを話してください。船の時間に合わせて残りの日程を組み直します。",here:"今どこですか？",atT:"クルーズターミナル（出発前）",ph:"例：雨が降って足が痛いです",send:"送信",close:"閉じる",busy:"チームが相談しています…",
  chips:["近くのおいしいお店を教えて","今日の天気は？","写真スポットはどこですか？","何時までに戻ればいい？"],
  who:{lead:"まとめ役",field:"現地状況",food:"グルメ・休憩",guard:"帰船の見張り"},byAI:"AIが読み取り",byWord:"単語で読み取り",
  read:l=>`このように理解しました：${l.join("、")}`,wx:{rain:"雨が降っている",cold:"寒い・風が強い",hot:"暑い",sun:"天気が良くなった"},tired:"歩くのがつらい",hurry:"早めに戻る",need:{cafe:"休める場所",food:"食事の場所"},rm:n=>`${n}を外す`,add:n=>`${n}を入れる`,
@@ -35,7 +35,7 @@ ja:{fabAria:"AIチームに話す",tip:"AIチャットボット",h:"AI寄港地�
  ask:"このように変えますか？",yes:"変更する",nope:"そのままにする",isNew:"新規",gone:"外す場所",term:"クルーズターミナル",
  done:"日程と地図を変更しました。",see:"日程を見る",undo:"元に戻す",undone:"前の日程に戻しました。",kept:"日程はそのままです。",same:"今の日程のままで大丈夫です。変更しません。",
  stale:"その間に日程か時間が変わりました。もう一度話してください。",huh:"うまく理解できませんでした。天気、体調、食べたいもの、外したい・入れたい場所を教えてください。",time:(l,b)=>`最後の場所を遅くとも${l}に出発し、${b}までにターミナルへ戻ってください。`,empty:"行ける場所が残らないため、日程は変更していません。",sos:"けがや緊急の場合はすぐ119に電話してください。通訳が必要なら観光通訳案内1330へ。"},
-zh:{fabAria:"告诉AI团队",tip:"AI聊天助手",h:"AI岸上团队",sub:"告诉我们旅途中的情况，我们会按开船时间重新安排剩余行程。",here:"您现在在哪里？",atT:"邮轮码头（尚未出发）",ph:"例：下雨了，腿很疼",send:"发送",close:"关闭",busy:"团队正在商量…",
+zh:{fabAria:"告诉AI团队",tip:"AI聊天助手",warn:"AI聊天助手可能会提供错误信息。开船时间、营业时间等重要信息请再确认一次。",h:"AI岸上团队",sub:"告诉我们旅途中的情况，我们会按开船时间重新安排剩余行程。",here:"您现在在哪里？",atT:"邮轮码头（尚未出发）",ph:"例：下雨了，腿很疼",send:"发送",close:"关闭",busy:"团队正在商量…",
  chips:["推荐附近的美食","今天天气怎么样？","哪里适合拍照？","最晚几点要回来？"],
  who:{lead:"总负责",field:"现场情况",food:"美食·休息",guard:"返船守护"},byAI:"AI读取",byWord:"关键词读取",
  read:l=>`我的理解：${l.join("、")}`,wx:{rain:"正在下雨",cold:"寒冷有风",hot:"很热",sun:"天气好转"},tired:"走路吃力",hurry:"提早返回",need:{cafe:"休息的地方",food:"吃饭的地方"},rm:n=>`去掉${n}`,add:n=>`加入${n}`,
@@ -96,8 +96,10 @@ const allergyCard=c=>c?`<span class="ts-card"><small>${esc((ALLERGY_T[state.lang
 .teamship.drag{cursor:grabbing;transition:none;box-shadow:0 8px 20px rgba(11,35,80,.35)}
 .teamship.peek{opacity:.75;transform:translateX(60%)}
 .teamship.left.peek{transform:translateX(-60%)}
-.ts-tip{position:absolute;top:50%;right:calc(100% + 10px);transform:translateY(-50%);width:max-content;padding:9px 12px;border-radius:12px;background:var(--sea-deep);color:#fff;font:600 13px/1.45 var(--body);text-align:left;box-shadow:0 4px 14px rgba(11,35,80,.3);pointer-events:none}
-.teamship.tipr .ts-tip{right:auto;left:calc(100% + 10px)}
+.ts-tip{position:absolute;bottom:calc(100% + 14px);right:-2px;width:max-content;padding:6px 11px;border-radius:12px;background:var(--sea-deep);color:#fff;font:600 13px/1.45 var(--body);text-align:left;box-shadow:0 4px 14px rgba(11,35,80,.3);transition:opacity .2s ease}
+.ts-tip::after{content:"";position:absolute;top:calc(100% - 5px);right:16px;width:10px;height:10px;background:inherit;transform:rotate(45deg)}
+.teamship.tipr .ts-tip{right:auto;left:-2px}.teamship.tipr .ts-tip::after{right:auto;left:16px}
+.teamship.peek .ts-tip{opacity:0}
 .ts-say{position:fixed;z-index:42;box-sizing:border-box;padding:9px 34px 9px 12px;border:1.5px solid #f0b429;border-radius:14px;background:#fffbea;color:#3d2c00;font:500 13px/1.45 var(--body);box-shadow:0 4px 14px rgba(11,35,80,.22)}
 .ts-say::after{content:"";position:absolute;bottom:11px;right:-8px;width:11px;height:11px;border:solid #f0b429;border-width:1.5px 1.5px 0 0;background:#fffbea;transform:rotate(45deg)}
 .ts-say.tor::after{right:auto;left:-8px;transform:rotate(225deg)}
@@ -113,6 +115,7 @@ const allergyCard=c=>c?`<span class="ts-card"><small>${esc((ALLERGY_T[state.lang
 @media (prefers-reduced-motion:reduce){.teamship,.teamship .ts-boat{animation:none;transition:none}}
 .pm-box.teambox{gap:12px;height:min(85vh,700px);overflow:hidden}
 .teambox h2{font-size:20px;margin:0}
+.team-warn{margin:0;flex:none;font-size:12px;line-height:1.45;text-align:center;color:var(--muted)}
 .team-sub{margin:0}.team-sub[hidden]{display:none}
 .team-hd{display:flex;justify-content:space-between;align-items:center}
 .team-x{min-width:44px;min-height:44px;border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer}
@@ -228,7 +231,8 @@ function teamOpen(){
     <div class="team-cond" hidden></div>
     <div class="team-log" role="log" aria-live="polite" tabindex="0" aria-label="${esc(T.h)}"></div>
     <div class="team-chips">${T.chips.map(c=>`<button type="button" data-say="${esc(c)}">${esc(c)}</button>`).join("")}</div>
-    <form class="team-in"><input maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="${esc(T.ph)}" aria-label="${esc(T.ph)}"><button class="btn" data-team="send">${esc(T.send)}</button></form></div>`;
+    <form class="team-in"><input maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="${esc(T.ph)}" aria-label="${esc(T.ph)}"><button class="btn" data-team="send">${esc(T.send)}</button></form>
+    <p class="team-warn">${esc(T.warn)}</p></div>`;
   document.body.appendChild(m);teamBox=m;shipSayOff();
   // 배가 말풍선으로 한 알레르기 안내를 대화창에도 남김 (한 번만)
   const tm0=teamState(),al=allergyNow();
@@ -236,7 +240,7 @@ function teamOpen(){
   const prevOv=document.body.style.overflow;document.body.style.overflow="hidden";
   const onKey=e=>{if(e.key==="Escape")teamClose()};
   document.addEventListener("keydown",onKey);
-  teamClose=()=>{document.removeEventListener("keydown",onKey);document.body.style.overflow=prevOv;m.remove();teamBox=teamClose=null;document.getElementById("teamFab")?.focus({preventScroll:true})};
+  teamClose=()=>{document.removeEventListener("keydown",onKey);document.body.style.overflow=prevOv;m.remove();teamBox=teamClose=null;shipTip();document.getElementById("teamFab")?.focus({preventScroll:true})};
   const inp=m.querySelector("input"),tell=txt=>{teamState().log.push({steps:[{who:"lead",txt}]});teamDraw()};
   if(typeof teamWhere==="function")teamWhere(teamState()).then(()=>{if(teamBox===m)teamDraw()}); // 📍 지금 있는 곳 찾기
   m.querySelector("form").onsubmit=e=>{e.preventDefault();if(teamState().busy||!inp.value.trim())return;const v=inp.value;inp.value="";teamSend(v)};
@@ -267,10 +271,10 @@ function teamOpen(){
    - 스크롤해도 따라옴. 휴대폰에서는 내리는 동안 가장자리로 반쯤 숨었다가 멈추면 나옴 (지도·내용을 덜 가리게)
    - 넓은 화면에서는 앱 바깥 빈 공간에 떠서 아무것도 가리지 않음
    - 끌어서 왼쪽·오른쪽, 위아래로 옮길 수 있고(키보드는 화살표) 이 기기에서 자리를 기억함
-   - 가끔(14초마다 잠깐) 파도를 타듯 흔들림. 처음 한 번만 말풍선으로 무슨 버튼인지 알려 줌 */
+   - 가끔(14초마다 잠깐) 파도를 타듯 흔들림. 버튼 위에 말풍선으로 무슨 버튼인지 늘 알려 줌 */
 const SHIP_SIZE=38,SHIP_GAP=8;
 const SHIP_SVG=`<svg viewBox="0 0 48 48" aria-hidden="true"><g class="ts-boat"><path d="M19 13.5h5v6h-5z" fill="#1d6fe8"/><path d="M19 13.5h5v2h-5z" fill="#0b2350"/><path d="M14 25l3-6h14l4 6z" fill="#fff" stroke="#0b2350" stroke-width="1.5" stroke-linejoin="round"/><path d="M18.5 22.3h12" stroke="#0b2350" stroke-width="1.6" stroke-dasharray="2 1.8"/><path d="M8 25h33l-5 9H13z" fill="#1d6fe8" stroke="#0b2350" stroke-width="1.5" stroke-linejoin="round"/></g><path d="M0 34q4-4 8 0t8 0 8 0 8 0 8 0 8 0v14H0z" fill="#3b9bf5"/><path d="M0 39q4-3 8 0t8 0 8 0 8 0 8 0 8 0v9H0z" fill="#1d6fe8" opacity=".55"/></svg>`;
-let shipEl=null,shipPeekT=null,shipTipT=null;
+let shipEl=null,shipPeekT=null;
 // 자리: side = l·r, y = 움직일 수 있는 높이에서의 비율(0 위 ~ 1 아래)
 let shipAt=(()=>{try{const v=JSON.parse(localStorage.getItem("yd-ship")||"null");if(v&&/^[lr]$/.test(v.side)&&v.y>=0&&v.y<=1)return {side:v.side,y:v.y}}catch(e){}return {side:"r",y:.9}})();
 // 배의 화면 좌표. vw = 화면 폭, appL·appR = 앱 왼쪽·오른쪽 끝, y0·y1 = 움직일 수 있는 위·아래 끝. out = 앱 바깥에 자리가 있음
@@ -295,19 +299,13 @@ function shipPlace(){
   shipSayPlace();
 }
 function shipSave(){try{localStorage.setItem("yd-ship",JSON.stringify(shipAt))}catch(e){}}
-function shipTipOff(){clearTimeout(shipTipT);shipTipT=null;shipEl?.querySelector(".ts-tip")?.remove()}
-// 처음 한 번만: 다른 팝업이 닫힌 뒤 말풍선을 7초 보여 줌
+function shipTipOff(){shipEl?.querySelector(".ts-tip")?.remove()}
+// 버튼 위 말풍선("AI 챗봇"). 결과 화면에서는 늘 보이고, 대화창이나 알레르기 안내가 떠 있을 때만 숨김
+// (2026-12-18 제보: 기기마다 처음 한 번 7초만 나와서 없어진 것처럼 보였음)
 function shipTip(){
-  try{if(localStorage.getItem("yd-ship-tip"))return}catch(e){return}
-  if(shipTipT)return;
-  const go=()=>{
-    if(shipEl.hidden){shipTipT=null;return}
-    if(document.querySelector(".pmodal,#splash")){shipTipT=setTimeout(go,1500);return}
-    try{localStorage.setItem("yd-ship-tip","1")}catch(e){}
-    shipEl.insertAdjacentHTML("beforeend",`<span class="ts-tip" aria-hidden="true">${teamT().tip}</span>`);
-    shipTipT=setTimeout(shipTipOff,7000);
-  };
-  shipTipT=setTimeout(go,1200);
+  shipTipOff();
+  if(!shipEl||shipEl.hidden||teamBox||sayEl)return;
+  shipEl.insertAdjacentHTML("beforeend",`<span class="ts-tip" aria-hidden="true">${esc(teamT().tip)}</span>`);
 }
 /* 배가 하는 말 (알레르기 안내). 배 옆에 붙고, 배를 옮기면 따라옴 */
 const SAY_W=220;
@@ -335,7 +333,7 @@ function shipSay(){
   shipTipOff();shipEl.classList.remove("peek");
   sayEl=document.createElement("div");sayEl.className="ts-say";sayEl.id="shipSay";sayEl.setAttribute("role","status");sayEl.lang=state.lang;
   sayEl.innerHTML=`<span>${esc(n.short)}</span><button type="button" class="say-more">${esc((ALLERGY_T[state.lang]||ALLERGY_T.en).more)}</button><button type="button" class="say-x" aria-label="${esc(teamT().close)}">✕</button>`;
-  sayEl.querySelector(".say-x").onclick=()=>{shipSayOff();shipEl.focus({preventScroll:true})};
+  sayEl.querySelector(".say-x").onclick=()=>{shipSayOff();shipTip();shipEl.focus({preventScroll:true})};
   sayEl.querySelector(".say-more").onclick=()=>teamOpen(); // 대화창에 자세한 안내와 한국어 문장이 있음 (열면 말풍선은 닫힘)
   document.body.appendChild(sayEl);shipSayPlace();
   return true;
@@ -350,7 +348,7 @@ function shipMake(){
     if(!d)return;
     const dx=e.clientX-d.x,dy=e.clientY-d.y;
     if(!moved&&Math.hypot(dx,dy)<7)return; // 살짝 흔들린 손가락은 누르기로 봄
-    if(!moved){moved=true;shipTipOff();if(sayEl)sayEl.style.visibility="hidden";b.classList.remove("peek");b.classList.add("drag")}
+    if(!moved){moved=true;if(sayEl)sayEl.style.visibility="hidden";b.classList.remove("peek");b.classList.add("drag")}
     const ar=shipArea();
     b.style.left=Math.min(ar.vw-SHIP_SIZE,Math.max(0,d.l+dx))+"px";
     b.style.top=Math.min(ar.y1,Math.max(ar.y0,d.t+dy))+"px";
@@ -375,7 +373,7 @@ function shipMake(){
   // 스크롤 막대가 생기거나 없어져 폭이 바뀔 때도 (창 크기는 그대로라 resize가 안 옴)
   if(typeof ResizeObserver==="function")new ResizeObserver(()=>{if(!d)shipPlace()}).observe(document.documentElement);
   addEventListener("scroll",()=>{
-    if(b.hidden||b._out||d||teamBox||sayEl||b.querySelector(".ts-tip"))return;
+    if(b.hidden||b._out||d||teamBox||sayEl)return;
     b.classList.add("peek");clearTimeout(shipPeekT);shipPeekT=setTimeout(()=>b.classList.remove("peek"),450);
   },{passive:true});
 }
