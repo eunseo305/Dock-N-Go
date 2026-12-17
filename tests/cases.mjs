@@ -1009,16 +1009,16 @@ export const CASES = [
     check: (r) => { if (!has(r, /미피/) || !has(r, /바다상점/)) return `코스: ${names(r)}`; },
   })),
   {
-    name: "음식만 고르고 남은 시간이 짧을 때 바다상점이 예비 장소로 끼어들지 않음 (말했을 때만 넣음)",
-    src: "2026-12-09 제보 '테마 선호도 조사에서 음식을 선택했는데 바다가게가 떴어' (DEMO CRUISE 15:10쯤, js/09-engine.js score)",
+    // 2026-12-16 사용자 요청으로 바다상점도 다른 가게처럼 동전으로 나올 수 있게 바뀜 (js/09g-coin.js) → 말했을 때 꼭 들어가는지만 봄
+    name: "짧은 일정에서도 바다상점을 말하면 코스에 넣음 (말 안 하면 다른 가게처럼 동전)",
+    src: "2026-12-09 제보 '테마 선호도 조사에서 음식을 선택했는데 바다가게가 떴어' → 2026-12-16 동전 추천 (js/09g-coin.js)",
     code: `(()=>{setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;
       const c=CRUISES[0];c.arr=850;c.dep=1080; // 15:10 출발, 16:00까지 복귀
       state.a.interests=["food"];state.a.comp="solo";
-      const no=plan().chosen.some(p=>p.id==="badashop");
       state.a.want=["badashop"];
       const yes=plan().chosen.some(p=>p.id==="badashop");
-      return JSON.stringify([no,yes])})()`,
-    expect: "[false,true]",
+      return JSON.stringify([yes])})()`,
+    expect: "[true]",
   },
   {
     name: "부모님과 기념품 → 계단 없는 바다상점은 넣음",
@@ -1045,7 +1045,8 @@ export const CASES = [
     name: `바다상점을 넣지 않음: "${text}"`,
     src: "2026-12-08 (js/16c-custom-mood.js souvAsk)",
     text,
-    check: (r) => { if (has(r, /바다상점/)) return `코스: ${names(r)}`; },
+    // 2026-12-16: 바다상점도 동전으로 나올 수 있어서 "바다 보고 싶어요"는 콕 집은 곳(want)으로 읽지 않는지만 봄
+    check: (r) => { if (/^바다 /.test(text)) { if (r.a.want?.includes("badashop")) return `want: ${r.a.want}`; } else if (has(r, /바다상점/)) return `코스: ${names(r)}`; },
   })),
   {
     name: "기념품이 필요 없거나 이미 샀거나 카페가 싫다고 하면 기념품 가게를 더하지 않음",
@@ -1409,8 +1410,8 @@ export const CASES = [
     code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.a={...blankA(),comp:"friends",interests:["view"]};state.myPick=[];state.lang="ko";state.foodCat="cafe";
       const h=foodHTML(plan()),sum=[...h.matchAll(/data-fc="[^"]+" aria-pressed="(?:true|false)">[^<]*?(\\d+)<\\/button>/g)].reduce((s,m)=>s+ +m[1],0);
       const title=+(ppTitle().match(/\\d+/)||[0])[0];
-      JSON.stringify([title===sum,title>FOOD.length,(h.match(/<strong>[^<]*모모스/g)||[]).length])`,
-    expect: "[true,true,1]",
+      JSON.stringify([title===sum,title>FOOD.length,(h.match(/<strong>[^<]*모모스/g)||[]).length<=1])`,
+    expect: "[true,true,true]", // 2026-12-16: 코스가 동전으로 바뀌면 카페 칸에 보이는 가게도 바뀌어서 "두 번 나오지 않음"만 봄
   },
   {
     name: "맛집·장소 탭: 맛집 목록에 같은 가게가 있는 장소(30m 안, 둘 다 식당·카페)는 한 번만 — 피아크·모모스·해녀촌",
@@ -1481,6 +1482,8 @@ export const CASES = [
       let firstChanged=false;
       for(let k=0;k<20;k++){if(!rerollRun())break;lastR=plan();if(lastR.chosen[0].id!==first[0])firstChanged=true}
       // 여행 중: 두 번째 장소에 머무는 시각 (뒤쪽 뷰티 3곳·삼진어묵은 원래 바꿀 후보가 없어 카페가 남게)
+      // 다 돌면 처음 코스로 돌아가므로(js/12g-reroll.js) 20번째에 처음 코스면 한 번 더 눌러 바뀐 코스에서 봄 (후보 섞기가 무작위라 바퀴 길이가 매번 다름, 2026-12-16)
+      if(!state.route)rerollRun();
       lastR=plan();const pinned=lastR.start===start0;
       NOW=lastR.sim.stops[1].at+1;lastR=plan();
       const keepStart=lastR.start===start0,past=lastR.chosen.slice(0,2).map(p=>p.id).join();
@@ -1773,10 +1776,59 @@ export const CASES = [
     src: "2026-12-08 제보: 챗봇이 액티비티, 체험존 등을 못 알아들음 (js/18-team.js teamBuild)",
     code: `(()=>{${TEAM_SET}
       const go=t=>{state.team=null;const b=say(t,"T");return b.prop?b.prop.rest.filter(p=>!IDS.includes(p.id)):[]};
-      const a=go("체험존 있어?"),end=teamState().prop?.end,b=go("비 오는데 액티비티 할 거 있어?"),c=go("비 오는데 짚라인 타고 싶어"),d=go("휠체어인데 체험할 거 있어?"),e=go("실내 체험존 있어?"),f=go("아이랑 체험할 거 있어?"),g=go("고소공포증 있는데 액티비티 추천해줘");
+      const a=go("체험존 있어?"),end=teamState().prop?.end,b=go("비 오는데 액티비티 할 거 있어?"),c=go("비 오는데 짚라인 타고 싶어"),d=go("휠체어인데 체험할 거 있어?"),e=go("실내 체험존 있어?"),f=go("아이랑 체험할 거 있어?"),g=go("고소공포증 있는데 액티비티 하고 싶어");
       return JSON.stringify([a.length===1&&a[0].tags.includes("activity")&&end<=lastR.allAboard,b.some(p=>teamEnv(p)==="out"),c.some(p=>p.id==="zipline"),
         d.some(p=>["zipline","dongsam"].includes(p.id)),e.length===1&&teamEnv(e[0])==="in",[...f,...g].map(p=>p.id),teamMerge(teamRead("체험존 있어?"),{need:"cafe"},"체험존 있어?").need])})()`,
     expect: `[true,false,false,false,true,["taejongdae","taejongdae"],null]`,
+  },
+  {
+    name: "팀: '점심 추천'·'저녁 메뉴 추천'·'놀거리 추천'은 일정을 다시 짜지 않고 가까운 순·인기순 버튼으로 물어봄 (AI가 먹을 곳이라고 읽어도)",
+    src: "2026-12-17 사용자 제보: 저녁 메뉴를 추천해 달라고 했는데 11시부터 코스를 나열함 (js/18j-team-rec.js)",
+    code: `(()=>{${TEAM_SET}
+      const go=(t,ai)=>{state.team=null;const tm=teamState();tm.here="T";const r=teamAnswer(tm,teamMerge(teamRead(t),ai,t),!!ai);const b=tm.log.at(-1);
+        return [t,tm.recAsk&&tm.recAsk.kind,!!b.prop,r==="free"].join("/")};
+      return JSON.stringify([go("점심 추천해 줘"),go("저녁 메뉴 추천해줘",{need:"food"}),go("영도에서 먹을 저녁 메뉴를 추천해 달라"),go("놀거리 추천해 줘"),go("카페 추천해줘"),go("가 볼 만한 장소 추천해줘"),go("recommend lunch"),
+        go("배고파요"),go("저녁 6시 출항이에요")])})()`,
+    expect: `["점심 추천해 줘/food/false/false","저녁 메뉴 추천해줘/food/false/false","영도에서 먹을 저녁 메뉴를 추천해 달라/food/false/false","놀거리 추천해 줘/play/false/false","카페 추천해줘/cafe/false/false","가 볼 만한 장소 추천해줘/place/false/false","recommend lunch/food/false/false","배고파요//true/false","저녁 6시 출항이에요//false/false"]`,
+  },
+  {
+    name: "팀 추천 목록: 3곳 이상, 가까운 순은 가까운 것부터, 맛집 인기순은 리뷰 많은 순. 말로 순서를 정하면 바로 목록. 고소공포증이면 짚라인 빼기",
+    src: "2026-12-17 사용자 요청: 버튼(가까운 순, 인기순. 먼 순은 2026-12-17에 뺌), 최소 3개 (js/18j-team-rec.js recFind)",
+    code: `(()=>{${TEAM_SET}
+      const tm=teamState();tm.here="T";const req={...teamRead("점심 추천"),need:"food"};
+      const sorted=(a,f)=>a.every((x,i)=>!i||f(a[i-1],x));
+      const n=recFind(tm,req,"food","near").list,p=recFind(tm,req,"food","pop").list,pl=recFind(tm,{...teamRead("놀거리 추천"),need:null},"play","near").list;
+      const say2=t=>{state.team=null;const t2=teamState();t2.here="T";teamAnswer(t2,teamRead(t),false);const b=t2.log.at(-1);return [!!t2.recAsk,(b.spare||[]).length>=3]};
+      const hi=(()=>{state.team=null;const t2=teamState();t2.here="T";const r=teamRead("고소공포증 있는데 놀거리 추천해줘");return recFind(t2,r,"play","near").list.map(x=>x.p.id)})();
+      return JSON.stringify([n.length>=3,p.length>=3,pl.length>=3,sorted(n,(a,b)=>a.m<=b.m),sorted(p,(a,b)=>a.rv>=b.rv),
+        say2("인기 있는 맛집 추천해줘"),say2("근처 맛집 추천해줘"),hi.includes("zipline")])})()`,
+    expect: `[true,true,true,true,true,[false,true],[false,true],false]`,
+  },
+  {
+    name: "팀 추천 목록: 점심을 찾으면 저녁에만 여는 가게(15시 이후 오픈)는 어느 순서로도 빼고, 저녁을 찾을 때는 그대로 둠",
+    src: "2026-12-17 사용자 요청: 점심 추천일 때 저녁에만 여는 가게는 빼 줘 (js/18j-team-rec.js REC_LUNCH)",
+    code: `(()=>{${TEAM_SET}
+      const tm=teamState();tm.here="T";
+      const late=(t,o)=>recFind(tm,{...teamRead(t),need:"food"},"food",o).list.filter(x=>x.p.open!=null&&x.p.open>=900).length;
+      const near=(()=>{state.team=null;const t2=teamState();t2.here="T";teamAnswer(t2,teamRead("근처 점심 맛집 추천해줘"),false);
+        return (t2.log.at(-1).spare||[]).map(x=>x.id).filter(id=>{const p=findPlace(id)||(foodById(id)&&myFoodObj(foodById(id),"ko"));return p&&p.open>=900}).length})();
+      return JSON.stringify([late("점심 추천해 줘","near"),late("점심 추천해 줘","pop"),late("lunch recommendation","pop"),near,late("저녁 추천해 줘","near")>0])})()`,
+    expect: `[0,0,0,0,true]`,
+  },
+  {
+    name: "팀 추천 목록: 영업시간을 다 따짐 — 들어갈 때 문이 열려 있고 브레이크타임이 아니며 30분은 머물 수 있음, 30분 넘게 기다리는 곳은 뺌, 저녁을 찾으면 17시 이후 기준",
+    src: "2026-12-17 사용자 요청: 영업시간도 다 고려해서 말해 줘 (js/18j-team-rec.js recFind)",
+    code: `(()=>{${TEAM_SET}
+      const bad=[];
+      for(const here of ["T","huinnyeoul","namhang"])for(const tx of ["점심 추천해 줘","저녁 추천해 줘","맛집 추천","카페 추천해줘","가 볼 만한 장소 추천해줘"])for(const o of ["near","pop"]){
+        state.team=null;const tm=teamState();tm.here=here;const req=teamRead(tx),rc=recOf(req);
+        for(const x of recFind(tm,{...req,need:rc.kind==="food"?"food":req.need},rc.kind,o).list){
+          const p=x.p,inBk=p.food&&foodBreakWait(p,x.at,1)!==x.at;
+          if(p.open!=null&&x.at<p.open||p.close!=null&&x.at+30>p.close||inBk||x.at-x.arrive>TEAM_WAIT_MAX||/저녁/.test(tx)&&x.at<17*60)bad.push(tx+"/"+o+"/"+teamName(p)+"@"+x.at);
+        }
+      }
+      return JSON.stringify(bad.slice(0,5))})()`,
+    expect: `[]`,
   },
   {
     name: "팀: 쇼핑·박물관·사진·바다 풍경을 찾는 말을 4개 언어로 읽음, 싫다·이미 했다·감상·지금 있는 곳은 아님",
@@ -2100,10 +2152,10 @@ export const CASES = [
     expect: `[true,true,false,false,false,["huinnyeoul","taejongdae","bridge"],true,true]`,
   },
   {
-    name: "스탬프 시연 날(STAMP_DEMO_DAY 2026-12-15)에는 주소 없이도 다 찍힌 여권, 전날·다음 날은 원래대로, ?stamp=0 이면 그날에도 끔",
-    src: "2026-12-15 사용자 요청 '오늘 하루만 스탬프 다 찍힌 상태로 배포해줘' (js/20-stamp.js STAMP_DEMO_DAY)",
-    code: `JSON.stringify([STAMP_DEMO_DAY,stampDemoOn("",new Date(2026,11,15,0,0)),stampDemoOn("",new Date(2026,11,15,23,59)),stampDemoOn("",new Date(2026,11,14,23,59)),stampDemoOn("",new Date(2026,11,16,0,0)),stampDemoOn("?stamp=0",new Date(2026,11,15,12,0)),stampDemoOn("?stamp=full",new Date(2026,11,16,12,0))])`,
-    expect: `["2026-12-15",true,true,false,false,false,true]`,
+    name: "스탬프 시연 날(STAMP_DEMO_DAY 2026-12-17)에는 주소 없이도 다 찍힌 여권, 전날·다음 날은 원래대로, ?stamp=0 이면 그날에도 끔",
+    src: "2026-12-15 사용자 요청 '오늘 하루만 스탬프 다 찍힌 상태로 배포해줘', 2026-12-17 '오늘 자정까지만 스탬프 다 찍은 걸로 해줘' (js/20-stamp.js STAMP_DEMO_DAY)",
+    code: `JSON.stringify([STAMP_DEMO_DAY,stampDemoOn("",new Date(2026,11,17,0,0)),stampDemoOn("",new Date(2026,11,17,23,59)),stampDemoOn("",new Date(2026,11,16,23,59)),stampDemoOn("",new Date(2026,11,18,0,0)),stampDemoOn("?stamp=0",new Date(2026,11,17,12,0)),stampDemoOn("?stamp=full",new Date(2026,11,18,12,0))])`,
+    expect: `["2026-12-17",true,true,false,false,false,true]`,
   },
   {
     name: "스탬프 개수는 코스 장소 수에 맞춤: 1곳이면 1칸(1개 찍으면 완료), 2곳이면 2칸, 4곳이어도 3칸, 코스가 없으면 3칸",
@@ -2372,7 +2424,8 @@ export const CASES = [
   {
     name: "삼진어묵: 코스에 음식점이 있으면 맨 나중 순서(다른 장소가 먼저), 음식점이 없거나 손님이 말했거나 카페를 빼 달라고 했으면 그대로",
     src: "2026-12-14 사용자 요청 '음식점이 있을 때만 삼진어묵 점수 낮춰줘' (js/09-engine.js SNACK_LOW)",
-    code: `(()=>{const keep=[state.ship,state.a,state.route,state.cdate,state.aiMood,state.aiText],low=(ids,a={})=>{state.a={...blankA(),...a};return snackLow(ids.map(id=>PLACES.find(p=>p.id===id)),a.cafe??1)};
+    // 2026-12-16 동전 추천(js/09g-coin.js)에서는 삼진어묵이 랜드마크라 낮추지 않음 → 동전을 끄고 예전 규칙만 봄
+    code: `(()=>{COIN_ON=false;const keep=[state.ship,state.a,state.route,state.cdate,state.aiMood,state.aiText],low=(ids,a={})=>{state.a={...blankA(),...a};return snackLow(ids.map(id=>PLACES.find(p=>p.id===id)),a.cafe??1)};
       try{const o=[low(["samjin","haenyeo"]),low(["samjin","museum"]),low(["haenyeo","museum"]),low(["samjin","haenyeo"],{want:["samjin"]}),low(["samjin","haenyeo"],{cafe:0})];
         setCruiseDate("2027-02-24");state.ship=CRUISES[0].id;state.route=null;let n=0,both=0;
         for(const comp of ["solo","couple","friends"])for(const weather of ["sun","rain","cold",null])for(const i of ["food","cafe","photo","view","culture","activity"]){
@@ -2397,7 +2450,8 @@ export const CASES = [
   {
     name: "고르게 추천: 손님·관심사·날씨를 섞어 짜면 장소마다 나오는 비율의 표준편차가 18%p 이하(예전 21%p)이고, 기본 장소는 모두 10% 넘게 나옴(예전 최소 7%). 관심사에 맞는 곳이 65% 넘음",
     src: "2026-12-14 사용자 요청 (js/09e-even.js EVEN. 장소·점수 규칙을 바꿔서 실패하면 보정값을 다시 맞출 것)",
-    code: `(()=>{const R=seeded,keep=[state.a,state.cdate,state.ship,state.route];let sid="",N=0,hit=0,len=0;const n={};
+    // 2026-12-16 동전 추천(js/09g-coin.js)이 켜지면 보정값을 쓰지 않음 → 동전을 끄고 예전 규칙만 봄
+    code: `(()=>{COIN_ON=false;const R=seeded,keep=[state.a,state.cdate,state.ship,state.route];let sid="",N=0,hit=0,len=0;const n={};
       const I=["food","cafe","photo","view","culture","activity"],C=[];I.forEach((x,i)=>{C.push([x]);I.slice(i+1).forEach(y=>C.push([x,y]))});
       try{seeded=k=>R(sid+k);for(const d of ["2027-01-01","2027-02-24"]){setCruiseDate(d);for(const comp of ["solo","couple","friends","family","care"])for(const weather of ["sun","rain","hot","cold",null])for(const it of C){
           sid="t"+N;state.ship=CRUISES[0].id;state.route=null;state.a={...blankA(),comp,weather,interests:it,hours:N%3?null:240};
@@ -2503,5 +2557,21 @@ export const CASES = [
       const a=q("새우 못 먹어요","배고파요"),b=q("I can't eat shrimp","I'm hungry"),c=q("해산물 말고 고기 먹고 싶어요"),d=q("새우 못 먹어요","회 먹고 싶어요");
       return JSON.stringify([a.p.length>0,sea(a),b.p.length>0,sea(b),sea(c),teamAvoid(c.tm,{}).length,sea(d)>0])})()`,
     expect: "[true,0,true,0,0,0,true]",
+  },
+  {
+    name: "동전 추천: 랜드마크(삼진어묵·해녀촌·짚라인·올리브영·모모스)는 코스의 55~75%, 다른 관광지는 그보다 적고, 맛집 목록 가게도 나옴. 같은 가게(30m 안)가 두 번 들어가지 않고, 같은 손님은 다시 짜도 같은 코스",
+    src: "2026-12-16 사용자 요청 '예비(말해야 나오는 가게)에서 다 빼고 모든 가게는 50%, 랜드마크는 60~70%' (js/09g-coin.js)",
+    code: `(()=>{const R=seeded;let sid="",N=0,food=0,dup=0,same=0;const n={};
+      const I=["food","cafe","photo","view","culture","activity","beauty"],C=[[]];I.forEach((x,i)=>{C.push([x]);I.slice(i+1).forEach(y=>C.push([x,y]))});
+      try{seeded=k=>R(sid+k);for(const d of ["2027-01-01","2027-02-24"]){setCruiseDate(d);for(const comp of ["solo","couple","friends","fam","care"])for(const it of C){
+        sid="c"+N;N++;state.ship=CRUISES[0].id;state.route=null;state.a={...blankA(),comp,interests:it};
+        const ch=plan().chosen;if(plan().chosen.map(p=>p.id).join()===ch.map(p=>p.id).join())same++;
+        for(const p of ch)n[p.id]=(n[p.id]||0)+1;
+        if(ch.some(p=>p.courseFood))food++;
+        if(ch.some(p=>p.courseFood&&ch.some(q=>!q.courseFood&&(MY_CAT[q.id]==="food"||MY_CAT[q.id]==="cafe")&&COORD[q.id]&&distM(COORD[q.id],p.ll||COORD[p.id])<30)))dup++}}}
+      finally{seeded=R}
+      const r=id=>(n[id]||0)/N,land=["samjin","haenyeo","zipline","oliveyoung","momos"],other=PLACES.filter(p=>!land.includes(p.id)&&!p.out).map(p=>r(p.id));
+      return JSON.stringify([land.every(id=>r(id)>=.55&&r(id)<=.75),Math.max(...other)<Math.min(...land.map(r)),food/N>.2,dup,same===N])})()`,
+    expect: "[true,true,true,0,true]",
   },
 ];
