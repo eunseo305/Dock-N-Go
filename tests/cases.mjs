@@ -13,7 +13,7 @@ const has = (r, re) => r.stops.some((s) => re.test(s.name));
 const idx = (r, re) => r.stops.findIndex((s) => re.test(s.name));
 
 // AI 기항지 팀 테스트 준비: 흰여울 → 이송도 → 남항시장 → 깡깡이 일정. say(말, 지금 있는 곳) = 팀 회의 결과
-const TEAM_SET = `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.a={...blankA(),comp:"friends",interests:["view"]};
+const TEAM_SET = `WANT_LIST=true;setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.a={...blankA(),comp:"friends",interests:["view"]};
   const IDS=["huinnyeoul","isongdo","namhang","kkangkkangi"];state.route=IDS.slice();lastR=plan();
   const say=(txt,here)=>{const tm=teamState();tm.here=here;teamAnswer(tm,teamRead(txt),false);return tm.log.at(-1)};`;
 
@@ -1591,7 +1591,7 @@ export const CASES = [
   {
     name: "팀: 바로 돌아가도 늦는 시각이면 새 장소를 권하지 않고 복귀시킴",
     src: "2026-12-08",
-    code: `(()=>{${TEAM_SET}
+    code: `(()=>{${TEAM_SET}WANT_LIST=false;
       nowMinOfCruiseDay=()=>lastR.allAboard+10;
       const b=say("배고파요","huinnyeoul");return JSON.stringify([!!b.urgent,b.prop.ids.join()])})()`,
     expect: `[true,"huinnyeoul"]`,
@@ -1599,7 +1599,7 @@ export const CASES = [
   {
     name: "팀: 카페가 싫다고 한 손님에게는 쉴 곳·비 피할 곳으로 카페를 권하지 않음, 지금 카페를 원하면 권함",
     src: "2026-12-08 fix-report 스킬로 발견, 사용자 요청 (js/18-team.js noCafe)",
-    code: `(()=>{${TEAM_SET}
+    code: `(()=>{${TEAM_SET}WANT_LIST=false;
       const cafe=b=>b.prop?b.prop.rest.filter(p=>p.tags.includes("cafe")||(foodById(p.id)&&myIsCafeFood(foodById(p.id)))).length:0;
       const q=(first,...talk)=>{state.aiText=first;state.aiMood={text:first,moods:[],neg:[],cafe:cafeCount(first)};state.team=null;let b;
         const tm=teamState();tm.log=[];tm.wx=null;tm.tired=false;tm.noCafe=undefined;tm.here="huinnyeoul";for(const x of talk)teamAnswer(tm,teamRead(x),false);b=tm.log.at(-1);return cafe(b)};
@@ -1618,7 +1618,7 @@ export const CASES = [
   {
     name: "팀: 생선 알레르기가 있으면 쉴 곳·비 피할 곳·식당으로 해산물·어묵을 권하지 않고, 팀에게 말하면 남은 일정에서도 빼고 기억함",
     src: "2026-12-08 사용자 제보 (js/18-team.js allergy)",
-    code: `(()=>{${TEAM_SET}
+    code: `(()=>{${TEAM_SET}WANT_LIST=false;
       const q=(first,route,...talk)=>{state.aiText=first;const sc=moodScan(first);state.aiMood={text:first,moods:[],neg:sc.neg,allergy:sc.allergy,cafe:cafeCount(first)};state.team=null;state.route=route;lastR=plan();
         const tm=teamState();tm.here="huinnyeoul";for(const x of talk)teamAnswer(tm,teamRead(x),false);const p=tm.log.at(-1).prop;return p?p.rest.filter(x=>allergyHit(foodById(x.id)?.n||x.id,"sea")).length:"없음"};
       const R=["huinnyeoul","isongdo","kkangkkangi"],F="I have a fish allergy";
@@ -1671,7 +1671,7 @@ export const CASES = [
   {
     name: "팀: 식당을 넣을 때 일정을 가장 적게 뺌 (한 곳만 빼면 되는데 여러 곳을 빼지 않음)",
     src: "2026-12-08 운영 사이트 확인 중 발견 ('배고파요' → 해녀촌·태종대 등을 뺌)",
-    code: `(()=>{${TEAM_SET}
+    code: `(()=>{${TEAM_SET}WANT_LIST=false;
       state.route=["isongdo","huinnyeoul","heilleu","samjin","arte","taejongdae"];lastR=plan();
       const all=lastR.chosen,trip=teamTrip(lastR,-1),opt={},req=teamRead("배고파요"),p=say("배고파요","T").prop;
       if(!p)return "제안 없음";
@@ -1758,7 +1758,7 @@ export const CASES = [
   {
     name: "팀: 비가 온 뒤 배고프다고 하면 새로 넣는 곳은 음식점뿐 (박물관·카페를 채우지 않음)",
     src: "2026-12-08 제보: 「饿死了，先去吃饭吧」에 국립해양박물관 추천 (js/18-team.js teamBuild 실내 채우기)",
-    code: `(()=>{${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"huinnyeoul","isongdo","kkangkkangi"`)}
+    code: `(()=>{${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"huinnyeoul","isongdo","kkangkkangi"`)}WANT_LIST=false;
       say("下雨了","T");const b=say("饿死了，先去吃饭吧","T"),add=b.prop?b.prop.ids.filter(id=>!IDS.includes(id)):[];
       return JSON.stringify({n:add.length,bad:add.filter(id=>{const f=foodById(id);return !(f&&!myIsCafeFood(f))&&!findPlace(id)?.meal})})})()`,
     expect: `{"n":1,"bad":[]}`,
@@ -1767,7 +1767,7 @@ export const CASES = [
     name: "팀: 해산물 말(간체·번체·일본어)을 읽고, 해산물집을 찾아 넣음",
     src: "2026-12-08 제보: 「想吃海鲜」→ 못 찾음 (js/16c-custom-mood.js MOOD_KW.sea, js/18-team.js fit)",
     code: `(()=>{const miss=["想吃海鲜","想吃海產","想吃海产","生魚片","海産物が食べたい","魚介が食べたい","刺身","회 먹고 싶어요","seafood please"].filter(t=>!moodsOf(t).some(k=>k==="sea"||k==="raw")); // 회는 raw로 따로 읽음(팀원 변경)
-      ${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"huinnyeoul","isongdo","kkangkkangi"`)}
+      ${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"huinnyeoul","isongdo","kkangkkangi"`)}WANT_LIST=false;
       const b=say("想吃海鲜","T"),add=b.prop?b.prop.ids.filter(id=>!IDS.includes(id)):[];
       return JSON.stringify({miss,sea:add.some(id=>{const f=foodById(id);return f&&moodTagsOf(f.n).some(t=>t[0]!=="~"&&t.replace("+","")==="sea")})})})()`,
     expect: `{"miss":[],"sea":true}`,
@@ -1784,7 +1784,7 @@ export const CASES = [
   {
     name: "팀: 체험을 원하면 체험 장소를 기한 안에 넣고, 비가 오면 야외 체험은 권하지 않음, AI가 카페라고 해도 카페를 더하지 않음",
     src: "2026-12-08 제보: 챗봇이 액티비티, 체험존 등을 못 알아들음 (js/18-team.js teamBuild)",
-    code: `(()=>{${TEAM_SET}
+    code: `(()=>{${TEAM_SET}WANT_LIST=false;
       const go=t=>{state.team=null;const b=say(t,"T");return b.prop?b.prop.rest.filter(p=>!IDS.includes(p.id)):[]};
       const a=go("체험존 있어?"),end=teamState().prop?.end,b=go("비 오는데 액티비티 할 거 있어?"),c=go("비 오는데 짚라인 타고 싶어"),d=go("휠체어인데 체험할 거 있어?"),e=go("실내 체험존 있어?"),f=go("아이랑 체험할 거 있어?"),g=go("고소공포증 있는데 액티비티 하고 싶어");
       return JSON.stringify([a.length===1&&a[0].tags.includes("activity")&&end<=lastR.allAboard,b.some(p=>teamEnv(p)==="out"),c.some(p=>p.id==="zipline"),
@@ -1799,7 +1799,19 @@ export const CASES = [
         return [t,tm.recAsk&&tm.recAsk.kind,!!b.prop,r==="free"].join("/")};
       return JSON.stringify([go("점심 추천해 줘"),go("저녁 메뉴 추천해줘",{need:"food"}),go("영도에서 먹을 저녁 메뉴를 추천해 달라"),go("놀거리 추천해 줘"),go("카페 추천해줘"),go("가 볼 만한 장소 추천해줘"),go("recommend lunch"),
         go("배고파요"),go("저녁 6시 출항이에요")])})()`,
-    expect: `["점심 추천해 줘/food/false/false","저녁 메뉴 추천해줘/food/false/false","영도에서 먹을 저녁 메뉴를 추천해 달라/food/false/false","놀거리 추천해 줘/play/false/false","카페 추천해줘/cafe/false/false","가 볼 만한 장소 추천해줘/place/false/false","recommend lunch/food/false/false","배고파요//true/false","저녁 6시 출항이에요//false/false"]`,
+    expect: `["점심 추천해 줘/food/false/false","저녁 메뉴 추천해줘/food/false/false","영도에서 먹을 저녁 메뉴를 추천해 달라/food/false/false","놀거리 추천해 줘/play/false/false","카페 추천해줘/cafe/false/false","가 볼 만한 장소 추천해줘/place/false/false","recommend lunch/food/false/false","배고파요//false/false","저녁 6시 출항이에요//false/false"]`,
+  },
+  {
+    name: "팀: '국밥 먹고 싶어'·'카페 가고 싶어'·'체험하고 싶어'·'배고파요'는 일정에 바로 넣지 않고 가까운 순 목록. 이름을 콕 집은 곳·승선 기한에 늦을 때는 원래대로",
+    src: "2026-12-18 사용자 요청: 국밥집 등을 추천해 달라고 하면 코스에 추가하지 말고 뭐가 있는지 먼저 고르게 (js/18k-team-want-list.js)",
+    code: `(()=>{${TEAM_SET}
+      const f=x=>{state.team=null;const tm=teamState();tm.here="T";teamAnswer(tm,teamRead(x),false);const m=tm.log.at(-1),ids=(m.spare||[]).map(c=>c.id),d=ids.map(id=>distM(COORD.T,COORD[id]));
+        return tm.prop||m.prop?"P":ids.length?(d.every((v,i)=>!i||v>=d[i-1]-1)?"L":"L!sort")+(tm.recAsk?"!ask":""):"-"};
+      const out=["국밥 먹고 싶어","회 먹고 싶어요","짜장면 먹고 싶어","카페 가고 싶어","체험하고 싶어","배고파요","想吃海鲜","I want coffee","삼진어묵 가고 싶어"].map(f);
+      const now0=nowMinOfCruiseDay;nowMinOfCruiseDay=()=>lastR.allAboard+10;
+      try{state.team=null;const tm=teamState();tm.here="huinnyeoul";teamAnswer(tm,teamRead("배고파요"),false);out.push(tm.log.at(-1).urgent?"U":"-")}finally{nowMinOfCruiseDay=now0}
+      return JSON.stringify(out)})()`,
+    expect: `["L","L","L","L","L","L","L","L","P","U"]`,
   },
   {
     name: "팀 추천 목록: 3곳 이상, 가까운 순은 가까운 것부터, 맛집 인기순은 리뷰 많은 순. 말로 순서를 정하면 바로 목록. 고소공포증이면 짚라인 빼기",
@@ -1964,7 +1976,7 @@ export const CASES = [
     expect: `[555,1035,750,750,760,"영업 09:15~17:15 · 브레이크 11:30~12:30"]`,
   },
   {
-    name: "팀: '근처 카페 찾아줘'·'가까운 밥집 추천해줘' → 가까운 순 5곳 카드 (일정에 있는 곳·닫은 곳은 빼고, GPS면 그 좌표 기준), '배고파요'·'모모스커피 가고싶어'는 원래대로",
+    name: "팀: '근처 카페 찾아줘'·'가까운 밥집 추천해줘' → 가까운 순 5곳 카드 (일정에 있는 곳·닫은 곳은 빼고, GPS면 그 좌표 기준), '배고파요'도 가까운 순 목록(2026-12-18 사용자 결정, js/18k-team-want-list.js), '모모스커피 가고싶어'는 원래대로",
     src: "2026-12-09 사용자 요청 (근처 카페나 밥집을 찾아 달라고 하면 가장 가까운 순으로 top 5)",
     code: `(()=>{${TEAM_SET}
       const f=(x,here,ll)=>{state.team=null;const tm=teamState();tm.here=here;if(ll){tm.hereLL=ll;tm.hereBy="gps"}const r=teamRead(x);teamAnswer(tm,r,false);const m=tm.log.at(-1);
@@ -1973,7 +1985,7 @@ export const CASES = [
         return (r.near?"N":"")+ids.length+(sorted?"":"!sort")+(inPlan?"!plan":"")+(ll&&m.steps[0].txt.startsWith("지금 위치")?"g":"")};
       return JSON.stringify([f("근처 카페 찾아줘","T"),f("가까운 밥집 추천해줘","huinnyeoul"),f("nearby cafe please","T"),f("近くのカフェを探して","T"),f("附近有什么餐厅？","T"),
         f("근처 카페 찾아줘","T",[35.0786,129.0446]),f("배고파요","T"),f("모모스커피 가고싶어","T")])})()`,
-    expect: `["N5","N5","N5","N5","N5","N5g","0","0"]`,
+    expect: `["N5","N5","N5","N5","N5","N5g","5","0"]`,
   },
   {
     name: "팀: 위치 줄 — 일정 길에서 멀면 '○○ 근처 (일정 밖)'·'일정 밖 · 터미널에서 약 N km', 길 위·장소 앞은 그대로",
@@ -2008,12 +2020,12 @@ export const CASES = [
     expect: "[true,true,true,true]",
   },
   {
-    name: "팀: 맛집·기념품·코스·가는 길·걷는 양을 물으면 답만 하고 일정을 바꾸지 않음. '배고파요'·'다리 아파요'·'○○ 빼줘'는 원래대로 (rec = 가까운 순·인기순 버튼, js/18j-team-rec.js)",
+    name: "팀: 맛집·기념품·코스·가는 길·걷는 양을 물으면 답만 하고 일정을 바꾸지 않음. '다리 아파요'·'○○ 빼줘'는 원래대로, '배고파요'는 일정을 바꾸지 않고 목록(js/18k-team-want-list.js) (rec = 가까운 순·인기순 버튼, js/18j-team-rec.js)",
     src: "2026-12-17 사용자 제보 '맛집추천 / 경로 추천 / 날씨 등 질문 잘 대답하는지' (js/18j-team-info.js)",
     code: `(()=>{${TEAM_SET}
       const f=x=>{state.team=null;const tm=teamState();tm.here="T";const r=teamRead(x),o=teamAnswer(tm,r,false),m=tm.log.at(-1);return tm.prop?"P":tm.recAsk?"rec":r.info&&r.info!=="free"?r.info:r.near&&m?.spare?.length?"near":o||"-"};
       return JSON.stringify(["영도 맛집 알려줘","국밥 맛있는 곳 어디야?","점심 뭐 먹지?","회 먹을 수 있는 곳 있어?","디저트 먹을 만한 곳 알려줘","おすすめのレストランは？","附近有什么好吃的？","기념품 어디서 사?","사진 찍기 좋은 곳 어디야?","경로 추천해줘","지금 일정 알려줘","다음에 어디 가?","Recommend a route","태종대 어떻게 가?","How do I get to Taejongdae?","많이 걸어야 해?","힘들지 않은 코스야?","영도에서 유명한 음식이 뭐야?","택시는 어떻게 불러요?","배고파요","다리 아파요","이송도 전망대 빼줘"].map(f))})()`,
-    expect: `["near","near","rec","near","rec","rec","near","where","where","plan","plan","next","plan","go","go","walk","walk","free","free","P","P","P"]`,
+    expect: `["near","near","rec","near","rec","rec","near","where","where","plan","plan","next","plan","go","go","walk","walk","free","free","-","P","P"]`,
   },
   {
     name: "팀: 외국어 질문도 답만 하고, 'remove·外して·去掉 ○○'는 그곳을 뺌 (챗봇 안내 문구가 알려 주는 말 그대로)",
@@ -2038,14 +2050,14 @@ export const CASES = [
     expect: "关门 17:00 / 21:30",
   },
   {
-    name: "팀: 음식 낱말이 든 질문도 일정을 바꾸지 않음 ('해녀가 뭐야?'는 설명, '맛집 좀'·'조개구이 먹을 수 있는 곳?'은 목록). 외국어 장소 이름으로 가는 길 묻기",
+    name: "팀: 음식 낱말이 든 질문도 일정을 바꾸지 않음 ('해녀가 뭐야?'는 설명, '맛집 좀'·'조개구이 먹을 수 있는 곳?'은 목록). 외국어 장소 이름으로 가는 길 묻기. '배고파요'·'회 먹고 싶어요'도 일정을 바꾸지 않음(2026-12-18)",
     src: "2026-12-17 챗봇 500문장 테스트 (js/18j-team-info.js)",
     code: `(()=>{${TEAM_SET.replace(`"huinnyeoul","isongdo","namhang","kkangkkangi"`,`"taejongdae","huinnyeoul","isongdo","momos"`)}
       const f=(l,x)=>{state.lang=l;state.team=null;const tm=teamState();tm.here="T";const r=teamRead(x),o=teamAnswer(tm,r,false);
         return tm.prop?"P":tm.recAsk?"rec":r.info&&r.info!=="free"?r.info+(r.info==="go"?":"+infoGoTo(r).to:""):r.near?"near":r.ask?"ask":o||"-"};
       const out=[["ko","해녀가 뭐야?"],["ko","맛집 좀"],["ko","조개구이 먹을 수 있는 곳?"],["ko","삼진어묵 가는 길"],["ko","비 그쳤어?"],["ko","배 시간까지 얼마나 남았어?"],["en","How do I get to the museum?"],["ja","モモスコーヒーまで何分ですか？"],["ja","降水確率は？"],["zh","去海洋博物馆怎么走？"],["zh","怎麼去白灘文化村？"],["zh","有面包店吗？"],["ko","배고파요"],["ko","회 먹고 싶어요"]].map(x=>f(...x));
       state.lang="ko";return JSON.stringify(out)})()`,
-    expect: `["free","near","near","go:samjin","wx","ask","go:museum","go:momos","wx","go:museum","go:huinnyeoul","near","P","P"]`,
+    expect: `["free","near","near","go:samjin","wx","ask","go:museum","go:momos","wx","go:museum","go:huinnyeoul","near","-","-"]`,
   },
   {
     name: "팀: 장소에 대한 질문을 귀항 시간·맛집 목록·일정 변경으로 잘못 답하지 않음 ('영도대교 언제 열려?', '삼진어묵은 왜 유명해?')",
@@ -2733,7 +2745,7 @@ export const CASES = [
   {
     name: "팀 대화: '새우 못 먹어요'는 다음 말에도 기억해 해산물 든 가게를 안 권함. '해산물 말고'는 그때만이고, 나중에 회를 원하면 다시 권함",
     src: "2026-12-14 사용자 요청 (js/18-team.js teamAvoid)",
-    code: `(()=>{${TEAM_SET}
+    code: `(()=>{${TEAM_SET}WANT_LIST=false;
       const q=(...talk)=>{state.team=null;state.route=["huinnyeoul","isongdo","kkangkkangi"];lastR=plan();let l;for(const x of talk)l=say(x,"huinnyeoul");
         return {p:(l.prop?l.prop.rest:[]).map(x=>foodById(x.id)?.n||x.id),tm:teamState()}};
       const sea=o=>o.p.filter(k=>allergyHit(k,"sea")).length;
