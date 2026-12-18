@@ -2118,6 +2118,46 @@ export const CASES = [
     expect: `[["huinnyeoul,list,true,true,true"],["taejongdae,list,true,true","kkangkkangi,list,true,true","taejongdae,list,true,true","taejongdae,list,true,true"],[null,null,null]]`,
   },
   {
+    name: "팀: 삼진어묵에서 유명한 어묵을 물으면 대표 메뉴(어묵고로케)로 답함 (4개 언어). 가는 길·근처 맛집·넣기는 그대로",
+    src: "2026-12-18 제보 '삼진어묵에서 제일 유명한 어묵 말해달라 했는데 딴소리' (인기 밥집 3곳을 보여 줌) (js/18i-team-faq.js samjin)",
+    code: `(()=>{const k=x=>TEAM_FAQ.find(q=>q.re.test(x))?.k||"-",L={
+      samjin:["삼진어묵에서 제일 유명한 어묵 말해줘","삼진어묵에서 제일 유명한 어묵 말해달라","삼진어묵 뭐가 유명해?","삼진어묵 대표 메뉴가 뭐야?","삼진어묵에서 뭐 먹어야 돼?","삼진어묵 추천 메뉴 알려줘","What's the most famous fish cake at Samjin?","What should I eat at Samjin Eomuk?","三進かまぼこで一番有名なのは？","三进鱼糕最有名的是什么？"],
+      "-":["삼진어묵 어떻게 가?","삼진어묵 근처 맛집 추천해줘","삼진어묵 넣어줘","삼진어묵 빼줘","삼진어묵 몇 시에 열어?","How do I get to Samjin?","삼진어묵 근처 유명한 카페"]};
+      const bad=Object.entries(L).flatMap(([w,xs])=>xs.filter(x=>k(x)!==w).map(x=>x+"="+k(x)));
+      const q=TEAM_FAQ.find(y=>y.k==="samjin");return JSON.stringify([bad,!!q&&["ko","en","ja","zh"].every(l=>/고로케|croquette|コロッケ|可乐饼/.test(q.a[l]))])})()`,
+    expect: `[[],true]`,
+  },
+  {
+    name: "팀: 맛집 14곳의 대표 메뉴를 물으면 정해진 답 (4개 언어). 근처·가는 길·영업시간·넣기는 그대로",
+    src: "2026-12-18 사용자 요청: 확실한 15곳 대표 메뉴를 챗봇 답에 (research/대표메뉴-맛집39-2026-12-18.md, js/18i-team-faq.js TEAM_MENU)",
+    code: `(()=>{const k=x=>TEAM_FAQ.find(q=>q.re.test(x))?.k||"-",L={
+      "그라치에":["그라치에 대표 메뉴 뭐야?","그라치에에서 뭐 먹어야 돼?","What's good at Grazie?"],
+      "스페이스 원지":["스페이스 원지 뭐가 유명해?","원지 대표 메뉴 알려줘"],
+      "몽작":["몽작 뭐가 맛있어?","モンジャクのおすすめは？"],
+      "재기돼지국밥":["재기돼지국밥 뭐가 유명해?","Jaegi pork soup what should I order?"],
+      "아르프":["아르프 대표 메뉴","What's the signature dish at ARP?","アルプの人気メニューは？"],
+      "도날드즉석떡볶이":["도날드 떡볶이 뭐가 유명해?"],
+      "제주복국":["제주복국 대표 메뉴가 뭐예요?","济州河豚汤有什么招牌菜？"],
+      "태종대짬뽕":["태종대짬뽕 뭐가 유명해?","What is Taejongdae Jjamppong famous for?"],
+      "선인장식당 영도본점":["선인장식당 대표 메뉴 알려줘"],
+      "화복반점":["화복반점 뭐 먹어?"],
+      "백설대학":["백설대학 뭐가 맛있어?","백설대학 추천 메뉴"],
+      "카페 385":["카페 385 시그니처 뭐야?","カフェ385の名物は？"],
+      "선생조고매":["선생조고매 뭐가 유명해?","Seonsaeng Jogomae signature drink?"],
+      "무명일기":["무명일기 대표 메뉴 뭐야?"],
+      "-":["그라치에 어떻게 가?","몽작 근처 카페","아르프 몇 시에 열어?","백설대학 넣어줘","태종대 맛집 추천해줘","태종대 뭐가 유명해?","385번 버스 어디서 타?","카페 추천해줘","How do I get to Grazie?"]};
+      const bad=Object.entries(L).flatMap(([w,xs])=>xs.filter(x=>k(x)!==w).map(x=>x+"="+k(x)));
+      const ms=TEAM_FAQ.filter(q=>TEAM_MENU[q.k]),full=ms.length===14&&ms.every(q=>["ko","en","ja","zh"].every(l=>q.a[l]&&!/undefined/.test(q.a[l])));
+      return JSON.stringify([bad,full])})()`,
+    expect: `[[],true]`,
+  },
+  {
+    name: "팀: '○○에서 … 말해줘/알려줘'는 손님이 그곳에 와 있다는 말이 아님",
+    src: "2026-12-18 제보 '삼진어묵에서 제일 유명한 어묵 말해줘' → 삼진어묵에 있다고 읽음 (js/18j-team-info.js teamRead said)",
+    code: `JSON.stringify(["삼진어묵에서 제일 유명한 어묵 말해줘","흰여울문화마을에서 볼 거 알려줘","태종대에서 뭐 하는지 설명해 줘"].map(x=>teamRead(x).said||null).concat(teamRead("흰여울문화마을에 있어요").said))`,
+    expect: `[null,null,null,"huinnyeoul"]`,
+  },
+  {
     name: "팀: 대화창에 'AI가 잘못된 정보를 줄 수 있다'는 안내 (4개 언어)",
     src: "2026-12-18 사용자 요청 (js/18b-team-chat.js warn)",
     code: `(()=>{const l0=state.lang,w={ko:/잘못된 정보/,en:/wrong information/,ja:/誤った情報/,zh:/错误信息/};const r=Object.keys(w).filter(l=>{state.lang=l;return !w[l].test(teamT().warn||"")});state.lang=l0;return JSON.stringify(r)})()`,

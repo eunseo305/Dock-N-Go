@@ -276,7 +276,9 @@ teamRead=function(raw){
   const o=sayReadBase(raw),s=String(raw||"").trim();
   o.said=o.nearAt=null;o.saidOnly=false;
   if(o.sos||o.info==="go"||o.info==="ship"||o.hoursQ)return o;
-  const L=teamNames(s).filter(x=>!o.remove.includes(x.id)),me=/(?:^|[^가-힣])(?:나|저|난|전|우리|여기|지금)(?:는|은|도)?(?= )|인데|는데|います|我|\b(?:i'?m|we'?re|i am|we are)\b/i.test(s),asks=/[?？]\s*$/.test(s)&&!me||SAY_NOT.test(s);
+  // "삼진어묵에서 제일 유명한 어묵 말해줘": 무엇을 알려 달라는 부탁은 그곳에 와 있다는 말이 아님 (2026-12-18 제보)
+  const tellMe=/(?:알려|말해|설명해|소개해|가르쳐) ?(?:줘|주세요|줄래|주라|달라|봐)|\btell me\b|\bexplain\b|教えて|告诉我|介绍一下/i.test(s);
+  const L=teamNames(s).filter(x=>!o.remove.includes(x.id)),me=/(?:^|[^가-힣])(?:나|저|난|전|우리|여기|지금)(?:는|은|도)?(?= )|인데|는데|います|我|\b(?:i'?m|we'?re|i am|we are)\b/i.test(s),asks=/[?？]\s*$/.test(s)&&!me||SAY_NOT.test(s)||tellMe&&!me;
   const hit=L.find(x=>!asks&&(SAY_AFTER.test(x.after)||SAY_BEFORE.test(x.before))||!asks&&SAY_EN.test(s)&&SAY_EN_AT.test(x.before));
   if(hit)o.said=hit.id;
   else if(!L.length&&!o.remove.length&&/に(?:い|着)|です|我.{0,2}在/.test(s)&&!asks&&infoNames(s).length)o.said=infoNames(s)[0];
@@ -285,7 +287,7 @@ teamRead=function(raw){
     const shop=L.filter(x=>!foodById(x.id)&&!teamIsCafe(findPlace(x.id)||{id:x.id})); // 가게 이름("작은시장횟집")은 기준 위치가 아님
     if(shop.length===1&&!o.add.length&&!o.remove.length&&SAY_SHOP.test(s)&&!SAY_NOT.test(s)&&!/싶|갔다|먹고/.test(s)){o.nearAt=shop[0].id;o.eat=/카페|caf|カフェ|咖啡/i.test(s)?"cafe":"food"}
     const n=!o.nearAt&&L.find(x=>SAY_NEAR.test(x.after)||SAY_EN_AT.test(x.before)||/在 ?$/.test(x.before));
-    if(n&&(o.near||o.q&&(o.need||o.play||o.sights.length)))o.nearAt=n.id;else if(o.here&&!o.q&&!SAY_NOT.test(s))o.said=o.here}
+    if(n&&(o.near||o.q&&(o.need||o.play||o.sights.length)))o.nearAt=n.id;else if(o.here&&!o.q&&!SAY_NOT.test(s)&&!tellMe)o.said=o.here}
   if(o.nearAt&&!o.remove.length&&/グルメ|レストラン|食堂|美食|餐[厅廳馆館]/.test(s)&&!o.need)o.eat="food";
   if(!o.said&&!o.nearAt)return o;
   // 이름 속 낱말(삼진"어묵"·모모스"커피")을 먹고 싶다는 말로 읽지 않게 이름을 지우고 다시 읽음
