@@ -919,6 +919,13 @@ h2{font-size:40px}
   document.getElementById('bNotes').onclick = e => { e.stopPropagation(); toggleNotes(); };
   document.getElementById('bFs').onclick = e => { e.stopPropagation(); toggleFs(); };
 
+  // 2페이지 쇼츠 영상은 1.25배속으로 재생
+  document.querySelectorAll("video.shorts").forEach(v => {
+    const fast = () => { v.defaultPlaybackRate = 1.25; v.playbackRate = 1.25; };
+    fast();
+    v.addEventListener("loadedmetadata", fast);
+  });
+
   const start = parseInt(location.hash.slice(1)) - 1;
   go(isNaN(start) ? 0 : start);
 })();
