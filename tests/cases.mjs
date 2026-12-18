@@ -2177,6 +2177,18 @@ export const CASES = [
     expect: `[[],true,true]`,
   },
   {
+    name: "팀: '영도대교 시간'은 도개(들어 올리기) 안내로 답함. 장소 이름 + '시간'에 일정 읽기 AI가 '시간을 묻는다(ask_time)'고 해도 귀항 시간으로 답하지 않음. 가는 시간·귀항 시간 질문은 그대로",
+    src: "2026-12-18 사용자 제보 '챗봇에 영도대교 시간이라고 치니까 되돌아갈 시간만 나오는데?' (js/18i-team-faq.js lift, js/18-team.js teamMerge)",
+    code: `(()=>{${TEAM_SET}
+      const k=x=>TEAM_FAQ.find(q=>q.re.test(x))?.k||"-";
+      const lift=["영도대교 시간","영도대교 몇시","영도다리 시간 알려줘","영도대교 시간이 어떻게 돼?","Yeongdo Bridge time","What time is the Yeongdo Bridge lift?","影島大橋の時間","影岛大桥时间","影岛大桥几点"];
+      const not=["영도대교까지 시간 얼마나 걸려?","영도대교 가는 시간","영도대교에서 몇 시까지 돌아가야 해?","영도대교 들렀다 가면 시간 괜찮아?"];
+      const bad=[...lift.filter(x=>k(x)!=="lift"),...not.filter(x=>k(x)==="lift").map(x=>x+"=lift")];
+      const ask=x=>{state.team=null;const tm=teamState();tm.here="T";return teamMerge(teamRead(x),{ask_time:true,remove:[],moods:[]},x).ask};
+      return JSON.stringify([bad,ask("영도대교 시간"),ask("태종대 시간"),ask("시간 괜찮아?"),ask("몇 시까지 배로 돌아가야 해?")])})()`,
+    expect: `[[],false,false,true,true]`,
+  },
+  {
     name: "팀: 코스가 비었을 때(시간 부족) '경로 추천해줘' → 빈 코스 대신 터미널로 가라고 답함",
     src: "2026-12-17 화면 확인 중 발견 (js/18j-team-info.js)",
     code: `(()=>{${TEAM_SET}

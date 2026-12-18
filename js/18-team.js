@@ -253,7 +253,8 @@ function teamMerge(loc,ai,raw){
   if(!o.notTired&&ai.tired===true)o.tired=true;
   if(!o.hoursQ&&!o.need&&!o.play&&!o.sights?.length&&["cafe","food"].includes(ai.need)&&!(ai.need==="cafe"&&(o.noCafe||o.remove.some(id=>teamIsCafe(findPlace(id)||{id})))))o.need=ai.need;
   if(ai.hurry===true&&!o.ask)o.hurry=true; // "몇 시까지 돌아가야 해요?"를 일찍 가고 싶다는 말로 읽지 않게
-  if(ai.ask_time===true&&!o.hoursQ)o.ask=true; // 영업시간 질문은 귀항 시간 질문이 아님
+  // 영업시간 질문은 귀항 시간 질문이 아님. 배·귀항 말 없이 장소 이름 + "시간"("영도대교 시간")도 아님 (2026-12-18 제보: 귀항 시간만 답했음)
+  if(ai.ask_time===true&&!o.hoursQ&&(TEAM_RETURN_W.test(raw)||!o.names.some(id=>id!==o.here)))o.ask=true;
   if(o.need==="food"&&Array.isArray(ai.moods)&&teamDishOk(raw,ai.dish))o.moods=[...new Set([...o.moods,...ai.moods.filter(k=>MOOD_KW[k]&&!o.neg.includes(k)&&k!=="view"&&k!=="cheap")])];
   // AI가 빼자고 한 곳은 손님이 그 이름을 말했고, 넣어 달라거나 거기 있다는 뜻이 아닐 때만
   if(Array.isArray(ai.remove))o.remove=[...new Set([...o.remove,...ai.remove.filter(id=>o.names.includes(id)&&!o.add.includes(id)&&id!==o.here)])];
