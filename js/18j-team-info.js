@@ -57,6 +57,10 @@ const INFO_SHIP=/(?:(?:^|[^가-힣])배(?!고|부|달|터|우|낭|송|가 ?고|�
 const INFO_SHIP_ASK=/몇 ?시|언제|시[간각]|\btime\b|\bwhen\b|時間|時刻|何時|いつ|[几幾][点點]|什么时候|什麼時候|时间/i;
 const INFO_SHIP_NO=/까지|돌아|복귀|귀항|타야|승선|탑승|맞춰|맞출|늦|놓치|남았|남아|바뀌|바꼈|변경|앞당|당겨|연기|지연|미뤄|전에|\d ?시간|[한두세] ?시간|버스|택시|셔틀|열차|기차|\bback\b|aboard|\bboard|return|\bmust\b|\bleft\b|\bmiss|\bcatch|\bbefore\b|\buntil\b|\bin time\b|delay|chang|earl|\blater?\b|\bbus\b|\btaxi\b|\btrain\b|戻|帰|乗船|乗る|まで|間に合|変わ|変更|早ま|遅|バス|タクシー|回[来來去船到]|登船|上船|最晚|之前|以前|来得及|來得及|赶|趕|改|推迟|提前|公交|巴士|出租/i;
 
+// 한국어 표현·번역을 묻는 말 ("식당에서 써먹을 한국어", "'계산해 주세요'를 한국어로?") → 식당·카페 낱말이 있어도 먹을 곳 찾기가 아니라 ✨ AI 가이드
+// (2026-12-18 사용자 제보: "써먹을 수 있는 한국어 알려달랬는데 가까운 밥집을 알려줌". "한국어 메뉴 있는 식당"은 식당 찾기)
+const INFO_LANG=/(?:한국어|한국말)(?:로 ?(?:뭐|어떻게|말|번역)|[을를은는이가도]? ?(?:표현|회화|문장|단어|인사|배우|공부))|(?:써먹|쓸 ?만|쓸 ?수|쓰는|유용|간단한|기본) ?[가-힣 ]{0,8}(?:한국어|한국말)|\bin korean\b|\bkorean (?:phrases?|words?|expressions?|greetings?)\b|\bhow (?:do|can|would) (?:i|you|we) say\b|韓国語(?:で|の ?(?:フレーズ|表現|挨拶|言い方))|韓国語 ?(?:フレーズ|表現|会話)|(?:使える|役立つ)韓国語|(?:韩语|韓語|韩国话|韓國話)(?:怎么说|怎麼說|用语|用語|句子|会话|會話)|用(?:韩语|韓語)(?:怎么|怎麼)?(?:说|說)/i;
+
 /* ---------- 읽기: 질문이면 req.info(종류)를 붙이고, 날씨·몸 상태로 잘못 읽은 값을 지움 ---------- */
 const teamReadInfoBase=teamRead;
 teamRead=function(raw){
@@ -65,6 +69,9 @@ teamRead=function(raw){
   o.info=null;
   if(INFO_SHIP.test(s)&&INFO_SHIP_ASK.test(s)&&!INFO_SHIP_NO.test(s)&&!o.sos&&!o.need&&!o.add.length&&!o.remove.length&&!o.names.length&&!teamClock(s)){
     o.info="ship";o.q=true;o.dep=null;o.ask=o.hurry=o.spare=o.tired=false;o.wx=null;return o;
+  }
+  if(INFO_LANG.test(s)&&!o.sos&&!INFO_CHANGE.test(s)&&!o.allergy?.length&&!o.allergyRaw){ // 알레르기 말은 대화창이 직원에게 보여 줄 한국어 카드를 따로 만듦
+    o.q=true;o.need=null;o.near=false;o.moods=[];o.sayCafe=false;o.sights=[];o.play=null;o.wx=null;o.tired=o.hurry=o.ask=o.spare=false;o.info="free";return o;
   }
   const cond=INFO_IF.test(s);
   o.q=!o.sos&&(INFO_ASK.test(s)||INFO_NOUN.test(s))&&!INFO_CHANGE.test(s)&&!o.mob&&(cond||!INFO_HELP.test(s)&&!INFO_CONJ.test(s));

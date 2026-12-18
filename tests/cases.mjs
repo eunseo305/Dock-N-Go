@@ -1230,6 +1230,18 @@ export const CASES = [
     code: `JSON.stringify(["노을 맛집 어디예요?","근처 맛집 어디예요?"].map(t=>teamRead(t).need))`,
     expect: `[null,"food"]`,
   },
+  {
+    name: "팀: '써먹을 수 있는 한국어 알려줘'의 '써먹다'는 먹을 곳을 찾는 말이 아님 (밥 먹을 곳·먹고 싶어요는 그대로 찾음)",
+    src: "2026-12-18 사용자 제보 '써먹을 수 있는 한국어 알려달랬는데 가까운 밥집을 알려줌' (js/18-team.js TEAM_RE.food)",
+    code: `JSON.stringify(["써먹을 수 있는 한국어 알려줘","써먹을수있는 한국어 알려줘","여행에서 써먹고 싶은 한국어","먹을 곳 있어요?","밥 먹을 데 알려줘","떡볶이 먹고 싶어요"].map(t=>teamRead(t).need))`,
+    expect: `[null,null,null,"food","food","food"]`,
+  },
+  {
+    name: "팀: 한국어 표현·번역을 묻는 말은 식당·카페 낱말이 있어도 일정을 바꾸지 않고 AI 가이드로 (한국어 메뉴 있는 식당 찾기는 그대로)",
+    src: "2026-12-18 사용자 제보 '써먹을 수 있는 한국어 알려달랬는데 가까운 밥집을 알려줌' (js/18j-team-info.js INFO_LANG)",
+    code: `JSON.stringify(["식당에서 써먹을 한국어 알려줘","카페에서 주문할 때 쓸 만한 한국어","'계산해 주세요'를 한국어로 뭐라고 해요?","How do I say thank you in Korean?","レストランで使える韓国語のフレーズを教えて","餐厅里用韩语怎么说买单?","한국어 메뉴 있는 식당 알려줘"].map(t=>{const r=teamRead(t);return (r.info||"")+"/"+(r.need||"")}))`,
+    expect: `["free/","free/","free/","free/","free/","free/","/food"]`,
+  },
 
   // ---------- 카페 아게 ----------
   ...["커플이에요. 노을 맛집 카페 추천해줘", "친구랑 왔어요. 노을 보고 싶어요", "I'd love a sunset cafe with my husband", "夫と夕日が見えるカフェに行きたい", "和朋友一起，想看日落", "할머니랑 왔어요. 노을 보고 싶어요"].map((text) => ({
