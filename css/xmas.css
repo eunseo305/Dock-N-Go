@@ -94,9 +94,9 @@ html[data-xmas][data-skin] body{background:linear-gradient(180deg,var(--sky) 0,#
 html[data-xmas][data-skin] header.top{background:linear-gradient(100deg,#fff 0,#FBF4EE 55%,#F3E3DC 100%)}
 html[data-xmas] .top-wave path:first-child{fill:#F1D9D3}
 html[data-xmas] .top-wave path:last-child{fill:#FBEFEA}
-html[data-xmas] .logo [fill="#1d6fe8"],html[data-xmas] #splash .sp-logo [fill="#1d6fe8"]{fill:#C62828}
-html[data-xmas] .logo [stroke="#3b9bf5"],html[data-xmas] #splash .sp-logo [stroke="#3b9bf5"]{stroke:#2E7D32}
-html[data-xmas] .logo [fill="#0b2350"],html[data-xmas] #splash .sp-logo [fill="#0b2350"]{fill:#14532D}
+html[data-xmas] .logo [fill="#1d6fe8"]{fill:#C62828}
+html[data-xmas] .logo [stroke="#3b9bf5"]{stroke:#2E7D32}
+html[data-xmas] .logo [fill="#0b2350"]{fill:#14532D}
 html[data-xmas][data-skin] .lang{box-shadow:0 4px 14px rgba(120,30,30,.12)}
 html[data-xmas][data-skin] .lang button[aria-pressed="true"]{background:linear-gradient(180deg,#E53935,#B71C1C);box-shadow:0 3px 8px rgba(198,40,40,.35)}
 /* 버튼·진행 막대·번호 */
@@ -130,13 +130,6 @@ html[data-xmas] .ra-bell-i{background:rgba(198,40,40,.1)}
 html[data-xmas] .team-cond button{background:#FDECEA}
 /* 떠 있는 AI 배 버튼: 연한 초록 바탕 */
 html[data-xmas] .teamship{background:linear-gradient(180deg,#EAF6EC,#B9E0C2)}
-/* 로딩 화면 */
-html[data-xmas] #splash .sp-name{color:#14532D}
-html[data-xmas] #splash .sp-name small,html[data-xmas] #splash .sp-bar b{color:#C62828;background-color:transparent}
-html[data-xmas] #splash .sp-bar b{background:#C62828}
-html[data-xmas] #splash .sp-t{color:#14532D}
-html[data-xmas] #splash .sp-logo{box-shadow:0 10px 28px rgba(198,40,40,.18)}
-html[data-xmas] #splash .sp-f{border-color:#F0DCD6;box-shadow:0 4px 14px rgba(198,40,40,.08)}
 html[data-xmas][data-skin] .hero h1 em.hl::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16'%3E%3Cpath d='M3 10V3M9 9l3-7M13 13l6-4' stroke='%23C62828' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
 
 /* ---------- 📢 광고 배너 (js/17-banner-songdo.js 슬라이드)도 크리스마스로 ----------

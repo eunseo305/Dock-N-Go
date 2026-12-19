@@ -14,13 +14,13 @@ const ASK_WAIT=30000; // 첫 글자가 이만큼(ms) 안 오면 그만둠
 TEAM_IC.ai="✨";
 const ASK_T={
  ko:{who:"AI 가이드",sub:"여행 중에 생긴 일을 말해 주면 배 시간에 맞춰 일정을 다시 짜 드려요. 영도·한국에 대해 궁금한 건 무엇이든 물어보세요.",ph:"무엇이든 물어보세요 (예: 영도는 어떤 곳이에요?)",
-  chips:["영도에서 꼭 먹어 볼 음식은?","'계산해 주세요'는 한국어로?","택시는 어떻게 불러요?"]},
+  chips:["분위기 좋은 카페 추천해 주세요","기념품은 어디서 사요?","흰여울문화마을은 어떻게 가요?"]},
  en:{who:"AI guide",sub:"Tell us what's happening and we'll rework your day around your ship. Or ask anything about Yeongdo and Korea.",ph:"Ask anything (e.g. What is Yeongdo known for?)",
-  chips:["What food must I try in Yeongdo?","How do I say \"the bill, please\" in Korean?","How do I get a taxi?"]},
+  chips:["Recommend a nice café","Where's a good souvenir shop?","How do I get to Huinnyeoul Village?"]},
  ja:{who:"AIガイド",sub:"旅行中のできごとを話すと、船の時間に合わせて日程を組み直します。影島や韓国について何でも聞いてください。",ph:"何でも聞いてください（例：影島はどんな所？）",
-  chips:["影島で必ず食べたいものは？","「お会計お願いします」は韓国語で？","タクシーはどう呼ぶ？"]},
+  chips:["おすすめのカフェを教えて","お土産はどこで買えますか？","白瀬文化村へはどう行きますか？"]},
  zh:{who:"AI向导",sub:"告诉我们旅途中发生的事，我们会按船的时间重新安排行程。关于影岛和韩国的任何问题都可以问。",ph:"随便问（例：影岛有什么特色？）",
-  chips:["在影岛一定要吃什么？","“请结账”用韩语怎么说？","怎么叫出租车？"]}
+  chips:["推荐一家咖啡馆","哪里可以买纪念品？","怎么去白滩文化村？"]}
 };
 // 대화창 문구에 AI 가이드를 더함: 이름·설명·입력칸 안내·추천 질문
 for(const [l,a] of Object.entries(ASK_T))if(TEAMT[l]){
@@ -84,9 +84,10 @@ function askCtx(tm,raw){
     if(now!=null&&now>=0&&now<2880)ctx.now=hmD(now);
     if(r){
       ctx.ship=r.c?.name||"";ctx.back=hmD(teamLimit());ctx.dep=r.c?hmD(r.c.dep):"";
-      ctx.plan=(r.sim?.stops||[]).map(x=>`${hmD(x.at)} ${teamName(x.p)}`);
+      ctx.plan=(r.sim?.stops||[]).map(x=>`${hmD(x.at)} ${teamName(x.p)} (${t().modes[x.lg.mode]} ${x.lg.min}${t().min})`); // 괄호 = 앞 장소에서 오는 방법·시간
+      if(typeof teamWxCtx==="function")ctx.weather=teamWxCtx(); // 예보 (js/18j-team-info.js)
       const here=tm.here!=="T"&&r.chosen.find(p=>p.id===tm.here);
-      ctx.here=here?teamName(here):teamT().atT;
+      ctx.here=tm.hereOff?.said||(here?teamName(here):teamT().atT);
     }
     ctx.places=PLACES.filter(p=>!p.out).map(teamName).filter(Boolean);
     if(state.cdate){const d=new Date(state.cdate+"T00:00");if(!isNaN(d))ctx.today=`${state.cdate} (${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()]})`}
@@ -95,6 +96,11 @@ function askCtx(tm,raw){
     ctx.foods=FOOD.slice(0,50).map(f=>`${foodNameL(f,L)} | ${(FT[L]||FT.en||FT.ko).cat[f.c]||f.c}`);
   }catch(e){console.warn("[ask] 상황을 다 모으지 못함",e)}
   return ctx;
+}
+// 조각 하나의 글. 숫자만 든 조각은 response가 글자가 아니라 숫자(17)로 와서 "17:30"이 ":30"이 됐음 → 원래 글자(choices)를 먼저 씀 ("00"이 0이 되지 않게, 2026-12-17)
+function askChunk(j){
+  const c=j?.choices?.[0]?.delta?.content;if(typeof c==="string")return c;
+  return typeof j?.response==="string"||typeof j?.response==="number"?String(j.response):"";
 }
 // Workers AI 스트림(SSE: data: {"response":"글"} … data: [DONE])을 읽으며 onText(지금까지 글)를 부름
 async function askStream(body,onText){
@@ -111,7 +117,7 @@ async function askStream(body,onText){
       for(const ln of lines){
         const d=ln.replace(/^data:\s?/,"").trim();
         if(!ln.startsWith("data:")||!d||d==="[DONE]")continue;
-        try{const j=JSON.parse(d);if(typeof j.response==="string"&&j.response){txt+=j.response;onText(txt)}}catch(e){}
+        try{const j=JSON.parse(d);const c=askChunk(j);if(c){txt+=c;onText(txt)}}catch(e){}
       }
     }
     return txt.trim()||null;
@@ -135,7 +141,7 @@ async function teamFree(tm,raw){
   if(state.team!==tm)return; // 기다리는 동안 처음으로 돌아갔거나 배를 바꿈
   if(txt){st.txt=txt;st.html=askHTML(txt)}
   else if(spare){if(host)host.steps=host.steps.filter(x=>x!==st);else{const i=tm.log.findIndex(m=>m.steps?.includes(st));if(i>=0)tm.log.splice(i,1)}}
-  else{st.who="lead";st.txt=T.huh;st.html=null} // AI 가이드가 안 되면 예전 안내
+  else{st.who="lead";st.txt=typeof infoOffline==="function"?infoOffline(raw):T.huh;st.html=null} // AI 가이드가 안 되면 앱이 아는 것만 (js/18j-team-info.js)
   teamDraw();
 }
 

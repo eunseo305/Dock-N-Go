@@ -32,9 +32,9 @@ Camera:
 - 0-2s: wide full-body shot. Eye level with the seagull. 35mm lens. Camera straight down the center of the gangway, railings forming symmetrical leading lines toward the ship. Seagull in the lower center third. Slow dolly backward as the seagull walks toward the camera. Deep focus: ship visible but slightly soft.
 - 2-5.5s: medium full-body shot on the pier. Eye level. 50mm lens. Seagull centered, filling about half the frame height. Shallow depth of field, ship and sea softly blurred. Camera holds still with a very slow push in.
 Action:
-- 0-2s: walks down the gangway toward the camera with small bouncy steps, wings slightly out for balance.
-- 2-3s: steps onto the pier and stops.
-- 3-4.5s: turns its head to look left, then right, eyes wide with curiosity.
-- 4.5-5.5s: smiles and does a small happy hop. The scene ends on the pier; the seagull does not walk on in this scene.
+- 0-2s: walks down the last steps of the gangway toward the camera at a calm, relaxed pace, wings slightly out for balance. No running, no jumping.
+- 2-3s: steps onto the pier and stops, both feet flat on the planks. It has arrived.
+- 3-4s: turns its head gently to look left, then right, eyes wide with curiosity.
+- 4-5.5s: looks at the camera and breaks into a big happy smile, beak open, eyes closed into happy curves, cheeks pink. It stands still with both feet on the pier and holds the smile to the end. The scene ends on the pier; the seagull does not walk on in this scene.
 
-NEGATIVE PROMPT: captain hat, sailor hat, any hat, sunglasses over the eyes, missing sunglasses, missing feather tuft, missing eyelashes, missing bow tie, missing backpack, character design change, different body shape, different colors, different cruise ship design, ship anchored far from land, ship floating in open sea, ship sailing away, ship moving, handheld shake, jerky camera, sudden lighting change within a scene, extra limbs, deformed wings, horizontal frame, subtitles, watermark, hazy or grey sky, golden-hour or sunset sky
+NEGATIVE PROMPT: running, jumping, hopping, feet leaving the ground together, captain hat, sailor hat, any hat, sunglasses over the eyes, missing sunglasses, missing feather tuft, missing eyelashes, missing bow tie, missing backpack, character design change, different body shape, different colors, different cruise ship design, ship anchored far from land, ship floating in open sea, ship sailing away, ship moving, handheld shake, jerky camera, sudden lighting change within a scene, extra limbs, deformed wings, horizontal frame, subtitles, watermark, hazy or grey sky, golden-hour or sunset sky

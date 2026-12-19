@@ -20,13 +20,14 @@ const spareT=()=>SPARE_T[state.lang]||SPARE_T.en;
 
 /* 지금 일정에 한 곳을 더 넣을 수 있는 곳들. cap = 손님이 말한 쓸 수 있는 시간(분), 없으면 null
    → {list:[{p, at: 도착 시각, extra: 일정이 늘어나는 분, end: 터미널 도착}], base: 지금 일정의 터미널 도착, limit} */
-function teamSpareFind(tm,cap){
+// ok = 이 조건에 맞는 곳만 (js/18j-team-info.js "기념품 어디서 사?"). 없으면 모두
+function teamSpareFind(tm,cap,ok){
   const r=lastR,k=r.chosen.findIndex(p=>p.id===tm.here),done=r.chosen.slice(0,k+1),left=r.chosen.slice(k+1);
   const opt={wx:tm.wx,tired:tm.tired,mob:tm.mob,remove:[],noCafe:!!tm.noCafe,dropCafe:!!tm.noCafe,allergy:teamAvoid(tm),noKinds:[],neg:[]};
   const trip=teamTrip(r,k),ev=v=>teamEval(done,v,trip,opt),limit=teamLimit(),base=ev(left).end;
   const used=new Set(r.chosen.map(p=>p.id)),list=[];
   for(const p of PLACES){
-    if(used.has(p.id)||p.out||!COORD[p.id]||(typeof isVisited==="function"&&isVisited(p.id))||teamBlock(p,opt)||(careOn()&&careNo(p))||teamClosed(p))continue;
+    if(ok&&!ok(p)||used.has(p.id)||p.out||!COORD[p.id]||(typeof isVisited==="function"&&isVisited(p.id))||teamBlock(p,opt)||(careOn()&&careNo(p))||teamClosed(p))continue;
     let best=null;
     for(let i=0;i<=left.length;i++){
       const e=ev([...left.slice(0,i),p,...left.slice(i)]);

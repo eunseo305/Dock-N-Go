@@ -15,3 +15,5 @@ node_modules/
 # 10MB 넘는 영상은 올리지 않음 (포스터 + 외부 링크로 연결)
 *.mp4
 *.mov
+# 처음 화면 영상은 앱에 필요해서 올림 (0.7MB)
+!img/opening/opening.mp4

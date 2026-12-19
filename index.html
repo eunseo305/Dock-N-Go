@@ -7,15 +7,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=43">
+<link rel="stylesheet" href="css/style.css?v=44">
 <link rel="stylesheet" href="css/skin-a.css?v=20">
-<link rel="stylesheet" href="css/skin-cruise.css?v=3">
+<link rel="stylesheet" href="css/skin-cruise.css?v=4">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css?v=1"> <!-- 글꼴 Pretendard: 스킨 CSS 뒤에 둬야 글꼴 변수를 덮어씀 -->
 <!-- 🎄 크리스마스 테마 스위치 ───────────────────────────────
      XMAS = "auto"(12월 21일~31일 자동으로 켬) · "on"(항상 켬) · "off"(끔)
      테마를 통째로 빼려면 아래 두 줄을 지우면 됨 (테마 파일: js/xmas.js, css/xmas.css) -->
 <script>var XMAS="auto";</script>
-<script src="js/xmas.js?v=4"></script>
+<script src="js/xmas.js?v=5"></script>
 <!-- ─────────────────────────────────────────────────── -->
 <!-- 홈 화면에 추가 (앱처럼 설치). 아이폰은 홈 화면 앱에서만 웹 푸시 알림이 됨 (js/19-push.js) -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -24,30 +24,22 @@
 <meta name="theme-color" content="#ffffff">
 </head>
 <body>
-<!-- 로딩 화면: 처음 들어올 때 앱 소개 (js/00-splash.js가 언어를 맞추고 다 열리면 닫음) -->
+<!-- 로딩 화면: 크루즈 영상 위에 앱 이름 (js/00-splash.js가 영상·언어를 맞추고 영상이 끝나면 닫음) -->
 <div id="splash" translate="no" role="dialog" aria-modal="true" aria-labelledby="sp-name" tabindex="-1">
-  <div class="sp-in">
-    <div class="sp-logo"><svg width="92" height="68" viewBox="0 0 46 34" aria-hidden="true">
-      <path d="M27 5q1.5-1.5 3 0q1.5-1.5 3 0M35 2q1-1 2 0q1-1 2 0" fill="none" stroke="#0b2350" stroke-width="1.2" stroke-linecap="round"/>
-      <path d="M6.5 25V13l1-3h3l1 3v12z" fill="#0b2350"/><rect x="7.6" y="6.5" width="2.8" height="3" fill="#0b2350"/><path d="M7 6.5l2-2 2 2z" fill="#0b2350"/>
-      <path d="M13 23h31l-4.5 5H17.5z" fill="#1d6fe8"/>
-      <path d="M16 23l3.5-5.5h16.5l4.5 5.5z" fill="#fff" stroke="#0b2350" stroke-width="1.4" stroke-linejoin="round"/>
-      <path d="M21.5 17.5l2-3h9.5l2 3" fill="#fff" stroke="#0b2350" stroke-width="1.4" stroke-linejoin="round"/>
-      <path d="M20.5 20.5h17" stroke="#0b2350" stroke-width="1.3" stroke-dasharray="1.6 1.4"/>
-      <path d="M1 30c5 3 10 3 15 0s10-3 15 0 10 3 14 0" fill="none" stroke="#3b9bf5" stroke-width="2.2" stroke-linecap="round"/>
-    </svg></div>
-    <div class="sp-name" id="sp-name">도크 앤 고<small>DOCK &amp; GO</small></div>
-    <p class="sp-t">출항 전까지, 영도를 알차게</p>
-    <p class="sp-p">크루즈 손님을 위한 영도 여행 도우미</p>
-    <ul class="sp-f">
-      <li>🚢 배 출항 시간에 맞춘 여행 코스 추천</li>
-      <li>🍜 맛집 탭에서 가게를 골라 일정 만들기</li>
-    </ul>
-    <div class="sp-load"><div class="sp-bar"><b></b></div><span class="sp-l">준비하고 있어요…</span></div>
+  <div class="sp-stage">
+    <div class="sp-film" aria-hidden="true"></div> <!-- 첫 장면 사진(CSS 배경) + 영상(js가 넣음) -->
+    <div class="sp-head">
+      <div class="sp-name" id="sp-name">도크 앤 고<small>DOCK &amp; GO</small></div>
+    </div>
+    <div class="sp-foot">
+      <p class="sp-t">출항 전까지, 영도를 알차게</p>
+      <p class="sp-p">크루즈 손님을 위한 영도 여행 도우미</p>
+      <button type="button" class="sp-skip">눌러서 바로 시작</button>
+      <div class="sp-bar" aria-hidden="true"><b></b></div>
+    </div>
   </div>
-  <span class="sp-skip">눌러서 바로 시작</span>
 </div>
-<script src="js/00-splash.js?v=5"></script>
+<script src="js/00-splash.js?v=6"></script>
 <div class="app">
   <header class="top">
     <div class="brand" aria-label="Dock &amp; Go">
@@ -76,7 +68,7 @@
 
 <!-- 순서가 중요해요: 위 파일에서 만든 것을 아래 파일이 씁니다. 새 파일은 14-start.js 바로 위에 넣으세요. -->
 <script src="js/01-text.js?v=1"></script>
-<script src="js/02-places.js?v=7"></script>
+<script src="js/02-places.js?v=8"></script>
 <script src="js/03-cruises.js?v=8"></script>
 <script src="js/04-sample-data.js"></script>
 <script src="js/05-travel.js?v=11"></script>
@@ -122,26 +114,30 @@
 <script src="js/12e-place-kind.js?v=3"></script>
 <script src="js/12d-map-sticky.js?v=8"></script>
 <script src="js/10d-photo-fit.js?v=2"></script>
-<script src="js/18-team.js?v=23"></script>
-<script src="js/18b-team-chat.js?v=25"></script>
+<script src="js/18-team.js?v=28"></script>
+<script src="js/18b-team-chat.js?v=29"></script>
 <script src="js/18f-dokgo-fab.js?v=1"></script> <!-- AI 챗봇 버튼 그림: 크루즈 배 → 마스코트 독고 얼굴 -->
-<script src="js/18c-team-ask.js?v=3"></script>
-<script src="js/18d-team-where.js?v=3"></script>
-<script src="js/18e-team-spare.js?v=5"></script>
+<script src="js/18c-team-ask.js?v=8"></script>
+<script src="js/18d-team-where.js?v=4"></script>
+<script src="js/18e-team-spare.js?v=6"></script>
 <script src="js/18f-team-addask.js?v=3"></script>
-<script src="js/18g-team-near.js?v=3"></script>
+<script src="js/18g-team-near.js?v=5"></script>
 <script src="js/18h-team-other.js?v=2"></script>
-<script src="js/18i-team-faq.js?v=2"></script>
+<script src="js/18i-team-faq.js?v=7"></script>
+<script src="js/18j-team-info.js?v=7"></script> <!-- 챗봇: 질문(날씨·코스·가는 길)에는 일정을 바꾸지 않고 답만 -->
 <script src="js/19-return-alert.js?v=10"></script>
 <script src="js/19-push.js?v=3"></script>
 <script src="js/19b-calendar.js?v=1"></script>
 <script src="js/16e-food-pick.js?v=3"></script>
 <script src="js/16h-place-pick.js?v=5"></script>
-<script src="js/20-stamp.js?v=25"></script>
+<script src="js/20-stamp.js?v=28"></script>
 <script src="js/19e-back-button.js?v=2"></script> <!-- 뒤로 가기: 앱을 나가지 않고 전 화면·탭으로 -->
 <script src="js/12i-mysel-fold.js?v=2"></script> <!-- 결과 화면 내 선택 접기 -->
 <script src="js/12j-reroll-time.js?v=5"></script> <!-- 다른 곳 버튼: 여행 중에는 앞으로 갈 곳만 바꿈 -->
+<script src="js/09f-short-route.js?v=1"></script> <!-- 카테고리에 맞는 곳만 + 이동이 가장 짧은 순서 -->
 <script src="js/09g-coin.js?v=2"></script> <!-- 동전 던지기 추천: 랜드마크 65%, 나머지 가게 50% -->
+<script src="js/18j-team-rec.js?v=5"></script> <!-- 챗봇 추천 부탁: 코스 대신 가게·장소 목록, 가까운·인기순 버튼 -->
+<script src="js/18k-team-want-list.js?v=1"></script> <!-- "국밥 먹고 싶어"·"카페 가고 싶어"·"배고파요"도 바로 넣지 않고 가까운 순 목록부터 -->
 <script src="js/14-start.js?v=3"></script>
 <script src="js/15-weather.js?v=6"></script>
 <script src="js/15b-weather-fold.js?v=2"></script>

@@ -220,6 +220,7 @@ node tests/run.mjs
 - 따로 넣을 환경변수는 없어요. 허용 주소(`ALLOWED_ORIGINS`)는 `worker/wrangler.jsonc`에 있고, `localhost`·`127.0.0.1`은 코드에서 따로 허용해요 (`worker/src/index.js`)
 - 이용 기록 저장(D1)은 내 컴퓨터에서는 임시 저장소를 써요. 실제 기록과 섞이지 않아요 `[확인 필요: wrangler 버전에 따라 다를 수 있음]`
 - 배포된 사이트는 `https://yeongdo-ai.yeongdoroot.workers.dev/`를 불러요(`js/07-ai.js` AI_PROXY)
+- AI 서버를 배포하는 법: [`worker/배포-안내.md`](worker/배포-안내.md) (`main`에 푸시해도 자동으로 배포되지 않아요)
 
 ## 관리자 페이지 처음 설정
 

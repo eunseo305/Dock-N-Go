@@ -40,9 +40,9 @@ let stampData=null,stampWatch=null,stampMsg="";
 /* 시연용: 주소 끝 ?stamp=full 이면 스탬프 3곳을 다 찍은 여권으로 보여 줌 (2026-12-15 사용자 요청 "스탬프 다 모인 경우로")
    - 이 기기에 저장하지 않음 (주소에서 빼면 원래 기록 그대로). 손님 화면은 그대로 */
 const STAMP_DEMO=["huinnyeoul","taejongdae","bridge"];
-/* STAMP_DEMO_DAY: 이 날(보는 사람 기기 날짜)에는 주소 없이도 모든 손님에게 다 찍힌 여권 (2026-12-15 사용자 요청 "오늘 하루만 스탬프 다 찍힌 상태로 배포")
+/* STAMP_DEMO_DAY: 이 날(보는 사람 기기 날짜)에는 주소 없이도 모든 손님에게 다 찍힌 여권 (2026-12-15 처음, 2026-12-17·2026-12-18 사용자 요청 "오늘 하루 스탬프 다 찍은 걸로")
    - 그날 GPS 스탬프는 쓰지 않음. 날이 지나면 저절로 원래대로. 끄려면 "" 로. ?stamp=0 은 그날에도 끔 */
-const STAMP_DEMO_DAY="2026-12-15";
+const STAMP_DEMO_DAY="2026-12-18";
 const stampDemoOn=(search,now)=>{const q=String(search||"");
   if(/[?&]stamp=0(&|$)/.test(q))return false;
   return /[?&]stamp=full(&|$)/.test(q)||(!!STAMP_DEMO_DAY&&!!now&&ymdOf(now)===STAMP_DEMO_DAY)};
@@ -248,7 +248,9 @@ function gullSVG(st,o){
     // 상의는 허리선(WST)에서 끝남 → 하의가 없어도 한 벌처럼 보이지 않음
     const tn=parseInt(st.top.slice(1),16),lite=(tn>>16)*.3+(tn>>8&255)*.59+(tn&255)*.11>190; // 밝은 옷이면 남색 줄, 아니면 흰 줄 (흰 옷에 흰 줄이 안 보이지 않게)
     const stripes=st.stripe?[143,155].map(y=>`<rect x="30" y="${y}" width="140" height="5" fill="${lite?"#1F4766":W}" opacity=".8"/>`).join(""):"";
-    shirt=`<clipPath id="dgClip"><path d="${BODY}"/></clipPath><g clip-path="url(#dgClip)"><path d="M30 136 Q100 124 170 136 V164 H149 Q100 173 51 164 H30 Z" fill="${st.top}"/>${stripes}</g><path d="M50 136 Q100 124 150 136 ${WST}" fill="none" ${ln}/>`;
+    // 2026-12-18 사용자 요청: 윗옷 경계선을 굵게 → 흰·밝은 옷도 몸통과 나뉘어 보임 (몸통 안쪽만 보이게 잘라서 두께 7의 절반쯤만 그려짐)
+    const SH="M30 136 Q100 124 170 136 V164 H149 Q100 173 51 164 H30 Z";
+    shirt=`<clipPath id="dgClip"><path d="${BODY}"/></clipPath><g clip-path="url(#dgClip)"><path d="${SH}" fill="${st.top}"/>${stripes}<path d="${SH}" fill="none" stroke="${N}" stroke-width="7" stroke-linejoin="round"/></g><path d="M50 136 Q100 124 150 136 ${WST}" fill="none" ${ln}/>`;
   }
   // 하의: 몸 아래쪽을 덮고 다리가 나옴 → 발이 조금 내려감. 허리선 위는 상의
   const bc=st.bottomC,hasB=st.bottom!=="none",FT=hasB?207:198;
