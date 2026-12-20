@@ -397,6 +397,13 @@ async function askProxy(raw){
     return r.ok?await r.json():null;
   }catch(e){return null}finally{clearTimeout(tm)}
 }
+// "유명한 곳·가볼 만한 곳·관광지 추천"처럼 종류를 말하지 않은 부탁 (2026-12-20 사용자 제보: "영도에서 유명한 곳 알려줘"에 AI가 문화·예술을 골랐음)
+// "유명한 카페·유명한 전시"처럼 종류가 붙은 말은 해당하지 않음. 이때 관심사는 글에 있는 말만 쓰고, 없으면 질문 화면에서 직접 고르게 함
+const ANY_PLACE=new RegExp([
+  "(?:유명한|유명|인기 ?있는|인기 ?많은|인기|가 ?볼 ?만한|갈 ?만한|볼 ?만한|구경할(?: ?만한)?|좋은|추천) ?(?:곳|데|장소|관광지|명소|여행지|스팟)","관광지|명소|가 ?볼 ?만한|핫플",
+  "\\b(?:famous|popular|best|top|nice|good|must[- ](?:see|visit)|recommended) (?:places?|spots?|sights?|attractions?|things)\\b","\\b(?:sightseeing|tourist (?:spots?|attractions?|places?)|must[- ]sees?|places to (?:go|visit|see))\\b",
+  "(?:有名な|人気の(?:ある)?|おすすめの?) ?(?:場所|所|ところ|スポット|観光地)","観光地|観光スポット|名所",
+  "(?:有名|著名|热门|熱門|好玩|推荐|推薦)的?(?:地方|景点|景點)","景点|景點"].join("|"),"i");
 async function askAI(){
   const raw=(state.aiText||"").trim();
   if(!raw||state.aiBusy)return;
@@ -464,6 +471,13 @@ async function askAI(){
       if(left!==low&&!loc.a.interests.includes("food")&&!moodsOf(left).some(k=>k!=="view"&&k!=="dessert")){res.a.interests=res.a.interests.filter(k=>k!=="food");res.moods=res.moods.filter(k=>k==="view"||k==="dessert");res.picks=[]}}
     // 관심 없다고 한 관심사는 AI가 골라도 뺌 (2026-12-08: "not into coffee", "Anything but museums")
     {const ni=negInterests(txt);if(ni.length)res.a.interests=res.a.interests.filter(k=>!ni.includes(k))}
+    // 종류를 말하지 않은 부탁이면 AI가 짐작한 관심사는 버림. 음식·카페 말도 없으면 AI가 고른 메뉴·가게도 버림 (그걸로 음식·카페 관심사가 붙음)
+    if(ANY_PLACE.test(txt)){
+      const keep=res.a.interests.filter(k=>loc.a.interests.includes(k));
+      if(keep.length<res.a.interests.length)res.note=""; // 지어낸 관심사로 쓴 AI 한마디도 버림
+      res.a.interests=keep;
+      if(!loc.a.interests.some(k=>k==="food"||k==="cafe")){res.moods=[];res.picks=[]}
+    }
     if(!res.a.interests.length)res.a.interests=loc.a.interests;
     res.a.want=loc.a.want; // 콕 집은 장소는 AI 답과 상관없이 단어로 찾음
     if(!res.ship)res.ship=loc.ship;
