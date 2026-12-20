@@ -1212,6 +1212,41 @@ export const CASES = [
     expect: `[true,"beauty","view"]`,
   },
   {
+    name: "리롤: 문화·예술만 골랐으면 새로 들어오는 곳은 모두 문화·예술 (채움용 카페·풍경·해녀촌 자리도)",
+    src: "2026-12-20 사용자 제보 '문화예술만 선택했는데 다른 곳을 누르면 음식점이나 카페가 나와' (js/12g-reroll.js rerollKinds)",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.myPick=[];
+      let changed=0;const bad=new Set();
+      for(const h of [90,120,150,180,240,null]){state.route=null;state.a={...blankA(),comp:"solo",interests:["culture"],hours:h};const r=plan();
+        for(let k=0;k<10;k++){const x=rerollPlan(r);if(!x)continue;
+          x.route.forEach((p,i)=>{if(p.id!==r.chosen[i].id){changed++;if(rerollKind(p)!=="culture")bad.add(p.id)}})}}
+      JSON.stringify([changed>0,[...bad]])`,
+    expect: "[true,[]]",
+  },
+  {
+    name: "리롤: 관심사가 카페뿐이어도 카페를 한 코스에 더 늘리지 않음",
+    src: "2026-12-20 (js/12g-reroll.js rerollPlan, 카페는 한 코스에 한 곳 규칙)",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.myPick=[];state.route=null;
+      state.a={...blankA(),comp:"solo",interests:["cafe"]};const r=plan(),n=v=>v.filter(p=>rerollKind(p)==="cafe").length;
+      let ok=true;for(let k=0;k<10;k++){const x=rerollPlan(r);if(x&&n(x.route)>Math.max(1,n(r.chosen)))ok=false}
+      JSON.stringify([rerollHas(r),ok])`,
+    expect: "[true,true]",
+  },
+  {
+    name: "AI가 '유명한 곳'에 문화·예술을 지어내도 관심사를 잡지 않고 질문으로 물어봄 (글에 있는 관심사는 남김)",
+    src: "2026-12-20 사용자 제보 '영도에서 유명한 곳 알려줘에 문화예술이 잡혔어' (js/07-ai.js ANY_PLACE)",
+    code: `(async()=>{const out=[];
+      const ask=async(txt,ints)=>{askProxy=async()=>({nat:null,comp:null,interests:ints,ship:null,moods:[],picks:[FOOD[0].n],note:"문화를 즐기는 하루"});
+        state.aiText=txt;await askAI();out.push(state.a.interests.join("+")+(aiMissing().includes("interests")?"?":""))};
+      await ask("영도에서 유명한 곳 알려줘",["culture"]);
+      await ask("What are the famous places in Yeongdo?",["culture","view"]);
+      await ask("影島で有名な場所を教えて",["culture"]);
+      await ask("影岛有名的地方",["culture"]);
+      await ask("유명한 박물관이랑 유명한 곳 알려줘",["culture"]);
+      await ask("유명한 전시 보고 싶어요",["culture"]);
+      return JSON.stringify([out.slice(0,4),out[4].startsWith("culture"),out[5].startsWith("culture")])})()`,
+    expect: '[["?","?","?","?"],true,true]',
+  },
+  {
     name: "지도 탭 스크롤: 지도가 줄어드는 도중에도 고정 판단이 바뀌지 않음 (떨림 방지)",
     src: "2026-12-08 사용자 제보 '스크롤 내릴 때 렉 걸리는 것처럼' (js/12d-map-sticky.js)",
     code: `JSON.stringify([...new Set([320,300,260,230].map(h=>mapStickyRoom({barTop:620,top:60,boxH:100+h,areaH:h,fullH:320,subH:50})))])`,
