@@ -88,7 +88,7 @@ const PLACES=[
 // 바다상점: 처음(2026-12-08)엔 alt·askOnly라서 말할 때만 넣었음 → 2026-12-16 사용자 요청으로 다른 가게와 똑같이 (동전 추천, js/09g-coin.js). 소품샵·기념품을 말하면 먼저 넣는 건 그대로 (js/16c-custom-mood.js souvAsk)
 // indoor를 안 쓴 건 AI 기항지 팀이 쉴 곳으로 권하지 않게 하려고 (비 올 때 실내인지는 js/09-engine.js ENV)
 // askOnly: 예비 장소로도 알아서 넣지 않음 (2026-12-09 제보: 음식만 골랐는데 남은 시간이 짧아 예비 장소로 코스를 짜자 바다상점 한 곳만 나옴)
-{id:"badashop",zone:"W",seq:1.55,dwell:20,tags:[],stairs:false,meal:false,open:540,close:1080,
+{id:"badashop",zone:"W",seq:1.55,dwell:20,tags:["beauty"],stairs:false,meal:false,open:540,close:1080,
  name:{ko:"바다상점",en:"Bada Sangjeom (gift shop)",ja:"パダサンジョム（雑貨店）",zh:"Bada Sangjeom（杂货店）"},
  d:{ko:"흰여울마을의 소품 가게 · 흰여울길 273, 1층 · 09:00~18:00",en:"Small gift shop in Huinnyeoul Village · 273 Huinnyeoul-gil, 1F · 09:00–18:00",ja:"白瀬文化村の雑貨店・フィンヨウルギル273、1階・09:00～18:00",zh:"白滩文化村的杂货小店 · Huinnyeoul-gil 273号1楼 · 09:00–18:00"}},
 

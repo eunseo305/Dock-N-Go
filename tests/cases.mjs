@@ -2704,16 +2704,17 @@ export const CASES = [
     expect: "true,0,4",
   },
   {
-    name: "고르게 추천: 손님·관심사·날씨를 섞어 짜면 장소마다 나오는 비율의 표준편차가 18%p 이하(예전 21%p)이고, 기본 장소는 모두 10% 넘게 나옴(예전 최소 7%). 관심사에 맞는 곳이 65% 넘음",
+    name: "고르게 추천: 손님·관심사·날씨를 섞어 짜면 장소마다 나오는 비율의 표준편차가 18%p 이하(예전 21%p)이고, 기본 장소는 모두 5% 넘게 나옴. 관심사에 맞는 곳이 85% 넘음",
     src: "2026-12-14 사용자 요청 (js/09e-even.js EVEN. 장소·점수 규칙을 바꿔서 실패하면 보정값을 다시 맞출 것)",
+    // 2026-12-18 관심사에 맞는 곳만 넣기(js/09f-short-route.js)로 최소 비율이 10% → 6~7%, 관심사에 맞는 비율이 70% → 94%가 됨. 여기서 시험하지 않는 쇼핑(뷰티) 태그뿐인 바다상점은 뺌
     // 2026-12-16 동전 추천(js/09g-coin.js)이 켜지면 보정값을 쓰지 않음 → 동전을 끄고 예전 규칙만 봄
     code: `(()=>{COIN_ON=false;const R=seeded,keep=[state.a,state.cdate,state.ship,state.route];let sid="",N=0,hit=0,len=0;const n={};
       const I=["food","cafe","photo","view","culture","activity"],C=[];I.forEach((x,i)=>{C.push([x]);I.slice(i+1).forEach(y=>C.push([x,y]))});
       try{seeded=k=>R(sid+k);for(const d of ["2027-01-01","2027-02-24"]){setCruiseDate(d);for(const comp of ["solo","couple","friends","family","care"])for(const weather of ["sun","rain","hot","cold",null])for(const it of C){
           sid="t"+N;state.ship=CRUISES[0].id;state.route=null;state.a={...blankA(),comp,weather,interests:it,hours:N%3?null:240};
           N++;for(const p of plan().chosen){n[p.id]=(n[p.id]||0)+1;len++;if(p.tags.some(t=>it.includes(t)))hit++}}}
-        const v=PLACES.filter(p=>!p.out&&!p.shop&&!p.askOnly&&!p.alt).map(p=>(n[p.id]||0)/N);
-        const m=v.reduce((a,b)=>a+b)/v.length;return [Math.sqrt(v.reduce((a,x)=>a+(x-m)**2,0)/v.length)<=.18,Math.min(...v)>.1,hit/len>.65].join()}
+        const v=PLACES.filter(p=>!p.out&&!p.shop&&!p.askOnly&&!p.alt&&p.tags.some(t=>I.includes(t))).map(p=>(n[p.id]||0)/N);
+        const m=v.reduce((a,b)=>a+b)/v.length;return [Math.sqrt(v.reduce((a,x)=>a+(x-m)**2,0)/v.length)<=.18,Math.min(...v)>.05,hit/len>.85].join()}
       finally{seeded=R;[state.a,,state.ship,state.route]=keep;setCruiseDate(keep[1])}})()`,
     expect: "true,true,true",
   },
@@ -2815,12 +2816,11 @@ export const CASES = [
     expect: "[true,0,true,0,0,0,true]",
   },
   {
-    name: "동전 추천: 랜드마크(삼진어묵·해녀촌·짚라인·올리브영·모모스)는 코스의 55~75%, 다른 관광지는 그보다 적고, 맛집 목록 가게도 나옴. 같은 가게(30m 안)가 두 번 들어가지 않고, 같은 손님은 다시 짜도 같은 코스",
-    src: "2026-12-16 사용자 요청 '예비(말해야 나오는 가게)에서 다 빼고 모든 가게는 50%, 랜드마크는 60~70%' (js/09g-coin.js)",
+    name: "동전 추천: 관심사를 안 고르면 랜드마크(삼진어묵·해녀촌·짚라인·올리브영·모모스)는 코스의 55~75%, 다른 관광지는 그보다 적고, 맛집 목록 가게도 나옴. 같은 가게(30m 안)가 두 번 들어가지 않고, 같은 손님은 다시 짜도 같은 코스",
+    src: "2026-12-16 사용자 요청 '예비(말해야 나오는 가게)에서 다 빼고 모든 가게는 50%, 랜드마크는 60~70%' (js/09g-coin.js). 관심사를 고르면 js/09f-short-route.js가 먼저라 2026-12-20에 나눔 → 아래 경우",
     code: `(()=>{const R=seeded;let sid="",N=0,food=0,dup=0,same=0;const n={};
-      const I=["food","cafe","photo","view","culture","activity","beauty"],C=[[]];I.forEach((x,i)=>{C.push([x]);I.slice(i+1).forEach(y=>C.push([x,y]))});
-      try{seeded=k=>R(sid+k);for(const d of ["2027-01-01","2027-02-24"]){setCruiseDate(d);for(const comp of ["solo","couple","friends","fam","care"])for(const it of C){
-        sid="c"+N;N++;state.ship=CRUISES[0].id;state.route=null;state.a={...blankA(),comp,interests:it};
+      try{seeded=k=>R(sid+k);for(const d of ["2027-01-01","2027-02-24"]){setCruiseDate(d);for(const comp of ["solo","couple","friends","fam","care"])for(let k=0;k<29;k++){
+        sid="c"+N;N++;state.ship=CRUISES[0].id;state.route=null;state.a={...blankA(),comp,interests:[]};
         const ch=plan().chosen;if(plan().chosen.map(p=>p.id).join()===ch.map(p=>p.id).join())same++;
         for(const p of ch)n[p.id]=(n[p.id]||0)+1;
         if(ch.some(p=>p.courseFood))food++;
@@ -2828,6 +2828,29 @@ export const CASES = [
       finally{seeded=R}
       const r=id=>(n[id]||0)/N,land=["samjin","haenyeo","zipline","oliveyoung","momos"],other=PLACES.filter(p=>!land.includes(p.id)&&!p.out).map(p=>r(p.id));
       return JSON.stringify([land.every(id=>r(id)>=.55&&r(id)<=.75),Math.max(...other)<Math.min(...land.map(r)),food/N>.2,dup,same===N])})()`,
+    expect: "[true,true,true,0,true]",
+  },
+  {
+    name: "바다상점은 쇼핑: 쇼핑·뷰티만 고르면 코스의 20% 넘게 나오고, 문화·예술만 고르면 10%보다 적게 나옴",
+    src: "2026-12-20 사용자 요청 '바다상점은 쇼핑에 넣어' (js/02-places.js badashop tags)",
+    code: `(()=>{const R=seeded;let sid="";const rate=it=>{let N=0,n=0;for(const d of ["2027-01-01","2027-02-24"]){setCruiseDate(d);for(const comp of ["solo","couple","friends","fam","care"])for(let k=0;k<20;k++){
+        sid="b"+N;N++;state.ship=CRUISES[0].id;state.route=null;state.a={...blankA(),comp,interests:it};if(plan().chosen.some(p=>p.id==="badashop"))n++}}return n/N};
+      try{seeded=k=>R(sid+k);return JSON.stringify([rate(["beauty"])>.2,rate(["culture"])<.1])}finally{seeded=R}})()`,
+    expect: "[true,true]",
+  },
+  {
+    name: "몰림 막기: 관심사를 고르면 어느 장소도 코스의 60%를 넘지 않고, 뷰티를 안 골랐으면 올리브영·다이소는 10%보다 적게(빈자리 채우기로만), 뷰티를 고르면 그대로 나옴. 같은 가게가 두 번 들어가지 않음",
+    src: "2026-12-20 사용자 요청: 같은 곳만 나오면 몰림·다른 가게 배제. 문화·예술만 골라도 올리브영이 82% 나왔음 (js/09g-coin.js, js/09f-short-route.js)",
+    code: `(()=>{const R=seeded;let sid="",N=0,nb=0,shop=0,b=0,bs=0,dup=0;const n={};
+      const I=["food","cafe","photo","view","culture","activity","beauty"],C=[];I.forEach((x,i)=>{C.push([x]);I.slice(i+1).forEach(y=>C.push([x,y]))});
+      try{seeded=k=>R(sid+k);for(const d of ["2027-01-01","2027-02-24"]){setCruiseDate(d);for(const comp of ["solo","couple","friends","fam","care"])for(const it of C){
+        sid="c"+N;N++;state.ship=CRUISES[0].id;state.route=null;state.a={...blankA(),comp,interests:it};
+        const ch=plan().chosen,s=ch.some(p=>p.shop);for(const p of ch)n[p.id]=(n[p.id]||0)+1;
+        if(it.includes("beauty")){b++;if(s)bs++}else{nb++;if(s)shop++}
+        if(ch.some(p=>p.courseFood&&ch.some(q=>!q.courseFood&&(MY_CAT[q.id]==="food"||MY_CAT[q.id]==="cafe")&&COORD[q.id]&&distM(COORD[q.id],p.ll||COORD[p.id])<30)))dup++}}}
+      finally{seeded=R}
+      state.a={...blankA(),comp:"solo",interests:["culture"],want:["oliveyoung"]};state.ship=CRUISES[0].id;
+      return JSON.stringify([Math.max(...Object.values(n))/N<=.6,shop/nb<.1,bs/b>.7,dup,plan().chosen.some(p=>p.id==="oliveyoung")])})()`,
     expect: "[true,true,true,0,true]",
   },
 ];
