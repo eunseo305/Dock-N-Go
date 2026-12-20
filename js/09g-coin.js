@@ -6,7 +6,8 @@
      · 동전에서 이긴 곳만으로 3곳(ROUTE_MIN)이 안 되면 엔진이 원래대로 다른 곳으로 채움 (09-engine.js 빈자리 채우기)
    - 동전은 손님(기기)·크루즈 날짜마다 정해짐(crowdRnd, js/09d-crowd.js) → 화면을 다시 그려도, 다시 열어도 같은 코스
    - 맛집 목록(js/11-food.js) 가게도 모두 늘 후보 (예전: 음식·카페를 고르거나 말했을 때 3~5곳만)
-   - 다이소·올리브영은 뷰티를 안 골라도 동전에 참여. 롯데몰은 영도 밖(80분)이라 예전처럼 뷰티를 골랐을 때만
+   - 다이소·올리브영은 관심사를 하나도 안 골랐으면 동전에 참여. 관심사를 골랐는데 뷰티가 없으면 다른 장소처럼
+     3곳이 안 될 때 빈자리 채우기로만 들어감 (2026-12-20 사용자 요청: 문화·예술만 골라도 올리브영이 나와 몰렸음). 롯데몰은 영도 밖(80분)이라 예전처럼 뷰티를 골랐을 때만
    - 그대로 지키는 것: 손님이 이름·먹고 싶은 것을 말한 곳은 동전 없이 먼저, 휴무·날씨·계단·알레르기·"가기 싫어"(점수 -1),
      영업시간·배 시간, 식사 한 곳·카페 한 곳
    - "고르게 추천"(js/09e-even.js) 보정값과 삼진어묵 낮추기(09-engine.js snackLow)는 동전 코스에서는 쓰지 않음
@@ -39,6 +40,7 @@ const coinAsked=p=>!!state.a.want?.includes(p.id)||(p.wantBoost||0)>0||(typeof c
     if(s===-1&&p.shop&&!p.out&&!ints.includes("beauty")){
       state.a.interests=ints.concat("beauty");
       try{s=coinBaseScore(p)}finally{state.a.interests=ints}
+      if(s>0&&ints.length&&!coinAsked(p))return 0; // 관심사 밖 (js/09f-short-route.js와 같은 규칙: 0점은 빈자리 채우기에만)
     }
     if(s<=0)return s;
     if(coinSouvNo()&&(SOUV_PLACES.includes(p.id)||SOUV_SHOPS.includes(p.moodKey)))return -1;
