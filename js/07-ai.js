@@ -10,7 +10,7 @@ const KW={
   photo:["사진","인스타","photo","picture","instagram","写真","映え","拍照","打卡"],
   view:["바다","풍경","경치","등대","산책","탁 트인","확 트인","탁트인","등산","트레킹","sea","ocean","view","coast","stroll","lighthouse","sunset","노을","석양","夕日","夕焼け","日落","夕阳","hiking","hike","trekking","海","景色","绝景","海景","散歩","散步","灯台","ハイキング","登山","灯塔","徒步",
    "nature","trail","scenery","scenic","by the water","waterfront","seaside","beach","harbor","harbour","자연","自然"], // 2026-12-08: "We love nature and quiet trails"를 못 읽었음
-  culture:["박물관","예술","문화","벽화","museum","art","culture",
+  culture:["박물관","예술","문화","벽화","관광","museum","art","culture", // 관광: 2026-12-21 사용자 제보 "해산물, 카페, 관광"에 문화·예술이 안 들어감 ("관광지·관광 명소"는 아래 EN_WORD로 뺌)
    "history","historic","heritage","old building","역사","歴史","历史", // 2026-12-08: "history and old buildings"를 못 읽었음
    "博物館","アート","文化","艺术","博物馆"],
   activity:["액티비티","체험","짚라인","다누비","열차","낚시","어촌","activity","activities","zipline","zip line","train","fishing","adventur","exciting","thrill","adrenaline","アクティビティ","体験","ジップライン","釣り","活动","体验","滑索","钓鱼"],
@@ -115,7 +115,9 @@ const EN_WORD={
  // couple ≠ "a couple of hours", 남의 남편·아내(her husband, his wife)는 내 커플이 아님 (2026-12-08)
  couple:/couple(?!\s+(?:of|hours?|hrs?|days?|minutes?|mins?|more|places|spots|stops))/,
  // 朋友는 男朋友·女朋友 안에도 있음 → 그 앞이 男·女면 친구로 치지 않음. 我妈·我爸는 我妈妈 안에도 있어서 괜찮음 (2026-12-08 중국어)
- "朋友":/(?:^|[^男女])朋友/};
+ "朋友":/(?:^|[^男女])朋友/,
+ // "관광"은 문화·예술. "관광지·관광 명소·관광객"은 종류를 말하지 않은 부탁이라 아님 (아래 ANY_PLACE, 2026-12-20)
+ "관광":/관광(?! ?(?:지|명소|스[팟폿]|객|코스|안내))/};
 function has(txt,arr){return arr.some(w=>EN_WORD[w]?EN_WORD[w].test(txt):txt.includes(w.toLowerCase()))}
 // 노약자 말 말고 누구랑 왔는지(친구·커플·혼자·가족·아이) 말만 찾음. 배려와 같이 쓰려고 (splitComp)
 function compWho(raw){
@@ -471,6 +473,8 @@ async function askAI(){
       if(left!==low&&!loc.a.interests.includes("food")&&!moodsOf(left).some(k=>k!=="view"&&k!=="dessert")){res.a.interests=res.a.interests.filter(k=>k!=="food");res.moods=res.moods.filter(k=>k==="view"||k==="dessert");res.picks=[]}}
     // 관심 없다고 한 관심사는 AI가 골라도 뺌 (2026-12-08: "not into coffee", "Anything but museums")
     {const ni=negInterests(txt);if(ni.length)res.a.interests=res.a.interests.filter(k=>!ni.includes(k))}
+    // 글에 그대로 쓴 관심사 말(KW.interests)은 AI가 빠뜨려도 더함 (2026-12-21 사용자 제보: "가족여행, 해산물, 카페, 관광"에 AI가 음식만 답해 카페·문화가 빠짐)
+    for(const k of loc.a.interests)if(!res.a.interests.includes(k))res.a.interests.push(k);
     // 종류를 말하지 않은 부탁이면 AI가 짐작한 관심사는 버림. 음식·카페 말도 없으면 AI가 고른 메뉴·가게도 버림 (그걸로 음식·카페 관심사가 붙음)
     if(ANY_PLACE.test(txt)){
       const keep=res.a.interests.filter(k=>loc.a.interests.includes(k));
