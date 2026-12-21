@@ -25,9 +25,12 @@ function rrtMinOf(ms){
   return isNaN(m)?null:m;
 }
 // 코스에서 마지막으로 스탬프를 찍은 곳의 순서 (없으면 -1)
+// 시연용 여권(js/20-stamp.js stampDemoData: ?stamp=full, STAMP_DEMO_DAY)은 코스 장소를 다 찍힌 것처럼 보여줄 뿐 다녀온 게 아님 → 보지 않음
+// (2026-12-21 사용자 제보: 시연 날 20시 배를 15시에 고르니 코스 2곳이 다 '다녀온 곳'이 되어 다른 곳 버튼이 흐려짐)
 function rrtStampIdx(r){
   if(!r||!r.chosen||typeof stampLoad!=="function")return -1;
-  const got=new Set(stampLoad().s.map(x=>x.id));let k=-1;
+  const d=stampLoad();if(d.demo)return -1;
+  const got=new Set(d.s.map(x=>x.id));let k=-1;
   r.chosen.forEach((p,i)=>{if(got.has(p.id))k=i});
   return k;
 }
