@@ -184,9 +184,11 @@ function infoWxOn(day){
   if(day!==state.cdate){state.cdate=day;state.ship=null}
   try{return wxSummary()}finally{[state.cdate,state.ship]=old}
 }
+// 볼 시간: 06~23시. 오늘이면 지금부터 (새벽에 이미 그친 비로 우산을 챙기라고 하지 않게, 2026-12-21)
+const infoHourFrom=day=>day===kstToday()?Math.max(6,new Date(Date.now()+9*3600e3).getUTCHours()):6;
 // 비·눈이 예보된 시각을 이어서: "14:00~16:00" (낮 시간만)
 function infoWetHours(day){
-  const hs=Object.entries(WXJ?.hourly||{}).filter(([k,v])=>k.slice(0,10)===day&&(v.p>=WX_RULE.rainProb||v.pty>0&&v.p>=WX_RULE.wetProb)).map(([k])=>+k.slice(11,13)).filter(h=>h>=6&&h<23).sort((a,b)=>a-b);
+  const from=infoHourFrom(day),hs=Object.entries(WXJ?.hourly||{}).filter(([k,v])=>k.slice(0,10)===day&&(v.p>=WX_RULE.rainProb||v.pty>0&&v.p>=WX_RULE.wetProb)).map(([k])=>+k.slice(11,13)).filter(h=>h>=from&&h<23).sort((a,b)=>a-b);
   const out=[];
   for(const h of hs){const l=out[out.length-1];if(l&&l[1]===h)l[1]=h+1;else out.push([h,h+1])}
   return out.map(([a,b])=>`${hmD(a*60)}~${hmD(b*60)}`);
@@ -195,8 +197,12 @@ function infoWxDay(raw,day){
   const I=infoT(),s=infoWxOn(day),d=infoDate(day);
   if(s.status!=="ok")return s.status==="none"||s.status==="noneDay"?{none:true,txt:I.none(d)}:{fail:true,txt:I.fail};
   const all=INFO_WXALL.test(raw),rain=all||INFO_RAIN.test(raw),wind=INFO_WIND.test(raw),temp=all||INFO_TEMP.test(raw)||!rain&&!wind;
-  const lead=[],p=s.p??null,wets=s.mid?[]:infoWetHours(day);
-  if(rain&&p!=null)lead.push(s.cat==="rain"||wets.length?I.umbYes:p>=30?I.umbMay:I.umbNo);
+  const lead=[],wets=s.mid?[]:infoWetHours(day),today=day===kstToday()&&!s.mid;
+  // 강수확률은 위에서 본 시간의 최댓값 → 우산 말·비 오는 시각과 서로 맞음. 오늘은 남은 시간만
+  const ps=s.mid?[]:Object.entries(WXJ.hourly).filter(([k,v])=>k.slice(0,10)===day&&+k.slice(11,13)>=infoHourFrom(day)&&+k.slice(11,13)<(wets.length||today?24:0)&&typeof v.p==="number").map(([,v])=>v.p);
+  const p=today?(ps.length?Math.max(...ps):s.p??null):wets.length?Math.max(s.p||0,...ps):s.p??null;
+  const wetNow=today&&WXNOW&&WXNOW.at.slice(0,10)===day&&WXNOW.pty>0&&+WXNOW.at.slice(11,13)>=infoHourFrom(day)-1; // 지금 비·눈이 오는 중
+  if(rain&&p!=null)lead.push(wets.length||wetNow||!today&&s.cat==="rain"?I.umbYes:p>=30?I.umbMay:I.umbNo);
   if(temp){
     const hi=s.tMax??s.tMin,feel=typeof s.feelMin==="number"&&s.feelMin<99?s.feelMin:s.tMin??s.tMax;
     lead.push(I.wear[hi>=WX_RULE.hotTemp?4:feel<=WX_RULE.coldFeel?0:feel<=12?1:feel<=19?2:3]);
