@@ -1355,6 +1355,16 @@ export const CASES = [
   })),
   // ---------- 화면 ----------
   {
+    name: "일정 탭 장소 추가: 목록에서 흰여울문화마을을 고르고 머무는 시간 칸에 30을 쓰면 30분으로 들어감(기본 50분 아님). 칸을 안 고치면 그 장소 기본 시간",
+    src: "2026-12-21 제보 '흰여울 문화마을 머무는 시간 30분으로 추가해도 자동으로 50분으로 바뀌어서 일정에 등록돼' (js/12-result.js edAddPlan)",
+    code: `(()=>{setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.dwell={};
+      const ids=plan().chosen.map(p=>p.id).filter(id=>id!=="huinnyeoul"),dw=()=>plan().sim.stops.find(x=>x.p.id==="huinnyeoul")?.dw;
+      let x=edAddPlan(ids,1,"huinnyeoul","30");state.route=x.route;state.dwell=x.dwell;const a=dw();
+      state.dwell={huinnyeoul:90};x=edAddPlan(ids,1,"huinnyeoul",String(findPlace("huinnyeoul").dwell));state.route=x.route;state.dwell=x.dwell;const b=dw();
+      state.route=null;state.dwell={};return JSON.stringify([a,b,addPanelHTML({chosen:[]},0).includes('value="'+PLACES[0].dwell+'"')])})()`,
+    expect: `[30,50,true]`,
+  },
+  {
     name: "날씨 예보를 못 불러오면 몇 분 뒤 다시 불러옴 (새로고침 안 해도 됨)",
     src: "2026-12-14 사용자 제보 'Run workflow 했는데도 안 되네' — 처음 한 번만 불러와서 실패가 계속 남음 (js/15-weather.js loadWeather)",
     code: `(async()=>{
@@ -1534,9 +1544,10 @@ export const CASES = [
         if(!rerollRun())break;lastR=plan();
         if(lastR.chosen[0].id!==p0.id||lastR.sim.stops[0].at!==700)keep=false;
         if(lastR.chosen.map(p=>p.id).join()!==before)changed=true;
-        const sl=ppSlots(),want=lastR.chosen.filter(p=>!p.out).slice(0,3).map(p=>p.id);
+        const sl=ppSlots(),th=sl.map(b=>stampThemeOf(b.x));
         if(!(sl[0].x.id===p0.id&&sl[0].at))stay=false;
-        if(sl.map(b=>b.x.id).join()!==want.join())follow=false;
+        // 여권 칸: 테마마다 하나, 안 찍은 칸은 지금 코스의 장소 (2026-12-21 테마 규칙)
+        if(new Set(th).size!==th.length||sl.some(b=>!b.at&&!lastR.chosen.some(p=>p.id===b.x.id)))follow=false;
         const sp=new Set(stampSpots().map(p=>p.id));
         for(const p of lastR.chosen)if(p.custom&&!p.out){customSeen=true;if(!sp.has(p.id))customOk=false}
       }
@@ -1556,6 +1567,18 @@ export const CASES = [
       NOW+=60;lastR=plan();rerollRun();lastR=plan();
       JSON.stringify([at0===s0.at+10,lastR.sim.stops[0].p.id===s0.p.id&&lastR.sim.stops[0].at===s0.at+10])`,
     expect: "[true,true]",
+  },
+  {
+    name: "리롤: 스탬프 시연(다 찍힌 여권)은 진짜로 다녀온 게 아니므로 '다른 곳'을 잠그지 않음",
+    src: "2026-12-21 사용자 제보 '오늘날짜 20시 출발 크루즈로 선택했는데 다른곳이 안 눌러져' (js/12j-reroll-time.js rrtStampIdx)",
+    code: `(()=>{const keepQ=location.search,keepT=stampDemoT;
+      try{location.search="?stamp=full";stampDemoT=0;
+      setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.myPick=[];state.rerollPin=null;
+      state.a={...blankA(),comp:"solo",interests:["food","cafe","view","culture"],hours:150};
+      lastR=plan();const r=lastR,demo=!!stampLoad().demo&&stampLoad().s.some(x=>r.chosen.some(p=>p.id===x.id));
+      return JSON.stringify([demo,rrtStampIdx(r),rerollHas(r)])}
+      finally{location.search=keepQ;stampDemoT=keepT;stampData=null}})()`,
+    expect: "[true,-1,true]",
   },
   {
     name: "리롤: 문화·예술만 골랐으면 새로 들어오는 곳은 모두 문화·예술 (채움용 카페·풍경·해녀촌 자리도)",
@@ -2067,6 +2090,29 @@ export const CASES = [
   },
   // ---------- 질문과 상황 구별 (js/18j-team-info.js) ----------
   {
+    name: "팀: 오늘 날씨는 남은 시간만 봄. 새벽에 그친 비로 우산을 챙기라고 하지 않고, 우산 말과 강수확률이 서로 맞음",
+    src: "2026-12-21 화면 확인 중 발견: '비나 눈이 올 가능성이 높아요'라면서 '강수확률 0%' (새벽 6~8시 비가 이미 그친 뒤, js/18j-team-info.js infoWxDay)",
+    code: `(()=>{const D=Date,W=WXJ,N=WXNOW,S=wxState,L=state.lang,C=[state.cdate,state.ship],day="2027-03-10";
+      const run=(kst,wet,lang)=>{const t=D.parse(day+"T"+kst+":00+09:00");
+        globalThis.Date=class extends D{constructor(...a){a.length?super(...a):super(t)}static now(){return t}};
+        const hourly={};for(let h=0;h<24;h++){const w=wet.includes(h);hourly[day+"T"+String(h).padStart(2,"0")+":00"]={t:5,w:3,sky:w?4:1,pty:w?1:0,p:w?60:0,mm:w?1:0}}
+        WXJ={hourly,daily:{[day]:{tmn:2,tmx:8}},mid:{}};WXNOW=null;wxState="ok";state.cdate=day;state.ship=null;
+        const x=infoWxDay("오늘 날씨 어때요?",day).txt;return [x.includes(INFO_T.ko.umbYes),(x.match(/강수확률 (\\d+)%/)||[])[1],/예보 시간/.test(x)].join()};
+      try{state.lang="ko";return JSON.stringify([run("12:00",[6,7]),run("05:00",[6,7]),run("12:00",[20,21]),run("15:00",[10,11,12]),run("12:00",[])])}
+      finally{globalThis.Date=D;WXJ=W;WXNOW=N;wxState=S;state.lang=L;[state.cdate,state.ship]=C}})()`,
+    expect: `["false,0,false","true,60,true","true,60,true","false,0,false","false,0,false"]`,
+  },
+  {
+    name: "팀: 영도 이름의 유래는 정해진 답(절영도)으로. 영도대교·다른 장소·'왜 유명해'는 이 답이 아님",
+    src: "2026-12-21 화면 확인 중 발견: '영도는 왜 영도라고 불러요?'에 AI가 '영주들이 사는 곳'이라고 지어냄 (js/18i-team-faq.js name)",
+    code: `(()=>{const k=x=>(teamFaqFind(x)||{}).k||"";
+      const yes=["영도는 왜 영도라고 불러요?","왜 영도예요?","영도 이름의 유래가 뭐예요?","영도 뜻이 뭐야?","영도가 무슨 뜻이에요?","Why is it called Yeongdo?","What does Yeongdo mean?","影島の名前の由来は？","なぜ影島と呼ばれるの？","为什么叫影岛？","影岛名字的由来是什么？"].filter(x=>k(x)!=="name");
+      const no=["영도는 왜 유명해요?","영도대교는 왜 영도대교예요?","흰여울문화마을 이름 유래가 뭐예요?","영도 맛집 추천해 주세요","영도에서 뭐 해요?","Why is Yeongdo famous?","影島大橋の由来は？","影岛有什么好玩的？"].filter(x=>k(x)==="name");
+      const a=TEAM_FAQ.find(q=>q.k==="name");
+      return JSON.stringify([yes,no,!!a&&a.a.ko.includes("절영도")&&["en","ja","zh"].every(l=>a.a[l])])})()`,
+    expect: "[[],[],true]",
+  },
+  {
     name: "팀: 날씨 질문('우산 필요해?')은 예보로 답하고 일정을 바꾸지 않음. 상황('비 와요')은 원래대로 일정을 다시 짬",
     src: "2026-12-17 사용자 제보 '우산 필요하냐고 물어보니 경로수정해주고 이상한대답' (js/18j-team-info.js)",
     code: `(()=>{${TEAM_SET}
@@ -2420,13 +2466,13 @@ export const CASES = [
     expect: `["2026-12-21","2026-12-22",true,true,true,true,false,false,false,true]`,
   },
   {
-    name: "스탬프 개수는 코스 장소 수에 맞춤: 1곳이면 1칸(1개 찍으면 완료), 2곳이면 2칸, 4곳이어도 3칸, 코스가 없으면 3칸",
+    name: "스탬프 개수는 코스 장소 수에 맞춤: 1곳이면 1칸(1개 찍으면 완료), 2곳이면 2칸, 4곳이어도 3칸(음식·카페·장소 하나씩), 코스가 없으면 3칸",
     src: "2026-12-15 사용자 요청 '시간이 없어서 장소 추천이 1개나 2개만 나오는 경우에 스탬프도 그에 맞게 1개나 2개로' (js/20-stamp.js stampNeed)",
     code: `(()=>{const keepR=lastR,keep=stampData,course=(...ids)=>{lastR={sim:{stops:ids.map(id=>({p:findPlace(id)}))}}};
       try{const out=[];
         course("museum");stampData={d:stDay(),on:true,s:[]};out.push(stampNeed(),ppSlots().length);const a=stampAt(COORD.museum,5);out.push(a&&a.id,stampDone(),stampAt(COORD.samjin,5));
         course("museum","samjin");stampData={d:stDay(),on:true,s:[]};out.push(stampNeed(),ppSlots().length,stampDone());
-        course("museum","samjin","taejongdae","huinnyeoul");out.push(stampNeed());
+        course("museum","samjin","momos","huinnyeoul");out.push(stampNeed());
         lastR=null;out.push(stampNeed());
         return out.join()}finally{lastR=keepR;stampData=keep;stampSave()}})()`,
     expect: "1,1,museum,true,,2,2,false,3,3",
@@ -2467,20 +2513,28 @@ export const CASES = [
     expect: `["#C0392B","#FFFFFF","#00FF00",""]`,
   },
   {
-    name: "여권: 회색 도장 딱 3칸(코스 앞쪽 3곳, 찍기 전엔 날짜 없음), 그 장소에서 찍으면 그 칸에 날짜·시각, 다른 곳에서 찍으면 뒤쪽 빈 칸을 바꿈, 4번째는 안 찍힘",
-    src: "2026-12-10 사용자 요청 (처음엔 회색 스탬프, 도착하면 색이 입혀지며 찍히고 날짜·시간 표시 · 스탬프는 최대 3개)",
+    name: "여권: 회색 도장은 테마(음식·카페·장소)마다 한 칸(코스 앞쪽부터, 찍기 전엔 날짜 없음), 찍으면 그 테마 칸에 날짜·시각, 이미 찍은 테마는 안 찍힘, 다 모으면 더 안 찍힘",
+    src: "2026-12-10 사용자 요청 (처음엔 회색 스탬프, 도착하면 색이 입혀지며 찍히고 날짜·시간 표시 · 스탬프는 최대 3개), 2026-12-21 사용자 요청 (음식 1·카페 1·장소 1)",
     code: `(()=>{${TEAM_SET}
       const before=ppSlots().map(o=>o.x.id+(o.at?"+":"")).join(",");
-      stampAt(COORD.isongdo,5);stampAt(COORD.taejongdae,5);stampAt(COORD.huinnyeoul,5);const fourth=stampAt(COORD.momos,5);
+      stampAt(COORD.isongdo,5);const same=[stampAt(COORD.taejongdae,5),stampAt(COORD.huinnyeoul,5)];stampAt(COORD.momos,5);stampAt(COORD.namhang,5);const fourth=stampAt(COORD.samjin,5);
       const after=ppSlots(),is=after.find(o=>o.x.id==="isongdo"),w=ppWhen(is.at);
-      return JSON.stringify([before,after.map(o=>o.x.id+(o.at?"+":"")).join(","),/^\\d\\d\\.\\d\\d$/.test(w.day)&&/^\\d\\d:\\d\\d$/.test(w.time),ppInkSVG(is.x,0,is.at).includes(w.time),ppInkSVG({id:"a",name:{ko:"가"}},0,0).includes(PP_GREY),fourth])})()`,
-    expect: `["huinnyeoul,isongdo,namhang","huinnyeoul+,isongdo+,taejongdae+",true,true,true,null]`,
+      return JSON.stringify([before,after.map(o=>o.x.id+(o.at?"+":"")).join(","),same,/^\\d\\d\\.\\d\\d$/.test(w.day)&&/^\\d\\d:\\d\\d$/.test(w.time),ppInkSVG(is.x,0,is.at).includes(w.time),ppInkSVG({id:"a",name:{ko:"가"}},0,0).includes(PP_GREY),stampDone(),fourth])})()`,
+    expect: `["huinnyeoul,namhang","momos+,isongdo+,namhang+",[null,null],true,true,true,true,null]`,
   },
   {
     name: "css 파일 괄호 짝이 맞음 (규칙 밖에 남은 줄 때문에 뒤 규칙이 무시되지 않음)",
     src: "2026-12-11 크리스마스 테마 적용 중 발견 (css/xmas.css 광고 배너 칸에 복사돼 남은 background 줄 → 배너 호랑가시나무가 안 보임)",
     code: JSON.stringify(CSS_BRACE.join(", ")),
     expect: "",
+  },
+  {
+    name: "크리스마스: 어두운 엽서 창의 보조 버튼(공유·꾸미기·찍기·앨범)은 흰 바탕이 아님",
+    src: "2026-12-21 화면설계서 캡처 중 발견 (css/xmas.css .btn.ghost 흰 바탕이 엽서 창의 투명 버튼을 덮어써 크림색 글자가 안 보임)",
+    code: `(()=>{const x=${JSON.stringify(XMAS_CSS)}.replace(/\\/\\*[\\s\\S]*?\\*\\//g,"");
+      const all=x.indexOf("html[data-xmas][data-skin] .btn.ghost{"),pc=x.indexOf("html[data-xmas][data-skin] .pc-box .btn.ghost{background:transparent}");
+      return all<0||pc>all})()`,
+    expect: true,
   },
   {
     name: "크리스마스: Merry Christmas 글자가 버튼과 안 겹침 (배 그림 안에 넣음, js/xmas.js)",
@@ -2658,20 +2712,46 @@ export const CASES = [
       try{set();const o=[ask(),stampAt(null,0,"heilleu")===null];walk();o.push(ids(),ask());
         stampAt(null,0,"heilleu");walk();o.push(ids(),ask());stampAt(null,0,"heilleu");o.push(ids());
         stampAt(null,0,"badashop");walk();o.push(ids(),ask());
-        set();walk();stampAt(COORD.momos,10);stampAt(COORD.museum,10);stampAt(null,0,"badashop");o.push(ids(),ask(),stampAt(null,0,"heilleu")===null);return o.join()}
+        set();walk();stampAt(COORD.momos,10);stampAt(COORD.samjin,10);stampAt(null,0,"badashop");o.push(ids(),ask(),stampAt(null,0,"heilleu")===null);return o.join()}
       finally{stampData=keep;stampSave()}})()`,
-    expect: "-,true,-,heilleu+badashop,heilleu,badashop,heilleu,heilleu+badashop,-,momos+museum+badashop,-,true",
+    expect: "-,true,-,heilleu+badashop,heilleu,badashop,heilleu,heilleu+badashop,-,momos+samjin+badashop,-,true",
   },
   {
-    name: "스탬프: 영도의 모든 장소는 그 자리에서 찍을 수 있음(옆 장소를 이미 찍었어도). 헤일르·바다상점은 버튼으로",
+    name: "스탬프: 영도의 모든 장소는 그 자리에서 찍을 수 있음(옆의 다른 테마 장소를 이미 찍었어도). 헤일르·바다상점은 버튼으로",
     src: "2026-12-14 사용자 요청 (js/20-stamp.js stampAt)",
     code: `(()=>{const keep=stampData;
       try{return PLACES.filter(p=>COORD[p.id]&&!p.out).filter(p=>{
-          const near=PLACES.filter(q=>q.id!==p.id&&COORD[q.id]&&distM(COORD[p.id],COORD[q.id])<200).slice(0,2);
+          const near=PLACES.filter(q=>q.id!==p.id&&COORD[q.id]&&stampTheme(q)!==stampTheme(p)&&distM(COORD[p.id],COORD[q.id])<200).slice(0,2);
           stampData={d:stDay(),on:true,s:near.map(q=>({id:q.id,name:q.name,at:1}))};
           const r=stampAt(COORD[p.id],10)||stampAt(null,0,p.id);return !r||r.id!==p.id}).map(p=>p.id).join("+")||"-"}
       finally{stampData=keep;stampSave()}})()`,
     expect: "-",
+  },
+  {
+    name: "스탬프 테마: 2칸(장소·음식)을 다 찍은 뒤 카페가 새로 들어오면 찍은 곳은 그대로 두고 3칸째로 추가, 이미 찍은 테마(음식)의 새 곳은 안 들어감",
+    src: "2026-12-21 사용자 요청 '스탬프 선정 개수가 2개일 때 중간에 새로운 장소가 추가될 경우 이미 찍힌 곳은 놔두고 새로운 장소를 추가' (js/20-stamp.js stampPick)",
+    code: `(()=>{const keepR=lastR,keep=stampData,course=(...ids)=>{lastR={sim:{stops:ids.map(id=>({p:findPlace(id)}))}}},sl=()=>ppSlots().map(o=>o.x.id+(o.at?"+":"")).join(",");
+      try{const out=[];stampData={d:stDay(),on:true,s:[]};
+        course("museum","samjin");out.push(sl());stampAt(COORD.museum,5);stampAt(COORD.samjin,5);out.push(sl(),stampDone());
+        course("museum","samjin","momos");out.push(sl(),stampNeed(),stampDone());
+        course("museum","namhang","samjin","momos");out.push(sl());
+        return JSON.stringify(out)}finally{lastR=keepR;stampData=keep;stampSave()}})()`,
+    expect: `["museum,samjin","museum+,samjin+",true,"museum+,samjin+,momos",3,false,"museum+,samjin+,momos"]`,
+  },
+  {
+    name: "스탬프 테마: 3칸일 때 새 장소가 들어오면 안 찍힌 같은 테마 칸을 새 곳으로 바꿈(찍힌 칸은 그대로), 같은 테마가 2칸이 되지 않음",
+    src: "2026-12-21 사용자 요청 '3개 다 있는데 새로운 장소가 추가될 경우 스탬프가 안 찍힌 곳을 새로 추가된 장소로 바꾸기, 음식 1개 카페 1개 장소 1개' (js/20-stamp.js stampPick)",
+    code: `(()=>{const keepR=lastR,keep=stampData,course=(...ids)=>{lastR={sim:{stops:ids.map(id=>({p:findPlace(id)}))}}},sl=()=>ppSlots().map(o=>o.x.id+(o.at?"+":"")).join(",");
+      const uniq=()=>{const t=ppSlots().map(o=>stampThemeOf(o.x));return new Set(t).size===t.length};
+      try{const out=[];stampData={d:stDay(),on:true,s:[]};
+        course("museum","samjin","momos");out.push(sl());stampAt(COORD.museum,5);out.push(sl());
+        course("museum","namhang","samjin","momos");out.push(sl());
+        course("museum","namhang","samjin","huinnyeoul","momos");out.push(sl());
+        course("museum","namhang","samjin","huinnyeoul","momos","peak");out.push(sl());
+        course("museum","namhang","peak");out.push(sl(),uniq());
+        course("museum","peak");out.push(sl());
+        return JSON.stringify(out)}finally{lastR=keepR;stampData=keep;stampSave()}})()`,
+    expect: `["museum,samjin,momos","museum+,samjin,momos","museum+,namhang,momos","museum+,namhang,momos","museum+,namhang,peak","museum+,namhang,peak",true,"museum+,peak"]`,
   },
   {
     name: "스탬프 여권: 헤일르·바다상점 근처면 '어느 가게에 들렀어요?' 버튼 2개(4개 국어), 하나를 찍으면 나머지 하나만, 근처가 아니면 없음",
@@ -2822,8 +2902,8 @@ export const CASES = [
     expect: "[true,0,true,0,0,0,true]",
   },
   {
-    name: "동전 추천: 관심사를 안 고르면 랜드마크(삼진어묵·해녀촌·짚라인·올리브영·모모스)는 코스의 55~75%, 다른 관광지는 그보다 적고, 맛집 목록 가게도 나옴. 같은 가게(30m 안)가 두 번 들어가지 않고, 같은 손님은 다시 짜도 같은 코스",
-    src: "2026-12-16 사용자 요청 '예비(말해야 나오는 가게)에서 다 빼고 모든 가게는 50%, 랜드마크는 60~70%' (js/09g-coin.js). 관심사를 고르면 js/09f-short-route.js가 먼저라 2026-12-20에 나눔 → 아래 경우",
+    name: "동전 추천: 관심사를 안 고르면 랜드마크(해녀촌·짚라인·올리브영·모모스)는 코스의 55~75%, 다른 관광지는 그보다 적고, 삼진어묵은 30~48%로 낮춤, 맛집 목록 가게도 나옴. 같은 가게(30m 안)가 두 번 들어가지 않고, 같은 손님은 다시 짜도 같은 코스",
+    src: "2026-12-16 사용자 요청 '예비(말해야 나오는 가게)에서 다 빼고 모든 가게는 50%, 랜드마크는 60~70%', 2026-12-21 '삼진어묵 비율 더 낮춰' (js/09g-coin.js). 관심사를 고르면 js/09f-short-route.js가 먼저라 2026-12-20에 나눔 → 아래 경우",
     code: `(()=>{const R=seeded;let sid="",N=0,food=0,dup=0,same=0;const n={};
       try{seeded=k=>R(sid+k);for(const d of ["2027-01-01","2027-02-24"]){setCruiseDate(d);for(const comp of ["solo","couple","friends","fam","care"])for(let k=0;k<29;k++){
         sid="c"+N;N++;state.ship=CRUISES[0].id;state.route=null;state.a={...blankA(),comp,interests:[]};
@@ -2832,9 +2912,9 @@ export const CASES = [
         if(ch.some(p=>p.courseFood))food++;
         if(ch.some(p=>p.courseFood&&ch.some(q=>!q.courseFood&&(MY_CAT[q.id]==="food"||MY_CAT[q.id]==="cafe")&&COORD[q.id]&&distM(COORD[q.id],p.ll||COORD[p.id])<30)))dup++}}}
       finally{seeded=R}
-      const r=id=>(n[id]||0)/N,land=["samjin","haenyeo","zipline","oliveyoung","momos"],other=PLACES.filter(p=>!land.includes(p.id)&&!p.out).map(p=>r(p.id));
-      return JSON.stringify([land.every(id=>r(id)>=.55&&r(id)<=.75),Math.max(...other)<Math.min(...land.map(r)),food/N>.2,dup,same===N])})()`,
-    expect: "[true,true,true,0,true]",
+      const r=id=>(n[id]||0)/N,land=["haenyeo","zipline","oliveyoung","momos"],other=PLACES.filter(p=>!land.includes(p.id)&&!p.out).map(p=>r(p.id));
+      return JSON.stringify([land.every(id=>r(id)>=.55&&r(id)<=.75),Math.max(...other)<Math.min(...land.map(r)),r("samjin")>=.3&&r("samjin")<=.48,food/N>.2,dup,same===N])})()`,
+    expect: "[true,true,true,true,0,true]",
   },
   {
     name: "바다상점은 쇼핑: 쇼핑·뷰티만 고르면 코스의 20% 넘게 나오고, 문화·예술만 고르면 10%보다 적게 나옴",

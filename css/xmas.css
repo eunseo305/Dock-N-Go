@@ -103,6 +103,7 @@ html[data-xmas][data-skin] .lang button[aria-pressed="true"]{background:linear-g
 html[data-xmas][data-skin] .btn{background:linear-gradient(180deg,#E53935,#B71C1C)}
 html[data-xmas][data-skin] .btn.sea{background:linear-gradient(180deg,#1E7B3C,#14532D);box-shadow:0 8px 20px rgba(20,83,45,.25)}
 html[data-xmas][data-skin] .btn.ghost{background:var(--paper)}
+html[data-xmas][data-skin] .pc-box .btn.ghost{background:transparent} /* 엽서 창은 어두워서 원래처럼 투명하게 (흰 바탕이면 크림색 글자가 안 보임, 2026-12-21) */
 html[data-xmas][data-skin] .btn:disabled{background:#D8CFC7;box-shadow:none}
 html[data-xmas][data-skin] .progress span.on{background:linear-gradient(90deg,#E53935,#1E7B3C)}
 html[data-xmas][data-skin] .steps-list b,html[data-xmas][data-skin] .q-ic{background:linear-gradient(180deg,#1E7B3C,#14532D);box-shadow:0 4px 10px rgba(20,83,45,.25)}

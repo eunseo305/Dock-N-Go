@@ -58,6 +58,16 @@ function addHereHTML(at){
   const E=EDT[state.lang]||EDT.en;
   return `<button type="button" class="addbtn addhere" data-at="${at}" aria-expanded="${state.addAt===at}" aria-label="${esc(E.addAria(at+1))}">${E.addHere}</button>`;
 }
+/* 목록에서 고른 장소를 넣을 때 머무는 시간: 상자의 "머무는 시간(분)" 칸 값을 씀 (2026-12-21 제보: 30분으로 넣어도 흰여울문화마을 기본 50분으로 들어갔음)
+   - 칸에는 목록에서 고른 장소의 기본 시간이 먼저 들어가 있음 (고르면 바뀜). 기본 시간 그대로면 따로 적어 두지 않음
+   - 돌려주는 값: 새 경로(route)와 머무는 시간(dwell) */
+function edAddPlan(ids,at,id,v){
+  const p=findPlace(id);if(!p)return null;
+  const route=ids.slice();route.splice(at,0,id);
+  const dw=Math.min(240,Math.max(5,Math.round(+v)||p.dwell||30)),dwell={...(state.dwell||{})};
+  if(dw===p.dwell)delete dwell[id];else dwell[id]=dw;
+  return {route,dwell};
+}
 // ＋를 누르면 그 자리에 펼쳐지는 넣기 상자
 function addPanelHTML(r,at){
   const L=state.lang,E=EDT[L]||EDT.en,ids=r.chosen.map(p=>p.id);
@@ -68,7 +78,7 @@ function addPanelHTML(r,at){
       <button type="button" class="btn sea edadd" id="edAdd" ${rest.length?"":"disabled"}>${E.add}</button></div>
     <p style="font-weight:700;font-size:14.5px;margin-top:4px">${E.myH}</p>
     <div class="edrow"><label class="f" style="flex:1">${E.name}<input id="edName" class="edin" maxlength="40" autocomplete="off"></label>
-      <label class="f" style="width:7.5em">${E.dwell}<input id="edDwell" class="edin" type="number" min="5" max="240" step="5" value="30"></label></div>
+      <label class="f" style="width:7.5em">${E.dwell}<input id="edDwell" class="edin" type="number" min="5" max="240" step="5" value="${rest[0]?.dwell||30}"></label></div>
     <button type="button" class="btn ghost" id="edPick">${E.pick}</button>
   </div></li>`;
 }
@@ -103,7 +113,10 @@ function wireEdit(r,s,a){
   const close=document.getElementById("apClose");
   if(close)close.onclick=()=>{const at=state.addAt;state.addAt=null;renderResult(s,a);s.querySelector(`.addbtn[data-at="${at}"]`)?.focus()};
   const add=document.getElementById("edAdd");
-  if(add)add.onclick=()=>{const id=document.getElementById("edSel").value;if(!findPlace(id))return;const v=ids();v.splice(state.addAt,0,id);commit(v,id)};
+  if(add)add.onclick=()=>{const x=edAddPlan(ids(),state.addAt,document.getElementById("edSel").value,document.getElementById("edDwell").value);if(!x)return;state.dwell=x.dwell;commit(x.route,x.route[state.addAt])};
+  // 목록에서 다른 장소를 고르면 머무는 시간 칸을 그 장소의 기본 시간으로
+  const esel=document.getElementById("edSel");
+  if(esel)esel.onchange=()=>{const p=findPlace(esel.value),dw=document.getElementById("edDwell");if(p&&dw&&p.dwell)dw.value=p.dwell};
   const pick=document.getElementById("edPick");
   if(pick)pick.onclick=()=>{
     const ni=document.getElementById("edName"),name=ni.value.trim();

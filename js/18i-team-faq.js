@@ -49,6 +49,13 @@ const TEAM_FAQ=[
       en:"Yeongdo Bridge was built in 1934 so that one side could be raised to let ships pass.\nIt used to be raised every Saturday at 2 pm, but this has been suspended since October 10, 2026 for equipment checks. You can still walk across.\nTo see if it has started again, check the Busan Infrastructure Corporation website.",
       ja:"影島大橋は、船が通れるように片側を跳ね上げる橋として1934年に造られました。\n以前は毎週土曜日の午後2時に橋を上げていましたが、2026年10月10日から設備点検のため中止されています。歩いて渡ることはできます。\n再開したかどうかは、釜山施設公団のホームページでご確認ください。",
       zh:"影岛大桥建于1934年，桥的一侧可以升起，让船只通过。\n以前每周六下午2点会升桥，但从2026年10月10日起因设备检查暂停。仍然可以步行过桥。\n是否已经恢复，请查看釜山设施公团的官网。"}},
+  // 영도 이름의 유래: AI가 "영주들이 사는 곳"이라고 지어내서 정해진 답으로 (2026-12-21)
+  // 출처: 한국민족문화대백과 "영도"(encykorea.aks.ac.kr/Article/E0037296), 부산시 지명 유래. 영도대교·다른 장소의 이름을 묻는 말은 아님
+  {k:"name",re:/왜 ?영도(?:라|로 ?불|예|에요|야|인|일|지|\?|$)|영도(?:는|가|를|란|라는)? ?(?:왜|어쩌다|어떻게) ?(?:영도|이름|그렇게 ?(?:불|부))|영도(?:의|라는|란)? ?(?:이름|지명)?(?:의|은|이|에)? ?(?:유래|어원|뜻|의미|담긴)|영도(?:가|는|란|라는 ?(?:게|건|말이|이름이))? ?무슨 ?(?:뜻|의미)|절영도|\bwhy\b.{0,20}\b(?:called|named)\b.{0,12}\byeongdo\b(?! bridge)|\bwhy\b.{0,12}\byeongdo\b(?! bridge).{0,8}\b(?:called|named)\b|\bwhat does (?:the (?:name|word) )?["'“]?yeongdo\b(?! bridge).{0,3} mean|\b(?:origin|meaning) of (?:the name )?["'“]?yeongdo\b(?! bridge)|\byeongdo(?:'s)? (?:name )?(?:origin|meaning)|(?:なぜ|どうして)影島(?!大橋)(?:と|って|という)|影島(?!大橋)(?:は|って)?(?:なぜ|どうして)影島|影島(?:という|の)?(?:名前|地名)?の?(?:由来|語源|意味)|(?:为什么|為什麼|为何)(?:叫|称为|叫做)?影[岛島](?![大]|有)|影[岛島](?:为什么|為什麼|为何)叫|影[岛島](?:这个|的)?(?:名字|地名|名称)?(?:的)?(?:由来|來歷|来历|含义|意思)/i,
+   a:{ko:"영도의 옛 이름은 '절영도(絶影島)'예요. 이 섬에서 기르던 말이 그림자가 안 보일 만큼 빨리 달렸다는 이야기에서 온 이름이라고 전해져요.",
+      en:"Yeongdo's old name was Jeoryeongdo (絶影島), the \"island of the cut-off shadow\". The story goes that horses raised here ran so fast that their shadows couldn't be seen.",
+      ja:"影島の昔の名前は「絶影島（チョリョンド）」です。この島で育てられた馬が、影が見えないほど速く走ったという話から付いた名前と伝えられています。",
+      zh:"影岛的旧名是“绝影岛（絶影島）”。相传岛上饲养的马跑得极快，快到看不见影子，因此得名。"}},
   {k:"money",re:/환전|\bcurrency exchange\b|\bmoney ?changer|\b(?:ex)?change (?:(?:some|my|our) )?(?:money|currency|cash|dollars|yen|yuan)\b|両替|[换換][钱錢]|[兑兌][换換](?!券)/i,
    a:{ko:"크루즈터미널에 환전소가 있는지는 확인되지 않았어요. 터미널 직원이나 관광통역안내 1330에 물어보세요.\n시내 은행에서 환전할 수 있고, 여권이 필요해요. 여는 날과 시간은 은행에 확인해 주세요.",
       en:"I can't confirm whether there's a currency exchange at the cruise terminal. Please ask the terminal staff or call the 1330 Korea Travel Helpline.\nYou can exchange money at banks in the city with your passport. Please check the bank's opening days and hours first.",
