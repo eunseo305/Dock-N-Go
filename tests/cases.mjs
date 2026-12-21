@@ -2443,14 +2443,15 @@ export const CASES = [
     expect: `["2026-12-21","2026-12-22",true,true,true,true,false,false,false,true]`,
   },
   {
-    name: "스탬프 위치 시험: ?stamp=test 이면 시연 여권이 꺼지고 그린아카데미(반경 400m)에서 찍힘, 400m 밖은 안 찍힘, 주소에 없으면 그린아카데미는 스탬프 장소가 아님",
-    src: "2026-12-21 사용자 요청 '잠시 다 끄고 스탬프를 부산진구 중앙대로 749 그린아카데미로 찍어서 스탬프 도장이 찍히는지 테스트' (js/20-stamp.js STAMP_TEST)",
+    name: "스탬프 위치 시험: ?stamp=test 이면 시연 여권이 꺼지고 여권 칸이 그린아카데미·전포초·교보문고 3곳, 각 반경 안에서만 찍힘(가장 가까운 곳), 주소에 없으면 세 곳은 스탬프 장소가 아님",
+    src: "2026-12-21 사용자 요청 '스탬프를 부산진구 중앙대로 749 그린아카데미로 찍어서 테스트', '그린아카데미랑 전포초등학교 전포 교보문고 세 개로 테스트, 장소 세 곳 띄워줘' (js/20-stamp.js STAMP_TESTS)",
     code: `(()=>{const out=[stampDemoOn("?stamp=test",new Date(2026,11,21,12,0)),stampTestOn("?stamp=test"),stampTestOn("?stamp=tests")];
-      out.push(stampSpots().some(p=>p.id==="greenacademy"));
+      out.push(stampSpots().some(p=>p.id.startsWith("t-")));
       location.search="?stamp=test";stampData=null;
-      out.push(stampIsDemo(),stampLoad().s.length,stampAt([35.1590+0.0045,129.0605],10),stampAt([35.1590+0.003,129.0605],10)?.id,stampLoad().s[0]?.src.startsWith("img/places/"));
+      out.push(stampIsDemo(),stampNeed(),ppSlots().map(x=>x.x.id).join(),stampAt([35.1515+0.002,129.05958],10));
+      out.push(stampAt([35.15152,129.05958+0.0005],10)?.id,stampAt([35.1594,129.0630],10)?.id,stampAt([35.1597,129.0606],10)?.id,stampDone(),stampLoad().s[0]?.src.startsWith("img/places/"));
       location.search="";return JSON.stringify(out)})()`,
-    expect: `[false,true,false,false,false,0,null,"greenacademy",true]`,
+    expect: `[false,true,false,false,false,3,"t-green,t-jeonpo,t-kyobo",null,"t-kyobo","t-jeonpo","t-green",true,true]`,
   },
   {
     name: "스탬프 개수는 코스 장소 수에 맞춤: 1곳이면 1칸(1개 찍으면 완료), 2곳이면 2칸, 4곳이어도 3칸, 코스가 없으면 3칸",
