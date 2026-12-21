@@ -2067,6 +2067,29 @@ export const CASES = [
   },
   // ---------- 질문과 상황 구별 (js/18j-team-info.js) ----------
   {
+    name: "팀: 오늘 날씨는 남은 시간만 봄. 새벽에 그친 비로 우산을 챙기라고 하지 않고, 우산 말과 강수확률이 서로 맞음",
+    src: "2026-12-21 화면 확인 중 발견: '비나 눈이 올 가능성이 높아요'라면서 '강수확률 0%' (새벽 6~8시 비가 이미 그친 뒤, js/18j-team-info.js infoWxDay)",
+    code: `(()=>{const D=Date,W=WXJ,N=WXNOW,S=wxState,L=state.lang,C=[state.cdate,state.ship],day="2027-03-10";
+      const run=(kst,wet,lang)=>{const t=D.parse(day+"T"+kst+":00+09:00");
+        globalThis.Date=class extends D{constructor(...a){a.length?super(...a):super(t)}static now(){return t}};
+        const hourly={};for(let h=0;h<24;h++){const w=wet.includes(h);hourly[day+"T"+String(h).padStart(2,"0")+":00"]={t:5,w:3,sky:w?4:1,pty:w?1:0,p:w?60:0,mm:w?1:0}}
+        WXJ={hourly,daily:{[day]:{tmn:2,tmx:8}},mid:{}};WXNOW=null;wxState="ok";state.cdate=day;state.ship=null;
+        const x=infoWxDay("오늘 날씨 어때요?",day).txt;return [x.includes(INFO_T.ko.umbYes),(x.match(/강수확률 (\\d+)%/)||[])[1],/예보 시간/.test(x)].join()};
+      try{state.lang="ko";return JSON.stringify([run("12:00",[6,7]),run("05:00",[6,7]),run("12:00",[20,21]),run("15:00",[10,11,12]),run("12:00",[])])}
+      finally{globalThis.Date=D;WXJ=W;WXNOW=N;wxState=S;state.lang=L;[state.cdate,state.ship]=C}})()`,
+    expect: `["false,0,false","true,60,true","true,60,true","false,0,false","false,0,false"]`,
+  },
+  {
+    name: "팀: 영도 이름의 유래는 정해진 답(절영도)으로. 영도대교·다른 장소·'왜 유명해'는 이 답이 아님",
+    src: "2026-12-21 화면 확인 중 발견: '영도는 왜 영도라고 불러요?'에 AI가 '영주들이 사는 곳'이라고 지어냄 (js/18i-team-faq.js name)",
+    code: `(()=>{const k=x=>(teamFaqFind(x)||{}).k||"";
+      const yes=["영도는 왜 영도라고 불러요?","왜 영도예요?","영도 이름의 유래가 뭐예요?","영도 뜻이 뭐야?","영도가 무슨 뜻이에요?","Why is it called Yeongdo?","What does Yeongdo mean?","影島の名前の由来は？","なぜ影島と呼ばれるの？","为什么叫影岛？","影岛名字的由来是什么？"].filter(x=>k(x)!=="name");
+      const no=["영도는 왜 유명해요?","영도대교는 왜 영도대교예요?","흰여울문화마을 이름 유래가 뭐예요?","영도 맛집 추천해 주세요","영도에서 뭐 해요?","Why is Yeongdo famous?","影島大橋の由来は？","影岛有什么好玩的？"].filter(x=>k(x)==="name");
+      const a=TEAM_FAQ.find(q=>q.k==="name");
+      return JSON.stringify([yes,no,!!a&&a.a.ko.includes("절영도")&&["en","ja","zh"].every(l=>a.a[l])])})()`,
+    expect: "[[],[],true]",
+  },
+  {
     name: "팀: 날씨 질문('우산 필요해?')은 예보로 답하고 일정을 바꾸지 않음. 상황('비 와요')은 원래대로 일정을 다시 짬",
     src: "2026-12-17 사용자 제보 '우산 필요하냐고 물어보니 경로수정해주고 이상한대답' (js/18j-team-info.js)",
     code: `(()=>{${TEAM_SET}
