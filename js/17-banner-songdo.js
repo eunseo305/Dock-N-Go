@@ -25,7 +25,7 @@ const YJ_SLIDES=[
   // 탕BTI: 송도와 다른 모양. hero 그림을 배너 배경으로 꽉 채우고 왼쪽 위에 두 줄 제목 (2026-12-02 사용자 요청)
   // 제목 두 줄 (윗줄 / 아랫줄). 처음엔 모든 언어에서 한국어 그대로였는데, 외국어 화면에서 읽을 수 없어서 언어별로 바꿈 (2026-12-03)
   // 아랫줄 "탕BTI"는 이름이라 소리대로 옮김 (탕 = 목욕탕의 탕, MBTI 말장난). 일본어는 같은 뜻의 "湯"(ゆ/トウ) 대신 소리대로 タン
-  {id:"tangbti",img:"img/ad/hero-bath.png",photo:true,url:"https://mvp-v2-seyoon.vercel.app/", // 누르면 새 탭으로 (2026-12-15 사용자 요청)
+  {id:"tangbti",img:"img/ad/hero-bath.png",photo:true,url:"https://busan-hantang-rho.vercel.app", // 누르면 새 탭으로 (2026-12-15 사용자 요청). 주소 바뀜 (2026-12-21 사용자 요청)
    lines:{ko:["부산 목욕탕 유형테스트","탕BTI"],en:["Busan Bath Type Test","TangBTI"],
           ja:["釜山 銭湯タイプ診断","タンBTI"],zh:["釜山澡堂类型测试","TangBTI"]}},
   {id:"songdo",img:"img/ad/songdo-yeouiju.png",url:"https://seumseum-lab.pages.dev/", // 누르면 새 탭으로 (2026-12-15 사용자 요청)
