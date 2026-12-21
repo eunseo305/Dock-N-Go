@@ -42,8 +42,25 @@ function rerollKinds(p){
 }
 // 바꾸면 안 되는 곳
 function rerollLocked(p){
-  return p.zone==="C"||(p.wantBoost||0)>=8||!!state.a.want?.includes(p.id)||!!state.myPick?.includes(p.id);
+  return p.zone==="C"||!!state.myPick?.includes(p.id)||((p.wantBoost||0)>=8||!!state.a.want?.includes(p.id))&&!rerollSouvOnly(p);
 }
+/* "소품샵·기념품"이라는 말로만 들어온 곳(바다상점·미피카페, js/16c-custom-mood.js SOUV_PLACES·SOUV_SHOPS)은 이름을 콕 집은 곳이 아님 → 바꿀 수 있음
+   (2026-12-21 사용자 제보 "가족, 점심, 카페, 소품샵이라고 했는데 미피카페와 삼진어묵만 계속 나오고 다른 가게는 추천하지도 않아"
+    → "특정 장소를 말한 게 아닌 이상 새로운 장소로"). 글에 가게 이름이 있으면 지금처럼 잠금 */
+function rerollSouvOnly(p){
+  if(typeof SOUV_PLACES==="undefined")return false;
+  if(SOUV_PLACES.includes(p.id))return !wantIds(String(state.aiText||"").toLowerCase()).includes(p.id);
+  if(SOUV_SHOPS.includes(p.moodKey))return !wantFoodsNow().some(f=>f.n===p.moodKey);
+  return false;
+}
+// 맛집 목록의 분식 가게(떡볶이 등)는 식사가 아니라 간식 자리(삼진어묵)와 바꿀 수 있음. 바꾼 자리에서는 식사로 세지 않음 (2026-12-21 같은 제보)
+const rerollSnack=c=>!!(c.f&&c.f.c==="snack");
+/* 노는 곳: 관심사 밖 자리라도 관심사의 곳으로 바꿀 수 없으면 같은 종류끼리 바꿈 (문화↔문화, 액티비티↔액티비티)
+   (2026-12-21 사용자 요청 "노는 곳이 아르떼뮤지엄이 고정이야? 다른 곳이 있다면 다른 곳도 나올 수 있게".
+    음식·카페만 고르면 식사·카페는 한 번씩이라 아르떼 자리를 바꿀 곳이 없어 늘 그대로였음)
+   카페·음식·풍경 자리는 예전처럼 관심사의 곳으로만 (2026-12-20 "문화·예술만 골랐는데 음식점·카페가 나옴").
+   문화·액티비티를 하나라도 골랐으면 하지 않음 (문화만 골랐는데 짚라인이 새로 들어오지 않게) */
+const REROLL_PLAY=["culture","activity"];
 /* 반복 (2026-12-14 사용자 제보 "몇번 눌러지다가 잠기는데" → "반복이 되게 해달라")
    - 이번 바퀴에 이미 나온 곳(rerollSeen)은 다시 넣지 않음 → 누를 때마다 안 나온 곳으로
    - 더 바꿀 곳이 없으면 잠그지 않고 처음 추천 코스로 돌아감(state.route=null). 그다음 누르면 다시 처음부터 돎
@@ -133,9 +150,16 @@ function rerollPlan(r){
     if(!kinds.length||rerollLocked(p))continue;
     const cands=kinds.flatMap(k=>rerollCands(k,from,used,usedLL));
     if(kinds.length>1)rerollShuffle(cands); // 관심사가 여럿이면 앞 관심사만 뽑히지 않게 섞음
+    // 관심사 밖의 노는 곳(문화·액티비티)은 관심사 쪽 후보로 못 바꾸면 같은 종류의 다른 곳으로 (뒤에 붙여서 관심사 쪽을 먼저 시도)
+    const own=rerollKind(p);
+    // 노는 곳(문화·액티비티)을 하나라도 골랐으면 하지 않음 → 고른 쪽이 아닌 노는 곳이 새로 들어오지 않게
+    const playPicked=(state.a.interests||[]).some(k=>REROLL_PLAY.includes(k));
+    if(REROLL_PLAY.includes(own)&&!kinds.includes(own)&&!playPicked)cands.push(...rerollCands(own,from,used,usedLL));
     for(const c of cands){
       if(rerollSeen.has(c.p?c.p.id:c.id))continue; // 이번 바퀴에 이미 나온 곳
-      const q=c.p||rerollFoodObj(c);
+      let q=c.p||rerollFoodObj(c);
+      // 간식 자리(식사가 아닌 음식, 삼진어묵)는 분식 가게로도 바꿈. 식사 수가 늘지 않게 간식으로 둠
+      if(!p.meal&&rerollKind(p)==="food"&&q.meal&&rerollSnack(c))q={...q,meal:false};
       if(used.has(q.id))continue;
       // 비·추위·더위엔 실내(지붕 있는 곳)를 야외로 바꾸지 않음
       if((wx==="rain"||wx==="cold"||wx==="hot")&&isOut(q)&&!isOut(p))continue;
