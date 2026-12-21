@@ -1355,6 +1355,16 @@ export const CASES = [
   })),
   // ---------- 화면 ----------
   {
+    name: "일정 탭 장소 추가: 목록에서 흰여울문화마을을 고르고 머무는 시간 칸에 30을 쓰면 30분으로 들어감(기본 50분 아님). 칸을 안 고치면 그 장소 기본 시간",
+    src: "2026-12-21 제보 '흰여울 문화마을 머무는 시간 30분으로 추가해도 자동으로 50분으로 바뀌어서 일정에 등록돼' (js/12-result.js edAddPlan)",
+    code: `(()=>{setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.dwell={};
+      const ids=plan().chosen.map(p=>p.id).filter(id=>id!=="huinnyeoul"),dw=()=>plan().sim.stops.find(x=>x.p.id==="huinnyeoul")?.dw;
+      let x=edAddPlan(ids,1,"huinnyeoul","30");state.route=x.route;state.dwell=x.dwell;const a=dw();
+      state.dwell={huinnyeoul:90};x=edAddPlan(ids,1,"huinnyeoul",String(findPlace("huinnyeoul").dwell));state.route=x.route;state.dwell=x.dwell;const b=dw();
+      state.route=null;state.dwell={};return JSON.stringify([a,b,addPanelHTML({chosen:[]},0).includes('value="'+PLACES[0].dwell+'"')])})()`,
+    expect: `[30,50,true]`,
+  },
+  {
     name: "날씨 예보를 못 불러오면 몇 분 뒤 다시 불러옴 (새로고침 안 해도 됨)",
     src: "2026-12-14 사용자 제보 'Run workflow 했는데도 안 되네' — 처음 한 번만 불러와서 실패가 계속 남음 (js/15-weather.js loadWeather)",
     code: `(async()=>{
