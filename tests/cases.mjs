@@ -2483,6 +2483,14 @@ export const CASES = [
     expect: "",
   },
   {
+    name: "크리스마스: 어두운 엽서 창의 보조 버튼(공유·꾸미기·찍기·앨범)은 흰 바탕이 아님",
+    src: "2026-12-21 화면설계서 캡처 중 발견 (css/xmas.css .btn.ghost 흰 바탕이 엽서 창의 투명 버튼을 덮어써 크림색 글자가 안 보임)",
+    code: `(()=>{const x=${JSON.stringify(XMAS_CSS)}.replace(/\\/\\*[\\s\\S]*?\\*\\//g,"");
+      const all=x.indexOf("html[data-xmas][data-skin] .btn.ghost{"),pc=x.indexOf("html[data-xmas][data-skin] .pc-box .btn.ghost{background:transparent}");
+      return all<0||pc>all})()`,
+    expect: true,
+  },
+  {
     name: "크리스마스: Merry Christmas 글자가 버튼과 안 겹침 (배 그림 안에 넣음, js/xmas.js)",
     src: "2026-12-11 사용자 제보 (Merry Christmas 글자가 'AI 동선 추천받기' 버튼에 겹침)",
     code: JSON.stringify(JSON.stringify(XMAS_HERO)),
