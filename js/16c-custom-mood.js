@@ -783,7 +783,8 @@ function courseFoodObj(f,boost,hit){
   for(const p of PLACES){if(p.zone!=="E"&&p.zone!=="W"||!COORD[p.id])continue;const d=km(id,p.id);if(!near||d<near.d)near={d,p}}
   const h=foodHours(f.h); // "17:00~다음 날 01:00"처럼 자정을 넘기는 곳, 요일마다 다른 곳도 foodHours(js/11-food.js)가 읽음
   const T=moodT(),lbl=hit&&hit.length?`✓ ${hit.map(k=>T[k]).join("·")}`:"";
-  return {id,moodKey:f.n,zone:near?near.p.zone:"W",seq:near?near.p.seq+0.05:0,dwell:cafe?40:60,tags:[cafe?"cafe":"food"],
+  // 미피카페는 카페이면서 쇼핑(beauty) (2026-12-21 사용자 요청 "미피카페는 쇼핑과 카페 두 군데로")
+  return {id,moodKey:f.n,zone:near?near.p.zone:"W",seq:near?near.p.seq+0.05:0,dwell:cafe?40:60,tags:[cafe?"cafe":"food",...(SOUV_SHOPS.includes(f.n)?["beauty"]:[])],
     stairs:false,meal:!cafe,indoor:true,custom:true,food:true,courseFood:true,ll:f.ll.slice(),wantBoost:boost||0,
     name:Object.fromEntries(LS.map(k=>[k,foodNameL(f,k)])),
     d:Object.fromEntries(LS.map(k=>[k,[FT[k].cat[f.c]||"",foodDescL(f,k),lbl].filter(Boolean).join(" · ")])),...h};
@@ -791,7 +792,7 @@ function courseFoodObj(f,boost,hit){
 // 소품샵·기념품을 말하면 코스에 넣을 가게 (2026-12-08 사용자 요청). 맛집 목록(js/11-food.js)의 이름으로 적음
 // 코스 장소(js/02-places.js)는 SOUV_PLACES에 id로 → js/07-ai.js askAI가 콕 집은 곳(want)으로 넣음
 const SOUV_SHOPS=["미피카페 부산"],SOUV_PLACES=["badashop"];
-const SOUV_RE=/소품|기념품|굿즈|선물\s?(?:가게|샵|사고|살|사러)|souvenir|gift shop|お土産|おみやげ|雑貨|グッズ|纪念品|紀念品|伴手礼|文创/;
+const SOUV_RE=/소품|기념품|굿즈|선물\s?(?:가게|샵|사고|살|사러)|souvenir|gift shop|lifestyle (?:store|shop)|お土産|おみやげ|雑貨|グッズ|ギフトショップ|纪念品|紀念品|伴手礼|文创|杂货|雜貨|礼品店|禮品店|生活用品店/; // lifestyle store·ギフトショップ·杂货店·礼品店: 2026-12-21 사용자 요청 (쇼핑 관심사에도 넣음, js/07-ai.js)
 const SOUV_NO_AFTER=/^[^.,!?\n。！？、，]{0,8}?(?:싫|말고|빼고|빼 ?줘|필요 ?없|관심 ?없|안 ?사|안 ?가|별로|샀|いらな|いりませ|買いました|不要|买了|买过)/;
 const SOUV_NO_BEFORE=/(?:\bno|\bnot|without|(?:don['’]?t|do not) (?:want|need)|already bought|不要|不想买?|不买)\s?(?:any |to buy )?$/;
 // 글이 소품샵·기념품을 원한다는 말인지 (필요 없다·이미 샀다는 아님)
@@ -800,9 +801,27 @@ function souvAsk(raw){
   return !!x&&!SOUV_NO_AFTER.test(s.slice(x.index+x[0].length))&&!SOUV_NO_BEFORE.test(s.slice(0,x.index));
 }
 function souvFoods(){
-  const m=state.aiMood;
-  if(!m||!m.text||m.text!==(state.aiText||"").trim()||m.cafe===0||!souvAsk(m.text))return []; // 카페가 싫다고 했으면 미피카페도 안 넣음
-  return FOOD.filter(f=>SOUV_SHOPS.includes(f.n));
+  return souvSide()==="miffy"?FOOD.filter(f=>SOUV_SHOPS.includes(f.n)):[];
+}
+/* 소품샵 → 바다상점과 미피카페 중 한 곳만 (2026-12-21 사용자 요청 "소품샵이라는 키워드가 들어왔을 때 선호도는 쇼핑으로 넣고
+   바다상점이나 미피카페 두 군데 중 하나로, 다른 곳 버튼 누르면 두 군데 돌아가면서"). 예전(2026-12-08): 두 곳 다 넣음
+   - 처음 코스는 손님(기기)·날짜마다 정해짐(crowdRnd). "다른 곳"은 js/12g-reroll.js rerollPlan이 번갈아 넣음
+   - 카페가 싫다고 했거나 미피카페에 갈 수 없는 날이면 바다상점. 두 곳 중 하나라도 이름을 말했으면 하지 않음(null) → 말한 곳은 그대로 넣음
+   "badashop" | "miffy" | null(소품샵을 말하지 않음) */
+function souvText(){const m=state.aiMood;return m&&m.text&&m.text===(state.aiText||"").trim()?m.text:""}
+function souvNamed(){
+  const raw=String(state.aiText||"").toLowerCase();
+  return (typeof wantIds==="function"&&wantIds(raw).some(id=>SOUV_PLACES.includes(id)))||wantFoodsNow().some(f=>SOUV_SHOPS.includes(f.n));
+}
+function souvMiffyOk(){
+  const m=state.aiMood,f=FOOD.find(x=>SOUV_SHOPS.includes(x.n));
+  return !!f&&!(m&&m.cafe===0)&&myFoodOk(f)&&!isVisited(f.n)&&!moodNegOf(f.n);
+}
+function souvSide(){
+  const t=souvText();
+  if(!t||!souvAsk(t)||souvNamed())return null;
+  if(!souvMiffyOk())return "badashop";
+  return crowdRnd("souv")<.5?"badashop":"miffy";
 }
 function courseFoodCands(){
   if(state.route)return [];
@@ -840,6 +859,7 @@ function wantMissNote(r){
   if(!r||r.custom||state.route)return "";
   const L=state.lang,ids=new Set(r.chosen.map(p=>p.id)),miss=[];
   for(const id of state.a.want||[]){
+    if(SOUV_PLACES.includes(id)&&souvSide())continue; // 소품샵으로 넣은 바다상점은 미피카페와 번갈아 들어감 (souvSide)
     const p=PLACES.find(x=>x.id===id);
     if(p&&!ids.has(id)&&score(p)>0)miss.push(p.name[L].split(" (")[0].split("（")[0]);
   }
@@ -852,13 +872,24 @@ function wantMissNote(r){
     ja:`ご希望の${n}は、残りの時間に収まらずコースに入れられませんでした。`,
     zh:`您提到的${n}在剩余时间内放不下，所以没有放进这条路线。`})[L]||"";
 }
+// 소품샵으로 미피카페 차례면 바다상점을, 바다상점 차례면 미피카페를 처음 코스에 넣지 않음 (위 souvSide. "다른 곳"에서는 번갈아 넣음)
+let souvPlanOn=false;
+{
+  const souvScore=score;
+  score=function(p){
+    if(souvPlanOn&&SOUV_PLACES.includes(p.id)&&souvSide()==="miffy")return -1;
+    return souvScore(p);
+  };
+}
 const planBase=plan;
 plan=function(){
-  const extra=courseFoodCands();
-  if(!extra.length)return planBase();
+  let extra=courseFoodCands();
+  if(souvSide()==="badashop")extra=extra.filter(p=>!SOUV_SHOPS.includes(p.moodKey));
+  if(!extra.length){souvPlanOn=true;try{return planBase()}finally{souvPlanOn=false}}
   PLACES.push(...extra);
   let r;
-  try{r=planBase()}finally{for(const p of extra){const i=PLACES.indexOf(p);if(i>=0)PLACES.splice(i,1)}}
+  souvPlanOn=true;
+  try{r=planBase()}finally{souvPlanOn=false;for(const p of extra){const i=PLACES.indexOf(p);if(i>=0)PLACES.splice(i,1)}}
   // 코스에 뽑힌 가게만 저장
   let saved=false;
   for(const p of r.chosen)if(p.courseFood&&!state.customPlaces.some(q=>q.id===p.id)){state.customPlaces.push(p);saved=true}

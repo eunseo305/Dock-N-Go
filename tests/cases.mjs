@@ -1025,10 +1025,10 @@ export const CASES = [
     expect: "[]",
   },
   ...["소품샵 가고 싶어요", "기념품 사고 싶어요", "I want to buy souvenirs", "お土産を買いたいです", "想买纪念品"].map((text) => ({
-    name: `소품샵·기념품을 말하면 미피카페와 바다상점을 넣음: "${text}"`,
-    src: "2026-12-08 사용자 요청 '소품샵 기념품 추천시 미피카페,바다상점 추천' (js/16c-custom-mood.js SOUV_SHOPS)",
+    name: `소품샵·기념품을 말하면 미피카페와 바다상점 중 한 곳을 넣음: "${text}"`,
+    src: "2026-12-08 사용자 요청 '소품샵 기념품 추천시 미피카페,바다상점 추천' → 2026-12-21 '두 군데 중 하나로' (js/16c-custom-mood.js souvSide)",
     text,
-    check: (r) => { if (!has(r, /미피/) || !has(r, /바다상점/)) return `코스: ${names(r)}`; },
+    check: (r) => { if (has(r, /미피/) === has(r, /바다상점/)) return `코스: ${names(r)}`; },
   })),
   {
     // 2026-12-16 사용자 요청으로 바다상점도 다른 가게처럼 동전으로 나올 수 있게 바뀜 (js/09g-coin.js) → 말했을 때 꼭 들어가는지만 봄
@@ -1043,10 +1043,10 @@ export const CASES = [
     expect: "[true]",
   },
   {
-    name: "부모님과 기념품 → 계단 없는 바다상점은 넣음",
-    src: "2026-12-08 사용자 확인 '계단x' (js/02-places.js badashop)",
+    name: "부모님과 기념품 → 계단 없는 바다상점(또는 번갈아 넣는 미피카페)은 넣음",
+    src: "2026-12-08 사용자 확인 '계단x' (js/02-places.js badashop). 2026-12-21부터 미피카페와 번갈아 (js/16c-custom-mood.js souvSide)",
     text: "부모님이랑 왔어요. 기념품 사고 싶어요",
-    check: (r) => { if (!has(r, /바다상점/)) return `코스: ${names(r)}`; },
+    check: (r) => { if (!has(r, /바다상점|미피/)) return `코스: ${names(r)}`; },
   },
   {
     name: "카페는 싫고 기념품 → 바다상점만 (미피카페는 카페라서 뺌)",
@@ -1074,8 +1074,9 @@ export const CASES = [
     name: "기념품이 필요 없거나 이미 샀거나 카페가 싫다고 하면 기념품 가게를 더하지 않음",
     src: "2026-12-08 (js/16c-custom-mood.js souvFoods)",
     code: `(()=>{const q=x=>{state.aiText=x;state.aiMood={text:x,moods:[],neg:[],visited:visitedOf(x),cafe:cafeCount(x)};return souvFoods().map(f=>f.n).join()};
-      return JSON.stringify(["기념품은 필요 없어요","소품샵 말고 바다 보고 싶어요","기념품은 이미 샀어요","No souvenirs please","不要纪念品","카페는 싫고 기념품 사고 싶어요","바다 보고 싶어요"].map(q).concat(q("기념품 사고 싶어요")))})()`,
-    expect: `["","","","","","","","미피카페 부산"]`,
+      return JSON.stringify(["기념품은 필요 없어요","소품샵 말고 바다 보고 싶어요","기념품은 이미 샀어요","No souvenirs please","不要纪念品","카페는 싫고 기념품 사고 싶어요","바다 보고 싶어요"].map(q).concat((()=>{const got=q("기념품 사고 싶어요"),sv=souvSide();return !!sv&&got===(sv==="miffy"?"미피카페 부산":"")})()))})()`,
+    // 2026-12-21부터 소품샵은 바다상점과 미피카페 중 한 곳 (souvSide) → 미피카페 차례일 때만 미피카페
+    expect: `["","","","","","","",true]`,
   },
   // 알레르기: 안전 문제라 해산물이 조금이라도 들어가는 곳(해물 짬뽕·해물 육수)도 뺌
   ...[["I have a fish allergy", 180, "rain"], ["I'm allergic to all fish"], ["I am allergic to fish and shellfish", 240], ["I have a severe allergy to fish. We want local food", 180, "rain"], ["魚アレルギーがあります", 180], ["我对鱼过敏", 180, "rain"]].map(([text, hours, weather]) => ({
@@ -1475,16 +1476,16 @@ export const CASES = [
     expect: "[false,true,true,true,true,true]",
   },
   {
-    name: "리롤: 카테고리별로 바꿈(음식↔음식, 카페↔카페, 뷰티↔뷰티…), 식사는 한 번, 직접 고른 곳·빈 코스면 흐리게",
-    src: "2026-12-10 사용자 요청 '음식은 음식 따로 카페는 카페 따로 카테고리 별로 따로 해서 리롤' (js/12g-reroll.js rerollKind·rerollPlan)",
+    name: "리롤: 식사·카페는 한 번씩(원래 코스보다 늘리지 않음), 직접 고른 곳만 있거나 빈 코스면 흐리게",
+    src: "2026-12-10 사용자 요청 '음식은 음식 따로 카페는 카페 따로' → 2026-12-21 '선호도마다 최소 1곳 + 남는 시간은 다른 곳'으로 바뀜 (js/12g-reroll.js rerollPlan)",
     code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.myPick=[];
-      state.a={...blankA(),comp:"solo",interests:["food","cafe","beauty","culture"]};const r=plan();
-      let same=true,meal1=true,changed=0;
-      for(let k=0;k<10;k++){const x=rerollPlan(r);if(!x)continue;
-        x.route.forEach((p,i)=>{if(p.id!==r.chosen[i].id){changed++;if(rerollKind(p)!==rerollKind(r.chosen[i]))same=false}});
-        if(x.route.filter(p=>p.meal).length>Math.max(1,r.chosen.filter(p=>p.meal).length))meal1=false}
+      state.a={...blankA(),comp:"solo",interests:["food","cafe","beauty","culture"]};const r=plan(),isCafe=p=>(p.tags||[]).includes("cafe");
+      let meal1=true,cafe1=true,changed=0;
+      for(let k=0;k<10;k++){const x=rerollPlan(r);if(!x)continue;changed++;
+        if(x.route.filter(p=>p.meal).length>Math.max(1,r.chosen.filter(p=>p.meal).length))meal1=false;
+        if(x.route.filter(isCafe).length>Math.max(1,r.chosen.filter(isCafe).length))cafe1=false}
       state.myPick=r.chosen.map(p=>p.id);const lockedAll=rerollHas(r);state.myPick=[];
-      JSON.stringify([rerollHas(r),changed>0,same,meal1,lockedAll,rerollHas({chosen:[]})])`,
+      JSON.stringify([rerollHas(r),changed>0,meal1,cafe1,lockedAll,rerollHas({chosen:[]})])`,
     expect: "[true,true,true,true,false,false]",
   },
   {
@@ -1497,7 +1498,7 @@ export const CASES = [
     expect: `[true,"beauty","view"]`,
   },
   {
-    name: "리롤 반복: 안 나온 곳으로만 바꾸고, 다 나오면 처음 추천 코스로 돌아간 뒤 다시 바뀜 (잠기지 않음)",
+    name: "리롤 반복: 누를 때마다 안 나온 곳이 하나 이상 들어오고, 다 나오면 처음 추천 코스로 돌아간 뒤 다시 바뀜 (잠기지 않음)",
     src: "2026-12-14 사용자 제보 '다른곳 버튼을 누르니까 몇번 눌러지다가 잠기는데' → '반복이 되게 해달라' (js/12g-reroll.js rerollSeen)",
     code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.myPick=[];
       state.a={...blankA(),comp:"solo",interests:["food","cafe","beauty","culture"]};
@@ -1508,7 +1509,9 @@ export const CASES = [
         if(!rerollRun())break;
         lastR=plan();
         if(state.route===null){back=true;break}
-        for(const p of lastR.chosen)if(!prev.has(p.id)){if(shown.has(p.id))noRepeat=false;shown.add(p.id)}
+        // 2026-12-21 관심사의 곳이 적으면(문화 네 곳) 이미 나온 곳을 다시 넣을 수 있게 바뀜 → 안 나온 곳이 하나라도 들어오는지 봄
+        if(!lastR.chosen.some(p=>!prev.has(p.id)&&!shown.has(p.id)))noRepeat=false;
+        for(const p of lastR.chosen)shown.add(p.id);
       }
       const same=lastR.chosen.map(p=>p.id).join()===first;
       const again=rerollHas(lastR)&&rerollRun()&&!!state.route;
@@ -1603,67 +1606,86 @@ export const CASES = [
     expect: "[true,-1,true]",
   },
   {
-    name: "리롤: 문화·예술만 골랐으면 새로 들어오는 곳은 모두 문화·예술 (채움용 카페·풍경·해녀촌 자리도)",
-    src: "2026-12-20 사용자 제보 '문화예술만 선택했는데 다른 곳을 누르면 음식점이나 카페가 나와' (js/12g-reroll.js rerollKinds)",
-    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.myPick=[];
-      let changed=0;const bad=new Set();
-      for(const h of [90,120,150,180,240,null]){state.route=null;state.a={...blankA(),comp:"solo",interests:["culture"],hours:h};const r=plan();
-        for(let k=0;k<10;k++){const x=rerollPlan(r);if(!x)continue;
-          x.route.forEach((p,i)=>{if(p.id!==r.chosen[i].id){changed++;if(rerollKind(p)!=="culture")bad.add(p.id)}})}}
-      JSON.stringify([changed>0,[...bad]])`,
-    expect: "[true,[]]",
-  },
-  {
-    name: "리롤: '소품샵'으로 들어온 미피카페·바다상점은 잠그지 않고 바뀜(이름을 말하면 잠금), 삼진어묵도 분식 가게로 바뀜(식사는 한 번)",
-    src: "2026-12-21 사용자 제보 '가족, 점심, 카페, 소품샵이라고 했는데 미피카페와 삼진어묵만 계속 나오고 다른 가게는 추천하지도 않아' (js/12g-reroll.js rerollLocked·rerollPlan)",
-    code: `(async()=>{setCruiseDate("2027-01-01");const K=["미피카페 부산","badashop","samjin"],key=p=>p.moodKey||p.id;
-      const go=async txt=>{state.route=null;state.myPick=[];state.rerollPin=null;state.aiText=txt;await askAI();state.a.interests=["food","cafe","beauty"];state.ship=CRUISES[0].id;
-        lastR=plan();const first=lastR.chosen.map(key),gone=new Set();let meal=0;
-        for(let k=0;k<8;k++){if(!rerollRun())break;lastR=plan();const now=lastR.chosen.map(key);first.forEach(x=>{if(!now.includes(x))gone.add(x)});meal=Math.max(meal,lastR.chosen.filter(p=>p.meal).length)}
-        return {first,gone,meal}};
-      const a=await go("가족, 점심, 카페, 소품샵"),b=await go("가족이랑 미피카페랑 바다상점 가고 싶어요");
-      // 바다상점: 코스에 쇼핑 가게(올리브영·다이소·롯데)가 다 들어 있으면 바꿀 곳이 없으므로 잠기지 않았는지만 봄
-      await go("가족, 점심, 카페, 소품샵");const unlocked=!rerollLocked(findPlace("badashop"));
-      return JSON.stringify([K.map(k=>a.first.includes(k)),[a.gone.has(K[0]),unlocked,a.gone.has(K[2])],a.meal<=1,K.slice(0,2).map(k=>b.first.includes(k)&&!b.gone.has(k))])})()`,
-    expect: "[[true,true,true],[true,true,true],true,[true,true]]",
-  },
-  {
-    name: "리롤: 관심사(음식·카페) 밖의 노는 곳(아르떼뮤지엄 등)은 관심사로 바꿀 곳이 없으면 같은 종류(문화↔문화, 액티비티↔액티비티)의 다른 곳으로 바뀜",
-    src: "2026-12-21 사용자 요청 '노는 곳이 아르떼뮤지엄이 고정이야? 다른 곳이 있다면 다른 곳도 나올 수 있게' (js/12g-reroll.js rerollPlan REROLL_PLAY)",
-    code: `(()=>{const R=seeded;let sid="",found=0,gone=0,bad=new Set();
-      try{seeded=k=>R(sid+k);setCruiseDate("2027-01-01");
-        for(let n=0;n<40&&found<5;n++){sid="arte"+n;state.ship=CRUISES[0].id;state.route=null;state.myPick=[];state.rerollPin=null;state.aiText="";
-          state.a={...blankA(),comp:"fam",interests:["food","cafe"]};lastR=plan();if(!lastR.chosen.some(p=>p.id==="arte"))continue;found++;
-          const first=new Set(lastR.chosen.map(p=>p.id));let g=false;
-          for(let k=0;k<8;k++){if(!rerollRun())break;lastR=plan();if(!lastR.chosen.some(p=>p.id==="arte"))g=true;
-            for(const p of lastR.chosen)if(!first.has(p.id)&&!["food","cafe","culture","activity"].includes(rerollKind(p)))bad.add(p.id)}
-          if(g)gone++}}
-      finally{seeded=R;state.route=null}
-      return JSON.stringify([found>0,gone===found,[...bad]])})()`,
+    name: "리롤: 고른 관심사마다 최소 1곳씩 넣고, 남는 시간은 관심사 밖 장소로 채움 (끝나고 1시간 반 넘게 비지 않거나 7곳)",
+    src: "2026-12-21 사용자 요청 '다른 곳을 눌렀을 때 선호도 안에 있는 장소는 최소 1개씩, 남은 시간은 선호도를 선택하지 않은 장소 중에서 몇 곳' (js/12g-reroll.js rerollPlan)",
+    code: `(()=>{const bad=[];let n=0,other=0;
+      for(const [it,h] of [[["food","cafe","culture"],480],[["culture"],480],[["view","activity"],360],[["food","cafe"],null]])for(const d of ["2027-01-01","2027-01-09"]){
+        setCruiseDate(d);state.ship=CRUISES[0].id;state.route=null;state.myPick=[];state.rerollPin=null;state.aiText="";
+        state.a={...blankA(),comp:"solo",interests:it,hours:h};lastR=plan();
+        for(let k=0;k<6;k++){if(!rerollRun())break;lastR=plan();if(!state.route)continue;n++;
+          const ks=lastR.chosen.map(rerollKind),end=Math.min(lastR.allAboard,h?lastR.start+h:Infinity);
+          const miss=it.map(x=>x==="photo"?"view":x).filter(x=>!ks.includes(x));
+          if(miss.length)bad.push(it+" "+k+": "+miss+" 없음");
+          if(lastR.chosen.length<ROUTE_MAX&&end-lastR.sim.end>90)bad.push(it+" "+k+": "+(end-lastR.sim.end)+"분 남음");
+          if(ks.some(x=>!it.includes(x)))other++}}
+      return JSON.stringify([n>20,other>0,bad])})()`,
     expect: "[true,true,[]]",
   },
   {
-    name: "리롤: 관심사가 카페뿐이어도 카페를 한 코스에 더 늘리지 않음",
-    src: "2026-12-20 (js/12g-reroll.js rerollPlan, 카페는 한 코스에 한 곳 규칙)",
-    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.myPick=[];state.route=null;
-      state.a={...blankA(),comp:"solo",interests:["cafe"]};const r=plan(),n=v=>v.filter(p=>rerollKind(p)==="cafe").length;
-      let ok=true;for(let k=0;k<10;k++){const x=rerollPlan(r);if(x&&n(x.route)>Math.max(1,n(r.chosen)))ok=false}
-      JSON.stringify([rerollHas(r),ok])`,
-    expect: "[true,true]",
+    name: "리롤: 누를 때마다 이름을 말하지 않은 곳은 모두 바뀜(바로 전 코스의 곳이 다시 안 나옴), 이름을 말한 곳은 그대로",
+    src: "2026-12-21 사용자 요청 '특정 가게를 ai 질문하기에서 받지 않는 이상 다른 곳 버튼을 눌렀을 때 같은 곳을 계속 추천해 주지마' (js/12g-reroll.js rerollPlan)",
+    code: `(async()=>{const stay=[],keep=[];
+      for(const [txt,it] of [["",["food","cafe","beauty","culture"]],["",["cafe"]],["",["culture"]],["해녀촌 가고 싶어요",["food","view"]]]){
+        setCruiseDate("2027-01-01");state.route=null;state.myPick=[];state.rerollPin=null;state.aiText=txt;if(txt)await askAI();
+        state.ship=CRUISES[0].id;state.a={...state.a,interests:it,hours:null};lastR=plan();
+        for(let k=0;k<8;k++){const prev=lastR.chosen.map(p=>p.id);if(!rerollRun())break;lastR=plan();if(!state.route)continue;
+          // 관심사의 곳이 바로 전 코스에 다 들어 있었으면(문화 네 곳) 한 곳은 다시 나올 수 있음
+          const only=k=>it.includes(k)&&PLACES.filter(q=>rerollKind(q)===k&&score(q)>0).every(q=>prev.includes(q.id));
+          for(const p of lastR.chosen)if(prev.includes(p.id)&&!rerollLocked(p)&&!only(rerollKind(p)))stay.push(it+": "+p.id);
+          if(txt&&!lastR.chosen.some(p=>p.id==="haenyeo"))keep.push(k)}}
+      return JSON.stringify([stay,keep])})()`,
+    expect: "[[],[]]",
   },
   {
-    name: "리롤 반복: 문화·예술만 골랐으면 여러 번 눌러도 관심사 밖의 곳이 새로 들어오지 않음 (한 바퀴 돈 뒤에도)",
-    src: "2026-12-20 한 바퀴 돌면 처음 코스의 해녀촌·삼진어묵이 다시 들어왔음 (js/12g-reroll.js rerollBackOff)",
-    code: `state.myPick=[];const bad=new Set();let moved=0,lie=0;
-      for(const d of ["2027-01-01","2027-01-09"])for(const w of [null,"cold"])for(const h of [180,360,null]){
-        setCruiseDate(d);state.ship=CRUISES[0].id;state.route=null;state.rerollPin=null;
-        state.a={...blankA(),comp:"solo",interests:["culture"],hours:h,weather:w};lastR=plan();
-        for(let k=0;k<12;k++){const prev=new Set(lastR.chosen.map(p=>p.id)),can=rerollHas(lastR);
-          const ok=rerollRun();if(ok!==can)lie++;if(!ok)break;
-          lastR=plan();moved++;
-          for(const p of lastR.chosen)if(!prev.has(p.id)&&rerollKind(p)!=="culture")bad.add(p.id)}}
-      JSON.stringify([moved>0,[...bad],lie])`,
-    expect: "[true,[],0]",
+    name: "리롤: '소품샵'이면 관심사는 쇼핑, 바다상점과 미피카페 중 한 곳만 넣고 누를 때마다 번갈아 넣음(4개 언어). 두 곳 이름을 말하면 둘 다 그대로",
+    src: "2026-12-21 사용자 요청 '소품샵이라는 키워드가 들어왔을 때 선호도는 쇼핑으로 넣고 바다상점이나 미피카페 두 군데 중 하나로, 다른 곳 버튼 누르면 두 군데 돌아가면서' (js/16c-custom-mood.js souvSide, js/12g-reroll.js rerollPlan)",
+    code: `(async()=>{const go=async(txt,n)=>{setCruiseDate("2027-01-01");state.route=null;state.myPick=[];state.rerollPin=null;state.aiText=txt;await askAI();
+        state.ship=CRUISES[0].id;state.a.hours=480;lastR=plan();const seen=[lastR.chosen.map(p=>p.moodKey||p.id)];
+        for(let k=0;k<n;k++){if(!rerollRun())break;lastR=plan();seen.push(lastR.chosen.map(p=>p.moodKey||p.id))}return seen};
+      const side=v=>v.includes("badashop")&&!v.includes("미피카페 부산")?"B":v.includes("미피카페 부산")&&!v.includes("badashop")?"M":"x";
+      const out=[];
+      for(const x of ["가족이랑 소품샵 가고 싶어요","I want to visit a gift shop","雑貨屋に行きたい","想去杂货店"]){const s=(await go(x,5)).map(side).join("");
+        out.push(state.a.interests.includes("beauty")&&/^(BM|MB)+[BM]?$/.test(s)?"ok":x+" "+s)}
+      const both=await go("가족이랑 미피카페랑 바다상점 가고 싶어요",3);
+      return JSON.stringify([out,both.every(v=>v.includes("badashop")&&v.includes("미피카페 부산"))])})()`,
+    expect: `[["ok","ok","ok","ok"],true]`,
+  },
+  {
+    name: "리롤: '쇼핑하고 싶어요'면 누를 때마다 롯데백화점 한 곳만, 아니면 다른 쇼핑 장소 두 곳",
+    src: "2026-12-21 사용자 요청 '쇼핑하고 싶어요 했을 때 2번 3번 4번 n번 모두 롯데백화점은 하나만 넣어주고 그 외의 장소들을 두 곳씩' (js/12g-reroll.js rerollPlan)",
+    code: `(async()=>{const R=seeded;let sid="";const bad=[];let n=0,lotte=0;
+      try{seeded=k=>R(sid+k);
+        for(const [x,h] of [["쇼핑하고 싶어요",480],["쇼핑하고 싶어요",360],["쇼핑하고 맛있는 거 먹고 싶어요",480],["I want to go shopping",null]])for(const t of ["a","b"]){
+          sid=t;setCruiseDate("2027-01-01");state.route=null;state.myPick=[];state.rerollPin=null;state.aiText=x;await askAI();state.ship=CRUISES[0].id;state.a.hours=h;lastR=plan();
+          for(let k=1;k<=8;k++){if(!rerollRun())break;lastR=plan();if(!state.route)continue;n++;
+            const sh=lastR.chosen.filter(isShopPlace).map(p=>p.moodKey||p.id);if(sh.includes("lotte"))lotte++;
+            if(sh.includes("lotte")?sh.length!==1:sh.length!==2)bad.push(x+" "+(h/60||"")+"h "+k+"번: "+sh)}}}
+      finally{seeded=R}
+      return JSON.stringify([n>30,lotte>0,bad])})()`,
+    expect: "[true,true,[]]",
+  },
+  {
+    name: "쇼핑 장소 수: 쇼핑을 골랐으면 롯데백화점 한 곳만 또는 다른 쇼핑 두 곳까지, 안 골랐으면 한 곳까지. 미피카페는 카페이면서 쇼핑. '다른 곳'을 누르면 다른 쇼핑 장소로",
+    src: "2026-12-21 사용자 요청 '미피카페는 쇼핑과 카페 두 군데로', '쇼핑은 선호도로 선택되면 롯데백화점만 넣거나 두 군데, 그 외에는 한 군데만, 다른 곳 누르면 다른 쇼핑 장소' (js/09-engine.js shopRoom)",
+    code: `(()=>{const R=seeded;let sid="";const bad=[],shops=new Set();let n=0;
+      const chk=(v,beauty,tag)=>{const sh=v.filter(isShopPlace);if(beauty?(sh.length>2||sh.length>1&&sh.some(p=>p.id==="lotte")):sh.length>1)bad.push(tag+": "+sh.map(p=>p.moodKey||p.id))};
+      try{seeded=k=>R(sid+k);
+        for(const it of [["beauty"],["beauty","food"],["food","cafe"],["culture"],[]])for(let k=0;k<6;k++){
+          sid="s"+n;n++;setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.myPick=[];state.rerollPin=null;state.aiText="";
+          state.a={...blankA(),comp:"solo",interests:it,hours:k%2?480:null};lastR=plan();chk(lastR.chosen,it.includes("beauty"),it+" 처음");
+          for(let j=0;j<4;j++){const prev=lastR.chosen.filter(isShopPlace).map(p=>p.id);if(!rerollRun())break;lastR=plan();chk(lastR.chosen,it.includes("beauty"),it+" 다른 곳");
+            if(it.join()==="beauty"&&state.route)for(const p of lastR.chosen.filter(isShopPlace))if(!prev.includes(p.id))shops.add(p.moodKey||p.id)}}}
+      finally{seeded=R}
+      const m=FOOD.find(f=>f.n==="미피카페 부산"),mo=courseFoodObj(m,0,null);
+      state.a={...blankA(),interests:["beauty"]};
+      return JSON.stringify([bad,shops.size>=3,isShopPlace(mo),mo.tags.includes("cafe")&&mo.tags.includes("beauty"),rerollKindsOf(mo)])})()`,
+    expect: `[[],true,true,true,["cafe","beauty"]]`,
+  },
+  {
+    name: "소품샵·gift shop·lifestyle store(일본어·중국어도)는 쇼핑(뷰티) 관심사",
+    src: "2026-12-21 사용자 요청 '소품샵, gift shop, lifestyle store, 동일한 일본어와 중국어는 쇼핑 선호도에 넣어' (js/07-ai.js KW.interests.beauty)",
+    code: `JSON.stringify(["소품샵 가고 싶어요","소품 가게 구경","I want a gift shop","any lifestyle stores?","雑貨屋に行きたい","ギフトショップ","想去杂货店","礼品店在哪","生活杂货店"].filter(x=>!parseLocal(x).a.interests.includes("beauty")))`,
+    expect: "[]",
   },
   {
     name: "AI가 '유명한 곳'에 문화·예술을 지어내도 관심사를 잡지 않고 질문으로 물어봄 (글에 있는 관심사는 남김)",

@@ -14,7 +14,9 @@ const KW={
    "history","historic","heritage","old building","역사","歴史","历史", // 2026-12-08: "history and old buildings"를 못 읽었음
    "博物館","アート","文化","艺术","博物馆"],
   activity:["액티비티","체험","짚라인","다누비","열차","낚시","어촌","activity","activities","zipline","zip line","train","fishing","adventur","exciting","thrill","adrenaline","アクティビティ","体験","ジップライン","釣り","活动","体验","滑索","钓鱼"],
-  beauty:["쇼핑","화장품","뷰티","다이소","올리브영","올영","백화점","롯데","lotte","department store","百貨店","百货","daiso","olive young","shopping","cosmetic","beauty","ショッピング","コスメ","買い物","购物","美妆","化妆品"]},
+  beauty:["쇼핑","화장품","뷰티","다이소","올리브영","올영","백화점","롯데","lotte","department store","百貨店","百货","daiso","olive young","shopping","cosmetic","beauty","ショッピング","コスメ","買い物","购物","美妆","化妆品",
+   // 소품샵 (2026-12-21 사용자 요청 "소품샵, gift shop, lifestyle store, 동일한 일본어와 중국어는 쇼핑 선호도에 넣어")
+   "소품샵","소품 샵","소품숍","소품 가게","소품가게","소품 상점","gift shop","lifestyle store","lifestyle shop","雑貨屋","雑貨店","ギフトショップ","ライフスタイルショップ","杂货店","雜貨店","礼品店","禮品店","生活用品店"]},
  // care(노약자): AI가 노약자라고 답해도 글에 이 말 중 하나가 없으면 믿지 않음 (askAI). "엄마·아빠"는 아이와 온 부모도 쓰는 말이라 넣지 않음
  comp:{care:["노약자","부모님","어르신","할머니","할아버지","할머님","할아버님","노인","못 걸","무릎","휠체어","거동","장애","어머니","아버지","노모","노부모","시부모","장모","지팡이","임신","임산부","유모차","다리가 불편","다리 불편","걷기 힘","걷기 어려","걷는 게 힘","걷는게 힘","parents","elderly","senior","grandparent","grandma","grandpa","can't walk","cannot walk","wheelchair","mobility","disab","walking stick","cane","pregnan","stroller","grandmother","grandfather","両親","高齢","歩けな","車椅子","障害","祖母","祖父","おばあ","おじい","杖","足が悪","父母","老人","长辈","走不","轮椅","残疾","行动不便","爷爷","奶奶","外公","外婆","拐杖","腿脚不便","妊娠","妊婦","ベビーカー","怀孕","孕妇","婴儿车"],
   family:["아이","애기","아기","아들","딸","유아","kid","child","son","daughter","toddler","baby","infant","teen","子ども","子供","孩子","小孩","赤ちゃん","幼児","宝宝","婴儿"],
