@@ -109,11 +109,18 @@ const TEAM_MENU={
   }
 }
 
+// 2026-12-21 제보: "삼진 어묵 추천해 주지마"에 삼진어묵 설명(FAQ)으로 답했음
+// → 가게 설명(samjin·TEAM_MENU)은 빼 달라는 말(js/16c-custom-mood.js EXCL_RE)이 있으면 하지 않고, 원래 대화(코스에서 빼기)로 넘김
+function teamFaqFind(v){
+  const hit=TEAM_FAQ.find(q=>q.re.test(v));
+  if(hit&&(hit.k==="samjin"||TEAM_MENU[hit.k])&&typeof EXCL_RE!=="undefined"&&EXCL_RE.test(String(v).toLowerCase()))return null;
+  return hit||null;
+}
 {
   const ts=teamSend;
   teamSend=async function(raw){
     const v=String(raw||"").trim(),tm=teamState();
-    const hit=v&&!tm.busy&&lastR?TEAM_FAQ.find(q=>q.re.test(v)):null;
+    const hit=v&&!tm.busy&&lastR?teamFaqFind(v):null;
     if(!hit)return ts(raw);
     tm.prop=null;
     tm.log.push({me:v});

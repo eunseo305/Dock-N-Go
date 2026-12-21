@@ -2853,4 +2853,17 @@ export const CASES = [
       return JSON.stringify([Math.max(...Object.values(n))/N<=.6,shop/nb<.1,bs/b>.7,dup,plan().chosen.some(p=>p.id==="oliveyoung")])})()`,
     expect: "[true,true,true,0,true]",
   },
+  {
+    name: "'OO 추천하지 마' → 그 장소를 코스에서 빼고, 챗봇도 그 가게 설명(FAQ)을 하지 않음 (4개 언어). '추천해 줘'는 그대로",
+    src: "2026-12-21 사용자 제보 '삼진 어묵 추천해 주지마 라고 했는데 챗봇은 삼진어묵을 설명하고 있어' (js/16c-custom-mood.js EXCL_RE·VISIT_ALIAS, js/18i-team-faq.js teamFaqFind)",
+    code: `(()=>{const NO=[["삼진 어묵 추천해 주지마","samjin"],["삼진어묵 추천하지 마","samjin"],["삼진어묵은 추천하지 말아줘","samjin"],["삼진어묵 추천 안 해도 돼","samjin"],["Don't recommend Samjin Eomuk","samjin"],["Please don't suggest Samjin","samjin"],
+        ["サムジンは勧めないで","samjin"],["三進かまぼこはおすすめしないで","samjin"],["不要推荐三进鱼糕","samjin"],["别推荐三进鱼糕","samjin"],
+        ["흰여울문화마을은 추천하지 마","huinnyeoul"],["태종대 넣지 마","taejongdae"],["Do not recommend Taejongdae","taejongdae"],["太宗台は入れないで","taejongdae"],["别推荐太宗台","taejongdae"]];
+      const bad=NO.filter(([x,id])=>!visitedOf(x).includes(id)||parseLocal(avoidStrip(x)).a.want.includes(id)).map(v=>v[0]);
+      const ok=["삼진어묵 추천해 줘","삼진어묵 추천해 주세요","Recommend Samjin please"].filter(x=>visitedOf(x).length);
+      const faq=["삼진 어묵 추천해 주지마","Don't recommend Samjin","三进鱼糕不要推荐","그라치에 추천하지 마"].filter(x=>teamFaqFind(x));
+      const faqOk=["삼진어묵 추천 메뉴 알려줘","그라치에 대표 메뉴 뭐야?","화장실 어디야?"].filter(x=>!teamFaqFind(x));
+      return JSON.stringify([bad,ok,faq,faqOk])})()`,
+    expect: "[[],[],[],[]]",
+  },
 ];
