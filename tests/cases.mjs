@@ -1625,10 +1625,10 @@ export const CASES = [
 
   // ---------- AI 기항지 팀 (js/18-team.js) ----------
   {
-    name: "챗봇 대화창 제목은 '도고' (영어 Dogo · 일본어 ドゴ · 중국어 多高), 예전 'AI 기항지 팀'이 아님",
-    src: "2026-12-21 사용자 요청 '챗봇이름 기항지팀 말고 도고로 바꿔줘' (js/18b-team-chat.js TEAMT.h)",
-    code: `JSON.stringify(["ko","en","ja","zh"].map(l=>TEAMT[l].h))`,
-    expect: `["도고","Dogo","ドゴ","多高"]`,
+    name: "챗봇 이름은 '도고' (영어 Dogo · 일본어 ドゴ · 중국어 多高): 대화창 제목, 배 버튼 '도고에게 말하기', 기다릴 때 '도고가 생각하고 있어요…'",
+    src: "2026-12-21 사용자 요청 '챗봇이름 기항지팀 말고 도고로 바꿔줘', '도고에게 말하기, 도고가 생각하고 있어요 로' (js/18b-team-chat.js TEAMT.h·fabAria·busy)",
+    code: `JSON.stringify(["ko","en","ja","zh"].map(l=>[TEAMT[l].h,TEAMT[l].fabAria,TEAMT[l].busy]))`,
+    expect: `[["도고","도고에게 말하기","도고가 생각하고 있어요…"],["Dogo","Talk to Dogo","Dogo is thinking…"],["ドゴ","ドゴに話す","ドゴが考えています…"],["多高","告诉多高","多高正在思考…"]]`,
   },
   {
     name: "팀: '비 오고 다리 아파요' → 야외·계단은 빼고 쉴 곳을 넣고 기한 안에 복귀, 다녀온 곳은 그대로",
