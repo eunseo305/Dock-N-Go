@@ -2902,8 +2902,8 @@ export const CASES = [
     expect: "[true,0,true,0,0,0,true]",
   },
   {
-    name: "동전 추천: 관심사를 안 고르면 랜드마크(삼진어묵·해녀촌·짚라인·올리브영·모모스)는 코스의 55~75%, 다른 관광지는 그보다 적고, 맛집 목록 가게도 나옴. 같은 가게(30m 안)가 두 번 들어가지 않고, 같은 손님은 다시 짜도 같은 코스",
-    src: "2026-12-16 사용자 요청 '예비(말해야 나오는 가게)에서 다 빼고 모든 가게는 50%, 랜드마크는 60~70%' (js/09g-coin.js). 관심사를 고르면 js/09f-short-route.js가 먼저라 2026-12-20에 나눔 → 아래 경우",
+    name: "동전 추천: 관심사를 안 고르면 랜드마크(해녀촌·짚라인·올리브영·모모스)는 코스의 55~75%, 다른 관광지는 그보다 적고, 삼진어묵은 30~48%로 낮춤, 맛집 목록 가게도 나옴. 같은 가게(30m 안)가 두 번 들어가지 않고, 같은 손님은 다시 짜도 같은 코스",
+    src: "2026-12-16 사용자 요청 '예비(말해야 나오는 가게)에서 다 빼고 모든 가게는 50%, 랜드마크는 60~70%', 2026-12-21 '삼진어묵 비율 더 낮춰' (js/09g-coin.js). 관심사를 고르면 js/09f-short-route.js가 먼저라 2026-12-20에 나눔 → 아래 경우",
     code: `(()=>{const R=seeded;let sid="",N=0,food=0,dup=0,same=0;const n={};
       try{seeded=k=>R(sid+k);for(const d of ["2027-01-01","2027-02-24"]){setCruiseDate(d);for(const comp of ["solo","couple","friends","fam","care"])for(let k=0;k<29;k++){
         sid="c"+N;N++;state.ship=CRUISES[0].id;state.route=null;state.a={...blankA(),comp,interests:[]};
@@ -2912,9 +2912,9 @@ export const CASES = [
         if(ch.some(p=>p.courseFood))food++;
         if(ch.some(p=>p.courseFood&&ch.some(q=>!q.courseFood&&(MY_CAT[q.id]==="food"||MY_CAT[q.id]==="cafe")&&COORD[q.id]&&distM(COORD[q.id],p.ll||COORD[p.id])<30)))dup++}}}
       finally{seeded=R}
-      const r=id=>(n[id]||0)/N,land=["samjin","haenyeo","zipline","oliveyoung","momos"],other=PLACES.filter(p=>!land.includes(p.id)&&!p.out).map(p=>r(p.id));
-      return JSON.stringify([land.every(id=>r(id)>=.55&&r(id)<=.75),Math.max(...other)<Math.min(...land.map(r)),food/N>.2,dup,same===N])})()`,
-    expect: "[true,true,true,0,true]",
+      const r=id=>(n[id]||0)/N,land=["haenyeo","zipline","oliveyoung","momos"],other=PLACES.filter(p=>!land.includes(p.id)&&!p.out).map(p=>r(p.id));
+      return JSON.stringify([land.every(id=>r(id)>=.55&&r(id)<=.75),Math.max(...other)<Math.min(...land.map(r)),r("samjin")>=.3&&r("samjin")<=.48,food/N>.2,dup,same===N])})()`,
+    expect: "[true,true,true,true,0,true]",
   },
   {
     name: "바다상점은 쇼핑: 쇼핑·뷰티만 고르면 코스의 20% 넘게 나오고, 문화·예술만 고르면 10%보다 적게 나옴",
