@@ -85,6 +85,20 @@ const DEPART_AFTER=60;
 // 추천 코스의 장소 수: 최소 3곳, 최대 7곳 (2026-12-02 사용자 요청)
 // 최소는 시간이 되는 만큼만 채움 (출항 2시간 전 복귀·영업시간 규칙이 먼저)
 const ROUTE_MIN=3,ROUTE_MAX=7;
+/* 쇼핑 장소 수 (2026-12-21 사용자 요청 "쇼핑은 선호도로 선택되면 롯데백화점만 넣거나 두 군데, 그 외에는 한 군데만, 다른 곳 누르면 다른 쇼핑 장소")
+   쇼핑 장소 = 바다상점·올리브영·다이소·롯데백화점(js/16-custom.js MY_CAT beauty) + 미피카페(카페이면서 쇼핑, js/16c-custom-mood.js SOUV_SHOPS)
+   - 쇼핑(뷰티)을 골랐으면: 롯데백화점 한 곳만, 아니면 다른 쇼핑 장소 두 곳까지
+   - 안 골랐으면(관심사 없이 짠 코스, 남는 시간 채우기): 한 곳까지
+   - 손님이 이름을 말한 곳(want·wantBoost 8)은 늘 넣음 (수에는 셈)
+   엔진(planWith)·남는 시간 채우기(js/09f-short-route.js srFill)·다른 곳(js/12g-reroll.js rerollPlan)이 같이 씀. list에 p를 더해도 되면 true */
+const isShopPlace=p=>!!p&&((typeof MY_CAT!=="undefined"&&MY_CAT[p.id]==="beauty")||(typeof SOUV_SHOPS!=="undefined"&&SOUV_SHOPS.includes(p.moodKey)));
+function shopRoom(list,p){
+  if(!isShopPlace(p)||(p.wantBoost||0)>=8||state.a.want?.includes(p.id))return true;
+  const have=list.filter(q=>q!==p&&isShopPlace(q));
+  if(!(state.a.interests||[]).includes("beauty"))return !have.length;
+  if(p.id==="lotte"||have.some(q=>q.id==="lotte"))return !have.length;
+  return have.length<2;
+}
 function plan(){
   // 추천 장소만으로 먼저 짜 보고, 한 곳도 못 넣으면 예비 장소까지 넣어 다른 코스를 짬
   // 예비 장소(alt)라도 손님이 콕 집어 말한 곳(state.a.want, 예: "조개구이" → 감지해변 조개구이촌)은 처음부터 넣음 (2026-12-03 사용자 요청)
@@ -153,6 +167,7 @@ function planWith(places){
     const sortT=arr=>arr.sort((a,b)=>(!!a.shop-!!b.shop)||(tail.has(a)-tail.has(b))||ord.indexOf(a.zone)-ord.indexOf(b.zone)||a.seq-b.seq);
     const tryAdd=p=>{
       if(chosen.length>=routeMax)return;
+      if(!shopRoom(chosen,p))return;
       if(p.meal&&meal)return;
       if(isCafe(p)&&!named(p)&&chosen.filter(q=>isCafe(q)&&!named(q)).length>=cafeFree)return;
       if(isOut(p)&&chosen.filter(isOut).length>=OUTMAX)return;

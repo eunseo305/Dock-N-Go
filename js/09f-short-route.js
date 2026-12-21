@@ -77,7 +77,7 @@ function srShortest(r){
      다른 장소를 가장 빨리 돌아오는 자리에 하나씩 끼워 넣음 (최대 ROUTE_MAX곳, 손님이 말한 곳 수가 있으면 그만큼)
    - 넣는 순서: 관심사에 맞는 곳(동전에서 진 곳 등) 먼저, 그다음 다른 곳. 같은 순위 안에서는 손님(기기·날짜)마다 다른 순서 (한 곳에 몰리지 않게)
    - 그대로 지키는 것: 점수 -1(휴무·날씨·계단·알레르기·"가기 싫어"), 비 오는 날 야외, 날씨별 야외 수, 식사 한 곳·카페 한 곳,
-     쇼핑은 뷰티를 골랐을 때만(맨 끝), 영업시간·문 열기를 너무 오래 기다림(late), 손님이 말한 순서 */
+     쇼핑은 뷰티를 골랐을 때만(맨 끝)·쇼핑 장소 수(js/09-engine.js shopRoom), 영업시간·문 열기를 너무 오래 기다림(late), 손님이 말한 순서 */
 const SR_FILL_GAP=60;
 function srFill(r,places){
   const routeMax=Math.min(ROUTE_MAX,(typeof stopMaxNow==="function"&&stopMaxNow())||ROUTE_MAX);
@@ -97,7 +97,7 @@ function srFill(r,places){
     if(p.meal&&ch.some(q=>q.meal))return false;
     if(isCafe(p)&&!named(p)&&ch.filter(q=>isCafe(q)&&!named(q)).length>=cafeMax-ch.filter(q=>isCafe(q)&&named(q)).length)return false;
     if(isOut(p)&&ch.filter(isOut).length>=OUTMAX)return false;
-    return true;
+    return shopRoom(ch,p); // 쇼핑 장소 수 (js/09-engine.js)
   };
   for(const p of cands){
     if(ch.length>=routeMax||courseEnd-sim.end<=SR_FILL_GAP)break;
