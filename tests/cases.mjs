@@ -1625,6 +1625,12 @@ export const CASES = [
 
   // ---------- AI 기항지 팀 (js/18-team.js) ----------
   {
+    name: "챗봇 대화창 제목은 '도고' (영어 Dogo · 일본어 ドゴ · 중국어 多高), 예전 'AI 기항지 팀'이 아님",
+    src: "2026-12-21 사용자 요청 '챗봇이름 기항지팀 말고 도고로 바꿔줘' (js/18b-team-chat.js TEAMT.h)",
+    code: `JSON.stringify(["ko","en","ja","zh"].map(l=>TEAMT[l].h))`,
+    expect: `["도고","Dogo","ドゴ","多高"]`,
+  },
+  {
     name: "팀: '비 오고 다리 아파요' → 야외·계단은 빼고 쉴 곳을 넣고 기한 안에 복귀, 다녀온 곳은 그대로",
     src: "2026-12-08 사용자 요청",
     code: `(()=>{${TEAM_SET}
