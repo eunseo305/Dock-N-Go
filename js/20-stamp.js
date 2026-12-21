@@ -60,6 +60,8 @@ const STAMP_TESTS=[
 ].map(p=>({...p,src:"img/places/"+encodeURIComponent((typeof PHOTO!=="undefined"&&PHOTO[p.ph])||p.ph+".jpg")}));
 const stampTestOn=search=>/[?&]stamp=test(&|$)/.test(String(search||""));
 const stampIsTest=()=>{try{return stampTestOn(location.search)}catch(e){return false}};
+// 시험 기록은 따로 저장 (2026-12-21: 처음 시험판에서 찍힌 그린아카데미 도장이 남아 여권에 아카데미가 두 번 보이던 것. 손님 기록과도 안 섞이게)
+const stampKey=()=>stampIsTest()?"yd-stamp-test":"yd-stamp";
 const stampIsDemo=()=>{try{return stampDemoOn(location.search,new Date())}catch(e){return false}};
 let stampDemoT=0;
 function stampDemoData(now){
@@ -80,11 +82,11 @@ const stampNeed=()=>{const n=stampCourse().length;return n?Math.min(STAMP_N,n):S
 function stampLoad(){
   if(stampIsDemo()){if(!stampDemoT)stampDemoT=Date.now();return stampData=stampDemoData(stampDemoT)}
   if(stampData&&stampData.d===stDay())return stampData;
-  let v=null;try{v=JSON.parse(localStorage.getItem("yd-stamp")||"null")}catch(e){}
+  let v=null;try{v=JSON.parse(localStorage.getItem(stampKey())||"null")}catch(e){}
   stampData=v&&v.d===stDay()&&Array.isArray(v.s)?v:{d:stDay(),on:false,s:[]};
   return stampData;
 }
-function stampSave(){if(stampData&&stampData.demo)return;try{localStorage.setItem("yd-stamp",JSON.stringify(stampData))}catch(e){}}
+function stampSave(){if(stampData&&stampData.demo)return;try{localStorage.setItem(stampKey(),JSON.stringify(stampData))}catch(e){}}
 const stampDone=()=>stampLoad().s.length>=stampNeed();
 
 // 스탬프를 찍을 수 있는 곳: 지금 코스 장소(맛집·내가 추가한 곳 포함) + 영도 관광지 목록
