@@ -45,8 +45,15 @@ const STAMP_DEMO=["huinnyeoul","taejongdae","bridge"];
    - 그동안 GPS 스탬프는 쓰지 않음. 날이 지나면 저절로 원래대로. 끄려면 STAMP_DEMO_DAY를 "" 로. 하루만이면 STAMP_DEMO_END를 "" 로. ?stamp=0 은 그날에도 끔 */
 const STAMP_DEMO_DAY="2026-12-21",STAMP_DEMO_END="2026-12-22";
 const stampDemoOn=(search,now)=>{const q=String(search||"");
-  if(/[?&]stamp=0(&|$)/.test(q))return false;
+  if(/[?&]stamp=(0|test)(&|$)/.test(q))return false;
   return /[?&]stamp=full(&|$)/.test(q)||(!!STAMP_DEMO_DAY&&!!now&&ymdOf(now)>=STAMP_DEMO_DAY&&ymdOf(now)<=(STAMP_DEMO_END||STAMP_DEMO_DAY))};
+/* 위치 시험 (2026-12-21 사용자 요청 "잠시 다 끄고 부산진구 중앙대로 749 그린아카데미에서 스탬프가 찍히는지 테스트"):
+   주소 끝 ?stamp=test 이면 시연(다 찍힌 여권)을 끄고, 그린아카데미를 스탬프 장소로 하나 더함. 실제 GPS로 찍힘. 손님 화면(주소에 없음)은 그대로
+   - 좌표는 지도 서비스에서 번지까지는 못 찾아 중앙대로 740~750 언저리로 잡음 → 반경 STAMP_TEST.r(400m)로 넉넉히. '지금 확인'을 누르면 남은 거리를 알려 줌
+   - 사진은 영도대교 사진을 빌려 씀. 시험이 끝나면 이 블록과 stampTestOn을 지워도 됨 */
+const STAMP_TEST={id:"greenacademy",name:{ko:"그린아카데미",en:"Green Academy",ja:"グリーンアカデミー",zh:"格林学院"},ll:[35.1590,129.0605],r:400,src:"img/places/"+encodeURIComponent((typeof PHOTO!=="undefined"&&PHOTO.bridge)||"bridge.jpg")};
+const stampTestOn=search=>/[?&]stamp=test(&|$)/.test(String(search||""));
+const stampIsTest=()=>{try{return stampTestOn(location.search)}catch(e){return false}};
 const stampIsDemo=()=>{try{return stampDemoOn(location.search,new Date())}catch(e){return false}};
 let stampDemoT=0;
 function stampDemoData(now){
@@ -78,7 +85,7 @@ const stampDone=()=>stampLoad().s.length>=stampNeed();
 const stampLL=p=>p&&(COORD[p.id]||p.ll);
 function stampSpots(){
   const out=new Map(),r=typeof lastR!=="undefined"?lastR:null;
-  (r&&r.sim?r.sim.stops.map(s=>s.p):[]).concat(PLACES).forEach(p=>{if(p&&!p.out&&stampLL(p)&&!out.has(p.id))out.set(p.id,p)});
+  (r&&r.sim?r.sim.stops.map(s=>s.p):[]).concat(PLACES,stampIsTest()?[STAMP_TEST]:[]).forEach(p=>{if(p&&!p.out&&stampLL(p)&&!out.has(p.id))out.set(p.id,p)});
   return [...out.values()];
 }
 /* 헤일르·바다상점은 약 35m 떨어져 있어 휴대폰 위치(오차 20~30m)로는 구별할 수 없음
@@ -92,7 +99,7 @@ function stampAskList(){
   const got=new Set(d.s.map(x=>x.id));
   return STAMP_PAIRS.filter((g,i)=>stampPairAt(d,i)).flat().filter(id=>!got.has(id)).map(id=>PLACES.find(p=>p.id===id)).filter(Boolean);
 }
-function stampPut(p,at){const d=stampLoad();d.s.push({id:p.id,name:p.name,src:photoSrc(p),at});stampSave();return p}
+function stampPut(p,at){const d=stampLoad();d.s.push({id:p.id,name:p.name,src:p.src||photoSrc(p),at});stampSave();return p}
 /* pick: 손님이 버튼으로 고른 가게 id (STAMP_ASK)
    위치 ll=[위도,경도], acc=정확도(m)에서 가장 가까운 안 찍은 장소에 스탬프. 찍었으면 그 장소, 아니면 null */
 function stampAt(ll,acc,pick){
@@ -100,7 +107,7 @@ function stampAt(ll,acc,pick){
   if(pick){const p=stampAskList().find(x=>x.id===pick);return p?stampPut(p,stampPairAt(d,STAMP_PAIRS.findIndex(g=>g.includes(pick)))):null}
   if(d.s.length>=stampNeed()||!ll)return null;
   const slack=Math.min(+acc||0,STAMP_SLACK),got=new Set(d.s.map(x=>x.id));
-  const near=stampSpots().map(p=>({p,m:distM(ll,stampLL(p))})).filter(({p,m})=>m<=(STAMP_WIDE[p.id]||STAMP_M)+slack);
+  const near=stampSpots().map(p=>({p,m:distM(ll,stampLL(p))})).filter(({p,m})=>m<=(p.r||STAMP_WIDE[p.id]||STAMP_M)+slack);
   STAMP_PAIRS.forEach((g,i)=>{if(near.some(({p})=>g.includes(p.id))){d.nears={0:stampPairAt(d,0),...d.nears,[i]:Date.now()};d.near=Date.now();stampSave()}});
   /* 지금 가장 가까운 곳 하나만 찍음 (2026-12-14 사용자 요청: 헤일르에 있는데 바다상점·흰여울문화마을도 같이 찍히던 것)
      이미 찍은 곳이 옆에 있으면, 새 곳이 그보다 확실히 더 가까워야 찍음 → 휴대폰 위치가 몇 m 흔들려도 옆 가게가 안 찍히게.
@@ -209,7 +216,8 @@ function stampGot(p){
 // 위치 받기: 한 번 확인(once=true, 결과를 글로 알려 줌) + 계속 지켜보기(새 스탬프만 알려 줌)
 function stampOnPos(pos,tell){
   const had=stampAskList().length,was=stampLoad().near,p=stampAt([pos.coords.latitude,pos.coords.longitude],pos.coords.accuracy),ask=stampAskList().length;
-  if(!p){if(tell)stampMsg=ask&&stampLoad().near!==was?"":stT().none;else if(ask===had)return} // 두 가게 버튼이 새로 나올 때는 화면을 다시 그림
+  if(!p&&tell&&stampIsTest()&&!stampLoad().s.some(x=>x.id===STAMP_TEST.id))stampMsg=`🧪 ${stName(STAMP_TEST)}까지 약 ${Math.round(distM([pos.coords.latitude,pos.coords.longitude],STAMP_TEST.ll))}m (반경 ${STAMP_TEST.r}m · 위치 오차 ${Math.round(pos.coords.accuracy||0)}m)`;
+  else if(!p){if(tell)stampMsg=ask&&stampLoad().near!==was?"":stT().none;else if(ask===had)return} // 두 가게 버튼이 새로 나올 때는 화면을 다시 그림
   stampGot(p);
 }
 function stampGps(tell){

@@ -2443,6 +2443,16 @@ export const CASES = [
     expect: `["2026-12-21","2026-12-22",true,true,true,true,false,false,false,true]`,
   },
   {
+    name: "스탬프 위치 시험: ?stamp=test 이면 시연 여권이 꺼지고 그린아카데미(반경 400m)에서 찍힘, 400m 밖은 안 찍힘, 주소에 없으면 그린아카데미는 스탬프 장소가 아님",
+    src: "2026-12-21 사용자 요청 '잠시 다 끄고 스탬프를 부산진구 중앙대로 749 그린아카데미로 찍어서 스탬프 도장이 찍히는지 테스트' (js/20-stamp.js STAMP_TEST)",
+    code: `(()=>{const out=[stampDemoOn("?stamp=test",new Date(2026,11,21,12,0)),stampTestOn("?stamp=test"),stampTestOn("?stamp=tests")];
+      out.push(stampSpots().some(p=>p.id==="greenacademy"));
+      location.search="?stamp=test";stampData=null;
+      out.push(stampIsDemo(),stampLoad().s.length,stampAt([35.1590+0.0045,129.0605],10),stampAt([35.1590+0.003,129.0605],10)?.id,stampLoad().s[0]?.src.startsWith("img/places/"));
+      location.search="";return JSON.stringify(out)})()`,
+    expect: `[false,true,false,false,false,0,null,"greenacademy",true]`,
+  },
+  {
     name: "스탬프 개수는 코스 장소 수에 맞춤: 1곳이면 1칸(1개 찍으면 완료), 2곳이면 2칸, 4곳이어도 3칸, 코스가 없으면 3칸",
     src: "2026-12-15 사용자 요청 '시간이 없어서 장소 추천이 1개나 2개만 나오는 경우에 스탬프도 그에 맞게 1개나 2개로' (js/20-stamp.js stampNeed)",
     code: `(()=>{const keepR=lastR,keep=stampData,course=(...ids)=>{lastR={sim:{stops:ids.map(id=>({p:findPlace(id)}))}}};
