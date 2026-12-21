@@ -712,3 +712,18 @@ html{overflow-x:hidden} /* html만: 화면 전체로 넘어가서 위 고정(sti
 .swchip:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
 li.stop.swapped .stopcard{box-shadow:0 0 0 2px var(--sea);transition:box-shadow .3s}
 html[data-xmas] .swapbtn[aria-expanded="true"],html[data-xmas] .addbtn.addhere[aria-expanded="true"]{background:#C62828;border-color:#C62828}
+
+/* 화면 맨 아래 도고 인스타 링크 (index.html .dg-foot, 2026-12-21)
+   아래 고정 버튼 줄에 가리지 않게: 화면 아래 여백을 링크 밑으로 옮김 (버튼 줄이 비어 있으면 여백도 작게) */
+html main#screen{padding-bottom:8px!important}
+.dg-foot{display:flex;justify-content:center;padding:6px 18px calc(var(--bar-h,104px) + 10px)}
+html:has(#actions:empty) .dg-foot{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.dg-foot a{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:13px;text-decoration:none}
+.dg-foot a b{color:var(--ink,#0b2350);font-weight:700}
+.dg-foot img{width:28px;height:28px;border-radius:50%;object-fit:cover}
+.dg-foot a:hover{border-color:var(--sea)}
+.dg-foot a:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
+/* 첫 화면은 한 화면에 맞춰 둔 곳이라 링크를 작게 (스크롤이 생기지 않게) */
+html[data-screen="home"] .dg-foot{padding-top:0;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+html[data-screen="home"] .dg-foot a{padding:3px 12px 3px 3px;font-size:12px}
+html[data-screen="home"] .dg-foot img{width:24px;height:24px}
