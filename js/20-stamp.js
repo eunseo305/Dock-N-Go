@@ -249,7 +249,9 @@ function gullSVG(st,o){
     // 상의는 허리선(WST)에서 끝남 → 하의가 없어도 한 벌처럼 보이지 않음
     const tn=parseInt(st.top.slice(1),16),lite=(tn>>16)*.3+(tn>>8&255)*.59+(tn&255)*.11>190; // 밝은 옷이면 남색 줄, 아니면 흰 줄 (흰 옷에 흰 줄이 안 보이지 않게)
     const stripes=st.stripe?[143,155].map(y=>`<rect x="30" y="${y}" width="140" height="5" fill="${lite?"#1F4766":W}" opacity=".8"/>`).join(""):"";
-    shirt=`<clipPath id="dgClip"><path d="${BODY}"/></clipPath><g clip-path="url(#dgClip)"><path d="M30 136 Q100 124 170 136 V164 H149 Q100 173 51 164 H30 Z" fill="${st.top}"/>${stripes}</g><path d="M50 136 Q100 124 150 136 ${WST}" fill="none" ${ln}/>`;
+    // 2026-12-18 사용자 요청: 윗옷 경계선을 굵게 → 흰·밝은 옷도 몸통과 나뉘어 보임 (몸통 안쪽만 보이게 잘라서 두께 7의 절반쯤만 그려짐)
+    const SH="M30 136 Q100 124 170 136 V164 H149 Q100 173 51 164 H30 Z";
+    shirt=`<clipPath id="dgClip"><path d="${BODY}"/></clipPath><g clip-path="url(#dgClip)"><path d="${SH}" fill="${st.top}"/>${stripes}<path d="${SH}" fill="none" stroke="${N}" stroke-width="7" stroke-linejoin="round"/></g><path d="M50 136 Q100 124 150 136 ${WST}" fill="none" ${ln}/>`;
   }
   // 하의: 몸 아래쪽을 덮고 다리가 나옴 → 발이 조금 내려감. 허리선 위는 상의
   const bc=st.bottomC,hasB=st.bottom!=="none",FT=hasB?207:198;
