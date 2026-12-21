@@ -50,10 +50,10 @@ const stampDemoOn=(search,now)=>{const q=String(search||"");
 const stampIsDemo=()=>{try{return stampDemoOn(location.search,new Date())}catch(e){return false}};
 let stampDemoT=0;
 function stampDemoData(now){
-  const t=+now||Date.now(),n=stampNeed(),seen=new Set();
-  const s=stampCourse().concat(STAMP_DEMO.map(id=>PLACES.find(p=>p.id===id)))
-    .filter(p=>p&&!seen.has(p.id)&&seen.add(p.id)).slice(0,n)
-    .map((p,i,a)=>({id:p.id,name:p.name,src:photoSrc(p),at:t-(a.length-i)*3600e3}));
+  const t=+now||Date.now(),c=stampCourse();
+  // 코스가 있으면 테마별 칸(stampPick)을 다 찍은 것으로. 여기서 stampNeed·stampSlots를 부르면 stampLoad를 다시 불러 끝없이 돎
+  const pick=c.length?stampPick(c,[],null,null).map(o=>o.x):STAMP_DEMO.map(id=>PLACES.find(p=>p.id===id)).filter(Boolean);
+  const s=pick.map((p,i,a)=>({id:p.id,name:p.name,src:photoSrc(p),k:stampTheme(p),at:t-(a.length-i)*3600e3}));
   return {d:stDay(),on:true,s,demo:true};
 }
 /* 스탬프 개수: 코스 장소 수에 맞춤 (2026-12-15 사용자 요청 "시간이 없어서 장소 추천이 1개나 2개만 나오면 스탬프도 1개나 2개로")
@@ -62,7 +62,52 @@ function stampCourse(){
   const r=typeof lastR!=="undefined"?lastR:null,seen=new Set();
   return (r&&r.sim&&!r.none?r.sim.stops.map(s=>s.p):[]).filter(p=>p&&!p.out&&stampLL(p)&&!seen.has(p.id)&&seen.add(p.id));
 }
-const stampNeed=()=>{const n=stampCourse().length;return n?Math.min(STAMP_N,n):STAMP_N};
+/* 스탬프 테마: 음식 1·카페 1·장소 1. 같은 테마가 2칸 이상이면 안 됨 (2026-12-21 사용자 요청)
+   - 처음 칸: 코스 앞에서부터 테마마다 첫 곳 (코스에 없는 테마는 칸이 없음 → 1~3칸)
+   - 진행 중에 코스에 새 장소가 들어오면(지난번 코스 d.known에 없던 곳)
+     · 그 테마 칸이 없으면(예: 2칸일 때 없던 테마) 칸을 하나 늘려 넣음. 이미 찍은 칸은 그대로
+     · 그 테마 칸이 안 찍혔으면 새 장소로 바꿈. 찍혔으면 그대로 (같은 테마가 2개가 되므로 넣지 않음)
+   - 안 찍은 칸의 장소가 코스에서 빠지면 같은 테마의 다른 코스 장소로 (없으면 그 칸이 빠짐)
+   - 테마: 음식(맛집 포함)·카페는 js/12g-reroll.js rerollKind로, 나머지(풍경·문화·액티비티·뷰티)는 모두 '장소' */
+const STAMP_THEMES=["food","cafe","place"];
+function stampTheme(p){
+  if(!p)return "place";
+  const k=typeof rerollKind==="function"?rerollKind(p):null;
+  return k==="food"||k==="cafe"?k:"place";
+}
+// 찍은 기록의 테마: 찍을 때 적어 둔 k. 예전 기록은 장소를 찾아서
+function stampThemeOf(x){
+  if(x.k)return x.k;
+  const f=q=>q&&q.id===x.id,r=typeof lastR!=="undefined"?lastR:null;
+  return stampTheme((r&&r.chosen||[]).find(f)||PLACES.find(f)||(state.customPlaces||[]).find(f));
+}
+// 칸 정하기 (상태를 바꾸지 않음). course=코스 장소, stamps=찍은 기록, prev=지난번 칸 id, known=지난번 코스 id(없으면 처음)
+// 돌려줌: [{x:장소나 찍은 기록, at:찍은 시각(안 찍었으면 0), t:테마}] 코스 순서 (코스에 없는 찍은 곳은 앞)
+function stampPick(course,stamps,prev,known){
+  const fresh=known?course.filter(p=>!known.includes(p.id)):[],out=[];
+  for(const t of STAMP_THEMES){
+    const got=stamps.find(x=>stampThemeOf(x)===t);
+    if(got){out.push({x:got,at:got.at,t});continue}
+    const inT=course.filter(p=>stampTheme(p)===t);
+    const p=inT.find(q=>fresh.includes(q))||inT.find(q=>prev&&prev.includes(q.id))||inT[0];
+    if(p)out.push({x:p,at:0,t});
+  }
+  const ix=o=>course.findIndex(p=>p.id===o.x.id);
+  return out.sort((a,b)=>ix(a)-ix(b));
+}
+// 지금 칸. 지난번 칸·코스를 기억해 두어야 "새로 들어온 곳"을 알 수 있음 (결과 화면을 그릴 때마다 불림)
+function stampSlots(){
+  const d=stampLoad(),course=stampCourse();
+  if(d.demo)return stampPick(course,d.s,null,null);
+  const out=stampPick(course,d.s,d.slots||null,d.known||null);
+  if(course.length){
+    const sl=out.map(o=>o.x.id),ids=course.map(p=>p.id);
+    if(String(sl)!==String(d.slots||"")||String(ids)!==String(d.known||"")){d.slots=sl;d.known=ids;stampSave()}
+  }
+  return out;
+}
+const stampNeed=()=>stampCourse().length?stampSlots().length:STAMP_N;
+const stampGotN=()=>ppSlots().filter(o=>o.at).length; // 칸에 든 스탬프 수
 function stampLoad(){
   if(stampIsDemo()){if(!stampDemoT)stampDemoT=Date.now();return stampData=stampDemoData(stampDemoT)}
   if(stampData&&stampData.d===stDay())return stampData;
@@ -71,7 +116,8 @@ function stampLoad(){
   return stampData;
 }
 function stampSave(){if(stampData&&stampData.demo)return;try{localStorage.setItem("yd-stamp",JSON.stringify(stampData))}catch(e){}}
-const stampDone=()=>stampLoad().s.length>=stampNeed();
+// 다 모음: 코스가 있으면 칸이 모두 찍힘, 없으면 STAMP_N개
+const stampDone=()=>stampCourse().length?stampSlots().every(o=>o.at):stampLoad().s.length>=STAMP_N;
 
 // 스탬프를 찍을 수 있는 곳: 지금 코스 장소(맛집·내가 추가한 곳 포함) + 영도 관광지 목록
 // (2026-12-14 사용자 요청 "임의로 사용자가 코스를 짜면 스탬프도 찍힐 수 있게": 내가 추가한 곳·다른 곳 버튼으로 들어온 가게도 찍힘. 영도 밖(out)은 그대로 뺌)
@@ -88,25 +134,26 @@ function stampSpots(){
 const STAMP_PAIRS=[["heilleu","badashop"],["zipline","cafeage"]],STAMP_ASK=STAMP_PAIRS.flat();
 const stampPairAt=(d,i)=>(d.nears&&d.nears[i])||(i===0&&!d.nears&&d.near)||0; // nears가 없는 예전 기록은 첫 묶음
 function stampAskList(){
-  const d=stampLoad();if(!d.near||d.s.length>=stampNeed())return [];
-  const got=new Set(d.s.map(x=>x.id));
-  return STAMP_PAIRS.filter((g,i)=>stampPairAt(d,i)).flat().filter(id=>!got.has(id)).map(id=>PLACES.find(p=>p.id===id)).filter(Boolean);
+  const d=stampLoad();if(!d.near||stampDone())return [];
+  const got=new Set(d.s.map(x=>x.id)),gotT=new Set(d.s.map(stampThemeOf)); // 이미 찍은 테마의 가게는 묻지 않음
+  return STAMP_PAIRS.filter((g,i)=>stampPairAt(d,i)).flat().filter(id=>!got.has(id)).map(id=>PLACES.find(p=>p.id===id)).filter(p=>p&&!gotT.has(stampTheme(p)));
 }
-function stampPut(p,at){const d=stampLoad();d.s.push({id:p.id,name:p.name,src:photoSrc(p),at});stampSave();return p}
+function stampPut(p,at){const d=stampLoad();d.s.push({id:p.id,name:p.name,src:photoSrc(p),k:stampTheme(p),at});stampSave();return p}
 /* pick: 손님이 버튼으로 고른 가게 id (STAMP_ASK)
    위치 ll=[위도,경도], acc=정확도(m)에서 가장 가까운 안 찍은 장소에 스탬프. 찍었으면 그 장소, 아니면 null */
 function stampAt(ll,acc,pick){
   const d=stampLoad();
   if(pick){const p=stampAskList().find(x=>x.id===pick);return p?stampPut(p,stampPairAt(d,STAMP_PAIRS.findIndex(g=>g.includes(pick)))):null}
-  if(d.s.length>=stampNeed()||!ll)return null;
-  const slack=Math.min(+acc||0,STAMP_SLACK),got=new Set(d.s.map(x=>x.id));
+  if(stampDone()||!ll)return null;
+  const slack=Math.min(+acc||0,STAMP_SLACK),got=new Set(d.s.map(x=>x.id)),gotT=new Set(d.s.map(stampThemeOf));
   const near=stampSpots().map(p=>({p,m:distM(ll,stampLL(p))})).filter(({p,m})=>m<=(STAMP_WIDE[p.id]||STAMP_M)+slack);
   STAMP_PAIRS.forEach((g,i)=>{if(near.some(({p})=>g.includes(p.id))){d.nears={0:stampPairAt(d,0),...d.nears,[i]:Date.now()};d.near=Date.now();stampSave()}});
   /* 지금 가장 가까운 곳 하나만 찍음 (2026-12-14 사용자 요청: 헤일르에 있는데 바다상점·흰여울문화마을도 같이 찍히던 것)
      이미 찍은 곳이 옆에 있으면, 새 곳이 그보다 확실히 더 가까워야 찍음 → 휴대폰 위치가 몇 m 흔들려도 옆 가게가 안 찍히게.
      확실히 = 두 곳 사이 거리의 40%(최대 15m)만큼 더 가까움 */
   const clear=(x,y)=>got.has(y.p.id)?Math.min(15,distM(stampLL(x.p),stampLL(y.p))*.4):0;
-  const best=(near.find(x=>!got.has(x.p.id)&&!STAMP_ASK.includes(x.p.id)&&near.every(y=>y===x||x.m+clear(x,y)<=y.m))||{}).p;
+  // 이미 찍은 테마(음식·카페·장소)의 곳은 찍지 않음 (테마마다 1개)
+  const best=(near.find(x=>!got.has(x.p.id)&&!gotT.has(stampTheme(x.p))&&!STAMP_ASK.includes(x.p.id)&&near.every(y=>y===x||x.m+clear(x,y)<=y.m))||{}).p;
   return best?stampPut(best,Date.now()):null;
 }
 const stName=x=>{const n=x.name&&(x.name[state.lang]||x.name.en||x.name.ko)||x.id;return String(n).split(" (")[0].split("（")[0]};
@@ -144,6 +191,8 @@ ${w.time?`<text x="60" y="83" font-size="15" font-weight="800" fill="${c}" text-
    처음엔 코스 앞쪽 장소 3곳이 회색 도장으로 놓임 (코스가 짧으면 이름 없는 회색 도장)
    그 장소에서 찍으면 그 칸에 색이 입혀지고, 코스 밖·뒤쪽 장소에서 찍으면 뒤에서부터 빈 회색 칸을 그 장소 도장으로 바꿈 */
 function ppSlots(){
+  // 코스가 있으면 테마별 칸 (stampSlots, 2026-12-21). 아래는 코스가 없을 때
+  if(stampCourse().length)return stampSlots().map(o=>({x:o.at?o.x:{id:o.x.id,name:o.x.name},at:o.at}));
   const d=stampLoad(),n=stampNeed(),base=stampCourse().slice(0,n).map(p=>({x:{id:p.id,name:p.name},at:0}));
   while(base.length<n)base.push({x:{id:"yd",name:{ko:"YEONGDO",en:"YEONGDO",ja:"YEONGDO",zh:"YEONGDO"}},at:0});
   d.s.slice(0,n).forEach(x=>{
@@ -158,7 +207,7 @@ function ppAskHTML(L){
   return `<div class="pp-ask" role="group" aria-labelledby="ppAskH"><b id="ppAskH">${L.length>1?ppT().ask:ppT().ask1}</b><div>${L.map(p=>`<button type="button" data-ask="${p.id}">${esc(stName(p))}</button>`).join("")}</div></div>`;
 }
 function ppPageHTML(){
-  const T=stT(),P=ppT(),d=stampLoad(),n=stampNeed(),done=d.s.length>=n;
+  const T=stT(),P=ppT(),d=stampLoad(),n=stampNeed(),done=stampDone();
   const cells=ppSlots().map(({x,at},i)=>{const w=at?ppWhen(at):null,real=x.id!=="yd";
     return `<li class="pp-slot${at?" on":""}${at&&x.id===ppNewId?" new":""}" style="--tilt:${PP_TILT[i%PP_TILT.length]}deg"><span class="pp-ink">${ppInkSVG(x,i,at)}</span>
       <span class="pp-nm">${real?esc(stName(x)):""}<small>${w?`${w.day} ${w.time}`:T.empty}</small></span></li>`}).join("");
@@ -167,7 +216,7 @@ function ppPageHTML(){
   const act=done?`<button type="button" class="btn pp-make" id="stMake">${T.make}</button>`
     :d.on?`<button type="button" class="btn pp-here" id="stCheck">${P.here}</button>${ask.length?"":`<span class="pp-on">${T.on(STAMP_M)}</span>`}`
     :`<button type="button" class="btn pp-here" id="stStart">${T.start}</button>`;
-  return `<div class="pp-top"><span>${P.passport}</span><span>${Math.min(d.s.length,n)}/${n}</span></div>
+  return `<div class="pp-top"><span>${P.passport}</span><span>${Math.min(stampGotN(),n)}/${n}</span></div>
     <h2 id="ppH">${P.page}</h2><p class="pp-lead">${done?"🎉 "+stS().done:stS().lead}</p>
     <ol class="pp-grid pp-n${n}" aria-label="${esc(T.stamps)}">${cells}</ol>
     <div class="pp-act">${ask.length?ppAskHTML(ask):""}${act}</div><p class="pp-msg" role="status">${esc(stampMsg)}</p>
@@ -220,7 +269,7 @@ function stampGps(tell){
   if(stampWatch===null&&!stampDone()){try{stampWatch=geo.watchPosition(p=>stampOnPos(p,false),()=>{},{enableHighAccuracy:true,maximumAge:3e4})}catch(e){}}
 }
 // 아래 버튼 줄의 스탬프 버튼 글자 (찍은 수)
-const ppBtnText=()=>`${ppT().tab} <small>${Math.min(stampLoad().s.length,stampNeed())}/${stampNeed()}${stampAskList().length>1?" ❓":""}</small>`;
+const ppBtnText=()=>`${ppT().tab} <small>${Math.min(stampGotN(),stampNeed())}/${stampNeed()}${stampAskList().length>1?" ❓":""}</small>`;
 function ppBtnRefresh(){const b=document.getElementById("stampBtn");if(b)b.innerHTML=ppBtnText()}
 function stampStop(){if(stampWatch!==null){try{(typeof myGeo==="function"?myGeo():navigator.geolocation).clearWatch(stampWatch)}catch(e){}stampWatch=null}}
 
