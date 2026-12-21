@@ -16,7 +16,8 @@
 let COIN_ON=true;const COIN_P=.5;
 // 짚라인은 비·추위·노약자·아이 동반·짧은 일정에서 빠지는 일이 많아서, 65%로 던지면 코스의 50%에만 나옴 → 82%로 던져 60~70%에 맞춤
 // 모모스커피: 2026-12-16 사용자 요청으로 랜드마크에 더함 (카페는 한 코스에 한 곳이라 그만큼 다른 카페가 줄어듦)
-const COIN_LANDMARK={samjin:.65,haenyeo:.65,zipline:.82,oliveyoung:.65,momos:.65};
+// 삼진어묵: 2026-12-21 사용자 요청 "삼진어묵 비율 더 낮춰" → .65(코스의 65%) → .35(약 40%, 보통 가게 50%보다 적게)
+const COIN_LANDMARK={samjin:.35,haenyeo:.65,zipline:.82,oliveyoung:.65,momos:.65};
 let coinPlan=false; // planWith 안에서만 true
 const coinWin=id=>crowdRnd("coin|"+id)<(COIN_LANDMARK[id]??COIN_P);
 // 손님이 콕 집어 말한 곳 (동전 없이 넣음)
