@@ -1614,6 +1614,35 @@ export const CASES = [
     expect: "[true,[]]",
   },
   {
+    name: "리롤: '소품샵'으로 들어온 미피카페·바다상점은 잠그지 않고 바뀜(이름을 말하면 잠금), 삼진어묵도 분식 가게로 바뀜(식사는 한 번)",
+    src: "2026-12-21 사용자 제보 '가족, 점심, 카페, 소품샵이라고 했는데 미피카페와 삼진어묵만 계속 나오고 다른 가게는 추천하지도 않아' (js/12g-reroll.js rerollLocked·rerollPlan)",
+    code: `(async()=>{setCruiseDate("2027-01-01");const K=["미피카페 부산","badashop","samjin"],key=p=>p.moodKey||p.id;
+      const go=async txt=>{state.route=null;state.myPick=[];state.rerollPin=null;state.aiText=txt;await askAI();state.a.interests=["food","cafe","beauty"];state.ship=CRUISES[0].id;
+        lastR=plan();const first=lastR.chosen.map(key),gone=new Set();let meal=0;
+        for(let k=0;k<8;k++){if(!rerollRun())break;lastR=plan();const now=lastR.chosen.map(key);first.forEach(x=>{if(!now.includes(x))gone.add(x)});meal=Math.max(meal,lastR.chosen.filter(p=>p.meal).length)}
+        return {first,gone,meal}};
+      const a=await go("가족, 점심, 카페, 소품샵"),b=await go("가족이랑 미피카페랑 바다상점 가고 싶어요");
+      // 바다상점: 코스에 쇼핑 가게(올리브영·다이소·롯데)가 다 들어 있으면 바꿀 곳이 없으므로 잠기지 않았는지만 봄
+      await go("가족, 점심, 카페, 소품샵");const unlocked=!rerollLocked(findPlace("badashop"));
+      return JSON.stringify([K.map(k=>a.first.includes(k)),[a.gone.has(K[0]),unlocked,a.gone.has(K[2])],a.meal<=1,K.slice(0,2).map(k=>b.first.includes(k)&&!b.gone.has(k))])})()`,
+    expect: "[[true,true,true],[true,true,true],true,[true,true]]",
+  },
+  {
+    name: "리롤: 관심사(음식·카페) 밖의 노는 곳(아르떼뮤지엄 등)은 관심사로 바꿀 곳이 없으면 같은 종류(문화↔문화, 액티비티↔액티비티)의 다른 곳으로 바뀜",
+    src: "2026-12-21 사용자 요청 '노는 곳이 아르떼뮤지엄이 고정이야? 다른 곳이 있다면 다른 곳도 나올 수 있게' (js/12g-reroll.js rerollPlan REROLL_PLAY)",
+    code: `(()=>{const R=seeded;let sid="",found=0,gone=0,bad=new Set();
+      try{seeded=k=>R(sid+k);setCruiseDate("2027-01-01");
+        for(let n=0;n<40&&found<5;n++){sid="arte"+n;state.ship=CRUISES[0].id;state.route=null;state.myPick=[];state.rerollPin=null;state.aiText="";
+          state.a={...blankA(),comp:"fam",interests:["food","cafe"]};lastR=plan();if(!lastR.chosen.some(p=>p.id==="arte"))continue;found++;
+          const first=new Set(lastR.chosen.map(p=>p.id));let g=false;
+          for(let k=0;k<8;k++){if(!rerollRun())break;lastR=plan();if(!lastR.chosen.some(p=>p.id==="arte"))g=true;
+            for(const p of lastR.chosen)if(!first.has(p.id)&&!["food","cafe","culture","activity"].includes(rerollKind(p)))bad.add(p.id)}
+          if(g)gone++}}
+      finally{seeded=R;state.route=null}
+      return JSON.stringify([found>0,gone===found,[...bad]])})()`,
+    expect: "[true,true,[]]",
+  },
+  {
     name: "리롤: 관심사가 카페뿐이어도 카페를 한 코스에 더 늘리지 않음",
     src: "2026-12-20 (js/12g-reroll.js rerollPlan, 카페는 한 코스에 한 곳 규칙)",
     code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.myPick=[];state.route=null;
