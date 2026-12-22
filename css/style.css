@@ -469,13 +469,15 @@ html.splash-on,html.splash-on body{overflow:hidden}
 /* 결과 화면 지도 탭: 지도와 "코스 순서 | 화장실" 탭을 위에 고정, 목록만 움직임 (js/12d-map-sticky.js가 top을 정함) */
 .map-pin .mapbox{position:sticky;z-index:20}
 .map-pin .subtabs{position:sticky;z-index:19;background:var(--sand);margin:-18px -4px 0;padding:10px 4px 8px}
-.map-pin .mapbox{transition:margin-bottom .12s ease-out,box-shadow .12s ease-out} /* .25s→.12s 빠릿하게 (2026-12-11 사용자 요청), js/12d-map-sticky.js MAP_STICKY_MS와 같게 */
+.map-pin .mapbox,.map-pin .subtabs{transition:margin-bottom .12s ease-out,box-shadow .12s ease-out} /* .25s→.12s 빠릿하게 (2026-12-11 사용자 요청), js/12d-map-sticky.js MAP_STICKY_MS와 같게 */
 .map-pin #nmap,.map-pin #smap{transition:height .12s ease-out}
-.mapbox.stuck{box-shadow:0 8px 18px rgba(15,40,80,.18)}
+/* 2026-12-22 사용자 요청: 고정된 지도 아래 그림자와 둥근 모서리 틈으로 밑의 일정 카드가 흐릿하게 비쳐 보였음
+   → 그림자를 빼고, 지도 둘레 8px를 바탕색으로 덮어 모서리 틈을 막음 (반지름 14+8 ≥ 모서리까지 거리 19.8) */
+.mapbox.stuck{box-shadow:0 0 0 8px var(--sand)}
 .mapbox.stuck #smap{overflow:hidden}
 .mapbox.stuck #smap svg{height:100%}
 .map-mark{height:0;margin:0;padding:0}
-@media (prefers-reduced-motion:reduce){.map-pin .mapbox,.map-pin #nmap,.map-pin #smap{transition:none}}
+@media (prefers-reduced-motion:reduce){.map-pin .mapbox,.map-pin .subtabs,.map-pin #nmap,.map-pin #smap{transition:none}}
 
 /* 안내 팝업의 "그 가게까지 가는 코스 보기" 버튼 (js/12e-fill-popup.js, js/16c-custom-mood.js moodLateInfo) */
 .pm-box .late-alt{display:block;width:100%;margin-top:6px;padding:10px 14px;font-size:14px;min-height:44px;text-align:center}

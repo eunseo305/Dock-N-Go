@@ -28,3 +28,24 @@
   new MutationObserver(()=>swap(document.getElementById("teamFab")))
     .observe(document.body,{childList:true,subtree:true});
 })();
+
+/* 화면 맨 아래 도고 인스타그램 링크(index.html .dg-foot) 글자를 언어에 맞춤 (2026-12-22 피드백: 다른 언어에서도 한국어로 나옴)
+   - 마스코트 이름은 AI 챗봇 창 제목(js/18b-team-chat.js h)과 같게
+   - 언어를 바꾸면 renderLang(js/06-app.js)이 <html lang>을 바꾸므로 그걸 보고 다시 씀 */
+const DG_FOOT_T={
+  ko:{name:"도고",aria:"도고 인스타그램 @dock.go_6 (새 창)"},
+  en:{name:"Dogo",aria:"Dogo on Instagram @dock.go_6 (opens in a new window)"},
+  ja:{name:"ドゴ",aria:"ドゴのInstagram @dock.go_6（新しいウィンドウで開きます）"},
+  zh:{name:"多高",aria:"多高的 Instagram @dock.go_6（在新窗口打开）"}
+};
+(function(){
+  function fill(){
+    const a=document.querySelector(".dg-foot a"),s=a&&a.querySelector("span");
+    if(!s)return;
+    const P=DG_FOOT_T[state.lang]||DG_FOOT_T.en;
+    a.setAttribute("aria-label",P.aria);
+    s.innerHTML=`${esc(P.name)} Instagram <b>@dock.go_6</b>`;
+  }
+  fill();
+  new MutationObserver(fill).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+})();

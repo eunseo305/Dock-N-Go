@@ -126,7 +126,8 @@ function wireEdit(r,s,a){
     document.getElementById("pickBar")?.scrollIntoView({block:"center"});
   };
   const rs=document.getElementById("edReset");
-  if(rs)rs.onclick=()=>{state.route=null;state.dwell={};state.legMode={};state.addAt=null;renderResult(s,a)};
+  // "다른 곳"을 눌렀으면 마지막으로 누른 코스로, 아니면 처음 추천 코스로 (js/12g-reroll.js rerollBack)
+  if(rs)rs.onclick=()=>{if(!(typeof rerollBack==="function"&&rerollBack())){state.route=null;state.dwell={};state.legMode={};state.addAt=null}renderResult(s,a)};
 
   // 머무는 시간: 숫자 칸을 누르면 전체가 선택돼서 바로 새 숫자를 쓸 수 있음. Enter·칸 밖 누르기로 반영 (5~240분)
   const setDwell=(id,m,sel)=>{
@@ -428,7 +429,7 @@ function resultTlTabHTML({r,x,E,tl}){
   <div class="rpanel" id="tab-tl" role="tabpanel" aria-labelledby="tabbtn-tl" hidden>
   <div class="edbar">
     <p class="muted" id="tlHint">${E.hint}</p>
-    ${r.custom?`<button type="button" class="link" id="edReset">${E.reset}</button>`:""}
+    ${r.custom&&!(typeof rerollIsBase==="function"&&rerollIsBase())?`<button type="button" class="link" id="edReset">${E.reset}</button>`:""}
   </div>
   <ol class="timeline">${tl}</ol>
   <p class="muted" style="margin-top:-8px">${x.rtSrc} ${x.modeNote}</p>

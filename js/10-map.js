@@ -9,10 +9,10 @@
 const CONFIG={NAVER_KEY_ID:"yre6gldlbd"};
 const TERM_NAME={ko:"크루즈터미널",en:"Cruise Terminal",ja:"クルーズターミナル",zh:"邮轮码头"};
 const MAPT={
-ko:{full:"전체 보기",zoom:"동선 확대",photoShow:"📷 사진 켜기",photoHide:"📷 사진 끄기",noPhoto:"사진 준비 중",sketch:"영도 약도 · 위치는 대략적이에요",real:"지도 데이터 © NAVER Corp.",legend:"숫자 = 방문 순서",go:"가는 길 (숫자는 방문 순서)",back:"크루즈터미널로 돌아가는 길",adLg:"광고(제휴) 가게"},
-en:{full:"Whole island",zoom:"Zoom to route",photoShow:"📷 Show photos",photoHide:"📷 Hide photos",noPhoto:"Photo coming soon",sketch:"Sketch map of Yeongdo · positions approximate",real:"Map data © NAVER Corp.",legend:"Numbers = visit order",go:"Route (numbers show visit order)",back:"Back to the Cruise Terminal",adLg:"Sponsored place"},
-ja:{full:"全体表示",zoom:"ルート拡大",photoShow:"📷 写真を表示",photoHide:"📷 写真を隠す",noPhoto:"写真準備中",sketch:"影島の略図・位置はおおよそです",real:"地図データ © NAVER Corp.",legend:"数字＝訪問順",go:"行く道（数字は訪問順）",back:"クルーズターミナルへ戻る道",adLg:"広告（提携）店舗"},
-zh:{full:"查看全岛",zoom:"放大路线",photoShow:"📷 显示照片",photoHide:"📷 隐藏照片",noPhoto:"照片准备中",sketch:"影岛示意图·位置为大致",real:"地图数据 © NAVER Corp.",legend:"数字＝游览顺序",go:"前往路线（数字为游览顺序）",back:"返回邮轮码头的路线",adLg:"广告（合作）店铺"}};
+ko:{nampo:"남포·광복",yd:"YEONGDO 영도",full:"전체 보기",zoom:"동선 확대",photoShow:"📷 사진 켜기",photoHide:"📷 사진 끄기",noPhoto:"사진 준비 중",sketch:"영도 약도 · 위치는 대략적이에요",real:"지도 데이터 © NAVER Corp.",legend:"숫자 = 방문 순서",go:"가는 길 (숫자는 방문 순서)",back:"크루즈터미널로 돌아가는 길",adLg:"광고(제휴) 가게"},
+en:{nampo:"Nampo",yd:"YEONGDO",full:"Whole island",zoom:"Zoom to route",photoShow:"📷 Show photos",photoHide:"📷 Hide photos",noPhoto:"Photo coming soon",sketch:"Sketch map of Yeongdo · positions approximate",real:"Map data © NAVER Corp.",legend:"Numbers = visit order",go:"Route (numbers show visit order)",back:"Back to the Cruise Terminal",adLg:"Sponsored place"},
+ja:{nampo:"南浦・光復",yd:"YEONGDO 影島",full:"全体表示",zoom:"ルート拡大",photoShow:"📷 写真を表示",photoHide:"📷 写真を隠す",noPhoto:"写真準備中",sketch:"影島の略図・位置はおおよそです",real:"地図データ © NAVER Corp.",legend:"数字＝訪問順",go:"行く道（数字は訪問順）",back:"クルーズターミナルへ戻る道",adLg:"広告（提携）店舗"},
+zh:{nampo:"南浦·光复",yd:"YEONGDO 影岛",full:"查看全岛",zoom:"放大路线",photoShow:"📷 显示照片",photoHide:"📷 隐藏照片",noPhoto:"照片准备中",sketch:"影岛示意图·位置为大致",real:"地图数据 © NAVER Corp.",legend:"数字＝游览顺序",go:"前往路线（数字为游览顺序）",back:"返回邮轮码头的路线",adLg:"广告（合作）店铺"}};
 /* 결과 화면 카테고리 탭 이름 */
 const TABT={
 ko:{aria:"결과 바로가기",map:"🗺️ 지도",tl:"🕒 일정",food:"🍜 맛집",why:"💡 추천 이유",fb:"⭐ 후기",my:"✋ 맞춤"},
@@ -324,9 +324,9 @@ function sketchMap(r){
     <rect x="-200" y="-200" width="${MB.W+400}" height="${MB.H+400}" fill="#dcebee"/>
     <rect x="-200" y="-200" width="${MB.W+400}" height="${MB.H+400}" fill="url(#mgrid)"/>
     <polygon points="${poly(MAINLAND)}" fill="#efe9dc" stroke="#cfc6b3" stroke-width="${f(1)}"/>
-    <text x="${np[0]}" y="${np[1]}" font-size="${f(11)}" fill="#8a8170">남포·광복 Nampo</text>
+    <text x="${np[0]}" y="${np[1]}" font-size="${f(11)}" fill="#8a8170">${esc(MAPT[state.lang].nampo)}</text>
     <polygon points="${poly(COAST)}" fill="#f4f1ea" stroke="#9fb8bc" stroke-width="${f(1.5)}"/>
-    ${state.mapFull?`<text x="${yd[0]}" y="${yd[1]}" font-size="20" fill="#b9c4c2" text-anchor="middle" font-family="Do Hyeon, sans-serif">YEONGDO 영도</text>`:""}
+    ${state.mapFull?`<text x="${yd[0]}" y="${yd[1]}" font-size="20" fill="#b9c4c2" text-anchor="middle" font-family="Do Hyeon, sans-serif">${esc(MAPT[state.lang].yd)}</text>`:""}
     <polyline points="${back}" fill="none" stroke="#0d4a5c" stroke-width="${f(2.5)}" stroke-dasharray="${f(5)} ${f(5)}" opacity=".7"/>
     <polyline points="${out}" fill="none" stroke="#e5533b" stroke-width="${f(3.5)}" stroke-linejoin="round" marker-mid="url(#marr)"/>
     ${adsSvg(r)}

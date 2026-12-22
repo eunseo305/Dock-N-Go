@@ -42,7 +42,10 @@ function mapStickyRoom({barTop,top,boxH,areaH,fullH,subH}){
   return barTop-(top+boxH-areaH+Math.round(fullH*MAP_STICKY_SCALE)+subH);
 }
 // 지도 줄이기(on=true)·되돌리기
-function mapStickyShrink(box,area,on){
+/* 2026-12-22 사용자 요청: 줄어든 만큼 채우는 여백을 지도 밑이 아니라 목록 탭(.subtabs) 밑에 둠
+   (지도 밑에 두면 지도가 막 붙은 뒤 그 여백만큼(약 54px) 지도와 목록 탭 사이가 벌어져, 목록이 지도 뒤로 넘어가는 게 보였음) */
+function mapStickyShrink(box,area,on,sub){
+  const gapEl=sub||box;
   if(!area||on===box.classList.contains("stuck"))return;
   clearTimeout(box._msT);
   if(on){
@@ -51,15 +54,15 @@ function mapStickyShrink(box,area,on){
     if(!area.style.height){area.style.height=h0+"px";void area.offsetHeight} // 지금 높이에서 출발해야 부드럽게 줄어듦
     box.classList.add("stuck");
     area.style.height=h1+"px";
-    box.style.marginBottom=(h0-h1)+"px";
+    gapEl.style.marginBottom=(h0-h1)+"px";
   }else{
     const h0=+box.dataset.h0||area.scrollHeight;
     box.classList.remove("stuck");
     area.style.height=h0+"px";
-    box.style.marginBottom="0px";
+    gapEl.style.marginBottom="0px";
   }
   box._msT=setTimeout(()=>{
-    if(!on){area.style.height="";box.style.marginBottom=""}
+    if(!on){area.style.height="";gapEl.style.marginBottom=""}
     mapStickyResize(area);
   },MAP_STICKY_MS+30);
 }
@@ -78,7 +81,7 @@ function mapStickyCheck(){
   panel.classList.toggle("map-pin",ok);
   box.style.top=ok?top+"px":"";
   // 지도가 원래 자리를 지나 위에 붙었으면 줄이고, 다시 원래 자리로 오면 되돌림
-  mapStickyShrink(box,area,ok&&mark.getBoundingClientRect().top<top-1);
+  mapStickyShrink(box,area,ok&&mark.getBoundingClientRect().top<top-1,sub);
   if(sub)sub.style.top=ok?top+box.offsetHeight+"px":"";
 }
 const mapStickyQueue=()=>{if(!mapStickyRaf)mapStickyRaf=requestAnimationFrame(mapStickyCheck)};
