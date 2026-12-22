@@ -297,6 +297,13 @@ function noFishCake(raw){
   }
   return no;
 }
+// 술 말 바로 앞이나 뒤(같은 구절 안)에 마시는 단위(잔·병·glass·杯 등)가 있음: "소주 한 잔", "한 잔 술", "a glass of wine", "ビールを一杯", "一杯啤酒"
+// 술은 "기술·미술·예술·입술" 등을 빼려고 js/16c-custom-mood.js MOOD_KW.drink와 같은 앞 글자 검사
+const ALC_CUP=(()=>{
+  const alc="(?:(?:^|[^기미수예마학무외입요])술|소주|맥주|생맥|막걸리|와인|사케|하이볼|칵테일|위스키|양주|고량주|beers?|soju|wines?|sake|whiske?y|cocktails?|highballs?|ビール|焼酎|ワイン|お酒|日本酒|啤酒|烧酒|葡萄酒|白酒|红酒)";
+  const unit="(?:잔|병|cups?|glass(?:es)?|pints?|shots?|bottles?|杯)";
+  return new RegExp(`${alc}[^.!?,，。、\\n]{0,8}${unit}|${unit}[^.!?,，。、\\n]{0,8}${alc}`);
+})();
 /* "○○ 좋아해" → ○○에 맞는 테마(관심사) (2026-12-15 사용자 요청)
    - LIKE_KW: 위 KW.interests에 없는 말. 짧아서 다른 말에 섞이기 쉬운 말(산·꽃·옷)도 있어 좋아한다고 할 때만, 낱말 하나로 떨어져 있을 때만 봄
    - KW.interests 말도 좋아한다고 했으면, AI가 다른 테마만 답해도 더함 ("한식 좋아하고 박물관도 좋아해"에 AI가 음식만 답하는 경우)
@@ -475,6 +482,11 @@ async function askAI(){
       if(left!==low&&!loc.a.interests.includes("food")&&!moodsOf(left).some(k=>k!=="view"&&k!=="dessert")){res.a.interests=res.a.interests.filter(k=>k!=="food");res.moods=res.moods.filter(k=>k==="view"||k==="dessert");res.picks=[]}}
     // 관심 없다고 한 관심사는 AI가 골라도 뺌 (2026-12-08: "not into coffee", "Anything but museums")
     {const ni=negInterests(txt);if(ni.length)res.a.interests=res.a.interests.filter(k=>!ni.includes(k))}
+    // "소주 한 잔"처럼 술 옆의 잔·병·glass·杯는 카페가 아님 → AI가 카페·디저트를 넣어도 뺌 (2026-12-22 사용자 제보)
+    // 글에 카페·커피 말(KW.interests.cafe)이나 디저트 말이 따로 있으면 그대로 ("커피 한 잔", "소주 한 잔 하고 카페도")
+    if(ALC_CUP.test(txt.toLowerCase())&&!loc.a.interests.includes("cafe")&&!moodsOf(txt).includes("dessert")){
+      res.a.interests=res.a.interests.filter(k=>k!=="cafe");res.moods=res.moods.filter(k=>k!=="dessert");
+    }
     // 글에 그대로 쓴 관심사 말(KW.interests)은 AI가 빠뜨려도 더함 (2026-12-21 사용자 제보: "가족여행, 해산물, 카페, 관광"에 AI가 음식만 답해 카페·문화가 빠짐)
     for(const k of loc.a.interests)if(!res.a.interests.includes(k))res.a.interests.push(k);
     // 종류를 말하지 않은 부탁이면 AI가 짐작한 관심사는 버림. 음식·카페 말도 없으면 AI가 고른 메뉴·가게도 버림 (그걸로 음식·카페 관심사가 붙음)

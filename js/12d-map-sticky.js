@@ -25,10 +25,14 @@ function mapStickyMark(box){
 // 네이버 지도 크기를 상자에 다시 맞춤 (가운데 유지)
 function mapStickyResize(area){
   if(!area||area.id!=="nmap"||typeof nmapObj==="undefined"||!nmapObj||!window.naver?.maps)return;
-  const c=nmapObj.getCenter();
+  // 2026-12-22 사용자 요청: 코스 순서를 누른 직후(지도가 그 장소로 가는 중)에는 지금 가운데 대신 가던 곳(_goal, js/10-map.js)으로
+  // (예전엔 가는 도중의 가운데로 setCenter 해서 지도가 끝까지 못 가고 멈췄음)
+  const g=nmapObj._goal,going=g&&Date.now()-g.t<MAP_GOAL_MS;
+  const c=going?g.c:nmapObj.getCenter();
   nmapObj.setSize(new naver.maps.Size(area.clientWidth||360,area.clientHeight||320));
-  nmapObj.setCenter(c);
+  if(going&&typeof nmapObj.morph==="function")nmapObj.morph(c,g.z);else nmapObj.setCenter(c);
 }
+const MAP_GOAL_MS=2500; // 코스 순서를 누른 뒤 이 시간 안에 지도 크기가 바뀌면 가던 곳으로 마저 감
 // 지도의 원래 높이. 줄어드는·되돌아오는 도중(style.height가 있음)에는 처음에 적어 둔 값을 씀
 const mapStickyFull=(box,area)=>area.style.height&&+box.dataset.h0||area.offsetHeight;
 /* 지도를 다 줄였을 때 목록이 보일 자리(px)
