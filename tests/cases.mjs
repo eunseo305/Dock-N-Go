@@ -1128,6 +1128,16 @@ export const CASES = [
       if (cafe > pasta) return `파스타가 먼저: ${names(r)}`;
     },
   },
+  ...["초밥 먹고 싶어요", "초밥 추천해줘", "스시 먹고 싶어요", "I want sushi", "寿司が食べたい", "想吃寿司"].map((text) => ({
+    name: `초밥집이 없으니 회로 대신 추천: "${text}"`,
+    src: "2026-12-22 사용자 요청 \"초밥 추천하면 우리 목록에 초밥이 없으니까 회로 대신해서 추천해줘\" (js/16c-custom-mood.js MOOD_KW.raw)",
+    text, hours: 300,
+    check: (r) => {
+      const ms = r.run(`moodNow().join()`);
+      if (!/(^|,)raw(,|$)/.test(ms)) return `회로 읽지 않음: ${ms}`;
+      if (r.run(`String(plan().chosen.some(p=>moodHit(p.moodKey||p.id,["raw"]).hit.length>0))`) !== "true") return `회를 파는 곳이 없음: ${names(r)}`;
+    },
+  })),
   {
     name: "할머니랑 스시, 4시간 → 17시에 여는 사카나는 넣지 않고 이유를 알려 줌",
     src: "커밋 b0062c7, 쫄우동 착각은 2026-12-07 테스트로 발견해 고침",
@@ -1333,6 +1343,25 @@ export const CASES = [
     src: "2026-12-15 점검",
     text: "아이랑 왔는데 짚라인 타고 싶어요",
     check: (r) => { if (!r.stops.some((s) => s.id === "zipline")) return `코스: ${names(r)}`; },
+  },
+  {
+    name: "추운 날이라도 짚라인을 타고 싶다고 하면 넣음",
+    src: "2026-12-22 제보 \"짚라인 타고싶다고 했는데 추천을 안 해줌\" (12월은 거의 매일 cold, js/09-engine.js WX_BLOCK)",
+    text: "짚라인 타고싶어요", hours: 300, weather: "cold",
+    check: (r) => { if (!r.stops.some((s) => s.id === "zipline")) return `코스: ${names(r)}`; },
+  },
+  ...[["짚라인 타고싶어요", "rain"], ["ジップラインに乗りたい", "cold"], ["我想玩滑索", "cold"], ["I want to ride the zipline", "rain"]].map(([text, weather]) => ({
+    name: `날씨로 빠지는 날이라도 짚라인을 콕 집어 말하면 넣음 (${weather}): "${text}"`,
+    src: "2026-12-22 사용자 결정 \"날씨로 빼는 게 맞지만 콕 집어 가고 싶다고 하면 넣어 줘\" (js/09-engine.js score, js/16c-custom-mood.js VISIT_ALIAS)",
+    text, hours: 300, weather,
+    check: (r) => { if (!r.a.want.includes("zipline")) return `콕 집은 곳: ${r.a.want}`; if (!r.stops.some((s) => s.id === "zipline")) return `코스: ${names(r)}`; },
+  })),
+  {
+    name: "날씨 규칙: 말 안 하면 추운 날·비 오는 날 짚라인을 뺌, 콕 집으면 남김 (코스와 챗봇 모두)",
+    src: "2026-12-22 사용자 결정 (js/09-engine.js score, js/18-team.js teamBlock opt.asked)",
+    code: `(()=>{setCruiseDate("2027-01-01");const z=findPlace("zipline"),f=(w,a)=>{state.a={...blankA(),interests:["activity"],weather:w,...a};return score(z)>0};
+      return JSON.stringify([f("cold"),f("rain"),f("cold",{want:["zipline"]}),f("rain",{want:["zipline"]}),teamBlock(z,{wx:"rain"}),teamBlock(z,{wx:"cold",asked:["zipline"]}),teamBlock(z,{wx:"rain",asked:["zipline"]})])})()`,
+    expect: `[false,false,true,true,"rain",null,null]`,
   },
   {
     name: "배에서 내리는 시각 읽기 (한·영·일·중), 배가 떠나는 시각·돌아올 시각·영업시간은 아님",
@@ -1956,14 +1985,14 @@ export const CASES = [
     expect: `[[],["zipline","taejongdae","dongsam","zipline","indoor"],[]]`,
   },
   {
-    name: "팀: 체험을 원하면 체험 장소를 기한 안에 넣고, 비가 오면 야외 체험은 권하지 않음, AI가 카페라고 해도 카페를 더하지 않음",
-    src: "2026-12-08 제보: 챗봇이 액티비티, 체험존 등을 못 알아들음 (js/18-team.js teamBuild)",
+    name: "팀: 체험을 원하면 체험 장소를 기한 안에 넣고, 비가 오면 야외 체험은 권하지 않음(짚라인을 콕 집으면 넣음), AI가 카페라고 해도 카페를 더하지 않음",
+    src: "2026-12-08 제보: 챗봇이 액티비티, 체험존 등을 못 알아들음 (js/18-team.js teamBuild). 2026-12-22 사용자 결정으로 '비 오는데 짚라인 타고 싶어'는 짚라인을 넣음 (세 번째 값 false → true)",
     code: `(()=>{${TEAM_SET}WANT_LIST=false;
       const go=t=>{state.team=null;const b=say(t,"T");return b.prop?b.prop.rest.filter(p=>!IDS.includes(p.id)):[]};
       const a=go("체험존 있어?"),end=teamState().prop?.end,b=go("비 오는데 액티비티 할 거 있어?"),c=go("비 오는데 짚라인 타고 싶어"),d=go("휠체어인데 체험할 거 있어?"),e=go("실내 체험존 있어?"),f=go("아이랑 체험할 거 있어?"),g=go("고소공포증 있는데 액티비티 하고 싶어");
       return JSON.stringify([a.length===1&&a[0].tags.includes("activity")&&end<=lastR.allAboard,b.some(p=>teamEnv(p)==="out"),c.some(p=>p.id==="zipline"),
         d.some(p=>["zipline","dongsam"].includes(p.id)),e.length===1&&teamEnv(e[0])==="in",[...f,...g].map(p=>p.id),teamMerge(teamRead("체험존 있어?"),{need:"cafe"},"체험존 있어?").need])})()`,
-    expect: `[true,false,false,false,true,["taejongdae","taejongdae"],null]`,
+    expect: `[true,false,true,false,true,["taejongdae","taejongdae"],null]`,
   },
   {
     name: "팀: '점심 추천'·'저녁 메뉴 추천'·'놀거리 추천'은 일정을 다시 짜지 않고 가까운 순·인기순 버튼으로 물어봄 (AI가 먹을 곳이라고 읽어도)",

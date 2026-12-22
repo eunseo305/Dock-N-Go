@@ -91,7 +91,9 @@ const MOOD_KW={
   wine:["와인","wine","ワイン","葡萄酒","红酒"],
   cocktail:["칵테일","위스키","하이볼","cocktail","whisky","whiskey","highball","カクテル","ウイスキー","ハイボール","鸡尾酒","威士忌"],
   sea:["해산물","횟집","생선","조개","갑각류","새우","seafood","pescatarian","pescetarian","clam","shellfish","shell fish","shrimp","crab","oyster","貝","甲殻類","海鮮","海鲜","贝类","甲壳类","虾"], // 조개류·갑각류 (2026-12-08: "allergic to shellfish"를 못 읽었음)
-  raw:["횟집","사시미","물회","모둠회","생선회","회 먹","회먹",/(^|[\s,.])회(\s|$|[,.]|랑|를|에|나|는|가|도 먹)/,"sashimi","raw fish","刺身","生鱼片","生魚片"],
+  raw:["횟집","사시미","물회","모둠회","생선회","회 먹","회먹",/(^|[\s,.])회(\s|$|[,.]|랑|를|에|나|는|가|도 먹)/,"sashimi","raw fish","刺身","生鱼片","生魚片",
+    // 초밥·스시는 일식이면서 회로도 읽음: 맛집 목록에 초밥집이 없어서(사카나는 17시 여는 이자카야) 회를 파는 곳으로 대신 추천 (2026-12-22 사용자 요청)
+    "초밥","스시","sushi","寿司","壽司"],
   soup:["국밥","해장","국물","뜨끈","soup","hangover","gukbap","スープ","クッパ","二日酔い","汤饭","解酒","热汤"],
   stew:["매운탕","해물탕","알탕","대구탕","생선탕","지리탕","복지리","대구지리","fish stew","seafood stew","maeuntang","メウンタン","炖鱼","辣鱼汤","鱼汤"],
   spicy:["매운","맵게","얼큰","칼칼","spicy","辛い","激辛","辣"],
@@ -611,7 +613,7 @@ myCustomHTML=function(r){
 const VISIT_ALIAS={
   taejongdae:["태종대","다누비","영도등대","taejongdae","太宗台"],huinnyeoul:["흰여울","huinnyeoul","huinyeoul","heenyeoul","hinnyeoul","white yeoul","whiteyeoul","白瀬","白滩"], // 영어 다른 철자 (2026-12-08)
   haenyeo:["해녀촌","해녀문화전시관"],gamji:["감지해변","조개구이"],museum:["해양박물관","maritime museum"],
-  arte:["아르떼","arte museum"],zipline:["짚라인","zipline","zip line"],kkangkkangi:["깡깡이"],
+  arte:["아르떼","arte museum"],zipline:["짚라인","zipline","zip line","ジップライン","滑索"],kkangkkangi:["깡깡이"],
   peak:["피아크","p.ark"],momos:["모모스","momos"],heilleu:["헤일르"],cafeage:["카페아게","아게 카페","아게카페","스릴온더","스릴 온 더","thrill on the mug"],bridge:["영도대교"],
   "아델라베일리 부산":["아델라","adela"],"빨간등대 영도본점":["빨간등대"],"선인장식당 영도본점":["선인장식당"],
   // 장소 이름이 "삼진어묵 본점", "올리브영 부산영도점"처럼 길어서 손님이 쓰는 짧은 이름을 더함 (2026-12-03 제보)

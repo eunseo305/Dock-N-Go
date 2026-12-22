@@ -321,7 +321,7 @@ const teamAvoid=(tm,req)=>[...new Set([...(tm.allergy||[]),...(tm.cant||[]),...(
 function teamBlock(p,opt){
   if(opt.allergy?.some(k=>allergyHit(foodById(p.id)?.n||p.id,k)))return "user"; // 팀에게 말한 알레르기 → 남은 일정과 새 후보에서 모두 뺌
   if(opt.remove?.includes(p.id)||(opt.dropCafe&&teamIsCafe(p))||teamRefused(p,opt))return "user"; // "카페는 싫어요" → 남은 일정의 카페도 뺌, 박물관 등 거절한 종류·안 먹는 음식도 뺌
-  if(WX_BLOCK[opt.wx]?.includes(p.id)||(opt.wx==="rain"&&teamEnv(p)==="out"))return opt.wx;
+  if(!opt.asked?.includes(p.id)&&(WX_BLOCK[opt.wx]?.includes(p.id)||(opt.wx==="rain"&&teamEnv(p)==="out")))return opt.wx; // 콕 집은 곳은 날씨로 빼지 않음
   if((opt.tired||opt.mob)&&careNo(p))return p.stairs?"stairs":"hard"; // hard = 짚라인 (js/09-engine.js careNo)
   return null;
 }
@@ -348,7 +348,8 @@ function teamBuild(req,hereId){
   const T=teamT(),r=lastR,tm=teamState(),steps=[],say=(who,txt)=>steps.push({who,txt});
   // 카페가 싫다고 했으면(질문 칸이나 팀 대화) 쉴 곳을 카페 말고 다른 실내로. 나중에 카페를 원한다고 하면 다시 권함 (2026-12-08 사용자 요청)
   const am=state.aiMood,noCafe=tm.noCafe??!!(am&&am.text===(state.aiText||"").trim()&&am.cafe===0);
-  const opt={wx:tm.wx,tired:tm.tired,mob:tm.mob,remove:req.remove,noCafe,dropCafe:req.noCafe,allergy:teamAvoid(tm,req),noKinds:req.noKinds,neg:req.neg};
+  // asked = 이번 말에서 손님이 이름을 콕 집은 곳 ("짚라인 타고 싶어") → 날씨로 빼지 않음 (2026-12-22 사용자 결정, teamBlock)
+  const opt={wx:tm.wx,tired:tm.tired,mob:tm.mob,remove:req.remove,noCafe,dropCafe:req.noCafe,allergy:teamAvoid(tm,req),noKinds:req.noKinds,neg:req.neg,asked:[...(req.add||[]),...(req.play?.ids||[])]};
   const k=r.chosen.findIndex(p=>p.id===hereId),done=r.chosen.slice(0,k+1),left=r.chosen.slice(k+1),from=k<0?"T":hereId;
   const trip=teamTrip(r,k),ev=v=>teamEval(done,v,trip,opt),limit=teamLimit(); // 손님이 출항 시각을 말했으면 그 기준 (teamLimit)
   const fine=e=>e.end<=limit&&!e.bad.length;
