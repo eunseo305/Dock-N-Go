@@ -304,6 +304,41 @@ const ALC_CUP=(()=>{
   const unit="(?:잔|병|cups?|glass(?:es)?|pints?|shots?|bottles?|杯)";
   return new RegExp(`${alc}[^.!?,，。、\\n]{0,8}${unit}|${unit}[^.!?,，。、\\n]{0,8}${alc}`);
 })();
+/* 술이 아닌 음료 + 잔: "주스 한 잔", "아메리카노 두 잔", "a cup of tea", "一杯奶茶", "ジュースを一杯" → 카페 (2026-12-22 사용자 요청
+   "잔 앞에 소주·맥주·술 같은 알코올이 있으면 음식, 그 외의 음료는 다 카페로")
+   - 한국어는 "음료 + 잔" 순서만 봄 ("소주 한 잔 하고 차 타고"의 차는 음료가 아님). 영·중은 "잔 + 음료" 순서도 봄
+   - 물은 뺌 ("국물 한 잔"), 그냥 "한잔"은 예전처럼 술 (js/16c-custom-mood.js MOOD_KW.drink)
+   - SOFT_KO는 js/16c-custom-mood.js KW_NOT_BEFORE도 씀 ("주스 한잔"의 한잔은 술이 아님) */
+const SOFT_KO="커피|라떼|아메리카노|에스프레소|카푸치노|모카|콜드브루|녹차|홍차|말차|밀크티|버블티|아이스티|차|티|음료수?|주스|쥬스|에이드|스무디|프라페|쉐이크|셰이크|우유|두유|코코아|핫초코|초코|요거트|요구르트|식혜|수정과|콜라|사이다|탄산수?";
+const SOFT_CUP=(()=>{
+  const other="\\b(?:coffees?|lattes?|americanos?|espressos?|cappuccinos?|mochas?|teas?|juices?|lemonades?|ades?|smoothies?|(?:milk ?)?shakes?|milk|cocoa|hot chocolate|sodas?|cokes?)\\b|コーヒー|珈琲|ラテ|紅茶|お茶|抹茶|緑茶|ジュース|スムージー|ミルク|ココア|咖啡|拿铁|奶茶|茶|果汁|奶昔|牛奶|可可|饮料";
+  const end="[^.!?,，。、\\n]{0,6}";
+  return new RegExp(`(?:${SOFT_KO}|${other})${end}(?:잔|cups?|glass(?:es)?|杯)|(?:cups?|glass(?:es)?|杯)${end}(?:${other})`);
+})();
+// 잔 규칙: AI 답·고른 가게(picks)까지 다 합친 뒤 마지막에 맞춤 (askAI)
+// - 술 + 잔만 있으면 카페를 뺌. AI가 고른 카페 가게(picks)로 카페가 다시 붙던 것도 (2026-12-22 제보 "어묵은 싫어 소주 한 잔 원해")
+//   글에 카페·커피 말이나 디저트 말이 따로 있으면 그대로
+// - 술 아닌 음료 + 잔이면 카페를 넣고, 글에 다른 음식 말이 없으면 음식(그리고 AI가 붙인 술·음식 메뉴)은 뺌
+function cupRule(raw,res){
+  const low=String(raw||"").toLowerCase(),alc=ALC_CUP.test(low),soft=SOFT_CUP.test(low);
+  if(!alc&&!soft)return;
+  const m=state.aiMood&&state.aiMood.text===raw?state.aiMood:null;
+  const isCafe=n=>{const f=FOOD.find(x=>x.n===n);return !!f&&typeof myIsCafeFood==="function"&&myIsCafeFood(f)};
+  const moods=s=>typeof moodsOf==="function"?moodsOf(s):[];
+  if(soft&&!res.a.interests.includes("cafe"))res.a.interests.push("cafe");
+  if(alc&&!soft&&!has(low,KW.interests.cafe)&&!moods(raw).includes("dessert")){
+    res.a.interests=res.a.interests.filter(k=>k!=="cafe");
+    if(m){m.picks=(m.picks||[]).filter(n=>!isCafe(n));m.moods=(m.moods||[]).filter(k=>k!=="dessert")}
+  }
+  if(soft&&!alc){
+    const rest=low.replace(new RegExp(SOFT_CUP.source,"g")," ");
+    const food=parseLocal(rest).a.interests.includes("food")||moods(rest).some(k=>k!=="view"&&k!=="dessert"&&MOOD_FOOD.includes(k));
+    if(!food){
+      res.a.interests=res.a.interests.filter(k=>k!=="food");
+      if(m){m.moods=(m.moods||[]).filter(k=>k==="view"||k==="dessert");m.picks=(m.picks||[]).filter(isCafe)}
+    }
+  }
+}
 /* "○○ 좋아해" → ○○에 맞는 테마(관심사) (2026-12-15 사용자 요청)
    - LIKE_KW: 위 KW.interests에 없는 말. 짧아서 다른 말에 섞이기 쉬운 말(산·꽃·옷)도 있어 좋아한다고 할 때만, 낱말 하나로 떨어져 있을 때만 봄
    - KW.interests 말도 좋아한다고 했으면, AI가 다른 테마만 답해도 더함 ("한식 좋아하고 박물관도 좋아해"에 AI가 음식만 답하는 경우)
@@ -364,6 +399,7 @@ function parseLocal(raw){
   const itxt=stripNegInterest(stripShopNames(txt)); // 가게 이름 속 "카페" 등은 관심사로 안 침 (위 stripShopNames), 관심 없다는 관심사도 (위 stripNegInterest)
   const ftxt=(" "+stripAte(itxt)).replace(/[^a-z]eat/g," eat"); // "점심은 먹었어요"의 "먹"은 음식 관심사로 안 침
   for(const [k,arr] of Object.entries(KW.interests))if(has(k==="food"?ftxt:itxt,arr))out.interests.push(k);
+  if(SOFT_CUP.test(itxt)&&!out.interests.includes("cafe"))out.interests.push("cafe"); // "주스 한 잔" → 카페 (위 SOFT_CUP)
   // 풍경(view) 단어 "sea"·"海"는 해산물(seafood·海鮮·海鲜) 안에도 들어 있어서, 해산물만 말해도 바다 풍경이 같이 골라졌음
   // (2026-12-04 사용자 요청: "음식이랑 풍경이 선택됐어, 풍경은 왜?") → 아래 단어를 빼고도 풍경 단어가 있을 때만 풍경
   if(out.interests.includes("view")&&!has(VIEW_NOT.reduce((s,w)=>s.split(w).join(" "),itxt),KW.interests.view))out.interests=out.interests.filter(k=>k!=="view");
@@ -509,6 +545,7 @@ async function askAI(){
   if(typeof souvAsk==="function"&&souvAsk(raw))res.a.want=[...new Set([...(res.a.want||[]),...SOUV_PLACES])];
   // "○○ 좋아해" → ○○에 맞는 테마를 더함 (위 likeThemes)
   for(const k of likeThemes(txt))if(!res.a.interests.includes(k))res.a.interests.push(k);
+  cupRule(raw,res);
   // 카페가 싫다고 했으면 카페 관심사도 뺌 (AI가 넣었어도)
   if(cafeCount(raw)===0)res.a.interests=res.a.interests.filter(k=>k!=="cafe");
   // 누구랑 + 배려로 나눔 (js/06-app.js splitComp). "휠체어 탄 친구랑" → 친구 + 배려, "부모님 모시고" → 가족(어른끼리) + 배려
