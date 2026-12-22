@@ -201,6 +201,11 @@ function wireCourse(){
     }
     if(nmapObj&&document.getElementById("nmap")?.style.display!=="none"){
       const c=new naver.maps.LatLng(...ll),z=Math.max(nmapObj.getZoom(),16);
+      // 2026-12-22 사용자 요청: 이동 중에 지도가 고정되며 작아지면(js/12d-map-sticky.js mapStickyResize) 중간에 멈췄음 → 목표를 적어 둠
+      nmapObj._goal={c,z,t:Date.now()};
+      // 지도를 그린 뒤 창 크기가 바뀌면 네이버 지도가 아는 크기와 실제 상자 크기가 달라져 '가운데'가 화면 가운데가 아니게 됨 → 먼저 맞춤
+      const slot=document.getElementById("nmap"),sz=nmapObj.getSize();
+      if(slot?.clientWidth&&(sz.width!==slot.clientWidth||sz.height!==slot.clientHeight))nmapObj.setSize(new naver.maps.Size(slot.clientWidth,slot.clientHeight));
       if(typeof nmapObj.morph==="function")nmapObj.morph(c,z);else{nmapObj.setZoom(z);nmapObj.setCenter(c)}
     }
   });

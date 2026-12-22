@@ -1703,6 +1703,17 @@ export const CASES = [
     expect: '[["?","?","?","?"],true,true]',
   },
   {
+    name: "술 옆의 '한 잔'은 카페가 아님: AI가 카페를 넣어도 뺌 (커피 한 잔은 카페 그대로)",
+    src: "2026-12-22 사용자 제보 '어묵은 싫고 소주 한 잔 하고 싶다에 선호도에 카페가 잡힘' (js/07-ai.js ALC_CUP)",
+    code: `(async()=>{const out=[];
+      const ask=async(txt)=>{askProxy=async()=>({nat:null,comp:null,interests:["food","cafe"],ship:null,moods:["soju","dessert"],picks:[],note:""});
+        state.aiText=txt;await askAI();out.push(state.a.interests.includes("cafe"))};
+      for(const x of ["어묵은 싫고 소주 한 잔 하고 싶다","맥주 한잔 하고 싶어요","막걸리 두 잔","한 잔 술이 생각나요","I want a glass of wine","ビールを一杯飲みたい","想喝一杯啤酒"])await ask(x);
+      for(const x of ["커피 한 잔 하고 싶어요","소주 한 잔 하고 카페도 가고 싶어요"])await ask(x);
+      state.aiText="";return JSON.stringify(out)})()`,
+    expect: "[false,false,false,false,false,false,false,true,true]",
+  },
+  {
     name: "지도 탭 스크롤: 지도가 줄어드는 도중에도 고정 판단이 바뀌지 않음 (떨림 방지)",
     src: "2026-12-08 사용자 제보 '스크롤 내릴 때 렉 걸리는 것처럼' (js/12d-map-sticky.js)",
     code: `JSON.stringify([...new Set([320,300,260,230].map(h=>mapStickyRoom({barTop:620,top:60,boxH:100+h,areaH:h,fullH:320,subH:50})))])`,
