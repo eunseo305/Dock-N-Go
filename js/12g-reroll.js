@@ -227,6 +227,24 @@ function rerollRun(){
   return true;
 }
 
+/* 일정 탭 "추천 코스로 되돌리기"의 기준 (2026-12-22 사용자 요청 "마지막으로 다른 곳 버튼을 누른 걸 기준으로 되돌려줘")
+   - "다른 곳"을 누를 때마다 그 코스(와 출발 시각 고정, js/12j-reroll-time.js)를 기억해 둠
+   - 되돌리기: 기억한 코스가 있으면 그 코스로, 없으면 예전처럼 처음 추천 코스로. 머무는 시간·이동 수단 고친 것은 둘 다 지움
+   - 처음 추천 코스로 돌아가면(한 바퀴 다 돎·내 선택 바뀜·처음부터) 기억을 지움. 새로고침하면 기억은 남지 않음 */
+let rerollBase=null;
+function rerollKeep(){rerollBase=state.route?{route:state.route.slice(),pin:state.rerollPin||null}:null}
+// 지금 코스가 마지막 "다른 곳" 코스 그대로인지 (고친 게 없으면 되돌리기 버튼을 안 보여 줌)
+function rerollIsBase(){
+  return !!(rerollBase&&state.route&&state.route.join()===rerollBase.route.join()
+    &&!Object.keys(state.dwell||{}).length&&!Object.keys(state.legMode||{}).length);
+}
+// 기억한 코스로 되돌림. 기억이 없으면 false (부르는 쪽이 처음 추천 코스로 되돌림)
+function rerollBack(){
+  if(!rerollBase)return false;
+  state.route=rerollBase.route.slice();state.rerollPin=rerollBase.pin;state.dwell={};state.legMode={};state.addAt=null;
+  return true;
+}
+
 /* 관심사·동행 등 '내 선택'이 바뀌면 고친 경로(state.route)를 비워 새로 짬
    (2026-12-10 사용자 제보 "카테고리 동선을 바꿨는데 실시간 적용이 안되는거 같은데")
    - 리롤이나 경로 수정 뒤에는 엔진이 그 순서만 다시 계산하고 장소를 새로 고르지 않아서, 관심사를 바꿔도 코스가 그대로였음
@@ -240,7 +258,8 @@ function rerollPrefCheck(){
   return changed;
 }
 
-onResult({id:"reroll-pref",order:40,before:()=>{rerollPrefCheck()}});
+// 처음 추천 코스가 되면(내 선택이 바뀐 경우 포함) "다른 곳" 기억도 지움 (rerollBase)
+onResult({id:"reroll-pref",order:40,before:()=>{rerollPrefCheck();if(!state.route)rerollBase=null}});
 onResult({id:"reroll-btn",order:20,after(s,a){
     const old=document.getElementById("backBtn");if(!old)return;
     const T=REROLLT[state.lang]||REROLLT.en;
@@ -249,6 +268,6 @@ onResult({id:"reroll-btn",order:20,after(s,a){
     b.textContent=T.btn;b.setAttribute("aria-label",T.aria);
     // 미리 바꿔 봐서 한 곳도 못 바꾸면 흐리게 하고 눌러도 아무 반응 없음 (안내 문구 없음, 2026-12-10 사용자 요청)
     if(!rerollHas(lastR)){b.disabled=true;b.style.opacity=".45"}
-    b.onclick=()=>{if(rerollRun()){renderResult(s,a);document.getElementById("rerollBtn")?.focus()}};
+    b.onclick=()=>{if(rerollRun()){rerollKeep();renderResult(s,a);document.getElementById("rerollBtn")?.focus()}};
     old.replaceWith(b); // 순서: 다른 곳 · 처음부터 · 후기
 }});

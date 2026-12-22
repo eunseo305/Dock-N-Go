@@ -1378,6 +1378,24 @@ export const CASES = [
   })),
   // ---------- 화면 ----------
   {
+    name: "영·일·중 화면에서 화장실 지도 핀 이름이 그 나라 말로 나옴 (한국어 화면은 한국어 그대로)",
+    src: "2026-12-22 피드백 '각국 언어로 바꿔도 부분마다 한국어로 나와' — 핀 이름표·말풍선이 공공데이터 한국어 이름만 씀 (js/13b-toilets.js wcLabel)",
+    code: `(()=>{const w={n:"흰여울문화마을",open:""},o=state.lang,r=["ko","en","ja","zh"].map(l=>{state.lang=l;return wcLabel(w)});state.lang=o;return JSON.stringify(r)})()`,
+    expect: `["흰여울문화마을","Huinnyeoul Culture Village","白瀬文化村","白滩文化村"]`,
+  },
+  {
+    name: "영·일·중 화면에서 약도의 '남포·광복'·'영도' 글자가 그 나라 말로 나옴",
+    src: "2026-12-22 피드백 '부분마다 한국어로 나와' (js/10-map.js 약도 글자)",
+    code: `JSON.stringify(["ko","en","ja","zh"].map(l=>[MAPT[l].nampo,MAPT[l].yd]))`,
+    expect: `[["남포·광복","YEONGDO 영도"],["Nampo","YEONGDO"],["南浦・光復","YEONGDO 影島"],["南浦·光复","YEONGDO 影岛"]]`,
+  },
+  {
+    name: "화면 맨 아래 도고 인스타그램 링크 글자가 언어마다 바뀜",
+    src: "2026-12-22 피드백 '부분마다 한국어로 나와' — index.html .dg-foot 글자가 한국어로 고정 (js/18f-dokgo-fab.js DG_FOOT_T)",
+    code: `JSON.stringify(["en","ja","zh"].map(l=>/[가-힣]/.test(DG_FOOT_T[l].name+DG_FOOT_T[l].aria)))`,
+    expect: `[false,false,false]`,
+  },
+  {
     name: "일정 탭 장소 추가: 목록에서 흰여울문화마을을 고르고 머무는 시간 칸에 30을 쓰면 30분으로 들어감(기본 50분 아님). 칸을 안 고치면 그 장소 기본 시간",
     src: "2026-12-21 제보 '흰여울 문화마을 머무는 시간 30분으로 추가해도 자동으로 50분으로 바뀌어서 일정에 등록돼' (js/12-result.js edAddPlan)",
     code: `(()=>{setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.dwell={};
@@ -1459,6 +1477,25 @@ export const CASES = [
     expect: "[true,true,true]", // 2026-12-16: 코스가 동전으로 바뀌면 카페 칸에 보이는 가게도 바뀌어서 "두 번 나오지 않음"만 봄
   },
   {
+    name: "맛집·장소 탭 카페: 영도 장소(카페 아게·헤일르)가 따로 칸 없이 맛집 목록에 섞이고, 'n곳 더 보기'가 장소까지 셈",
+    src: "2026-12-22 사용자 질문 '카페 보면 영도 장소랑 6곳 더보기는 뭐야?' → 한 목록으로 (js/16h-place-pick.js foodHTML)",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.a={...blankA(),comp:"friends",interests:["view"]};state.myPick=[];state.lang="ko";state.foodCat="cafe";state.foodMore=false;
+      const r=plan(),n=FOOD.filter(f=>fcatTab(f.c)==="cafe").length,pl=ppList("cafe").length;
+      const lists=h=>{const at=h.lastIndexOf('<ol class="flist">');return h.slice(at,h.indexOf("</ol>",at))};
+      const h1=foodHTML(r),c1=(lists(h1).match(/<li class="fd/g)||[]).length,more=(h1.match(/(\\d+)곳 더 보기/)||[])[1];
+      state.foodMore=true;const h2=foodHTML(r),l2=lists(h2);
+      JSON.stringify([h1.includes("pphead"),h1.includes("영도 장소</h3>"),c1===Math.min(8,n+pl),+more===n+pl-8,(l2.match(/<li class="fd/g)||[]).length===n+pl,l2.includes('data-fpick="cafeage"')&&l2.includes('data-fpick="heilleu"'),h2.includes(">접기</button>")])`,
+    expect: "[false,false,true,true,true,true,true]",
+  },
+  {
+    name: "맛집·장소 탭 장소 분류(액티비티): 제목 + 장소 카드, 빈 맛집 목록은 없음",
+    src: "2026-12-22 한 목록으로 합치면서 장소 분류 화면이 그대로인지 (js/16h-place-pick.js foodHTML)",
+    code: `setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.a={...blankA(),comp:"friends",interests:["view"]};state.myPick=[];state.lang="ko";state.foodCat="p_activity";
+      const h=foodHTML(plan());
+      JSON.stringify([h.includes('<ol class="flist"></ol>'),h.includes('class="pphead"'),(h.match(/data-fpick=/g)||[]).length,h.includes('id="foodMore"')])`,
+    expect: "[false,true,3,false]",
+  },
+  {
     name: "맛집·장소 탭: 맛집 목록에 같은 가게가 있는 장소(30m 안, 둘 다 식당·카페)는 한 번만 — 피아크·모모스·해녀촌",
     src: "2026-12-10 사용자 제보 '모모스가 카페 칸에 두 번' (js/16h-place-pick.js ppInFood)",
     code: `JSON.stringify(PLACES.filter(ppInFood).map(p=>p.id).sort())`,
@@ -1496,6 +1533,20 @@ export const CASES = [
       state.route=["isongdo","daiso"];const r=plan();state.route=null;
       JSON.stringify([rerollHas(r),rerollKind(PLACES.find(p=>p.id==="daiso")),rerollKind(PLACES.find(p=>p.id==="isongdo"))])`,
     expect: `[true,"beauty","view"]`,
+  },
+  {
+    name: "일정 탭 '추천 코스로 되돌리기': '다른 곳'을 눌렀으면 마지막으로 누른 코스로 돌아감 (안 눌렀으면 처음 추천). 고친 게 없으면 버튼 안 보임",
+    src: "2026-12-22 사용자 요청 '일정탭 수정하다가 추천코스로 되돌리기 할 때 마지막으로 다른 곳 버튼을 누른 걸 기준으로 되돌려줘' (js/12g-reroll.js rerollKeep·rerollBack)",
+    code: `(()=>{setCruiseDate("2027-01-01");state.ship=CRUISES[0].id;state.route=null;state.dwell={};state.legMode={};state.myPick=[];
+      state.a={...blankA(),comp:"solo",interests:["food","cafe","culture"]};
+      lastR=plan();rerollKeep();const noReroll=rerollBack();
+      rerollRun();rerollKeep();lastR=plan();rerollRun();rerollKeep();lastR=plan();
+      const last=state.route.join(),fresh=rerollIsBase();
+      state.route=state.route.slice(0,-1);state.dwell={[state.route[0]]:90};const edited=!rerollIsBase();
+      const back=rerollBack(),same=state.route&&state.route.join()===last,dw=Object.keys(state.dwell).length;
+      state.route=null;state.dwell={};rerollKeep();const cleared=rerollBack();
+      return JSON.stringify([noReroll,fresh,edited,back,same,dw,cleared])})()`,
+    expect: `[false,true,true,true,true,0,false]`,
   },
   {
     name: "리롤 반복: 누를 때마다 안 나온 곳이 하나 이상 들어오고, 다 나오면 처음 추천 코스로 돌아간 뒤 다시 바뀜 (잠기지 않음)",

@@ -4,7 +4,8 @@
      → 풍경·사진, 문화·예술, 액티비티, 쇼핑·뷰티 장소와 맛집 목록에 없는 음식·카페 장소를 고를 수 없었음
    - 분류 줄 끝에 풍경·사진 · 문화·예술 · 액티비티 · 쇼핑·뷰티 버튼 (state.foodCat = "p_view" …, 분류는 js/16-custom.js MY_CAT)
    - "전체" 버튼은 뺌 (2026-12-10 사용자 요청: 분류로 다 나눴으니까). 처음엔 분류 줄 첫 칸이 골라져 있음
-   - 맛집 목록에 없는 음식·카페 장소는 맞는 맛집 분류 칸에 "📍 영도 장소"로 붙임 (PP_FOOD_CAT)
+   - 맛집 목록에 없는 음식·카페 장소는 맞는 맛집 분류 칸의 목록 끝에 섞어 넣음 (PP_FOOD_CAT)
+     (처음엔 "📍 영도 장소" 칸으로 따로 붙였는데, "n곳 더 보기" 아래에 있어 헷갈려서 2026-12-22 한 목록으로 합침)
      감지해변 조개구이촌 → 해산물·회, 삼진어묵 → 분식, 모모스·헤일르 → 카페·디저트, 남항·봉래시장 → 전통시장(새 버튼)
      · 맛집 목록에 같은 가게가 있는 장소는 겹치지 않게 뺌 (ppInFood): 30m 안에 맛집 목록 가게가 있고 둘 다 식당·카페일 때
        지금은 피아크(3m)·모모스(4m)·해녀촌(27m). 조내기 고구마 역사공원 옆 카페(3m)처럼 관광지는 식당·카페가 아니라 안 합침
@@ -27,7 +28,6 @@ function ppInFood(p){
 const PP_FOOD_CAT={gamji:"sea",samjin:"snack",momos:"cafe",heilleu:"cafe",cafeage:"cafe",namhang:"market",bongnae:"market"};
 const PP_MARKET={ko:"전통시장",en:"Markets",ja:"市場",zh:"传统市场"};
 const ppCatName=(c,L)=>c==="market"?(PP_MARKET[L]||PP_MARKET.en):custT().cat[c];
-const PPT={ko:"📍 영도 장소",en:"📍 Yeongdo places",ja:"📍 影島のスポット",zh:"📍 影岛景点"};
 // 탭 제목: "영도 맛집 n곳" → "영도 장소 n곳" (맛집 목록 + 새로 넣은 장소. 맛집 목록과 같은 곳(ppInFood)은 한 번만 셈)
 const PP_H={ko:n=>`영도 장소 ${n}곳`,en:n=>`${n} places in Yeongdo`,ja:n=>`影島のスポット${n}か所`,zh:n=>`影岛${n}个地点`};
 function ppTitle(){
@@ -76,14 +76,24 @@ foodHTML=function(r){
   // 분류 줄 끝에 장소 분류 버튼
   const btns=PP_CATS.map(c=>`<button type="button" id="fcat-p_${c}" data-fc="p_${c}" aria-pressed="${cat==="p_"+c}">${esc(ppCatName(c,L))} ${ppList("p_"+c).length}</button>`).join("");
   html=html.replace(/(<div class="fcats"[^>]*>[\s\S]*?)(<\/div>)/,(m,a,b)=>a+btns+b);
-  // 장소 카드: 출처 줄 바로 앞에
   const list=ppList(cat);
-  if(list.length){
-    const isP=String(cat).startsWith("p_");
-    const sec=`<h3 class="pphead" style="margin:16px 0 6px;font-size:16px">${esc(isP?ppCatName(cat.slice(2),L):PPT[L]||PPT.en)}</h3><ol class="flist">${list.map(p=>ppItem(p,L)).join("")}</ol>`;
-    // 장소 분류에선 비어 있는 맛집 목록 칸은 지움
-    if(isP)html=html.replace(/<ol class="flist"><\/ol>/,"");
-    html=html.replace(/<p class="demo"/,m=>sec+m);
+  if(!list.length)return html;
+  // 본문 맛집 목록 = 마지막 <ol class="flist"> (앞에 광고 칸 목록이 있을 수 있음)
+  const at=html.lastIndexOf('<ol class="flist">'),end=html.indexOf("</ol>",at);
+  if(String(cat).startsWith("p_")){
+    // 장소 분류: 비어 있는 맛집 목록 자리에 제목 + 장소 카드
+    const sec=`<h3 class="pphead" style="margin:16px 0 6px;font-size:16px">${esc(ppCatName(cat.slice(2),L))}</h3><ol class="flist">${list.map(p=>ppItem(p,L)).join("")}</ol>`;
+    return html.slice(0,at)+sec+html.slice(end+5);
   }
+  // 맛집 분류(해산물·회, 분식, 카페·디저트, 전통시장): 장소 카드를 맛집 목록 끝에 섞어서 한 목록으로
+  // (2026-12-22 사용자 요청: 따로 붙은 "📍 영도 장소" 칸이 "n곳 더 보기" 아래에 있어서 헷갈림)
+  // 처음 LIMIT(8)곳만 보이고, 남는 수는 "n곳 더 보기"에 장소까지 합쳐서 셈 (js/11-food.js foodHTML)
+  const LIMIT=8,F=FT[L]||FT.en,n=FOOD.filter(f=>fcatTab(f.c)===cat).length,total=n+list.length;
+  const add=state.foodMore?list:list.slice(0,Math.max(0,LIMIT-n));
+  html=html.slice(0,end)+add.map(p=>ppItem(p,L)).join("")+html.slice(end);
+  const more=total>LIMIT?`<button type="button" class="fmore" id="foodMore">${state.foodMore?F.less:F.more(total-LIMIT)}</button>`:"";
+  if(/<button type="button" class="fmore" id="foodMore">[^<]*<\/button>/.test(html))
+    html=html.replace(/<button type="button" class="fmore" id="foodMore">[^<]*<\/button>/,more);
+  else{const e2=html.indexOf("</ol>",html.lastIndexOf('<ol class="flist">'))+5;html=html.slice(0,e2)+more+html.slice(e2)}
   return html;
 };

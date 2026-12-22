@@ -76,7 +76,9 @@ function loadWc(){
   }).catch(e=>{wcP=null;throw e}); // 실패하면 다음에 누를 때 다시 시도
   return wcP;
 }
-const wcLabel=w=>w.n+(w.open?` · ${WCT[state.lang].open} ${w.open}`:"");
+// 핀 이름: 영·일·중 화면에서는 번역 이름(js/13e-toilet-names.js wcTr), 번역이 없으면 한국어 이름
+const wcName=w=>(typeof wcTr==="function"&&wcTr(w.n))||w.n;
+const wcLabel=w=>wcName(w)+(w.open?` · ${WCT[state.lang].open} ${w.open}`:"");
 const fmtM=d=>d<1000?`${Math.round(d/10)*10}m`:`${(d/1000).toFixed(1)}km`;
 
 /* ---------- 가까운 5곳 고르기 ---------- */
@@ -155,7 +157,7 @@ function wcSvg(){
   if(!wcOn||!wcList||!wcBase)return "";
   const k=(1/ZK).toFixed(3),L=state.lang;
   const pins=wcNear.map(({w})=>{const [x,y]=proj(...w.ll),sel=wcSel===w.id;
-    return `<g class="wc-pin" data-wc="${esc(w.id)}" tabindex="0" role="button" aria-label="${esc(WCT[L].wc+": "+w.n)}" transform="translate(${x} ${y}) scale(${k})">
+    return `<g class="wc-pin" data-wc="${esc(w.id)}" tabindex="0" role="button" aria-label="${esc(WCT[L].wc+": "+wcName(w))}" transform="translate(${x} ${y}) scale(${k})">
       <title>${esc(wcLabel(w))}</title>
       <rect x="-8" y="-8" width="16" height="16" rx="4" fill="#7b4fd6" stroke="${sel?"#191f28":"#fff"}" stroke-width="1.6"/>
       <text y="3.6" text-anchor="middle" font-size="10">🚻</text>
@@ -172,7 +174,7 @@ function drawNaverWc(){
   const N=naver.maps,L=state.lang;
   wcNear.forEach(({w})=>{
     const sel=wcSel===w.id;
-    const html=`<div class="nwc${sel?" on":""}" role="button" title="${esc(wcLabel(w))}" aria-label="${esc(WCT[L].wc+": "+w.n)}"><span class="ic">🚻</span>${sel?`<span class="nm">${esc(wcLabel(w))}</span>`:""}</div>`;
+    const html=`<div class="nwc${sel?" on":""}" role="button" title="${esc(wcLabel(w))}" aria-label="${esc(WCT[L].wc+": "+wcName(w))}"><span class="ic">🚻</span>${sel?`<span class="nm">${esc(wcLabel(w))}</span>`:""}</div>`;
     const mk=new N.Marker({map:nmapObj,position:new N.LatLng(...w.ll),icon:{content:html,anchor:new N.Point(10,10)},zIndex:sel?3:1});
     N.Event.addListener(mk,"click",()=>{wcSel=sel?null:w.id;drawNaverWc();renderWcPanel()});
     nWc.push(mk);
@@ -188,7 +190,7 @@ function wcPanelHTML(){
     <p class="wch"><b>🚻 ${A.near}</b><span class="muted">${wcBase.src==="me"?A.byMe:A.byT}</span></p>
     ${wcBase.why?`<p class="wcnote">${A[wcBase.why]}</p>`:""}
     <ol class="wclist">${wcNear.map(({w,d},i)=>`<li><button type="button" data-wcl="${esc(w.id)}" aria-pressed="${wcSel===w.id}">
-      <span class="n">${i+1}</span><span class="t"><b>${esc(w.n)}</b>${typeof wcTr==="function"&&wcTr(w.n)?`<small class="wctr">${esc(wcTr(w.n))}</small>`:""}<small>${w.open?esc(A.open+" "+w.open):""}</small></span><span class="d">${fmtM(d)}</span></button></li>`).join("")}</ol></div>`;
+      <span class="n">${i+1}</span><span class="t"><b>${esc(wcName(w))}</b>${wcName(w)!==w.n?`<small class="wctr">${esc(w.n)}</small>`:""}<small>${w.open?esc(A.open+" "+w.open):""}</small></span><span class="d">${fmtM(d)}</span></button></li>`).join("")}</ol></div>`;
 }
 function renderWcPanel(){
   const p=document.getElementById("wcPanel");if(!p)return;
