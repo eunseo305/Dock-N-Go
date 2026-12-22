@@ -23,7 +23,9 @@ function score(p){
   // 손님이 말했을 때만 넣는 곳(js/02-places.js askOnly, 바다상점): 말하지 않았으면 예비 장소·빈 시간 채우기로도 넣지 않음
   if(p.askOnly&&!state.a.want?.includes(p.id))return -1;
   // 날씨: 위험하거나 운영을 멈추는 곳은 아예 뺌
-  if(WX_BLOCK[weather]?.includes(p.id))return -1;
+  // 단, 손님이 이름을 콕 집어 말한 곳(want)은 날씨와 상관없이 남김 (2026-12-22 제보 "짚라인 타고싶다고 했는데 추천을 안 해줌",
+  // 사용자 결정 "날씨로 빼는 게 맞지만 콕 집어 가고 싶다고 하면 넣어 줘". 12월은 거의 매일 cold라 짚라인이 늘 빠졌음)
+  if(WX_BLOCK[weather]?.includes(p.id)&&!state.a.want?.includes(p.id))return -1;
   // 고른 크루즈 날짜에 쉬는 곳은 뺌 (날짜를 안 골랐으면 오늘 기준)
   if(p.closed&&p.closed.includes(cruiseDow()))return -1;
   const m=p.tags.filter(g=>interests.includes(g)).length;
