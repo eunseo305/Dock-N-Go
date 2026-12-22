@@ -1765,6 +1765,36 @@ export const CASES = [
     expect: "[false,false,false,false,false,false,false,true,true]",
   },
   {
+    name: "술 + 잔은 음식만: AI가 카페 가게를 골라(picks) 와도 카페가 다시 붙지 않음",
+    src: "2026-12-22 사용자 제보 '어묵은 싫어 소주 한 잔 원해 라고 했는데 선호도에 카페' (js/07-ai.js cupRule)",
+    code: `(async()=>{const out=[];
+      const ask=async(txt)=>{askProxy=async()=>({nat:null,comp:null,interests:["food","cafe"],ship:null,moods:["soju"],picks:FOOD.filter(f=>myIsCafeFood(f)).slice(0,2).map(f=>f.n),note:""});
+        state.aiText=txt;await askAI();out.push(state.a.interests.slice().sort().join("+"))};
+      for(const x of ["어묵은 싫어 소주 한 잔 원해","맥주 한잔 하고 싶어요","소주 한 잔 하고 카페도 가고 싶어요"])await ask(x);
+      state.aiText="";return JSON.stringify(out)})()`,
+    expect: '["food","food","cafe+food"]',
+  },
+  {
+    name: "술 아닌 음료 + 잔은 카페: 주스·아메리카노·우유·밀크티 한 잔 (4개 언어). 그냥 '한잔'과 술 + 잔은 음식",
+    src: "2026-12-22 사용자 요청 '잔 앞에 소주·맥주·술 같은 알코올이 있으면 음식, 그 외의 음료는 다 카페로' (js/07-ai.js SOFT_CUP, js/16c-custom-mood.js KW_NOT_BEFORE)",
+    code: `(async()=>{const out=[];
+      for(const x of ["주스 한 잔 마시고 싶어","아메리카노 두 잔","우유 한 잔","밀크티 한잔 하고 싶어","a glass of juice","一杯奶茶","ジュースを一杯",
+        "한잔 하고 싶어","어묵은 싫어 소주 한 잔 원해","소주 한 잔 하고 주스 한 잔","주스 한 잔 하고 국밥 먹고 싶어","소주 한 잔 하고 차 타고 갈래요"]){
+        state.aiText=x;await askAI();out.push(state.a.interests.slice().sort().join("+"))}
+      state.aiText="";return JSON.stringify(out)})()`,
+    expect: '["cafe","cafe","cafe","cafe","cafe","cafe","cafe","food","food","cafe+food","cafe+food","food"]',
+  },
+  {
+    name: "술 아닌 음료 + 잔에 AI가 음식·술을 붙여도 카페만 (다른 음식 말이 없을 때)",
+    src: "2026-12-22 사용자 요청 (js/07-ai.js cupRule)",
+    code: `(async()=>{const out=[];
+      const ask=async(txt)=>{askProxy=async()=>({nat:null,comp:null,interests:["food"],ship:null,moods:["drink"],picks:FOOD.filter(f=>!myIsCafeFood(f)).slice(0,2).map(f=>f.n),note:""});
+        state.aiText=txt;await askAI();out.push(state.a.interests.slice().sort().join("+")+"/"+state.aiMood.moods.join())};
+      for(const x of ["주스 한 잔 마시고 싶어","에이드 한 잔 원해","주스 한 잔 하고 회 먹고 싶어"])await ask(x);
+      state.aiText="";return JSON.stringify(out)})()`,
+    expect: '["cafe/","cafe/","cafe+food/raw"]',
+  },
+  {
     name: "지도 탭 스크롤: 지도가 줄어드는 도중에도 고정 판단이 바뀌지 않음 (떨림 방지)",
     src: "2026-12-08 사용자 제보 '스크롤 내릴 때 렉 걸리는 것처럼' (js/12d-map-sticky.js)",
     code: `JSON.stringify([...new Set([320,300,260,230].map(h=>mapStickyRoom({barTop:620,top:60,boxH:100+h,areaH:h,fullH:320,subH:50})))])`,

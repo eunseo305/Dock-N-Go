@@ -160,7 +160,9 @@ const MOOD_MILD=/(순한|안 ?매운|덜 ?매운|맵지 ?않|안 ?맵|mild|not s
 const MOOD_NO_NEG=["view","cheap","drink","soju","beer","wine","cocktail","trad"];
 // 바로 앞에 이 말이 있으면 그 낱말로 치지 않음: "커피 한잔"은 술이 아님, "fish cake"는 케이크가 아님
 // 정규식의 뒤보기 문법은 오래된 아이폰(iOS 16.3 이하)이 못 읽어 이 파일 전체가 멈추므로 쓰지 않음 (2026-12-08, tests/cases.mjs가 확인)
-const KW_NOT_BEFORE={"한잔":/(?:커피|차|라떼|티|음료|coffee|tea)\s?$/,"한 잔":/(?:커피|차|라떼|티|음료|coffee|tea)\s?$/,cake:/fish ?$/};
+// "한잔" 앞의 술 아닌 음료 말은 js/07-ai.js SOFT_KO와 같게 (2026-12-22: "주스 한 잔"·"아메리카노 한 잔"도 술로 읽었음)
+const KW_SOFT_CUP=new RegExp(`(?:${SOFT_KO}|coffee|tea|juice)\\s?$`);
+const KW_NOT_BEFORE={"한잔":KW_SOFT_CUP,"한 잔":KW_SOFT_CUP,cake:/fish ?$/};
 function kwHits(txt,w){
   const out=[];
   if(w instanceof RegExp){const re=new RegExp(w.source,w.flags.includes("g")?w.flags:w.flags+"g");let m;while((m=re.exec(txt))){out.push([m.index,m.index+m[0].length,(m[1]||"").length]);if(!m[0].length)re.lastIndex++}}
@@ -344,7 +346,7 @@ function moodMergeAI(raw,ai,picks){
   // AI가 안 먹는다고 한 것까지 원하는 것으로 읽었으면 버림 ("짬뽕 말고" → chinese를 넣는 경우)
   let aiMoods=(Array.isArray(ai)?ai:[]).filter(k=>MOOD_KW[k]&&!(m.neg||[]).includes(k)&&!(m.ate||[]).includes(k));
   // AI가 "커피 한잔"을 술(drink)로 읽는 일이 있음 (2026-12-08 AI 채점) → 커피·차 말만 있고 술 말이 없으면 AI의 술은 버림
-  if(/커피|coffee|カフェ|コーヒー|咖啡|라떼|latte|차 ?한|tea|お茶|茶/i.test(raw)&&!m.moods.some(k=>k==="drink"||MOOD_DRINKS.includes(k)))
+  if((/커피|coffee|カフェ|コーヒー|咖啡|라떼|latte|차 ?한|tea|お茶|茶/i.test(raw)||SOFT_CUP.test(String(raw||"").toLowerCase()))&&!m.moods.some(k=>k==="drink"||MOOD_DRINKS.includes(k)))
     aiMoods=aiMoods.filter(k=>k!=="drink"&&!MOOD_DRINKS.includes(k));
   let ms=[...new Set([...m.moods,...aiMoods])];
   if(MOOD_DRINKS.some(k=>ms.includes(k)))ms=ms.filter(k=>k!=="drink");
