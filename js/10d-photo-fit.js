@@ -65,8 +65,10 @@ if(typeof wireCourse==="function"){
         }
         // 원래 동작(지도를 그 장소로 옮김)이 쓰는 morph·setCenter에 넘어가는 가운데 좌표만 바꿔 줌
         const om=m.morph,os=m.setCenter;
-        m.morph=function(c,z,...rest){return om.call(m,photoCenterShift(c,z),z,...rest)};
-        m.setCenter=function(c,...rest){return os.call(m,photoCenterShift(c,m.getZoom()),...rest)};
+        // 옮긴 좌표를 이동 목표(_goal, js/10-map.js)에도 적어 둠 → 지도가 작아진 뒤 마저 갈 때도 같은 곳으로
+        const goal=c2=>{if(m._goal)m._goal.c=c2;return c2};
+        m.morph=function(c,z,...rest){return om.call(m,goal(photoCenterShift(c,z)),z,...rest)};
+        m.setCenter=function(c,...rest){return os.call(m,goal(photoCenterShift(c,m.getZoom())),...rest)};
         try{return click.call(this,e)}finally{m.morph=om;m.setCenter=os;setTimeout(photoFit,700)} // 지도 이동이 끝난 뒤 카드가 잘리면 맞춤
       };
     });
