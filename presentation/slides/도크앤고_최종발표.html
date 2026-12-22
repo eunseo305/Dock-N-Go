@@ -243,7 +243,6 @@ h2{font-size:40px}
 .shorts-sl{background:#050b18}
 .sh-bg{position:absolute;inset:0;width:100%;height:100%;filter:blur(26px) brightness(.5) saturate(1.15);transform:scale(1.15);transition:filter 1.2s var(--ease)}
 .shorts-sl video{position:absolute;left:449px;top:20px;width:382px;height:680px;object-fit:cover;border-radius:16px;background:#000;box-shadow:0 30px 80px rgba(0,0,0,.55);cursor:pointer;transition:transform 1.1s var(--ease)}
-.shorts-sl.ended video{transform:translateX(-330px) scale(.92)}
 .shorts-sl.ended .sh-bg{filter:blur(40px) brightness(.3) saturate(1.1)}
 .sh-next{position:absolute;left:560px;top:50%;width:640px;transform:translateY(-50%);pointer-events:none}
 .sh-next>*{opacity:0;transform:translateY(16px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
@@ -356,13 +355,9 @@ h2{font-size:40px}
   </div>
 </section>
 
-<section class="slide dark shorts-sl" data-title="도크앤고 쇼츠" data-notes="(말하지 않음. 영상이 안 나오면 영상을 한 번 클릭하세요. 영상이 끝나면 화면이 옆으로 물러나며 다음 말이 나옵니다.) 도고가 제시간에 돌아온 비결, 장면마다 다시 보겠습니다.">
+<section class="slide dark shorts-sl" data-title="도크앤고 쇼츠" data-notes="(말하지 않음. 영상이 안 나오면 영상을 한 번 클릭하세요. 영상이 끝나면 바로 넘깁니다.)">
   <canvas class="sh-bg" width="64" height="36" aria-hidden="true"></canvas>
   <video class="shorts" src="../../shorts/dockngo_variety_style.mp4" playsinline preload="auto"></video>
-  <div class="sh-next">
-    <div class="kicker">배 떠나기 전 영도는, 도크 앤 고</div>
-    <h2>도고가 제시간에 돌아온 비결,<br><span class="hl">장면마다 다시 보겠습니다</span></h2>
-  </div>
 </section>
 
 <section class="slide dark part" data-title="01 왜 시작했나요?" data-part="0" data-notes="처음, 저희가 왜 이 서비스를 시작했는지 말씀드리겠습니다.">
@@ -375,12 +370,13 @@ h2{font-size:40px}
     <div class="kicker r"><b>01</b>왜 시작했나요?</div>
     <h2 class="r" style="--d:1">영도에 오는 크루즈가 <span class="hl">1년 만에 6배 넘게</span> 늘었습니다</h2>
     <div class="grow" style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:28px">
-      <div class="card r" style="--d:2;padding:26px 30px 52px;display:flex;flex-direction:column;justify-content:flex-end">
+      <div class="card r" style="--d:2;padding:26px 30px 24px;display:flex;flex-direction:column;justify-content:flex-end">
         <div style="font-weight:700;color:var(--sub);margin-bottom:18px">영도 크루즈터미널에 배가 들어온 횟수 · <span class="hl">약 6.6배</span></div>
         <div class="chart" style="justify-content:center;gap:90px">
           <div class="bar" style="--h:15%"><div class="v" data-count="16">0</div><div class="fill"></div><div class="x">2025년 (작년)</div></div>
           <div class="bar" style="--h:100%"><div class="v" data-count="106">0</div><div class="fill" style="transition-delay:.15s"></div><div class="x">2026년 (올해)</div></div>
         </div>
+        <div style="margin-top:44px;background:var(--tint);border-radius:12px;padding:14px 18px;font-size:16px;color:var(--navy)">내년에는 <b>172번</b>의 입항이 예정되어 있습니다</div>
       </div>
       <div class="card r" style="--d:3;padding:24px 30px;display:flex;flex-direction:column">
         <div style="font-weight:700;color:var(--sub)">들어온 배의 승객 정원 합계 · <span class="hl">약 7.8배</span></div>
@@ -389,7 +385,6 @@ h2{font-size:40px}
           <div style="font-size:40px;color:var(--blue)">→</div>
           <div><div style="font-size:84px;font-weight:900;color:var(--blue);line-height:1"><span data-count="45.3" data-dec="1">0</span>만</div><div style="color:var(--mute)">2026년 (올해)</div></div>
         </div>
-        <div style="background:var(--tint);border-radius:12px;padding:14px 18px;font-size:16px;color:var(--navy)">내년에는 <b>172번</b>의 입항이 예정되어 있습니다</div>
       </div>
     </div>
   </div>
