@@ -41,9 +41,9 @@ let stampData=null,stampWatch=null,stampMsg="";
    - 이 기기에 저장하지 않음 (주소에서 빼면 원래 기록 그대로). 손님 화면은 그대로 */
 const STAMP_DEMO=["huinnyeoul","taejongdae","bridge"];
 /* STAMP_DEMO_DAY ~ STAMP_DEMO_END: 이 날들(보는 사람 기기 날짜)에는 주소 없이도 모든 손님에게 다 찍힌 여권
-   (2026-12-15 처음, 2026-12-17·2026-12-18 사용자 요청 "오늘 하루 스탬프 다 찍은 걸로", 2026-12-21 "12/22일 자정까지" → 12-21부터 12-22 끝(12-23 0시 전)까지)
+   (2026-12-15 처음, 2026-12-17·2026-12-18 사용자 요청 "오늘 하루 스탬프 다 찍은 걸로", 2026-12-21 "12/22일 자정까지" → 12-21부터 12-22 끝(12-23 0시 전)까지, 2026-12-25 "오늘은 다 찍은 걸로" → 12-25 하루)
    - 그동안 GPS 스탬프는 쓰지 않음. 날이 지나면 저절로 원래대로. 끄려면 STAMP_DEMO_DAY를 "" 로. 하루만이면 STAMP_DEMO_END를 "" 로. ?stamp=0 은 그날에도 끔 */
-const STAMP_DEMO_DAY="2026-12-21",STAMP_DEMO_END="2026-12-22";
+const STAMP_DEMO_DAY="2026-12-25",STAMP_DEMO_END="";
 const stampDemoOn=(search,now)=>{const q=String(search||"");
   if(/[?&]stamp=0(&|$)/.test(q))return false;
   return /[?&]stamp=full(&|$)/.test(q)||(!!STAMP_DEMO_DAY&&!!now&&ymdOf(now)>=STAMP_DEMO_DAY&&ymdOf(now)<=(STAMP_DEMO_END||STAMP_DEMO_DAY))};
