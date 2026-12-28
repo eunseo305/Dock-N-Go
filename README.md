@@ -2,6 +2,32 @@
 
 크루즈 관광객에게 남은 정박 시간에 맞춘 영도 동선을 추천하는 웹앱이에요.
 
+## 팀원별 역할과 기여
+
+6조 4명이 만들었어요. 아래 "맡은 일"은 `main`의 커밋 기록을 보고 주로 한 일을 정리한 것이에요. 여러 명이 함께 고친 파일도 많아요.
+
+| 이름 (GitHub 계정) | 주로 맡은 일 | 대표 작업 | 커밋 |
+|---|---|---|---:|
+| 강은서 (`eunseo305`) | AI 서버 연결, 날씨·크루즈 자동 수집, 출발 알림, 회귀 테스트, 코드 정리 | AI 중계 서버 연결 [`2c6f413`](https://github.com/eunseo305/Dock-N-Go/commit/2c6f413) · 크루즈 일정 자동 갱신 [`391056d`](https://github.com/eunseo305/Dock-N-Go/commit/391056d) · 회귀 테스트와 PR 자동 검사 [`60454a2`](https://github.com/eunseo305/Dock-N-Go/commit/60454a2) · 결과 화면 등록 구조 [`9cb6c76`](https://github.com/eunseo305/Dock-N-Go/commit/9cb6c76) | 140 |
+| 김시은 (`khye6985-ctrl`) | 장소·맛집 자료, 실제 이동 시간, 영어 등 손님 글 읽기, 챗봇 답변 고치기, 쇼츠 영상, 설계 문서 | TMAP 실제 길로 이동 시간 계산 [`5e72b2b`](https://github.com/eunseo305/Dock-N-Go/commit/5e72b2b) · 챗봇 500문장 점검 [`744ebd0`](https://github.com/eunseo305/Dock-N-Go/commit/744ebd0) · 엽서 옷차림 [`7ad3367`](https://github.com/eunseo305/Dock-N-Go/commit/7ad3367) · 설계 문서 [`c020ccf`](https://github.com/eunseo305/Dock-N-Go/commit/c020ccf) | 107 |
+| 김정아 (`op99977`) | 경로 수정, 관리자 페이지, 챗봇 도고(AI 기항지 팀), 스탬프 여권과 엽서, 크리스마스 테마 | 경로 수정 [`39f2fa8`](https://github.com/eunseo305/Dock-N-Go/commit/39f2fa8) · 관리자 GitHub 로그인 [`4223886`](https://github.com/eunseo305/Dock-N-Go/commit/4223886) · AI 기항지 팀 [`fa7d4f1`](https://github.com/eunseo305/Dock-N-Go/commit/fa7d4f1) · 스탬프 여권 [`752af7b`](https://github.com/eunseo305/Dock-N-Go/commit/752af7b) | 96 |
+| 황민수 (`HwangMinSu7`) | 지도·화장실, 맛집 영업시간, 맛집·장소 고르기, "다른 곳" 버튼, 최종 발표 자료 | 화장실·내 위치 [`46d84f5`](https://github.com/eunseo305/Dock-N-Go/commit/46d84f5) · 맛집 영업시간 조사 값 반영 [`e0221ab`](https://github.com/eunseo305/Dock-N-Go/commit/e0221ab) · 맞춤 탭을 맛집 탭으로 합침 [`88e8b1e`](https://github.com/eunseo305/Dock-N-Go/commit/88e8b1e) · "다른 곳" 버튼 [`66c2aa8`](https://github.com/eunseo305/Dock-N-Go/commit/66c2aa8) | 112 |
+
+- 커밋 수: 2026-12-28 `origin/main` 기준. 병합 커밋과 자동 갱신(github-actions)은 빼고, 같은 사람의 제목이 같은 커밋은 한 번만 셌어요. 커밋 크기가 저마다 달라서 기여도 순위는 아니에요.
+
+### 무엇을 왜 바꿨나
+
+| 날짜 | 바꾼 것 | 왜 | 한 사람 | 기록 |
+|---|---|---|---|---|
+| 12-02 | 글에 근거가 있을 때만 노약자·아이 동반으로 읽음 | AI가 예시 답을 따라 노약자 동반을 넣었음 | 김시은 | [`95b4008`](https://github.com/eunseo305/Dock-N-Go/commit/95b4008) |
+| 12-07 | 크루즈 일정을 매일 자동으로 받음 | 코드 설명에는 매일 받는다고 적혀 있었지만 받는 파일이 없었음 | 강은서 | [`391056d`](https://github.com/eunseo305/Dock-N-Go/commit/391056d) |
+| 12-07 | 이동 시간을 직선거리 대신 실제 길 거리와 TMAP 예상 시간으로 계산 | 직선거리×1.35와 고정 속도로 셈해서 실제 길 기준이 아니었음 | 김시은 | [`5e72b2b`](https://github.com/eunseo305/Dock-N-Go/commit/5e72b2b) |
+| 12-07 | "내 위치"를 휴대폰의 실제 GPS로 바꿈 | 시험용으로 코스 첫 장소를 내 위치처럼 보여 주고 있었음 | 김정아 | [`d2439a1`](https://github.com/eunseo305/Dock-N-Go/commit/d2439a1) |
+| 12-10 | 시연용 광고 가게 9곳을 뺌 | 지어낸 가게라 실제 지도에서 찾을 수 없음 | 황민수 | [`c6adcba`](https://github.com/eunseo305/Dock-N-Go/commit/c6adcba) |
+| 12-14 | "다른 곳" 버튼이 안 나온 곳으로 돌다가 처음 코스로 돌아오게 함 | 몇 번 누르면 버튼이 잠겼음 | 황민수 | [`5eef10e`](https://github.com/eunseo305/Dock-N-Go/commit/5eef10e) |
+| 12-14 | 결과 화면에 기능을 붙이는 방식을 등록 목록(`onResult`)으로 바꿈 | 여러 파일이 같은 함수를 17겹으로 감싸고 있었음 | 강은서 | [`9cb6c76`](https://github.com/eunseo305/Dock-N-Go/commit/9cb6c76) |
+| 12-17 | 챗봇 답변을 500문장으로 점검하고 고침 | 영도대교 시간을 물으면 귀항 시간을 답하는 등 묻는 말과 다르게 답했음 | 김시은 | [`744ebd0`](https://github.com/eunseo305/Dock-N-Go/commit/744ebd0) |
+
 ## 폴더 구조와 담당
 
 | 폴더·파일 | 하는 일 | 담당 |
